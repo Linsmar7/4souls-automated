@@ -303,7 +303,40 @@ do
         return false, nil
     end
 
-    -- Causa dano NAO-COMBATE a um jogador, respeitando Calo (preventNonCombatDamage)!
+    -- Consome escudo de prevencao de dano (ex: V. O Hierofante, Coracao da Alma)
+    function CardEngine.consumeDamagePrevention(targetColor, dmg, sourceName)
+        dmg = tonumber(dmg) or 0
+        if dmg <= 0 then return 0 end
+        local pool = FS4.State and FS4.State.data and FS4.State.data.damagePreventByColor
+        local shield = (pool and tonumber(pool[targetColor])) or 0
+        if shield <= 0 then return dmg end
+        local blocked = math.min(shield, dmg)
+        pool[targetColor] = shield - blocked
+        local rem = dmg - blocked
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = "Escudo preveniu " .. tostring(blocked) .. " dano em " .. FS4.Config.getPlayerLabel(targetColor) .. "!",
+            reason = "Motivo: Prevencao de dano absorveu " .. tostring(blocked) .. " de " .. tostring(dmg) ..
+                     " (restam " .. tostring(pool[targetColor]) .. " de escudo; fonte: " .. tostring(sourceName or "efeito") .. ").",
+            color = targetColor
+        })
+        return rem
+    end
+
+    -- Dispara efeitos quando uma carta/item e destruido (ex: Osso da Sorte -> +1 Tesouro)
+    function CardEngine.onCardDestroyed(cardGuid, ownerColor, cardName)
+        if not cardGuid or not FS4.Config.isValidPlayerColor(ownerColor) then return end
+        local db = FS4.CardsDB and FS4.CardsDB[cardGuid] or nil
+        if db and type(db.efeitos) == "table" then
+            for _, ef in ipairs(db.efeitos) do
+                if ef.trigger == "onDestroyed" then
+                    CardEngine.runEffectDef(ef, ownerColor, cardName or db.nome or "Item")
+                end
+            end
+        end
+    end
+
+    -- Causa dano NAO-COMBATE a um jogador, respeitando Calo e Escudo de Prevencao de Dano!
     function CardEngine.dealNonCombatDamageToPlayer(targetColor, amount, cardName)
         amount = tonumber(amount) or 1
         if amount <= 0 then return false end
@@ -318,6 +351,8 @@ do
             })
             return true
         end
+        amount = CardEngine.consumeDamagePrevention(targetColor, amount, cardName)
+        if amount <= 0 then return true end
         local vc = FS4.TableAPI.getPlayerCounter(targetColor, "Vida")
         if FS4.TableAPI.isValid(vc) then
             pcall(function() vc.call("FS4_causarDanoJogador", { dano = amount }) end)
@@ -467,6 +502,15 @@ do
             return true
 
         elseif kind == "loseCoins" then
+            if CardEngine.hasBoardEffect(ownerColor, "greedProtection") then
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Costela do Greed protegeu moedas de " .. label .. "!",
+                    reason = "Motivo: Habilidades nao podem fazer " .. label .. " perder dinheiro (" .. cardName .. ").",
+                    color = ownerColor
+                })
+                return true
+            end
             FS4.TableAPI.changeCoins(ownerColor, -amount)
             FS4.Notifier.notify({
                 category = "TRIGGER",
@@ -561,14 +605,26 @@ do
             FS4.Shop.gainTopDeck(ownerColor, "Motivo: Efeito automatico de " .. cardName .. ".")
             return true
 
-        elseif kind == "addTempLife" or kind == "preventDamage" then
+        elseif kind == "preventDamage" then
+            FS4.State.data.damagePreventByColor = FS4.State.data.damagePreventByColor or {}
+            FS4.State.data.damagePreventByColor[ownerColor] = (tonumber(FS4.State.data.damagePreventByColor[ownerColor]) or 0) + amount
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": previne proximo " .. tostring(amount) .. " dano (" .. label .. ")",
+                reason = "Motivo: Escudo real de prevencao de dano ativo em " .. label .. " ate o fim do turno (total: " ..
+                         tostring(FS4.State.data.damagePreventByColor[ownerColor]) .. ").",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "addTempLife" then
             local vidaCounter = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
             if FS4.TableAPI.isValid(vidaCounter) then
                 local cur = tonumber(vidaCounter.getVar("val")) or 2
                 pcall(function() vidaCounter.call("setValue", cur + amount) end)
                 FS4.Notifier.notify({
                     category = "LOOT",
-                    title = cardName .. ": +" .. tostring(amount) .. " Vida/Prevencao (" .. label .. ")",
+                    title = cardName .. ": +" .. tostring(amount) .. " Vida temp (" .. label .. ")",
                     reason = "Motivo: " .. cardName .. " aumentou a Vida de " .. tostring(cur) .. " para " .. tostring(cur + amount) .. ".",
                     color = ownerColor
                 })
@@ -639,6 +695,7 @@ do
             if FS4.TableAPI.isValid(card) then
                 FS4.TableAPI.discardCard(card, "TREASURE", false)
             end
+            CardEngine.onCardDestroyed(targetGuid, itemOwner, cName)
             FS4.Notifier.notify({
                 category = "TRIGGER",
                 title = cardName .. ": destruiu " .. cName .. " (" .. FS4.Config.getColorName(itemOwner) .. ")",
@@ -962,6 +1019,15 @@ do
             return false
 
         elseif kind == "forceDiscardLoot" then
+            if CardEngine.hasBoardEffect(ownerColor, "greedProtection") then
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Costela do Greed impediu descarte de " .. label .. "!",
+                    reason = "Motivo: Habilidades nao podem fazer " .. label .. " descartar loot (" .. cardName .. ").",
+                    color = ownerColor
+                })
+                return true
+            end
             local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
             if #hand == 0 then
                 FS4.Notifier.notify({
@@ -1449,6 +1515,605 @@ do
             end
             return true
 
+        -- ====================================================================
+        -- ACOES AVANCADAS — LOTE 2 (TAROT, RUNAS, PILULAS E TRINKETS)
+        -- ====================================================================
+        elseif kind == "sendDeckTopToBottom" then
+            local dk = effect.deckKey or "LOOT"
+            local deck = FS4.TableAPI.getDeckObject(dk)
+            if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then
+                local dp = deck.getPosition()
+                deck.takeObject({
+                    position = { dp.x, dp.y + 1.8, dp.z },
+                    smooth = false,
+                    callback_function = function(c)
+                        if FS4.TableAPI.isValid(c) and FS4.TableAPI.isValid(deck) then
+                            local p2 = deck.getPosition()
+                            deck.setPosition({ p2.x, p2.y + 0.6, p2.z })
+                            c.setPosition({ p2.x, p2.y - 0.15, p2.z })
+                            c.setRotation(deck.getRotation())
+                        end
+                    end
+                })
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = cardName .. ": topo de " .. tostring(dk) .. " foi pro fundo",
+                    reason = "Motivo: " .. label .. " enviou a carta do topo de " .. tostring(dk) .. " para o fundo do baralho.",
+                    color = ownerColor
+                })
+            end
+            return true
+
+        elseif kind == "peekLootKeep1Bottom4" then
+            local deck = FS4.TableAPI.getDeckObject("LOOT")
+            if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then
+                local objs = deck.getObjects() or {}
+                local names = {}
+                for i = 1, math.min(5, #objs) do
+                    local o = objs[i]
+                    local db = o.guid and FS4.CardsDB and FS4.CardsDB[o.guid] or nil
+                    local n = (db and db.nome and db.nome ~= "") and db.nome or (o.name ~= "" and o.name or ("#" .. tostring(o.guid)))
+                    table.insert(names, tostring(i) .. ") " .. n)
+                end
+                pcall(function()
+                    printToColor("[XVIII. A Lua — 5 do topo de LOOT]: " .. table.concat(names, " | ") ..
+                                 " (Use clique direito -> Search no deck de Loot para deixar 1 no topo e 4 no fundo.)", ownerColor, { 0.45, 0.85, 1.0 })
+                end)
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = label .. " olhou as 5 do topo de Loot (A Lua)",
+                reason = "Motivo: XVIII. A Lua revelou privadamente no chat de " .. label .. " as 5 cartas do topo.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "hangedMan" then
+            local decks = { "LOOT", "TREASURE", "MONSTER", "ROOM" }
+            local summary = {}
+            local opts = {}
+            for _, dk in ipairs(decks) do
+                local deck = FS4.TableAPI.getDeckObject(dk)
+                if FS4.TableAPI.isValid(deck) then
+                    local topName = "Vazio"
+                    if deck.tag == "Deck" then
+                        local objs = deck.getObjects() or {}
+                        if objs[1] then
+                            local db = objs[1].guid and FS4.CardsDB and FS4.CardsDB[objs[1].guid] or nil
+                            topName = (db and db.nome and db.nome ~= "") and db.nome or (objs[1].name ~= "" and objs[1].name or ("#" .. tostring(objs[1].guid)))
+                        end
+                    else
+                        topName = FS4.TableAPI.getCardDisplayName(deck, "Carta")
+                    end
+                    table.insert(summary, dk .. ": " .. topName)
+                    table.insert(opts, { label = "Fundo: " .. dk .. " (" .. topName .. ")", kind = "sendDeckTopToBottom", deckKey = dk })
+                end
+            end
+            pcall(function()
+                printToColor("[XII. O Enforcado — Topo dos Decks]: " .. table.concat(summary, " | "), ownerColor, { 0.45, 0.85, 1.0 })
+            end)
+            FS4.TableAPI.drawLootToPlayer(ownerColor, 2)
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": olhou topos e ganhou +2 Loot",
+                reason = "Motivo: Topos dos 4 baralhos enviados no chat privado de " .. label .. " + 2 Loots comprados.",
+                color = ownerColor
+            })
+            if #opts > 0 then
+                CardEngine.openChoiceModal(ownerColor, cardName .. " — Enviar Topo pro Fundo?", opts)
+            end
+            return true
+
+        elseif kind == "peekSpecificDeck5" then
+            local dk = effect.deckKey or "MONSTER"
+            local deck = FS4.TableAPI.getDeckObject(dk)
+            if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then
+                local objs = deck.getObjects() or {}
+                local names = {}
+                for i = 1, math.min(5, #objs) do
+                    local o = objs[i]
+                    local db = o.guid and FS4.CardsDB and FS4.CardsDB[o.guid] or nil
+                    local n = (db and db.nome and db.nome ~= "") and db.nome or (o.name ~= "" and o.name or ("#" .. tostring(o.guid)))
+                    table.insert(names, tostring(i) .. ") " .. n)
+                end
+                pcall(function()
+                    printToColor("[Hagalaz — 5 do topo de " .. tostring(dk) .. "]: " .. table.concat(names, " | ") ..
+                                 " (Use Search no deck se desejar reordenar.)", ownerColor, { 0.45, 0.85, 1.0 })
+                end)
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = label .. " olhou 5 do topo de " .. tostring(dk) .. " (Hagalaz)",
+                reason = "Motivo: Agora escolha 1 Sala ou Monstro fora de combate para descartar.",
+                color = ownerColor
+            })
+            return CardEngine.executeEffect({ kind = "discardMonsterOrRoom" }, ownerColor, cardName)
+
+        elseif kind == "peekMonsterOrRoom5" then
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Olhar 5 do Topo", {
+                { label = "Baralho de Monstros (5)", kind = "peekSpecificDeck5", deckKey = "MONSTER" },
+                { label = "Baralho de Salas (5)", kind = "peekSpecificDeck5", deckKey = "ROOM" }
+            })
+
+        elseif kind == "setGoldTrinketTarget" then
+            FS4.State.data.goldTrinketLinkedGuid = FS4.State.data.goldTrinketLinkedGuid or {}
+            FS4.State.data.goldTrinketLinkedGuid[ownerColor] = effect.targetGuid
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. ": ponto dourado em " .. tostring(effect.copiedName or "Item"),
+                reason = "Motivo: Acessorio de Ouro agora espelha as habilidades de " .. tostring(effect.copiedName or "Item") .. ".",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "goldTrinketMark" then
+            local items = FS4.Combat and FS4.Combat.getDestroyableItems(ownerColor) or {}
+            local opts = {}
+            for i = 1, math.min(4, #items) do
+                table.insert(opts, {
+                    label = "Ponto dourado: " .. items[i].name,
+                    kind = "setGoldTrinketTarget",
+                    targetGuid = items[i].guid,
+                    copiedName = items[i].name
+                })
+            end
+            if #opts == 0 then
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = cardName .. ": sem outro item nao-eterno na mesa",
+                    reason = "Motivo: Nenhum item nao-eterno controlado por " .. label .. " para receber ponto dourado.",
+                    color = ownerColor
+                })
+                return true
+            end
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Ponto Dourado", opts)
+
+        elseif kind == "theTickFirstKill" then
+            if FS4.State.data.activeColor ~= ownerColor then return false end
+            if FS4.State.data.tickUsedThisTurn then return false end
+            FS4.State.data.tickUsedThisTurn = true
+            local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                local cur = tonumber(vc.getVar("val")) or 2
+                pcall(function() vc.call("setValue", cur + 1) end)
+            end
+            FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + 1
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. ": +1 Vida e +1 Ataque extra (" .. label .. ")!",
+                reason = "Motivo: Carrapato disparou na 1a morte de monstro do turno.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "placeTopMonsterNonCombat" then
+            local combatSlot = (FS4.Combat and FS4.Combat.isActive()) and FS4.Combat.getCurrent().slotId or nil
+            local targetSlot = nil
+            local maxM = math.min(5, math.max(2, FS4.State.data.monsterSlotsCount or 2))
+            for i = 1, maxM do
+                if i ~= combatSlot then
+                    local s = FS4.Config.MONSTER_SLOTS[i]
+                    if s then targetSlot = s break end
+                end
+            end
+            if targetSlot then
+                FS4.TableAPI.drawTopToPosition("MONSTER", targetSlot.pos, { 0, 180, 0 }, function(card)
+                    FS4.Notifier.notify({
+                        category = "MONSTRO",
+                        title = cardName .. ": novo monstro no Slot " .. tostring(targetSlot.id),
+                        reason = "Motivo: Topo do baralho de monstros colocado em espaco fora de combate (" ..
+                                 FS4.TableAPI.getCardDisplayName(card, "Monstro") .. ").",
+                        color = ownerColor
+                    })
+                    Wait.time(function()
+                        if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                            FS4.BoardButtons.refreshMonsterAttackButtons()
+                        end
+                    end, 0.5)
+                end)
+            end
+            return true
+
+        elseif kind == "putHandCardTopLoot" then
+            local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
+            local deck = FS4.TableAPI.getDeckObject("LOOT")
+            if FS4.TableAPI.isValid(card) and FS4.TableAPI.isValid(deck) then
+                local dp = deck.getPosition()
+                local cName = FS4.TableAPI.getCardDisplayName(card, "Loot")
+                card.setVelocity({ 0, 0, 0 })
+                card.setPosition({ dp.x, dp.y + 1.5, dp.z })
+                card.setRotation(deck.getRotation())
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = label .. " devolveu 1 carta ao topo de Loot",
+                    reason = "Motivo: " .. cName .. " colocada no topo do baralho de Loot por " .. cardName .. ".",
+                    color = ownerColor
+                })
+                local rem = (tonumber(effect.remainingPutBack) or 1) - 1
+                if rem > 0 then
+                    Wait.time(function()
+                        CardEngine.executeEffect({ kind = "promptPutHandTopLoot", amount = rem }, ownerColor, cardName)
+                    end, 0.4)
+                end
+            end
+            return true
+
+        elseif kind == "promptPutHandTopLoot" then
+            local rem = tonumber(effect.amount) or 1
+            local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
+            if #hand == 0 then return true end
+            local opts = {}
+            for i = 1, math.min(4, #hand) do
+                table.insert(opts, {
+                    label = "Topo Loot: " .. hand[i].name,
+                    kind = "putHandCardTopLoot",
+                    targetGuid = hand[i].guid,
+                    remainingPutBack = rem
+                })
+            end
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Devolver ao Topo (" .. tostring(rem) .. ")", opts)
+
+        elseif kind == "lootAndPutTop" then
+            local putBack = tonumber(effect.amount) or 1
+            FS4.TableAPI.drawLootToPlayer(ownerColor, 3, function()
+                Wait.time(function()
+                    CardEngine.executeEffect({ kind = "promptPutHandTopLoot", amount = putBack }, ownerColor, cardName)
+                end, 0.4)
+            end)
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": +3 Loot (devolva " .. tostring(putBack) .. " ao topo)",
+                reason = "Motivo: " .. label .. " comprou 3 Loots e escolhera " .. tostring(putBack) .. " carta(s) para o topo do deck.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "temperanceChoice" then
+            local dmg = (amount == 2) and 2 or 1
+            local coins = (amount == 2) and 8 or 4
+            CardEngine.dealNonCombatDamageToPlayer(ownerColor, dmg, cardName)
+            FS4.TableAPI.changeCoins(ownerColor, coins)
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": -" .. tostring(dmg) .. " Vida e +" .. tostring(coins) .. "c (" .. label .. ")",
+                reason = "Motivo: XIV. Equilibrio aplicado em " .. label .. ".",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "killPlayer" then
+            local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                pcall(function() vc.call("setValue", 0) end)
+            end
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = cardName .. " MATOU " .. label .. "!",
+                reason = "Motivo: XIII. Morte eliminou " .. label .. " diretamente.",
+                color = ownerColor
+            })
+            if type(processarMorteIsaac) == "function" then
+                processarMorteIsaac({ cor = ownerColor })
+            end
+            return true
+
+        elseif kind == "destroySoulOfPlayer" then
+            local targetColor = effect.targetColor or ownerColor
+            local destroyed = false
+            if type(PONTOS) == "table" and PONTOS[targetColor] then
+                for idx = 17, 20 do
+                    local pt = PONTOS[targetColor][idx]
+                    if pt then
+                        local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
+                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                            local sName = FS4.TableAPI.getCardDisplayName(obj, "Alma")
+                            FS4.TableAPI.discardCard(obj, "MONSTER", false)
+                            destroyed = true
+                            FS4.Notifier.notify({
+                                category = "MORTE",
+                                title = cardName .. ": destruiu Alma (" .. sName .. ") de " .. FS4.Config.getPlayerLabel(targetColor) .. "!",
+                                reason = "Motivo: XX. Julgamento enviou 1 Alma de " .. FS4.Config.getPlayerLabel(targetColor) .. " ao descarte.",
+                                color = targetColor
+                            })
+                            break
+                        end
+                    end
+                end
+            end
+            if not destroyed then
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = cardName .. ": " .. FS4.Config.getPlayerLabel(targetColor) .. " nao tinha Almas",
+                    reason = "Motivo: Nenhuma carta encontrada nos slots de Almas.",
+                    color = targetColor
+                })
+            end
+            Wait.time(function()
+                if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
+            end, 0.5)
+            return true
+
+        elseif kind == "judgementDestroySoul" then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local minS, maxS = 99, -1
+            local counts = {}
+            for _, c in ipairs(players) do
+                local s = FS4.TableAPI.countPlayerSouls(c)
+                counts[c] = s
+                if s < minS then minS = s end
+                if s > maxS then maxS = s end
+            end
+            local opts = {}
+            for _, c in ipairs(players) do
+                if (counts[c] == maxS or counts[c] == minS) and #opts < 4 then
+                    local tag = (counts[c] == maxS and counts[c] == minS) and "Empate" or (counts[c] == maxS and "Mais Almas" or "Menos Almas")
+                    table.insert(opts, {
+                        label = FS4.Config.getColorName(c) .. " (" .. tostring(counts[c]) .. " - " .. tag .. ")",
+                        kind = "destroySoulOfPlayer",
+                        targetColor = c
+                    })
+                end
+            end
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Destruir 1 Alma", opts)
+
+        elseif kind == "justiceMatch" then
+            local caster = effect.casterColor or FS4.State.data.activeColor or ownerColor
+            local target = ownerColor
+            local cCoins, tCoins = FS4.TableAPI.getCoins(caster), FS4.TableAPI.getCoins(target)
+            local cHand, tHand = FS4.TableAPI.getHandCount(caster), FS4.TableAPI.getHandCount(target)
+            local dCoins = math.max(0, tCoins - cCoins)
+            local dHand = math.max(0, tHand - cHand)
+            if dCoins > 0 then FS4.TableAPI.changeCoins(caster, dCoins) end
+            if dHand > 0 then FS4.TableAPI.drawLootToPlayer(caster, dHand) end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": +" .. tostring(dCoins) .. "c e +" .. tostring(dHand) .. " Loot (" .. FS4.Config.getPlayerLabel(caster) .. ")",
+                reason = "Motivo: VIII. Justica igualou moedas e loots de " .. FS4.Config.getPlayerLabel(caster) .. " aos de " .. label .. ".",
+                color = caster
+            })
+            return true
+
+        elseif kind == "emergencyContact" then
+            if not (FS4.Combat and FS4.Combat.isActive()) then
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = cardName .. ": nenhum combate ativo",
+                    reason = "Motivo: Nao ha ataque em andamento para cancelar.",
+                    color = ownerColor
+                })
+                return true
+            end
+            local c = FS4.Combat.getCurrent()
+            local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
+            local mName = c.monsterName or "Monstro"
+            FS4.Combat.endCombat("Cancelado por Contato de Emergencia", true)
+            if FS4.Stack and FS4.Stack.fizzleCombatRolls then
+                FS4.Stack.fizzleCombatRolls("Contato de Emergencia cancelou o ataque")
+            end
+            if slot then
+                local card = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+                local mDeck = FS4.TableAPI.getDeckObject("MONSTER")
+                if FS4.TableAPI.isValid(card) and FS4.TableAPI.isValid(mDeck) then
+                    local dp = mDeck.getPosition()
+                    mDeck.setPosition({ dp.x, dp.y + 0.6, dp.z })
+                    card.setPosition({ dp.x, dp.y - 0.15, dp.z })
+                    card.setRotation(mDeck.getRotation())
+                end
+                Wait.time(function()
+                    FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
+                        Wait.time(function()
+                            if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                                FS4.BoardButtons.refreshMonsterAttackButtons()
+                            end
+                        end, 0.5)
+                    end)
+                end, 0.65)
+            end
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = cardName .. ": ataque cancelado e " .. mName .. " foi pro fundo!",
+                reason = "Motivo: Combate encerrado, monstro enviado ao fundo do deck de monstros e slot reposto.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "strengthBuff" then
+            FS4.State.data.tempAttackBonusByColor = FS4.State.data.tempAttackBonusByColor or {}
+            FS4.State.data.tempAttackBonusByColor[ownerColor] = (tonumber(FS4.State.data.tempAttackBonusByColor[ownerColor]) or 0) + 1
+            FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + 1
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. ": +1 ATK e +1 Ataque para " .. label .. "!",
+                reason = "Motivo: XI. Forca concedeu +1 ATK ate o fim do turno e +1 ataque extra.",
+                color = ownerColor
+            })
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            return true
+
+        elseif kind == "chariotBuff" then
+            FS4.State.data.tempAttackBonusByColor = FS4.State.data.tempAttackBonusByColor or {}
+            FS4.State.data.tempAttackBonusByColor[ownerColor] = (tonumber(FS4.State.data.tempAttackBonusByColor[ownerColor]) or 0) + 1
+            local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                local cur = tonumber(vc.getVar("val")) or 2
+                pcall(function() vc.call("setValue", cur + 1) end)
+            end
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. ": +1 ATK e +1 Vida para " .. label .. "!",
+                reason = "Motivo: VII. A Carruagem concedeu +1 ATK e +1 Vida ate o fim do turno.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "theWorldReveal" then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local lines = {}
+            for _, c in ipairs(players) do
+                if c ~= ownerColor then
+                    local hand = FS4.Combat and FS4.Combat.getHandLootCards(c) or {}
+                    local names = {}
+                    for _, h in ipairs(hand) do table.insert(names, h.name) end
+                    table.insert(lines, FS4.Config.getColorName(c) .. ": " .. (#names > 0 and table.concat(names, ", ") or "(vazia)"))
+                end
+            end
+            pcall(function()
+                printToColor("[XXI. O Mundo — Maos dos Jogadores]: " .. table.concat(lines, " | "), ownerColor, { 0.95, 0.78, 0.3 })
+            end)
+            FS4.TableAPI.drawLootToPlayer(ownerColor, 2)
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = label .. " revelou todas as maos e ganhou +2 Loot!",
+                reason = "Motivo: XXI. O Mundo listou as maos privadamente no chat de " .. label .. " + 2 Loots.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "theSunExtraTurn" then
+            FS4.State.data.extraTurnForColor = ownerColor
+            local card = effect.sourceCardGuid and getObjectFromGUID(effect.sourceCardGuid) or nil
+            local deck = FS4.TableAPI.getDeckObject("LOOT")
+            if FS4.TableAPI.isValid(card) and FS4.TableAPI.isValid(deck) then
+                local dp = deck.getPosition()
+                deck.setPosition({ dp.x, dp.y + 0.6, dp.z })
+                card.setPosition({ dp.x, dp.y - 0.15, dp.z })
+                card.setRotation(deck.getRotation())
+            end
+            FS4.Notifier.notify({
+                category = "TURNO",
+                title = cardName .. ": " .. label .. " ganhou um TURNO EXTRA!",
+                reason = "Motivo: XIX. O Sol colocada no fundo do deck de Loot e turno extra agendado.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "magicMarkerApply" then
+            local delta = tonumber(effect.amount) or 1
+            local top = FS4.Stack and FS4.Stack.peek() or nil
+            if top and top.type == "ROLAGEM" then
+                FS4.Stack.modifyTopRoll(delta, ownerColor)
+            else
+                local s = delta > 0 and ("+" .. tostring(delta)) or tostring(delta)
+                FS4.Notifier.notify({
+                    category = "PILHA",
+                    title = cardName .. ": " .. s .. " no numero de texto da carta alvo (1-6)",
+                    reason = "Motivo: " .. label .. " aplicou " .. s .. " em um numero do texto de efeito (min 1, max 6).",
+                    color = ownerColor
+                })
+            end
+            return true
+
+        elseif kind == "magicMarker" then
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Modificar Numero (1-6)", {
+                { label = "+1 no numero da carta/rolagem", kind = "magicMarkerApply", amount = 1 },
+                { label = "-1 no numero da carta/rolagem", kind = "magicMarkerApply", amount = -1 }
+            })
+
+        elseif kind == "giveCardToLeftPlayer" then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local leftColor = ownerColor
+            for i, c in ipairs(players) do
+                if c == ownerColor then
+                    leftColor = players[(i % #players) + 1]
+                    break
+                end
+            end
+            local card = effect.sourceCardGuid and getObjectFromGUID(effect.sourceCardGuid) or nil
+            if FS4.TableAPI.isValid(card) then
+                pcall(function() card.deal(1, leftColor) end)
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. " foi para a mao de " .. FS4.Config.getPlayerLabel(leftColor) .. "!",
+                reason = "Motivo: Rolagem 1-3 entregou a carta para o jogador a esquerda.",
+                color = leftColor
+            })
+            return true
+
+        elseif kind == "devilStealCardGuid" then
+            local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
+            local victim = effect.victimColor
+            local slotDest = FS4.TableAPI.findFreeItemSlot(ownerColor)
+            if FS4.TableAPI.isValid(card) and slotDest then
+                local cName = FS4.TableAPI.getCardDisplayName(card, "Item")
+                card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
+                card.setRotationSmooth(slotDest.rot, false, false)
+                FS4.Notifier.notify({
+                    category = "LOJA",
+                    title = label .. " roubou " .. cName .. " de " .. FS4.Config.getColorName(victim) .. "!",
+                    reason = "Motivo: XV. O Diabo transferiu o item para a mesa de " .. label .. ".",
+                    color = ownerColor
+                })
+            end
+            return true
+
+        elseif kind == "devilDestroyOwnThenSteal" then
+            local ownGuid = effect.targetGuid
+            local ownCard = ownGuid and getObjectFromGUID(ownGuid) or nil
+            local ownName = FS4.TableAPI.isValid(ownCard) and FS4.TableAPI.getCardDisplayName(ownCard, "Item") or "Item"
+            if not CardEngine.tryInterceptDestroy(ownGuid, ownerColor, ownName) then
+                if FS4.TableAPI.isValid(ownCard) then
+                    FS4.TableAPI.discardCard(ownCard, "TREASURE", false)
+                end
+                CardEngine.onCardDestroyed(ownGuid, ownerColor, ownName)
+            end
+            local stealOpts = {}
+            for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
+                if pColor ~= ownerColor then
+                    local items = FS4.Combat and FS4.Combat.getDestroyableItems(pColor) or {}
+                    for _, it in ipairs(items) do
+                        if #stealOpts < 3 then
+                            table.insert(stealOpts, {
+                                label = "Roubar: " .. it.name .. " (" .. FS4.Config.getColorName(pColor) .. ")",
+                                kind = "devilStealCardGuid",
+                                targetGuid = it.guid,
+                                victimColor = pColor
+                            })
+                        end
+                    end
+                end
+            end
+            local maxSlots = math.min(4, math.max(1, FS4.State.data.shopSlotsCount or 2))
+            for i = 1, maxSlots do
+                if #stealOpts < 4 then
+                    local sc = FS4.Shop.getCardInSlot(i)
+                    if FS4.TableAPI.isValid(sc) then
+                        table.insert(stealOpts, {
+                            label = "Loja " .. tostring(i) .. ": " .. FS4.TableAPI.getCardDisplayName(sc, "Tesouro"),
+                            kind = "gainShopSlotId",
+                            slotId = i
+                        })
+                    end
+                end
+            end
+            if #stealOpts > 0 then
+                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Roubar Item", stealOpts)
+            end
+            return true
+
+        elseif kind == "theDevilSwap" then
+            local myItems = FS4.Combat and FS4.Combat.getDestroyableItems(ownerColor) or {}
+            if #myItems == 0 then
+                FS4.Notifier.notify({
+                    category = "LOJA",
+                    title = cardName .. ": voce nao possui item nao-eterno para destruir",
+                    reason = "Motivo: XV. O Diabo exige destruir 1 item controlado por voce.",
+                    color = ownerColor
+                })
+                return true
+            end
+            local opts = {}
+            for i = 1, math.min(4, #myItems) do
+                table.insert(opts, {
+                    label = "Destruir: " .. myItems[i].name,
+                    kind = "devilDestroyOwnThenSteal",
+                    targetGuid = myItems[i].guid
+                })
+            end
+            return CardEngine.openChoiceModal(ownerColor, cardName .. " — Destruir Seu Item", opts)
+
         elseif kind == "reminder" then
             FS4.Notifier.notify({
                 category = "TRIGGER",
@@ -1645,6 +2310,16 @@ do
 
         if mode == "rollTable" and type(ef.rollTable) == "table" then
             local d6 = math.random(1, 6)
+            local rtCopy = ef.rollTable
+            if ef.sourceCardGuid then
+                rtCopy = {}
+                for i, r in ipairs(ef.rollTable) do
+                    local rc = {}
+                    for k, v in pairs(r) do rc[k] = v end
+                    rc.sourceCardGuid = ef.sourceCardGuid
+                    rtCopy[i] = rc
+                end
+            end
             FS4.Stack.push({
                 type = "ROLAGEM",
                 ownerColor = ownerColor,
@@ -1653,7 +2328,7 @@ do
                 rollBase = d6,
                 rollMod = 0,
                 rollSource = "CARD_ROLL",
-                rollTable = ef.rollTable,
+                rollTable = rtCopy,
                 cardName = cardName
             })
             return true
@@ -2084,7 +2759,13 @@ do
                 local ran = false
                 for _, ef in ipairs(dbEntry.efeitos) do
                     if ef.trigger == "onResolve" then
-                        if CardEngine.runEffectDef(ef, stackItem.ownerColor, name) then
+                        local efCopy = {}
+                        for k, v in pairs(ef) do efCopy[k] = v end
+                        efCopy.sourceCardGuid = stackItem.cardGuid
+                        if ef.kind == "theSunExtraTurn" or (ef.mode == "rollTable" and stackItem.cardGuid == "f2b378") then
+                            stackItem.keepCardAfterResolve = true
+                        end
+                        if CardEngine.runEffectDef(efCopy, stackItem.ownerColor, name) then
                             ran = true
                         end
                     end

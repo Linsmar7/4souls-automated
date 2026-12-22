@@ -272,8 +272,8 @@ do
                 })
             end
         elseif item.type == "LOOT" and FS4.CardEngine and FS4.CardEngine.resolveLootOnStack and FS4.CardEngine.resolveLootOnStack(item) then
-            -- Se for Trinket (Acessorio), move para a mesa do dono; senao vai pro Descarte de Loots!
-            if item.cardGuid then
+            -- Se for Trinket (Acessorio), move para a mesa do dono; se a carta ja se moveu (ex: O Sol / Moeda grudada), nao descarta!
+            if item.cardGuid and not item.keepCardAfterResolve then
                 local cardObj = getObjectFromGUID(item.cardGuid)
                 if FS4.TableAPI.isValid(cardObj) then
                     local db = FS4.CardsDB and FS4.CardsDB[item.cardGuid] or nil

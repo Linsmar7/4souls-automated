@@ -27,6 +27,10 @@ do
             monsterRollModByColor = {},
             tempAttackBonusByColor = {},
             tempRollBonusByColor = {},
+            damagePreventByColor = {},
+            tickUsedThisTurn = false,
+            extraTurnForColor = nil,
+            goldTrinketLinkedGuid = {},
             rewardMultiplierThisTurn = 1,
             coinGainCountThisTurn = {},
             unlimitedTopDeckAttacksThisTurn = false,
@@ -96,6 +100,10 @@ do
             monsterRollModByColor = d.monsterRollModByColor,
             tempAttackBonusByColor = d.tempAttackBonusByColor,
             tempRollBonusByColor = d.tempRollBonusByColor,
+            damagePreventByColor = d.damagePreventByColor,
+            tickUsedThisTurn = d.tickUsedThisTurn,
+            extraTurnForColor = d.extraTurnForColor,
+            goldTrinketLinkedGuid = d.goldTrinketLinkedGuid,
             rewardMultiplierThisTurn = d.rewardMultiplierThisTurn,
             coinGainCountThisTurn = d.coinGainCountThisTurn,
             unlimitedTopDeckAttacksThisTurn = d.unlimitedTopDeckAttacksThisTurn,
@@ -140,7 +148,8 @@ do
 
         local nullable = {
             activeColor = true, winnerColor = true, pendingReward = true,
-            pendingRoomChoice = true, pendingCurse = true, silencedExceptColor = true
+            pendingRoomChoice = true, pendingCurse = true, silencedExceptColor = true,
+            extraTurnForColor = true
         }
         for k, v in pairs(saved) do
             if State.data[k] ~= nil or nullable[k] then
@@ -168,6 +177,8 @@ do
         if type(State.data.monsterRollModByColor) ~= "table" then State.data.monsterRollModByColor = {} end
         if type(State.data.tempAttackBonusByColor) ~= "table" then State.data.tempAttackBonusByColor = {} end
         if type(State.data.tempRollBonusByColor) ~= "table" then State.data.tempRollBonusByColor = {} end
+        if type(State.data.damagePreventByColor) ~= "table" then State.data.damagePreventByColor = {} end
+        if type(State.data.goldTrinketLinkedGuid) ~= "table" then State.data.goldTrinketLinkedGuid = {} end
         if type(State.data.coinGainCountThisTurn) ~= "table" then State.data.coinGainCountThisTurn = {} end
         if type(State.data.eternalItemsThisTurn) ~= "table" then State.data.eternalItemsThisTurn = {} end
         if type(State.data.holyCardPreventDeath) ~= "table" then State.data.holyCardPreventDeath = {} end
@@ -233,6 +244,8 @@ do
         State.data.monsterRollModByColor = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}
+        State.data.damagePreventByColor = {}
+        State.data.tickUsedThisTurn = false
         State.data.rewardMultiplierThisTurn = 1
         State.data.coinGainCountThisTurn = {}
         State.data.unlimitedTopDeckAttacksThisTurn = false

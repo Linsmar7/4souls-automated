@@ -166,11 +166,26 @@ do
     end
 
     -- Compra N cartas do baralho de Loot para a mao do jogador
-    function TableAPI.drawLootToPlayer(playerColor, count, callback)
+    -- isLootStep=true evita bonus do Dedao Sortudo ("exceto no estagio de loot")
+    function TableAPI.drawLootToPlayer(playerColor, count, callback, isLootStep)
         count = math.max(1, tonumber(count) or 1)
         if not FS4.Config.isValidPlayerColor(playerColor) then
             if callback then callback(0) end
             return
+        end
+
+        if not isLootStep and FS4.State and FS4.State.data and FS4.State.data.started
+           and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
+            local hasThumb, thumbCard = FS4.CardEngine.hasBoardEffect(playerColor, "luckyThumb")
+            if hasThumb then
+                count = count + 1
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = (thumbCard and thumbCard.name or "Dedao Sortudo") .. ": +1 Loot extra!",
+                    reason = "Motivo: Ao ganhar loot fora do estagio de loot, " .. FS4.Config.getPlayerLabel(playerColor) .. " ganha +1 loot.",
+                    color = playerColor
+                })
+            end
         end
 
         local drawn = 0

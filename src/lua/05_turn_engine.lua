@@ -164,7 +164,7 @@ do
                 if diff > 0 then
                     FS4.TableAPI.changeCoins(color, diff)
                 end
-                FS4.TableAPI.drawLootToPlayer(color, FS4.Config.STARTING_LOOT)
+                FS4.TableAPI.drawLootToPlayer(color, FS4.Config.STARTING_LOOT, nil, true)
             end, delay)
         end
 
@@ -324,7 +324,7 @@ do
             if FS4.State.data.autoDrawOnTurnStart then
                 FS4.TableAPI.drawLootToPlayer(newColor, 1, function(drawn)
                     finalizeStart(drawn)
-                end)
+                end, true)
             else
                 finalizeStart(0)
             end
@@ -340,6 +340,24 @@ do
     -- ------------------------------------------------------------------------
     function TurnEngine.completePassTurnAfterRoom(current)
         local healedMonsters = TurnEngine.runEndOfTurn(current)
+
+        -- XIX. O Sol: turno extra garantido para o jogador!
+        if FS4.State.data.extraTurnForColor and FS4.Config.isValidPlayerColor(FS4.State.data.extraTurnForColor) then
+            local extraColor = FS4.State.data.extraTurnForColor
+            FS4.State.data.extraTurnForColor = nil
+            FS4.Notifier.notify({
+                category = "TURNO",
+                title = "TURNO EXTRA para " .. FS4.Config.getPlayerLabel(extraColor) .. " (XIX. O Sol)!",
+                reason = "Motivo: Efeito de turno extra ativado — mantendo o turno com " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
+                color = extraColor
+            })
+            if type(encerrarTurnoIsaac) == "function" then encerrarTurnoIsaac() end
+            Wait.frames(function()
+                if type(iniciarTurnoIsaac) == "function" then iniciarTurnoIsaac(extraColor) end
+                TurnEngine.onTurnStart(extraColor, current, healedMonsters)
+            end, 5)
+            return
+        end
 
         -- Atualiza lista de jogadores caso alguem tenha entrado ou saido no multiplayer
         local seated = FS4.TableAPI.getSeatedColors()

@@ -144,6 +144,8 @@
   </div>
   <button class="btn" id="btnPrev" title="Alt + Seta Esquerda">← Anterior</button>
   <button class="btn" id="btnNext" title="Alt + Seta Direita">Próxima →</button>
+  <button class="btn btn-blue" id="btnCopyCard" title="Alt + C">📋 Copiar Carta</button>
+  <button class="btn" id="btnPasteCard" title="Alt + V" disabled>📥 Colar</button>
   <button class="btn btn-green" id="btnSaveNext" title="Ctrl + Enter">Salvar & Revisada →</button>
   <button class="btn btn-purple" id="btnBuild">Compilar & Copiar pro TTS</button>
 </header>
@@ -163,11 +165,21 @@
       </select>
       <select id="fStatus">
         <option value="">Todas (Pendentes, Revisadas e Prontas)</option>
-        <option value="pending">Somente Pendentes</option>
+        <option value="pending">Somente Pendentes (ocultar revisadas e prontas)</option>
         <option value="reviewed">Revisadas (aguardando TTS) ✓</option>
         <option value="ready">PRONTO (enviadas pro TTS) ●</option>
         <option value="noted">Com Notas Pendentes</option>
       </select>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:2px;">
+        <label class="checkbox-row" style="font-size:11px; color:var(--muted);">
+          <input type="checkbox" id="fHideReady" style="width:14px; height:14px;" />
+          <span>Ocultar PRONTAS</span>
+        </label>
+        <label class="checkbox-row" style="font-size:11px; color:var(--muted);">
+          <input type="checkbox" id="fHideReviewed" style="width:14px; height:14px;" />
+          <span>Ocultar Revisadas</span>
+        </label>
+      </div>
     </div>
     <div class="card-list" id="cardList"></div>
   </aside>
@@ -179,7 +191,15 @@
 
   <section class="editor-col">
     <div class="section">
-      <h3>Identificação da Carta</h3>
+      <div class="section-head">
+        <h3>Identificação da Carta</h3>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <select id="selCloneFrom" style="max-width:240px; padding:4px 8px; font-size:12px;">
+            <option value="">Clonar de carta já revisada...</option>
+          </select>
+          <button class="btn btn-sm btn-blue" id="btnCloneFrom">Clonar Dados</button>
+        </div>
+      </div>
       <div class="grid2">
         <label>Nome (PT-BR)
           <input type="text" id="edNome" placeholder="Ex: 3 Centavos!, Mordizita, Chifre Curvo..." />
@@ -296,6 +316,7 @@ const TRIGGERS = [
   ['onItemActivated', 'Toda Vez que Você Ativar um Item (ex: Controle Quebrado)'],
   ['onPlayerDeath', 'Ao Morrer (Dono da Carta)'],
   ['onOtherPlayerDeath', 'Quando Outro Jogador Morrer (ex: Mão Esquerda)'],
+  ['onDestroyed', 'Quando Este Item For Destruído (ex: Osso da Sorte)'],
   ['onRollNumber', 'Quando Qualquer Dado Resolver em N'],
   ['passive', 'Passivo Contínuo (Mesa / Sala)']
 ];
@@ -335,6 +356,7 @@ const ACTION_GROUPS = [
   ['Dano, Vida & Combate', [
     ['dealDamage', 'Causar Dano (N ou X) — Monstro ou Jogador'],
     ['killMonster', 'Matar 1 Monstro Escolhido Instantaneamente'],
+    ['killPlayer', 'Matar 1 Jogador Escolhido (ex: XIII. Morte)'],
     ['damageSelf', 'Causar Dano ao Dono (N ou X)'],
     ['damageCombatMonster', 'Dano no Monstro em Combate (N ou X)'],
     ['damageAllMonsters', 'Dano em TODOS os Monstros (N ou X)'],
@@ -418,6 +440,46 @@ let filtered = [];
 let currentGuid = null;
 let currentEffects = [];
 let currentTags = new Set();
+let clipboardCardData = null;
+
+function refreshCloneDropdown() {
+  const sel = document.getElementById('selCloneFrom');
+  if (!sel) return;
+  const seenNames = new Map();
+  for (const c of allCards) {
+    if (c.data && c.data.revisada && c.data.nome) {
+      const key = `${c.data.tipo || ''}|${c.data.nome.trim().toLowerCase()}`;
+      if (!seenNames.has(key)) seenNames.set(key, c);
+    }
+  }
+  const sorted = Array.from(seenNames.values()).sort((a, b) => (a.data.nome || '').localeCompare(b.data.nome || ''));
+  sel.innerHTML = '<option value="">Clonar de carta já revisada...</option>' +
+    sorted.map(c => `<option value="${c.guid}">${escapeHtml(c.data.nome)} (${escapeHtml(c.data.tipo || '')})</option>`).join('');
+}
+
+function applyClonedDataToForm(srcData, label) {
+  if (!srcData) return;
+  document.getElementById('edNome').value = srcData.nome || '';
+  document.getElementById('edTipo').value = srcData.tipo || 'LOOT';
+  document.getElementById('edSubtipo').value = srcData.subtipo || '';
+  document.getElementById('edMaldicaoMorte').value = srcData.maldicaoAoMorrer || '';
+  currentTags = new Set(srcData.tags || []);
+  renderTagChips();
+  document.getElementById('edDesc').value = srcData.descricao || '';
+  document.getElementById('edNotas').value = srcData.notas || '';
+  document.getElementById('edVida').value = srcData.vida ?? '';
+  document.getElementById('edRolagem').value = srcData.rolagem ?? '';
+  document.getElementById('edAtaque').value = srcData.ataque ?? '';
+  document.getElementById('edAlmas').value = srcData.almas ?? '';
+  const rew = srcData.recompensas || {};
+  document.getElementById('edRewMoedas').value = rew.moedas ?? '';
+  document.getElementById('edRewLoots').value = rew.loots ?? '';
+  document.getElementById('edRewTesouros').value = rew.tesouros ?? '';
+  document.getElementById('edRewAlmas').value = rew.almas ?? '';
+  currentEffects = Array.isArray(srcData.efeitos) ? JSON.parse(JSON.stringify(srcData.efeitos)) : [];
+  renderEffects();
+  document.getElementById('statusMsg').textContent = `Dados clonados de "${label || srcData.nome}"! Clique em Salvar ou Ctrl+Enter.`;
+}
 
 function optionsHtml(pairs, selected) {
   return pairs.map(([v, l]) => `<option value="${v}" ${v === selected ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
@@ -431,6 +493,7 @@ async function loadAll() {
   const res = await fetch('/api/cards');
   const json = await res.json();
   allCards = json.cards || [];
+  refreshCloneDropdown();
   applyFilters();
   if (filtered.length > 0 && !currentGuid) selectCard(filtered[0].guid);
   updateProgress();
@@ -448,12 +511,16 @@ function applyFilters() {
   const q = document.getElementById('fSearch').value.trim().toLowerCase();
   const deck = document.getElementById('fDeck').value;
   const st = document.getElementById('fStatus').value;
+  const hideReady = document.getElementById('fHideReady').checked;
+  const hideRev = document.getElementById('fHideReviewed').checked;
 
   filtered = allCards.filter(c => {
     if (deck && c.sprite.deck !== deck) return false;
+    if (hideReady && c.data && c.data.enviadaTTS) return false;
+    if (hideRev && c.data && c.data.revisada && !c.data.enviadaTTS) return false;
     if (st === 'ready' && !(c.data && c.data.enviadaTTS)) return false;
     if (st === 'reviewed' && !(c.data && c.data.revisada && !c.data.enviadaTTS)) return false;
-    if (st === 'pending' && (c.data && c.data.revisada)) return false;
+    if (st === 'pending' && (c.data && (c.data.revisada || c.data.enviadaTTS))) return false;
     if (st === 'noted' && !(c.data && (c.data.notas || '').trim())) return false;
     if (q) {
       const hay = `${c.guid} ${c.data.nome || ''} ${c.data.descricao || ''} ${c.sprite.deck || ''}`.toLowerCase();
@@ -788,6 +855,7 @@ async function saveCurrent(forceReviewed = false, goNext = false) {
     if (item) item.data = data;
     document.getElementById('edRevisada').checked = !!data.revisada;
     document.getElementById('statusMsg').textContent = 'Salvo em cards_db.json ✓';
+    refreshCloneDropdown();
     updateProgress();
     if (goNext) stepCard(1); else applyFilters();
   } else {
@@ -805,10 +873,34 @@ function stepCard(delta) {
 document.getElementById('fSearch').addEventListener('input', applyFilters);
 document.getElementById('fDeck').addEventListener('change', applyFilters);
 document.getElementById('fStatus').addEventListener('change', applyFilters);
+document.getElementById('fHideReady').addEventListener('change', applyFilters);
+document.getElementById('fHideReviewed').addEventListener('change', applyFilters);
 document.getElementById('btnPrev').onclick = () => stepCard(-1);
 document.getElementById('btnNext').onclick = () => stepCard(1);
 document.getElementById('btnSave').onclick = () => saveCurrent(false, false);
 document.getElementById('btnSaveNext').onclick = () => saveCurrent(true, true);
+
+document.getElementById('btnCopyCard').onclick = () => {
+  if (!currentGuid) return;
+  clipboardCardData = JSON.parse(JSON.stringify(collectFormData(false)));
+  const btn = document.getElementById('btnPasteCard');
+  btn.disabled = false;
+  btn.classList.add('btn-primary');
+  btn.textContent = `📥 Colar (${(clipboardCardData.nome || 'Carta').slice(0, 18)})`;
+  document.getElementById('statusMsg').textContent = `Copiado: "${clipboardCardData.nome || 'Carta'}" (use Alt+V na próxima!)`;
+};
+
+document.getElementById('btnPasteCard').onclick = () => {
+  if (!clipboardCardData) return;
+  applyClonedDataToForm(clipboardCardData, clipboardCardData.nome);
+};
+
+document.getElementById('btnCloneFrom').onclick = () => {
+  const g = document.getElementById('selCloneFrom').value;
+  if (!g) return;
+  const item = allCards.find(c => c.guid === g);
+  if (item && item.data) applyClonedDataToForm(item.data, item.data.nome);
+};
 
 document.getElementById('btnBuild').onclick = async () => {
   const out = document.getElementById('buildOut');
@@ -829,6 +921,8 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); saveCurrent(true, true); }
   if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); stepCard(1); }
   if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); stepCard(-1); }
+  if (e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); document.getElementById('btnCopyCard').click(); }
+  if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); document.getElementById('btnPasteCard').click(); }
 });
 
 loadAll();

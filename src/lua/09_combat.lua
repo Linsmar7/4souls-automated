@@ -551,8 +551,12 @@ do
                 end
             end
         else
-            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR!
+            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando escudo de prevencao de dano!)
             local monsterAtk = math.max(0, tonumber(c.monsterAtk) or 1)
+            local rawMonsterAtk = monsterAtk
+            if monsterAtk > 0 and FS4.CardEngine and FS4.CardEngine.consumeDamagePrevention then
+                monsterAtk = FS4.CardEngine.consumeDamagePrevention(attackerColor, monsterAtk, tostring(c.monsterName))
+            end
             local vidaCounter = FS4.TableAPI.getPlayerCounter(attackerColor, "Vida")
             local ok, res = false, nil
             if FS4.TableAPI.isValid(vidaCounter) and monsterAtk > 0 then
@@ -575,6 +579,14 @@ do
                 else
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
+            elseif rawMonsterAtk > 0 and monsterAtk == 0 then
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "ERRO (" .. tostring(finalVal) .. ") • Dano prevenido em " .. attackerLabel .. "!",
+                    reason = "Motivo: Escudo de prevencao absorveu todo o dano (" .. tostring(rawMonsterAtk) .. ") de " .. tostring(c.monsterName) .. ".",
+                    color = attackerColor
+                })
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
             end
 
             -- Triggers ao errar rolagem de ataque (ex: Tenia, Olho Rosa em rolagem 1!)
@@ -851,13 +863,24 @@ do
         FS4.State.data.pendingDeaths = FS4.State.data.pendingDeaths or {}
         local items = Combat.getDestroyableItems(playerColor)
         local loots = Combat.getHandLootCards(playerColor)
+        local hasGreedProt = FS4.CardEngine and FS4.CardEngine.hasBoardEffect and FS4.CardEngine.hasBoardEffect(playerColor, "greedProtection")
+        if hasGreedProt then
+            -- Costela do Greed: penalidade de morte nao faz perder dinheiro nem descartar loot!
+            FS4.TableAPI.changeCoins(playerColor, 1, true)
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = "Costela do Greed protegeu " .. FS4.Config.getPlayerLabel(playerColor) .. "!",
+                reason = "Motivo: Penalidade de morte nao removeu moedas nem exigiu descarte de loot.",
+                color = playerColor
+            })
+        end
 
         FS4.State.data.pendingDeaths[playerColor] = {
             playerColor = playerColor,
-            discardedLoot = (#loots == 0),
+            discardedLoot = (#loots == 0) or (hasGreedProt == true),
             destroyedItem = (#items == 0),
             items = items,
-            loots = loots
+            loots = hasGreedProt and {} or loots
         }
 
         if FS4.HUD and FS4.HUD.refreshDeathForColor then
@@ -883,6 +906,9 @@ do
         end
         if FS4.TableAPI.isValid(card) then
             FS4.TableAPI.discardCard(card, "TREASURE", false)
+        end
+        if FS4.CardEngine and FS4.CardEngine.onCardDestroyed then
+            FS4.CardEngine.onCardDestroyed(target.guid, playerColor, target.name)
         end
 
         pd.destroyedItem = true

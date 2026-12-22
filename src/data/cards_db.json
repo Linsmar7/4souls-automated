@@ -86,8 +86,23 @@
     "tipo": "TESOURO"
   },
   "01700c": {
+    "descricao": "Olhe as 5 cartas do topo do deck de loot. Coloque 4 na parte inferior e 1 no topo",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Olhe as 5 do topo do deck de loot (1 no topo, 4 no fundo)",
+        "kind": "peekLootKeep1Bottom4",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XVII. The Stars",
+    "nome": "XVIII. A Lua",
+    "notasImplementadas": "Olhe as 5 cartas do topo do deck de loot. Coloque 4 na parte inferior e 1 no topo",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -172,8 +187,22 @@
     "vida": 3
   },
   "02f97c": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "IV. The Emperor",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -181,13 +210,25 @@
     "tipo": "LOOT"
   },
   "037d71": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Guppy's Hairball",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
-      "Guppy",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -199,8 +240,23 @@
     "tipo": "PERSONAGEM"
   },
   "03f9eb": {
+    "descricao": "Olhe para o topo de cada deck. Você pode colocar qualquer uma dessas cartas na parte de baixo do deck. Então ganhe 2 loot.",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "Olhe o topo de cada deck (pode por no fundo) e ganhe +2 Loot",
+        "kind": "hangedMan",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XI. Strength",
+    "nome": "XII. O enforcado",
+    "notasImplementadas": "Olhe para o topo de cada deck. Você pode colocar qualquer uma dessas cartas na parte de baixo do deck. Então ganhe 2 loot.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -322,8 +378,23 @@
     "tipo": "TESOURO"
   },
   "08034b": {
+    "descricao": "Olhe as 5 cartas do topo do deck de monstros ou de sala, e devolva-as em qualquer ordem, então descarte uma sala ou monstro que não está sendo atacado.",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Olhe 5 do topo de Monstros ou Salas e descarte 1 sala/monstro fora de combate",
+        "kind": "peekMonsterOrRoom5",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Emergency Contact",
+    "nome": "Hagalaz",
+    "notasImplementadas": "Olhe as 5 cartas do topo do deck de monstros ou de sala, e devolva-as em qualquer ordem, então descarte uma sala ou monstro que não está sendo atacado.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_TAROT_MISC",
       "REQUIEM"
@@ -388,8 +459,22 @@
     "tipo": "TESOURO"
   },
   "095ff7": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Pills!",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_PILL",
@@ -425,8 +510,22 @@
     "tipo": "TESOURO"
   },
   "0a0f3b": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lost Soul",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_LOST_SOUL"
@@ -578,8 +677,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "0dff93": {
+    "descricao": "Escolha um jogador. Ele ganha +2 de vida até o final do turno",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "ganhou 2 de vida",
+        "kind": "preventDamage",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "V. The Hierophant",
+    "nome": "VI. Os Amantes",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -867,10 +980,26 @@
     "tipo": "TESOURO"
   },
   "16033c": {
+    "descricao": "Quando isto for jogado, bote um ponto dourado em outro item não eterno controlado por você.\nIsto tem a habilidades de outros itens com pontos dourados",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Coloca ponto dourado em outro item nao-eterno e copia suas habilidades",
+        "kind": "goldTrinketMark",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Shard",
+    "nome": "Acessório de ouro",
+    "notasImplementadas": "Quando isto for jogado, bote um ponto dourado em outro item não eterno controlado por você.\nIsto tem a habilidades de outros itens com pontos dourados",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "L_DICE_SHARD",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -1098,12 +1227,25 @@
     "tipo": "SALA"
   },
   "1dc34f": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Purple Heart",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -1383,8 +1525,22 @@
     "tipo": "LOOT"
   },
   "294a4d": {
+    "descricao": "Recarregue um item.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "item recarregado",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Hagalaz",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_RUNE",
       "REQUIEM"
@@ -1712,8 +1868,22 @@
     "tipo": "LOOT"
   },
   "33435f": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Pills!",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_PILL",
@@ -1842,11 +2012,108 @@
     "tipo": "PERSONAGEM"
   },
   "37aa83": {
+    "descricao": "Role 3 vezes!-\n1-2: Você ganha 1 de ataque até o fim do turno!\n3-4: Você ganha 1 de vida até o fim do turno!\n5-6: Sofra 1 de dano!",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1 ATK ate o fim do turno",
+            "kind": "tempAttackBonus",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "+1 Vida ate o fim do turno",
+            "kind": "addTempLife",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Sofra 1 de dano",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      },
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1 ATK ate o fim do turno",
+            "kind": "tempAttackBonus",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "+1 Vida ate o fim do turno",
+            "kind": "addTempLife",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Sofra 1 de dano",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      },
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1 ATK ate o fim do turno",
+            "kind": "tempAttackBonus",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "+1 Vida ate o fim do turno",
+            "kind": "addTempLife",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Sofra 1 de dano",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Mega Bomb!",
+    "nome": "PÍLULAS!",
+    "notasImplementadas": "Role 3 vezes!-\n1-2: Você ganha 1 de ataque até o fim do turno!\n3-4: Você ganha 1 de vida até o fim do turno!\n5-6: Sofra 1 de dano!",
+    "revisada": true,
+    "subtipo": "PILULA",
     "tags": [
-      "Bomb",
       "L_BOMB",
+      "Pill",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -2121,11 +2388,45 @@
     "tipo": "TESOURO"
   },
   "41b698": {
+    "descricao": "Role-\n1-2: Recarregue cada item que você possui\n3-4: Monstros que você ataca tem -1 de dado até o final do turno.\n5-6: Monstros que você ataca tem +2 de dado até o final do turno",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "recarregou todos os items",
+            "kind": "rechargeAll",
+            "max": 2,
+            "min": 1
+          },
+          {
+            "amount": -1,
+            "desc": "-1 de dado dos monstros atacados",
+            "kind": "tempMonsterRollMod",
+            "max": 4,
+            "min": 3
+          },
+          {
+            "amount": 2,
+            "desc": "+2 de dado dos monstros atacados",
+            "kind": "tempMonsterRollMod",
+            "max": 6,
+            "min": 5
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XXI. The World",
+    "nome": "Pílula!",
+    "revisada": true,
+    "subtipo": "PILULA",
     "tags": [
       "BASE_GAME",
-      "L_TAROT_MISC"
+      "L_TAROT_MISC",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -2218,8 +2519,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "43f3b7": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "IX. The Hermit",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -2480,8 +2795,22 @@
     "tipo": "LOOT"
   },
   "4c7b0f": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Soul Heart",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_SOUL_HEART"
@@ -2920,10 +3249,27 @@
     "tipo": "SALA"
   },
   "595985": {
+    "descricao": "Na primeira vez que você matar um monstro no seu turno, cure 1 de vida e você pode atacar mais uma vez neste turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Na 1a morte de monstro no seu turno: cura 1 Vida e +1 ataque extra",
+        "kind": "theTickFirstKill",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterKilled"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Sticky Nickel",
+    "nome": "Carrapato",
+    "notasImplementadas": "Na primeira vez que você matar um monstro no seu turno, cure 1 de vida e você pode atacar mais uma vez neste turno.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
+      "Eternal",
       "L_NICKEL",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -3212,8 +3558,22 @@
     "vida": 5
   },
   "6460ca": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dad's Note",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_TAROT_MISC",
       "REQUIEM"
@@ -3262,8 +3622,23 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "65cffa": {
+    "descricao": "Quando isto for destruído, ganhe +1 tesouro.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Quando destruido, ganhe +1 tesouro",
+        "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onDestroyed"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Wishbone",
+    "nome": "Osso da sorte",
+    "notasImplementadas": "Quando isto for destruído, ganhe +1 tesouro.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "Item",
       "L_TRINKET",
@@ -3425,8 +3800,41 @@
     "tipo": "TESOURO"
   },
   "6c412e": {
+    "descricao": "Role-\n1-2: Cada jogador sofre 1 de dano.\n3-4: Cada monstro sofre 1 de dano.\n5-6: Cada jogador sofre 2 de dano.",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "1 de dano em todos os jogadores",
+            "kind": "damageAllPlayers",
+            "max": 2,
+            "min": 1
+          },
+          {
+            "amount": 1,
+            "desc": "1 de dano em todos os monstros",
+            "kind": "damageAllMonsters",
+            "max": 4,
+            "min": 3
+          },
+          {
+            "amount": 2,
+            "desc": "2 de dano em todos os jogadores",
+            "kind": "damageAllPlayers",
+            "max": 6,
+            "min": 5
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XIV. Temperance",
+    "nome": "XVI. A Torre",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -3742,8 +4150,22 @@
     "tipo": "TESOURO"
   },
   "72a3fb": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "5 centavos",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -3957,11 +4379,37 @@
     "vida": 4
   },
   "78ac26": {
+    "descricao": "Escolha um-\n- O jogador ativo pode atacar mais uma vez neste turno.\n- Ponha a carta do topo do deck de monstros em um espaço de monstro que não está sendo atacado",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "Jogador ativo pode atacar +1 vez",
+            "kind": "extraAttack",
+            "label": "+1 Ataque no Turno",
+            "target": "activePlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Coloca topo de monstros em espaco fora de combate",
+            "kind": "placeTopMonsterNonCombat",
+            "label": "Topo Monstros -> Espaco Livre",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Golden Trinket",
+    "nome": "Chave",
+    "notasImplementadas": "Escolha um-\n- O jogador ativo pode atacar mais uma vez neste turno.\n- Ponha a carta do topo do deck de monstros em um espaço de monstro que não está sendo atacado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -4303,10 +4751,48 @@
     "tipo": "SALA"
   },
   "807ea9": {
+    "descricao": "Role-\n1-2: Loot 3, ponha 3 cartas da sua mão no topo do deck de loot em qualquer ordem\n3-4: Loot 3, ponha 1 carta da sua mão no topo do deck de loot\n5-6: Loot 3",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 3,
+            "desc": "Loot 3 e devolva 3 cartas ao topo",
+            "kind": "lootAndPutTop",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Loot 3 e devolva 1 carta ao topo",
+            "kind": "lootAndPutTop",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 3,
+            "desc": "Loot 3",
+            "kind": "drawLoot",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Magic Marker",
+    "nome": "Pílulas",
+    "notasImplementadas": "Role-\n1-2: Loot 3, ponha 3 cartas da sua mão no topo do deck de loot em qualquer ordem\n3-4: Loot 3, ponha 1 carta da sua mão no topo do deck de loot\n5-6: Loot 3",
+    "revisada": true,
+    "subtipo": "PILULA",
     "tags": [
       "L_TAROT_MISC",
+      "Pill",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -4576,8 +5062,22 @@
     "vida": 1
   },
   "858cdd": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "II. The High Priestess",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -4674,11 +5174,25 @@
     "tipo": "TESOURO"
   },
   "88e7e3": {
+    "descricao": "Dê 2 de dano em um monstro ou jogador",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "2 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Lucky Toe",
+    "nome": "Mega bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
+      "Bomb",
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -4969,8 +5483,22 @@
     "tipo": "TESOURO"
   },
   "8fe3fc": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Pills!",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_PILL",
@@ -5107,8 +5635,22 @@
     "tipo": "LOOT"
   },
   "938c8f": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lost Soul",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_LOST_SOUL"
@@ -5361,8 +5903,22 @@
     "tipo": "TESOURO"
   },
   "9be0b8": {
+    "descricao": "Escolha uma rolagem de dado, então role novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "rerolagem de dado",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Butter Bean!",
+    "nome": "Fragmento de dado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_BUTTER_BEAN",
       "REQUIEM"
@@ -5415,12 +5971,26 @@
     "tipo": "PERSONAGEM"
   },
   "9c0403": {
+    "descricao": "Escolha um jogador para prevenir o próximo 2 de dano que sofreria",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "preveniu 2 de dano",
+        "kind": "preventDamage",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Swallowed Penny",
+    "nome": "V. O Hierofante",
+    "notasImplementadas": "Não é 2 de vida, é prevenir o próximo 2 de dano inteiro.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -5494,11 +6064,26 @@
     "tipo": "TESOURO"
   },
   "9dcf56": {
+    "descricao": "Habilidades e a penalidade de morte não podem fazer você descartar loot ou perder dinheiro.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Habilidades e morte nao fazem descartar loot ou perder dinheiro",
+        "kind": "greedProtection",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Pills!",
+    "nome": "Costela do greed",
+    "notasImplementadas": "Habilidades e a penalidade de morte não podem fazer você descartar loot ou perder dinheiro.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "L_PILL",
-      "Pill",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -5632,8 +6217,35 @@
     "tipo": "PERSONAGEM"
   },
   "a1c887": {
+    "descricao": "Escolha um-\n- Sofra 1 de dano e ganhe 4c.\n- Sofra 2 de dano e ganhe 8c.",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "-1 Vida e +4c",
+            "kind": "temperanceChoice",
+            "label": "Sofrer 1 dano e ganhar 4c",
+            "target": "self"
+          },
+          {
+            "amount": 2,
+            "desc": "-2 Vida e +8c",
+            "kind": "temperanceChoice",
+            "label": "Sofrer 2 dano e ganhar 8c",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XIII. Death",
+    "nome": "XIV. Equilíbrio",
+    "notasImplementadas": "Escolha um-\n- Sofra 1 de dano e ganhe 4c.\n- Sofra 2 de dano e ganhe 8c.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -5772,8 +6384,22 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "a4a52d": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lil Battery",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_BATTERY"
@@ -5781,8 +6407,23 @@
     "tipo": "LOOT"
   },
   "a50474": {
+    "descricao": "Mate um jogador.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Mate o jogador escolhido",
+        "kind": "killPlayer",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XII. The Hanged Man",
+    "nome": "XIII. Morte",
+    "notasImplementadas": "Mate um jogador.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -5926,8 +6567,22 @@
     "vida": 2
   },
   "a8dc38": {
+    "descricao": "Ganhe 3c.",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul Heart",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_SOUL_HEART",
       "REQUIEM"
@@ -5952,8 +6607,23 @@
     "vida": 4
   },
   "a8f306": {
+    "descricao": "Escolha o jogador com mais almas ou com menos almas. Esse jogador destrói uma alma.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogador com mais ou menos almas destroi 1 alma",
+        "kind": "judgementDestroySoul",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XVIII. The Moon",
+    "nome": "XX. Julgamento",
+    "notasImplementadas": "Escolha o jogador com mais almas ou com menos almas. Esse jogador destrói uma alma.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -5998,8 +6668,23 @@
     "vida": 3
   },
   "a9801f": {
+    "descricao": "Escolha um jogador.\nGanhe loot e c até que você tenha a mesma quantidade que ele.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ganhe loot e moedas ate igualar o jogador escolhido",
+        "kind": "justiceMatch",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "VII. The Chariot",
+    "nome": "VIII. Justiça",
+    "notasImplementadas": "Escolha um jogador.\nGanhe loot e c até que você tenha a mesma quantidade que ele.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -6239,8 +6924,22 @@
     "tipo": "SALA"
   },
   "b38e82": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "I. The Magician",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -6347,11 +7046,25 @@
     "tipo": "ALMA_BONUS"
   },
   "b81489": {
+    "descricao": "Cancele um ataque à um monstro e ponha este monstro no fundo do deck de monstros.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cancela ataque e envia monstro ao fundo do deck",
+        "kind": "emergencyContact",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Callus",
+    "nome": "Contato de emergência",
+    "notasImplementadas": "Cancele um ataque à um monstro e ponha este monstro no fundo do deck de monstros.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -6382,8 +7095,23 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "b8a42f": {
+    "descricao": "Escolha um jogador.\nEle ganha +1 de taque até o fim do turno e pode atacar mais uma vez nesse turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ATK ate o fim do turno e +1 ataque extra",
+        "kind": "strengthBuff",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "X. Wheel of Fortune",
+    "nome": "XI. Força",
+    "notasImplementadas": "Escolha um jogador.\nEle ganha +1 de taque até o fim do turno e pode atacar mais uma vez nesse turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -6474,8 +7202,23 @@
     "tipo": "LOOT"
   },
   "bb75c6": {
+    "descricao": "Olhe para a mão de cada jogador, então ganhe 2 loot",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "Olhe a mao de cada jogador e ganhe +2 Loot",
+        "kind": "theWorldReveal",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XX. Judgement",
+    "nome": "XXI. O Mundo",
+    "notasImplementadas": "Olhe para a mão de cada jogador, então ganhe 2 loot",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -6693,11 +7436,24 @@
     "tipo": "TESOURO"
   },
   "c21c4c": {
+    "descricao": "Escolha um jogador para prevenir o próximo 1 de dano que ele sofreria",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "prevenir 1 de dano",
+        "kind": "preventDamage",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "PILLS!",
+    "nome": "Coração da alma",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_PILL",
-      "Pill",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -6847,8 +7603,23 @@
     "vida": 3
   },
   "c68ee3": {
+    "descricao": "Se você usa-la, ganhe um turno extra e coloque a carta na parte inferior do deck de loot.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ganhe um turno extra e coloque no fundo do deck de loot",
+        "kind": "theSunExtraTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XIX. The Sun",
+    "nome": "XIX. O Sol",
+    "notasImplementadas": "Se você usa-la, ganhe um turno extra e coloque a carta na parte inferior do deck de loot.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -7086,8 +7857,65 @@
     "vida": 3
   },
   "ccbb2b": {
+    "descricao": "Role-\n1: Ganhe 1c\n2: Sofra 2 de dano\n3: Ganhe 3 loot\n4: Perca 4c\n5: Ganhe 5c\n6: Ganhe 1 tesouro",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1c",
+            "kind": "gainCoins",
+            "max": 1,
+            "min": 1
+          },
+          {
+            "amount": 2,
+            "desc": "2 de dano sofrido",
+            "kind": "dealDamage",
+            "max": 2,
+            "min": 2
+          },
+          {
+            "amount": 3,
+            "desc": "+3 loot",
+            "kind": "drawLoot",
+            "max": 3,
+            "min": 3
+          },
+          {
+            "amount": 4,
+            "desc": "-4c",
+            "kind": "loseCoins",
+            "max": 4,
+            "min": 4,
+            "target": "self"
+          },
+          {
+            "amount": 5,
+            "desc": "+5c",
+            "kind": "gainCoins",
+            "max": 5,
+            "min": 5,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "+1 tesouro",
+            "kind": "gainTreasure",
+            "max": 6,
+            "min": 6,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "VIII. Justice",
+    "nome": "X. Roda da Fortuna",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -7163,8 +7991,23 @@
     "tipo": "SALA"
   },
   "cebd49": {
+    "descricao": "Escolha um jogador.\nEle ganha +1 de ataque e +1 de vida até o fim do turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ATK e +1 Vida ate o fim do turno",
+        "kind": "chariotBuff",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "VI. The Lovers",
+    "nome": "VII. A carruagem",
+    "notasImplementadas": "Escolha um jogador.\nEle ganha +1 de ataque e +1 de vida até o fim do turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -7172,8 +8015,22 @@
     "tipo": "LOOT"
   },
   "cf0f0f": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Soul Heart",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_SOUL_HEART"
@@ -7394,8 +8251,23 @@
     "tipo": "TESOURO"
   },
   "d3dd21": {
+    "descricao": "Adicione ou subtraia um número no texto de efeito de uma carta em jogo ou de loot que está sendo jogada. O número não pode ser menor que 1 ou exceder 6.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ou -1 em um numero no texto/rolagem (min 1, max 6)",
+        "kind": "magicMarker",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Lil Battery",
+    "nome": "Marcador mágico",
+    "notasImplementadas": "Adicione ou subtraia um número no texto de efeito de uma carta em jogo ou de loot que está sendo jogada. O número não pode ser menor que 1 ou exceder 6.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_BATTERY",
       "REQUIEM"
@@ -7611,8 +8483,22 @@
     "tipo": "LOOT"
   },
   "d79058": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Mega Battery",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_BATTERY"
@@ -7740,8 +8626,22 @@
     "tipo": "LOOT"
   },
   "db0835": {
+    "descricao": "Ganhe +1 tesouro",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 tesouro",
+        "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XVI. The Tower",
+    "nome": "XVII. As Estrelas",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -7890,8 +8790,23 @@
     "tipo": "TESOURO"
   },
   "debc2d": {
+    "descricao": "Escolha outro jogador. Loot X, onde X é o número de cartas de loot na mão desse jogador.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "amountExpr": "handCount",
+        "desc": "dobrou quantidade de loot de outro jogador",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "chooseOtherPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Two of Spades",
+    "nome": "Dois de espadas",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_TAROT_MISC",
       "REQUIEM"
@@ -8439,10 +9354,26 @@
     "vida": 3
   },
   "efb121": {
+    "descricao": "Ao ganhar loot, exceto no estágio de loot, ganhe +1 loot",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao ganhar loot fora do estagio de loot, ganhe +1 loot",
+        "kind": "luckyThumb",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Key",
+    "nome": "Dedão sortudo",
+    "notasImplementadas": "Ao ganhar loot, exceto no estágio de loot, ganhe +1 loot",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "L_TAROT_MISC",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -8500,8 +9431,22 @@
     "vida": 3
   },
   "f0cea2": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lil Battery",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_BATTERY"
@@ -8509,12 +9454,24 @@
     "tipo": "LOOT"
   },
   "f16ef4": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Tick",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "Eternal",
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -8573,18 +9530,60 @@
     "tipo": "PERSONAGEM"
   },
   "f2b378": {
+    "descricao": "Role-\n1-3: Dê isto para o jogador à sua esquerda\n4-6: Ganhe 5c",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "De esta carta para o jogador a sua esquerda",
+            "kind": "giveCardToLeftPlayer",
+            "max": 3,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 5,
+            "desc": "Ganhe 5c",
+            "kind": "gainCoins",
+            "max": 6,
+            "min": 4,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Rib of Greed",
+    "nome": "Moeda gruadada",
+    "notasImplementadas": "Role-\n1-3: Dê isto para o jogador à sua esquerda\n4-6: Ganhe 5c",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
   },
   "f2c7a8": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "III. The Empress",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -8752,8 +9751,22 @@
     "tipo": "TESOURO"
   },
   "f6e14a": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lil Battery",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_BATTERY"
@@ -8761,8 +9774,23 @@
     "tipo": "LOOT"
   },
   "f72dbb": {
+    "descricao": "Se for usa-la, destrua um item que você possui e roube um item não-eterno de um jogador ou da loja",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Destrua 1 item seu e roube 1 item nao-eterno de outro jogador ou da loja",
+        "kind": "theDevilSwap",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "XV. The Devil",
+    "nome": "XV. O Diabo",
+    "notasImplementadas": "Se for usa-la, destrua um item que você possui e roube um item não-eterno de um jogador ou da loja",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -8863,8 +9891,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "f84102": {
+    "descricao": "Ganhe 10c.",
+    "efeitos": [
+      {
+        "amount": 10,
+        "desc": "+10c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "0. The Fool",
+    "nome": "Dez centavos!!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TAROT_MISC"
@@ -9103,8 +10145,22 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "fe7f7a": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Lil Battery",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_BATTERY"
