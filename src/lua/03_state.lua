@@ -1,5 +1,5 @@
 -- ============================================================================
--- 03_state.lua — Estado central da partida + registro de triggers de turno
+-- 03_state.lua — Estado central da partida (com visibilidade individual por cor)
 -- ============================================================================
 
 FS4 = FS4 or {}
@@ -20,6 +20,8 @@ do
             shopBuysMax = 1,
             attacksRemaining = 1,
             attacksMax = 1,
+            attackRollsThisTurn = 0,
+            nextAttackRollPenalty = 0,
             shopSlotsCount = FS4.Config.DEFAULT_SHOP_SLOTS,
             monsterSlotsCount = FS4.Config.DEFAULT_MONSTER_SLOTS,
             shopPrice = FS4.Config.DEFAULT_SHOP_PRICE,
@@ -28,11 +30,14 @@ do
             roomsEnabled = true,
             monsterDiedThisTurn = false,
             pendingRoomChoice = nil,
-            hudMinimized = false,
-            shopOpen = false,
-            logOpen = false,
+            pendingCurse = nil,
+            pendingReward = nil,
+            -- Mapas individuais por cor (cada jogador controla sua propria HUD!)
+            pendingDeaths = {},      -- [color] = { playerColor, discardedLoot, destroyedItem }
+            pendingDrafts = {},      -- [color] = { options = { {guid, nome, item, itemGUID}, ... } }
+            logOpenByColor = {},     -- [color] = true/false
+            scoreOpenByColor = {},   -- [color] = true/false
             stackOpen = false,
-            scoreOpen = false,
             winSouls = FS4.Config.DEFAULT_WIN_SOULS,
             winnerColor = nil,
             autoStackDice = true,
@@ -41,10 +46,7 @@ do
             stackSeq = 0,
             stack = {},
             combat = { active = false },
-            pendingReward = nil,
-            pendingDeath = nil,
             log = {},
-            -- Registro extensivel de triggers (Etapa 4 conectara efeitos de cartas aqui)
             triggers = {
                 onTurnStart = {},
                 onTurnEnd = {}
@@ -59,43 +61,46 @@ do
     end
 
     function State.serialize()
+        local d = State.data
         return {
-            started = State.data.started,
-            turnNumber = State.data.turnNumber,
-            activeColor = State.data.activeColor,
-            phase = State.data.phase,
-            activePlayers = State.data.activePlayers,
-            lootPlaysRemaining = State.data.lootPlaysRemaining,
-            lootPlaysMax = State.data.lootPlaysMax,
-            shopBuysRemaining = State.data.shopBuysRemaining,
-            shopBuysMax = State.data.shopBuysMax,
-            attacksRemaining = State.data.attacksRemaining,
-            attacksMax = State.data.attacksMax,
-            shopSlotsCount = State.data.shopSlotsCount,
-            monsterSlotsCount = State.data.monsterSlotsCount,
-            shopPrice = State.data.shopPrice,
-            autoDrawOnTurnStart = State.data.autoDrawOnTurnStart,
-            autoHealOnTurnEnd = State.data.autoHealOnTurnEnd,
-            roomsEnabled = State.data.roomsEnabled,
-            monsterDiedThisTurn = State.data.monsterDiedThisTurn,
-            pendingRoomChoice = State.data.pendingRoomChoice,
-            hudMinimized = State.data.hudMinimized,
-            shopOpen = State.data.shopOpen,
-            logOpen = State.data.logOpen,
-            stackOpen = State.data.stackOpen,
-            scoreOpen = State.data.scoreOpen,
-            winSouls = State.data.winSouls,
-            winnerColor = State.data.winnerColor,
-            autoStackDice = State.data.autoStackDice,
-            autoStackDrops = State.data.autoStackDrops,
-            combatRollAutoSec = State.data.combatRollAutoSec,
-            stackSeq = State.data.stackSeq,
-            stack = State.data.stack,
-            combat = State.data.combat,
-            pendingReward = State.data.pendingReward,
-            pendingDeath = State.data.pendingDeath,
-            log = State.data.log,
-            triggers = State.data.triggers
+            started = d.started,
+            turnNumber = d.turnNumber,
+            activeColor = d.activeColor,
+            phase = d.phase,
+            activePlayers = d.activePlayers,
+            lootPlaysRemaining = d.lootPlaysRemaining,
+            lootPlaysMax = d.lootPlaysMax,
+            shopBuysRemaining = d.shopBuysRemaining,
+            shopBuysMax = d.shopBuysMax,
+            attacksRemaining = d.attacksRemaining,
+            attacksMax = d.attacksMax,
+            attackRollsThisTurn = d.attackRollsThisTurn,
+            nextAttackRollPenalty = d.nextAttackRollPenalty,
+            shopSlotsCount = d.shopSlotsCount,
+            monsterSlotsCount = d.monsterSlotsCount,
+            shopPrice = d.shopPrice,
+            autoDrawOnTurnStart = d.autoDrawOnTurnStart,
+            autoHealOnTurnEnd = d.autoHealOnTurnEnd,
+            roomsEnabled = d.roomsEnabled,
+            monsterDiedThisTurn = d.monsterDiedThisTurn,
+            pendingRoomChoice = d.pendingRoomChoice,
+            pendingCurse = d.pendingCurse,
+            pendingReward = d.pendingReward,
+            pendingDeaths = d.pendingDeaths,
+            pendingDrafts = d.pendingDrafts,
+            logOpenByColor = d.logOpenByColor,
+            scoreOpenByColor = d.scoreOpenByColor,
+            stackOpen = d.stackOpen,
+            winSouls = d.winSouls,
+            winnerColor = d.winnerColor,
+            autoStackDice = d.autoStackDice,
+            autoStackDrops = d.autoStackDrops,
+            combatRollAutoSec = d.combatRollAutoSec,
+            stackSeq = d.stackSeq,
+            stack = d.stack,
+            combat = d.combat,
+            log = d.log,
+            triggers = d.triggers
         }
     end
 
@@ -103,8 +108,12 @@ do
         State.data = defaultData()
         if type(saved) ~= "table" then return end
 
+        local nullable = {
+            activeColor = true, winnerColor = true, pendingReward = true,
+            pendingRoomChoice = true, pendingCurse = true
+        }
         for k, v in pairs(saved) do
-            if State.data[k] ~= nil or k == "activeColor" or k == "winnerColor" or k == "pendingReward" or k == "pendingDeath" or k == "pendingRoomChoice" then
+            if State.data[k] ~= nil or nullable[k] then
                 State.data[k] = v
             end
         end
@@ -117,9 +126,11 @@ do
         State.data.log = State.data.log or {}
         State.data.stack = State.data.stack or {}
         State.data.stackSeq = tonumber(State.data.stackSeq) or 0
-        if type(State.data.combat) ~= "table" then
-            State.data.combat = { active = false }
-        end
+        if type(State.data.combat) ~= "table" then State.data.combat = { active = false } end
+        if type(State.data.pendingDeaths) ~= "table" then State.data.pendingDeaths = {} end
+        if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
+        if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
+        if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         State.data.activePlayers = State.data.activePlayers or {}
     end
 
@@ -130,8 +141,11 @@ do
         end
     end
 
-    -- Registra um trigger de inicio ou fim de turno (pode ser de carta ou lembrete)
-    -- trigger: { id, ownerColor, cardName, description, effectType, amount }
+    function State.removeLastLogEntry()
+        if #(State.data.log or {}) == 0 then return nil end
+        return table.remove(State.data.log, 1)
+    end
+
     function State.registerTrigger(hookName, trigger)
         if not State.data.triggers[hookName] then
             State.data.triggers[hookName] = {}
@@ -169,6 +183,8 @@ do
         State.data.shopBuysRemaining = 1
         State.data.attacksMax = 1
         State.data.attacksRemaining = 1
+        State.data.attackRollsThisTurn = 0
+        State.data.nextAttackRollPenalty = 0
     end
 
     FS4.State = State

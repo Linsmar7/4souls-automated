@@ -69,14 +69,15 @@ do
         if FS4.Stack and FS4.Stack.onCardDropped then
             FS4.Stack.onCardDropped(player_color, objeto)
         end
-        -- Checa se uma carta foi colocada na area de Almas (slots 17..20) para atualizar placar/vitoria
+        -- Checa se uma carta foi colocada na area de Almas (slots 17..20) ou Monstros para atualizar placar/botoes
         if FS4.TableAPI.isValid(objeto) and (objeto.tag == "Card" or objeto.tag == "Deck") then
             Wait.time(function()
                 FS4.TableAPI.checkVictory(nil)
-                if FS4.State.data.scoreOpen and FS4.HUD and FS4.HUD.refreshScore then
-                    FS4.HUD.refreshScore()
+                if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
+                if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                    FS4.BoardButtons.refreshMonsterAttackButtons()
                 end
-            end, 0.5)
+            end, 0.55)
         end
     end
 
@@ -163,7 +164,8 @@ do
         if lower == "!ajuda" or lower == "!fs4" then
             printToAll("=== Four Souls Automated PT-BR (" .. FS4.Config.VERSION .. ") ===", { 0.96, 0.77, 0.26 })
             printToAll("!iniciar — Embaralha decks, da 3c/3 Loots, abre Loja/Monstros e inicia turnos", { 0.9, 0.9, 0.9 })
-            printToAll("!passar  — Executa fim de turno (cura monstros, checa mao) e passa a vez", { 0.9, 0.9, 0.9 })
+            printToAll("!sortear3 — Sorteia 3 opcoes aleatorias de Personagem so para voce escolher", { 0.9, 0.9, 0.9 })
+            printToAll("!passar  — Executa fim de turno (cura monstros, checa mao, troca sala) e passa a vez", { 0.9, 0.9, 0.9 })
             printToAll("!loot [N] — Puxa N cartas de Loot para sua mao", { 0.9, 0.9, 0.9 })
             printToAll("!moedas [+/-N] — Adiciona ou remove N moedas (ex: !moedas +4 ou !moedas -2)", { 0.9, 0.9, 0.9 })
             printToAll("!repor   — Repoe slots vazios da Loja", { 0.9, 0.9, 0.9 })
@@ -181,9 +183,14 @@ do
                 FS4.Rooms.discardAndReplace(color)
             end
             return false
+        elseif lower == "!sortear3" or lower == "!draft" then
+            if FS4.CharDraft then FS4.CharDraft.openDraft(color) end
+            return false
         elseif lower == "!placar" then
-            FS4.State.data.scoreOpen = not FS4.State.data.scoreOpen
-            FS4.HUD.refreshScore()
+            if FS4.Config.isValidPlayerColor(color) then
+                FS4.State.data.scoreOpenByColor[color] = not FS4.State.data.scoreOpenByColor[color]
+                FS4.HUD.refreshScore()
+            end
             return false
         elseif lower:sub(1, 6) == "!almas" then
             local meta = tonumber(lower:match("^!almas%s+(%d+)"))

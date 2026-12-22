@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Four Souls PT-BR — Revisor de Cartas (742)</title>
+<style>
+  :root {
+    --bg: #12100f;
+    --panel: #1b1715;
+    --panel2: #241e1b;
+    --border: #4a3b31;
+    --text: #f3ece6;
+    --muted: #b7aaa0;
+    --accent: #e09132;
+    --green: #38a169;
+    --red: #e53e3e;
+    --purple: #9f7aea;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 16px; margin: 0; color: var(--accent); }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+  .bar { flex: 1; height: 10px; background: #2c2420; border-radius: 6px; overflow: hidden; max-width: 260px; }
+  .bar-fill { height: 100%; background: var(--green); width: 0%; transition: width .2s; }
+  .badge { font-size: 12px; color: var(--muted); }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .btn:hover { filter: brightness(1.15); }
+  .btn-primary { background: var(--accent); color: #16100b; border-color: var(--accent); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+  main { flex: 1; display: grid; grid-template-columns: 310px 360px 1fr; overflow: hidden; }
+  .sidebar {
+    border-right: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .filters { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .filters input, .filters select {
+    width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 13px;
+  }
+  .card-list { flex: 1; overflow-y: auto; }
+  .card-row {
+    padding: 8px 10px; border-bottom: 1px solid #26201d; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px;
+  }
+  .card-row:hover { background: #27211d; }
+  .card-row.active { background: #362920; border-left: 4px solid var(--accent); }
+  .card-row .sub { font-size: 11px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #4a3f38; flex-shrink: 0; }
+  .dot.ok { background: var(--green); }
+  .preview-col {
+    border-right: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column;
+    align-items: center; gap: 12px; overflow-y: auto; background: #161311;
+  }
+  .card-frame {
+    width: 310px; height: 425px; border-radius: 12px; border: 2px solid var(--border);
+    background-color: #0b0908; background-repeat: no-repeat; box-shadow: 0 8px 24px rgba(0,0,0,.6);
+    position: relative; overflow: hidden;
+  }
+  .card-frame.landscape { width: 320px; height: 235px; }
+  .meta-box {
+    width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .editor-col { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  input[type="text"], input[type="number"], select, textarea {
+    padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 78px; line-height: 1.4; }
+  .section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .section h3 { margin: 0; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+  .actions-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .status-msg { font-size: 13px; color: var(--green); font-weight: 600; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .checkbox-row input { width: 18px; height: 18px; }
+  pre#buildOut {
+    background: #0c0a09; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
+    font-size: 12px; color: #d6ccc2; white-space: pre-wrap; max-height: 180px; overflow-y: auto; display: none;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Four Souls PT-BR — Revisor de Cartas</h1>
+  <div class="progress-wrap">
+    <div class="bar"><div class="bar-fill" id="progBar"></div></div>
+    <span class="badge" id="progText">0 / 0 revisadas</span>
+  </div>
+  <button class="btn" id="btnPrev" title="Atalho: Alt+Seta Esquerda">← Anterior</button>
+  <button class="btn" id="btnNext" title="Atalho: Alt+Seta Direita">Próxima →</button>
+  <button class="btn btn-green" id="btnSaveNext" title="Atalho: Ctrl+Enter">Salvar & Revisada →</button>
+  <button class="btn btn-purple" id="btnBuild">Compilar & Copiar pro TTS</button>
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div class="filters">
+      <input type="text" id="fSearch" placeholder="Buscar por nome, GUID ou descrição..." />
+      <select id="fDeck">
+        <option value="">Todos os baralhos</option>
+        <option value="Loots">Loots</option>
+        <option value="Monstros">Monstros</option>
+        <option value="Tesouros">Tesouros</option>
+        <option value="Salas">Salas</option>
+        <option value="Personagens">Personagens</option>
+        <option value="Souls">Souls (Almas Bônus)</option>
+      </select>
+      <select id="fStatus">
+        <option value="">Todas (Revisadas e Pendentes)</option>
+        <option value="pending">Somente Pendentes</option>
+        <option value="reviewed">Somente Revisadas ✓</option>
+      </select>
+    </div>
+    <div class="card-list" id="cardList"></div>
+  </aside>
+
+  <section class="preview-col">
+    <div class="card-frame" id="cardFrame"></div>
+    <div class="meta-box" id="metaBox">Selecione uma carta...</div>
+  </section>
+
+  <section class="editor-col">
+    <div class="section">
+      <h3>Identificação da Carta</h3>
+      <div class="grid2">
+        <label>Nome (PT-BR)
+          <input type="text" id="edNome" placeholder="Ex: 3 Centavos!, Mordizita, Chifre Curvo..." />
+        </label>
+        <label>Tipo
+          <select id="edTipo">
+            <option value="LOOT">LOOT</option>
+            <option value="MONSTRO">MONSTRO</option>
+            <option value="EVENTO_MONSTRO">EVENTO_MONSTRO (Baú, Armadilha, etc.)</option>
+            <option value="MALDICAO">MALDICAO (Curse)</option>
+            <option value="TESOURO">TESOURO</option>
+            <option value="SALA">SALA</option>
+            <option value="PERSONAGEM">PERSONAGEM</option>
+            <option value="ITEM_INICIAL">ITEM_INICIAL</option>
+            <option value="ALMA_BONUS">ALMA_BONUS</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Subtipo (opcional)
+          <select id="edSubtipo">
+            <option value="">(Nenhum)</option>
+            <option value="PASSIVO">PASSIVO</option>
+            <option value="ATIVO">ATIVO</option>
+            <option value="PAGO">PAGO</option>
+            <option value="USO_UNICO">USO_UNICO</option>
+            <option value="ALMA">ALMA</option>
+            <option value="MOEDA">MOEDA</option>
+            <option value="BOMBA">BOMBA</option>
+            <option value="TRINKET">TRINKET</option>
+            <option value="TAROT">TAROT</option>
+            <option value="RUNA">RUNA</option>
+            <option value="PILULA">PILULA</option>
+            <option value="CORACAO">CORACAO</option>
+            <option value="CANCELAR">CANCELAR (Feijão Manteiga)</option>
+            <option value="DADO">DADO (Caco de Dado)</option>
+            <option value="BATERIA">BATERIA</option>
+          </select>
+        </label>
+        <label>Tags (separadas por vírgula)
+          <input type="text" id="edTags" placeholder="Ex: M_BOSS, BASE_GAME" />
+        </label>
+      </div>
+      <label>Descrição / Texto da Carta (PT-BR)
+        <textarea id="edDesc" placeholder="Texto exatamente como está na carta em PT-BR..."></textarea>
+      </label>
+    </div>
+
+    <div class="section" id="secMonster">
+      <h3>Atributos & Recompensas (Monstros)</h3>
+      <div class="grid4">
+        <label>Vida (HP) <input type="number" id="edVida" min="0" max="20" /></label>
+        <label>Rolagem (+) <input type="number" id="edRolagem" min="0" max="6" /></label>
+        <label>Ataque (ATK) <input type="number" id="edAtaque" min="0" max="20" /></label>
+        <label>Almas <input type="number" id="edAlmas" min="0" max="4" /></label>
+      </div>
+      <div class="grid4">
+        <label>Recomp. Moedas <input type="number" id="edRewMoedas" min="0" max="99" /></label>
+        <label>Recomp. Loots <input type="number" id="edRewLoots" min="0" max="10" /></label>
+        <label>Recomp. Tesouros <input type="number" id="edRewTesouros" min="0" max="10" /></label>
+        <label>Recomp. Almas <input type="number" id="edRewAlmas" min="0" max="4" /></label>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Automação / Efeitos (Opcional — usado pelo Motor do TTS)</h3>
+      <div class="grid2">
+        <label>Gatilho (Trigger)
+          <select id="edTrigger">
+            <option value="">(Nenhum / Manual)</option>
+            <option value="onResolve">Ao Resolver na Pilha (Loot / Evento)</option>
+            <option value="onTurnStart">Início do Turno</option>
+            <option value="onTurnEnd">Fim do Turno</option>
+            <option value="onMonsterKilled">Ao Matar Monstro</option>
+            <option value="onPlayerDeath">Ao Morrer</option>
+            <option value="onCombatDamageTaken">Monstro: Ao Sofrer Dano de Combate</option>
+            <option value="passive">Passivo Contínuo (Mesa / Sala)</option>
+          </select>
+        </label>
+        <label>Ação Automática
+          <select id="edEffectKind">
+            <option value="">(Nenhuma)</option>
+            <option value="gainCoins">Ganhar Moedas (+N)</option>
+            <option value="drawLoot">Comprar Loots (+N)</option>
+            <option value="gainTreasure">Ganhar Tesouro Grátis (+N)</option>
+            <option value="addTempLife">Vida Temporária (+N)</option>
+            <option value="damageCombatMonster">Dano no Monstro em Combate (N)</option>
+            <option value="cancelNextOnStack">Cancelar Próximo Item na Pilha</option>
+            <option value="rerollNextOnStack">Rerolar Rolagem na Pilha</option>
+            <option value="doubleCoins">Dobrar Moedas</option>
+            <option value="extraLootPlay">+N Jogada de Loot no Turno</option>
+            <option value="extraShopBuy">+N Compra na Loja no Turno</option>
+            <option value="extraAttack">+N Ataque Extra no Turno</option>
+            <option value="shopDiscount">Desconto na Loja (-Nc)</option>
+            <option value="combatRollBonus">Bônus em Rolagens de Ataque (+N)</option>
+            <option value="firstAttackDamageBonus">Bônus de Dano na 1ª Rolagem de Ataque (+N)</option>
+            <option value="attackerNextRollPenalty">Penalidade na Próxima Rolagem do Atacante (-N)</option>
+            <option value="darkChestRoll">Baú Sombrio (Rolar d6 automático)</option>
+            <option value="chestRoll">Baú (Rolar d6 automático)</option>
+            <option value="applyCurse">Maldição (Escolher Jogador Alvo)</option>
+            <option value="reminder">Lembrete na Pilha / Log</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Valor / Quantidade (N)
+          <input type="number" id="edEffectAmount" min="0" max="99" placeholder="Ex: 1, 3, 5..." />
+        </label>
+        <label>Nota do Efeito / Motivo
+          <input type="text" id="edEffectNote" placeholder="Resumo curto exibido no Log" />
+        </label>
+      </div>
+    </div>
+
+    <div class="actions-bar">
+      <label class="checkbox-row">
+        <input type="checkbox" id="edRevisada" />
+        <span>Marcar como Revisada ✓</span>
+      </label>
+      <button class="btn btn-primary" id="btnSave">Salvar Carta (Ctrl+S)</button>
+      <span class="status-msg" id="statusMsg"></span>
+    </div>
+
+    <pre id="buildOut"></pre>
+  </section>
+</main>
+
+<script>
+let allCards = [];
+let filtered = [];
+let currentGuid = null;
+
+async function loadAll() {
+  const res = await fetch('/api/cards');
+  const json = await res.json();
+  allCards = json.cards || [];
+  applyFilters();
+  if (filtered.length > 0 && !currentGuid) {
+    selectCard(filtered[0].guid);
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const rev = allCards.filter(c => c.data && c.data.revisada).length;
+  const total = allCards.length || 1;
+  document.getElementById('progBar').style.width = ((rev / total) * 100).toFixed(1) + '%';
+  document.getElementById('progText').textContent = `${rev} / ${allCards.length} revisadas`;
+}
+
+function applyFilters() {
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  const deck = document.getElementById('fDeck').value;
+  const st = document.getElementById('fStatus').value;
+
+  filtered = allCards.filter(c => {
+    if (deck && c.sprite.deck !== deck) return false;
+    if (st === 'reviewed' && !(c.data && c.data.revisada)) return false;
+    if (st === 'pending' && (c.data && c.data.revisada)) return false;
+    if (q) {
+      const hay = `${c.guid} ${c.data.nome || ''} ${c.data.descricao || ''} ${c.sprite.deck || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  renderList();
+}
+
+function renderList() {
+  const listEl = document.getElementById('cardList');
+  listEl.innerHTML = '';
+  for (const c of filtered) {
+    const row = document.createElement('div');
+    row.className = 'card-row' + (c.guid === currentGuid ? ' active' : '');
+    row.onclick = () => selectCard(c.guid);
+    row.innerHTML = `
+      <div>
+        <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong></div>
+        <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid} • ${escapeHtml(c.data.tipo || '')}</div>
+      </div>
+      <span class="dot ${c.data.revisada ? 'ok' : ''}" title="${c.data.revisada ? 'Revisada' : 'Pendente'}"></span>
+    `;
+    listEl.appendChild(row);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function selectCard(guid) {
+  const item = allCards.find(c => c.guid === guid);
+  if (!item) return;
+  currentGuid = guid;
+  const d = item.data || {};
+  const sp = item.sprite || {};
+
+  // Preview recortado do Sprite Sheet real da Steam!
+  const frame = document.getElementById('cardFrame');
+  const isRoom = sp.deck === 'Salas' || d.tipo === 'SALA';
+  frame.className = 'card-frame' + (isRoom ? ' landscape' : '');
+  const cols = Math.max(1, sp.numWidth || 1);
+  const rows = Math.max(1, sp.numHeight || 1);
+  const idx = sp.idx || 0;
+  const col = idx % cols;
+  const row = Math.floor(idx / cols);
+  const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+  const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+
+  if (sp.faceUrl) {
+    frame.style.backgroundImage = `url("${sp.faceUrl}")`;
+    frame.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+    frame.style.backgroundPosition = `${posX}% ${posY}%`;
+  } else {
+    frame.style.backgroundImage = 'none';
+  }
+
+  document.getElementById('metaBox').innerHTML = `
+    <strong>GUID:</strong> ${sp.guid} &nbsp;|&nbsp; <strong>Baralho:</strong> ${escapeHtml(sp.deck)}<br>
+    <strong>Sheet:</strong> ${sp.sheetId} (${cols}×${rows}) &nbsp;|&nbsp; <strong>Índice:</strong> ${idx} (Col ${col+1}, Lin ${row+1})
+  `;
+
+  document.getElementById('edNome').value = d.nome || '';
+  document.getElementById('edTipo').value = d.tipo || 'LOOT';
+  document.getElementById('edSubtipo').value = d.subtipo || '';
+  document.getElementById('edTags').value = (d.tags || []).join(', ');
+  document.getElementById('edDesc').value = d.descricao || '';
+
+  document.getElementById('edVida').value = d.vida ?? '';
+  document.getElementById('edRolagem').value = d.rolagem ?? '';
+  document.getElementById('edAtaque').value = d.ataque ?? '';
+  document.getElementById('edAlmas').value = d.almas ?? '';
+
+  const rew = d.recompensas || {};
+  document.getElementById('edRewMoedas').value = rew.moedas ?? '';
+  document.getElementById('edRewLoots').value = rew.loots ?? '';
+  document.getElementById('edRewTesouros').value = rew.tesouros ?? '';
+  document.getElementById('edRewAlmas').value = rew.almas ?? '';
+
+  const eff = d.efeito || {};
+  document.getElementById('edTrigger').value = eff.trigger || '';
+  document.getElementById('edEffectKind').value = eff.kind || '';
+  document.getElementById('edEffectAmount').value = eff.amount ?? '';
+  document.getElementById('edEffectNote').value = eff.desc || '';
+
+  document.getElementById('edRevisada').checked = !!d.revisada;
+  document.getElementById('statusMsg').textContent = '';
+
+  renderList();
+}
+
+function collectFormData(forceReviewed) {
+  const item = allCards.find(c => c.guid === currentGuid);
+  const existing = item ? { ...(item.data || {}) } : {};
+
+  existing.nome = document.getElementById('edNome').value.trim();
+  existing.tipo = document.getElementById('edTipo').value;
+  const sub = document.getElementById('edSubtipo').value;
+  if (sub) existing.subtipo = sub; else delete existing.subtipo;
+
+  const tagsRaw = document.getElementById('edTags').value.split(',').map(s => s.trim()).filter(Boolean);
+  existing.tags = tagsRaw;
+
+  const desc = document.getElementById('edDesc').value.trim();
+  if (desc) existing.descricao = desc; else delete existing.descricao;
+
+  const numOrDel = (key, elId) => {
+    const v = document.getElementById(elId).value;
+    if (v !== '') existing[key] = parseInt(v, 10); else delete existing[key];
+  };
+  numOrDel('vida', 'edVida');
+  numOrDel('rolagem', 'edRolagem');
+  numOrDel('ataque', 'edAtaque');
+  numOrDel('almas', 'edAlmas');
+
+  const rew = {};
+  const rm = document.getElementById('edRewMoedas').value;
+  const rl = document.getElementById('edRewLoots').value;
+  const rt = document.getElementById('edRewTesouros').value;
+  const ra = document.getElementById('edRewAlmas').value;
+  if (rm !== '' && parseInt(rm,10) > 0) rew.moedas = parseInt(rm,10);
+  if (rl !== '' && parseInt(rl,10) > 0) rew.loots = parseInt(rl,10);
+  if (rt !== '' && parseInt(rt,10) > 0) rew.tesouros = parseInt(rt,10);
+  if (ra !== '' && parseInt(ra,10) > 0) rew.almas = parseInt(ra,10);
+  if (Object.keys(rew).length > 0) existing.recompensas = rew; else delete existing.recompensas;
+
+  const trig = document.getElementById('edTrigger').value;
+  const kind = document.getElementById('edEffectKind').value;
+  const amt = document.getElementById('edEffectAmount').value;
+  const note = document.getElementById('edEffectNote').value.trim();
+  if (trig && kind) {
+    existing.efeito = { trigger: trig, kind: kind };
+    if (amt !== '') existing.efeito.amount = parseInt(amt, 10);
+    if (note) existing.efeito.desc = note;
+  } else {
+    delete existing.efeito;
+  }
+
+  existing.revisada = forceReviewed ? true : document.getElementById('edRevisada').checked;
+  return existing;
+}
+
+async function saveCurrent(forceReviewed = false, goNext = false) {
+  if (!currentGuid) return;
+  const data = collectFormData(forceReviewed);
+  const res = await fetch('/api/card', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guid: currentGuid, data })
+  });
+  const json = await res.json();
+  if (json.ok) {
+    const item = allCards.find(c => c.guid === currentGuid);
+    if (item) item.data = data;
+    document.getElementById('edRevisada').checked = !!data.revisada;
+    document.getElementById('statusMsg').textContent = 'Salvo em cards_db.json ✓';
+    updateProgress();
+    if (goNext) {
+      stepCard(1);
+    } else {
+      applyFilters();
+    }
+  } else {
+    document.getElementById('statusMsg').textContent = 'Erro: ' + (json.error || '?');
+  }
+}
+
+function stepCard(delta) {
+  if (filtered.length === 0) return;
+  const idx = filtered.findIndex(c => c.guid === currentGuid);
+  const nextIdx = (idx < 0) ? 0 : Math.min(filtered.length - 1, Math.max(0, idx + delta));
+  selectCard(filtered[nextIdx].guid);
+}
+
+document.getElementById('fSearch').addEventListener('input', applyFilters);
+document.getElementById('fDeck').addEventListener('change', applyFilters);
+document.getElementById('fStatus').addEventListener('change', applyFilters);
+document.getElementById('btnPrev').onclick = () => stepCard(-1);
+document.getElementById('btnNext').onclick = () => stepCard(1);
+document.getElementById('btnSave').onclick = () => saveCurrent(false, false);
+document.getElementById('btnSaveNext').onclick = () => saveCurrent(true, true);
+
+document.getElementById('btnBuild').onclick = async () => {
+  const out = document.getElementById('buildOut');
+  out.style.display = 'block';
+  out.textContent = 'Compilando e copiando para o Tabletop Simulator...';
+  const res = await fetch('/api/build', { method: 'POST' });
+  const json = await res.json();
+  out.textContent = json.output || json.error || 'Concluído.';
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrent(false, false); }
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); saveCurrent(true, true); }
+  if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); stepCard(1); }
+  if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); stepCard(-1); }
+});
+
+loadAll();
+</script>
+</body>
+</html>

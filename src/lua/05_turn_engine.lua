@@ -49,14 +49,29 @@ do
         return #triggers
     end
 
-    -- Revela monstros iniciais nos slots 1..N (se estiverem vazios)
+    -- Revela monstros iniciais nos slots 1..N garantindo que NAO saia Evento nem Maldicao no setup!
     function TurnEngine.fillInitialMonsters(count, callback)
         count = math.min(5, math.max(1, count or FS4.Config.DEFAULT_MONSTER_SLOTS))
         local idx = 1
         local placed = 0
 
+        local function pickRealMonsterGuid(deck)
+            if not FS4.TableAPI.isValid(deck) or deck.tag ~= "Deck" then return nil end
+            local objs = deck.getObjects()
+            for _, info in ipairs(objs) do
+                if type(MONSTROS) == "table" and MONSTROS[info.guid] then
+                    return info.guid
+                end
+            end
+            return nil
+        end
+
         local function step()
             if idx > count then
+                local mdeck = FS4.TableAPI.getDeckObject("MONSTER")
+                if FS4.TableAPI.isValid(mdeck) and mdeck.tag == "Deck" then
+                    mdeck.shuffle()
+                end
                 if callback then callback(placed) end
                 return
             end
@@ -68,18 +83,30 @@ do
             if FS4.TableAPI.isValid(existing) then
                 step()
             else
-                -- Ativa o contador de vida do monstro no slot
                 local counter = getObjectFromGUID(slot.counterGuid)
                 if FS4.TableAPI.isValid(counter) then
                     pcall(function() counter.call("activateZone") end)
                 end
 
-                FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(card)
-                    if FS4.TableAPI.isValid(card) then
-                        placed = placed + 1
-                    end
-                    Wait.time(step, 0.30)
-                end)
+                local mdeck = FS4.TableAPI.getDeckObject("MONSTER")
+                local realGuid = pickRealMonsterGuid(mdeck)
+                if realGuid and FS4.TableAPI.isValid(mdeck) then
+                    mdeck.takeObject({
+                        guid = realGuid,
+                        position = { slot.pos.x, slot.pos.y + 0.6, slot.pos.z },
+                        rotation = { 0, 180, 0 },
+                        smooth = true,
+                        callback_function = function(card)
+                            if FS4.TableAPI.isValid(card) then placed = placed + 1 end
+                            Wait.time(step, 0.30)
+                        end
+                    })
+                else
+                    FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(card)
+                        if FS4.TableAPI.isValid(card) then placed = placed + 1 end
+                        Wait.time(step, 0.30)
+                    end)
+                end
             end
         end
 

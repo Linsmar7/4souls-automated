@@ -17,7 +17,7 @@
        class="fs4DarkPanel"
        rectAlignment="UpperCenter"
        offsetXY="0 -56"
-       width="780"
+       width="840"
        height="38"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
@@ -25,20 +25,21 @@
         <Panel id="fs4_turn_badge" preferredWidth="8" color="#6E5A48" />
         <Text id="fs4_turn_title"
               class="fs4Title"
-              preferredWidth="195"
+              preferredWidth="190"
               fontSize="13"
               alignment="MiddleLeft">FOUR SOULS PT-BR • PRONTO</Text>
         <Text id="fs4_counters_text"
               class="fs4Muted"
               flexibleWidth="1"
               fontSize="11"
-              alignment="MiddleCenter">Use os botoes da mesa ou Iniciar</Text>
+              alignment="MiddleCenter">Use '3 Pers.' e 'Iniciar Partida'</Text>
+        <Button id="fs4_btn_draft" class="fs4BtnStack" preferredWidth="62" onClick="FS4_UI_OpenDraft">3 Pers.</Button>
         <Button id="fs4_btn_start" class="fs4BtnSuccess" preferredWidth="104" onClick="FS4_UI_StartGame">Iniciar Partida</Button>
         <Button id="fs4_btn_endturn" class="fs4BtnPrimary" active="false" preferredWidth="94" onClick="FS4_UI_EndTurn">Passar Turno</Button>
         <Button id="fs4_btn_stack" class="fs4BtnSubtle" preferredWidth="72" onClick="FS4_UI_ToggleStack">
             <Text id="fs4_btn_stack_txt" fontSize="11" fontStyle="Bold" color="#E6DDD3" raycastTarget="false">Pilha (0)</Text>
         </Button>
-        <Button id="fs4_btn_score" class="fs4Btn" preferredWidth="54" onClick="FS4_UI_ToggleScore">Placar</Button>
+        <Button id="fs4_btn_score" class="fs4Btn" preferredWidth="52" onClick="FS4_UI_ToggleScore">Placar</Button>
         <Button id="fs4_btn_autodraw" class="fs4BtnSubtle" preferredWidth="82" onClick="FS4_UI_ToggleAutoDraw">
             <Text id="fs4_btn_autodraw_txt" fontSize="10" color="#E6DDD3" raycastTarget="false">AutoLoot: ON</Text>
         </Button>
@@ -66,7 +67,7 @@
               class="fs4Title"
               flexibleWidth="1"
               fontSize="12"
-              alignment="MiddleLeft">Jogador vs Monstro (HP 2 • Precisa 4+ • ATK 1)</Text>
+              alignment="MiddleLeft">Jogador vs Monstro</Text>
         <Button class="fs4BtnPrimary" preferredWidth="104" onClick="FS4_UI_CombatRoll">Rolar Ataque</Button>
         <Button class="fs4BtnDanger" preferredWidth="76" onClick="FS4_UI_CombatEnd">Encerrar</Button>
     </HorizontalLayout>
@@ -111,19 +112,18 @@
        class="fs4DarkPanel"
        rectAlignment="MiddleLeft"
        offsetXY="12 0"
-       width="368"
-       height="446"
+       width="386"
+       height="448"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
     <VerticalLayout padding="10 10 8 8" spacing="6" childForceExpandHeight="false">
-        <!-- Cabecalho -->
-        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="5" childForceExpandWidth="false">
             <Panel preferredWidth="6" color="#C084FC" />
-            <Text id="fs4_stack_header" class="fs4Title" flexibleWidth="1" fontSize="13" alignment="MiddleLeft">PILHA (0) • TOPO RESOLVE PRIMEIRO</Text>
+            <Text id="fs4_stack_header" class="fs4Title" flexibleWidth="1" fontSize="12" alignment="MiddleLeft">PILHA (0) • TOPO RESOLVE PRIMEIRO</Text>
+            <Button class="fs4BtnSubtle" preferredWidth="52" preferredHeight="24" onClick="FS4_UI_StackClearAll">Limpar</Button>
             <Button class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_ToggleStack">X</Button>
         </HorizontalLayout>
 
-        <!-- Acoes de resolucao do Topo (Modo Agil) -->
         <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
             <Button class="fs4BtnSuccess" onClick="FS4_UI_StackResolveTop">
                 <Text id="fs4_stack_resolve_txt" fontSize="11" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Resolver Topo</Text>
@@ -134,7 +134,6 @@
             <Button class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_StackUndoTop">Desfazer</Button>
         </HorizontalLayout>
 
-        <!-- Barra contextual de modificadores de Rolagem (so aparece se Topo = ROLAGEM) -->
         <HorizontalLayout id="fs4_stack_roll_bar" active="false" preferredHeight="26" flexibleHeight="0" spacing="4" childForceExpandWidth="false">
             <Text color="#F4C542" fontSize="11" fontStyle="Bold" preferredWidth="70" alignment="MiddleLeft">Rolagem:</Text>
             <Button class="fs4BtnDanger" preferredWidth="42" onClick="FS4_UI_StackRollMinus1">-1</Button>
@@ -143,8 +142,7 @@
             <Button class="fs4BtnPrimary" flexibleWidth="1" fontSize="11" onClick="FS4_UI_StackReroll">Rerolar (d6)</Button>
         </HorizontalLayout>
 
-        <!-- Lista LIFO da Pilha (Slot 1 = TOPO) -->
-        <VerticalLayout preferredHeight="280" flexibleHeight="1" spacing="4" childForceExpandHeight="false">
+        <VerticalLayout preferredHeight="282" flexibleHeight="1" spacing="4" childForceExpandHeight="false">
             <Text id="fs4_stack_empty"
                   color="#B8ADA3"
                   fontSize="12"
@@ -154,78 +152,84 @@ Arraste um Loot ao descarte, role um dado
 ou clique abaixo para empilhar uma resposta.</Text>
 
             <Panel id="fs4_stack_slot_1" active="false" color="#261D2EE8" outline="#C084FCE0" outlineSize="1 -1" preferredHeight="32">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_1" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_1" color="#F4C542" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">TOPO #1</Text>
+                    <Text id="fs4_stack_tag_1" color="#F4C542" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">TOPO #1</Text>
                     <Text id="fs4_stack_txt_1" color="#FFFFFF" fontSize="11" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_1" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_2" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_2" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_2" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#2</Text>
+                    <Text id="fs4_stack_tag_2" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#2</Text>
                     <Text id="fs4_stack_txt_2" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_2" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_3" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_3" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_3" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#3</Text>
+                    <Text id="fs4_stack_tag_3" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#3</Text>
                     <Text id="fs4_stack_txt_3" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_3" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_4" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_4" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_4" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#4</Text>
+                    <Text id="fs4_stack_tag_4" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#4</Text>
                     <Text id="fs4_stack_txt_4" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_4" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_5" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_5" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_5" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#5</Text>
+                    <Text id="fs4_stack_tag_5" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#5</Text>
                     <Text id="fs4_stack_txt_5" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_5" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_6" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_6" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_6" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#6</Text>
+                    <Text id="fs4_stack_tag_6" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#6</Text>
                     <Text id="fs4_stack_txt_6" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_6" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_7" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_7" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_7" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#7</Text>
+                    <Text id="fs4_stack_tag_7" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#7</Text>
                     <Text id="fs4_stack_txt_7" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_7" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_8" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 6 0 0" spacing="6" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_8" preferredWidth="6" color="#3B9EFF" />
-                    <Text id="fs4_stack_tag_8" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="78" alignment="MiddleLeft">#8</Text>
+                    <Text id="fs4_stack_tag_8" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#8</Text>
                     <Text id="fs4_stack_txt_8" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_rm_8" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
         </VerticalLayout>
 
-        <!-- Empilhar manualmente (respostas rapidas) -->
         <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
             <Button class="fs4BtnStack" onClick="FS4_UI_StackAddItem">+ Item/Efeito</Button>
             <Button class="fs4Btn" fontSize="11" onClick="FS4_UI_StackAddLoot">+ Resposta Loot</Button>
             <Button class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_StackAddTrigger">+ Trigger</Button>
         </HorizontalLayout>
 
-        <!-- Toggles de captura automatica -->
         <HorizontalLayout preferredHeight="22" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
             <Button class="fs4BtnSubtle" onClick="FS4_UI_ToggleAutoStackDice">
                 <Text id="fs4_stack_autodice_txt" fontSize="10" color="#D6CCC2" raycastTarget="false">Dados: ON</Text>
@@ -241,22 +245,24 @@ ou clique abaixo para empilhar uma resposta.</Text>
 </Panel>
 
 <!-- ====================================================================== -->
-<!-- PAINEL RETRATIL DE LOG / HISTORICO DE MOTIVOS (DIREITA)                -->
+<!-- PAINEL INDIVIDUAL DE LOG / HISTORICO DE MOTIVOS (DIREITA)              -->
 <!-- ====================================================================== -->
 <Panel id="fs4_log_panel"
        active="false"
+       visibility=""
        class="fs4DarkPanel"
        rectAlignment="MiddleRight"
        offsetXY="-12 0"
-       width="360"
+       width="370"
        height="410"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
     <VerticalLayout padding="10 10 8 8" spacing="8" childForceExpandHeight="false">
-        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="5" childForceExpandWidth="false">
             <Text class="fs4Title" flexibleWidth="1" fontSize="13" alignment="MiddleLeft">HISTORICO E MOTIVOS</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="58" preferredHeight="26" onClick="FS4_UI_ClearLog">Limpar</Button>
-            <Button class="fs4BtnSubtle" preferredWidth="28" preferredHeight="26" onClick="FS4_UI_ToggleLog">X</Button>
+            <Button class="fs4BtnDanger" preferredWidth="62" preferredHeight="26" fontSize="10" onClick="FS4_UI_RemoveLastLog">- Ultimo</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="52" preferredHeight="26" onClick="FS4_UI_ClearLog">Limpar</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="26" preferredHeight="26" onClick="FS4_UI_ToggleLog">X</Button>
         </HorizontalLayout>
         <VerticalScrollView preferredHeight="354" flexibleHeight="1" color="#0C0A09F0" scrollSensitivity="25">
             <Text id="fs4_log_body"
@@ -271,10 +277,11 @@ ou clique abaixo para empilhar uma resposta.</Text>
 </Panel>
 
 <!-- ====================================================================== -->
-<!-- MINI-PAINEL RAPIDO DE RECOMPENSA DE MONSTRO (INFERIOR CENTRO)          -->
+<!-- MINI-PAINEL DE RECOMPENSA (VISIVEL APENAS PARA QUEM MATOU O MONSTRO)   -->
 <!-- ====================================================================== -->
 <Panel id="fs4_reward_panel"
        active="false"
+       visibility=""
        class="fs4DarkPanel"
        rectAlignment="LowerCenter"
        offsetXY="0 132"
@@ -299,50 +306,23 @@ ou clique abaixo para empilhar uma resposta.</Text>
 </Panel>
 
 <!-- ====================================================================== -->
-<!-- ASSISTENTE GUIADO DE PENALIDADE DE MORTE (INFERIOR CENTRO)             -->
-<!-- ====================================================================== -->
-<Panel id="fs4_death_panel"
-       active="false"
-       color="#241010F4"
-       outline="#D63031E0"
-       outlineSize="1 -1"
-       rectAlignment="LowerCenter"
-       offsetXY="0 212"
-       width="540"
-       height="94"
-       allowDragging="true"
-       returnToOriginalPositionWhenReleased="false">
-    <VerticalLayout padding="10 10 8 8" spacing="6" childForceExpandHeight="false">
-        <HorizontalLayout preferredHeight="22" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
-            <Text id="fs4_death_title" color="#FF7675" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">PENALIDADE DE MORTE</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="26" preferredHeight="22" onClick="FS4_UI_DeathClose">X</Button>
-        </HorizontalLayout>
-        <Text id="fs4_death_checklist" color="#F0E4E0" fontSize="11" preferredHeight="20" alignment="MiddleLeft">Automatico: Cartas viradas e -1c  |  Pendente: 1 Loot e 1 Item nao-eterno</Text>
-        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="6" childForceExpandWidth="true">
-            <Button class="fs4BtnDanger" fontSize="11" onClick="FS4_UI_DeathDiscardLoot">Descartar 1 Loot Aleatorio</Button>
-            <Button class="fs4BtnPrimary" fontSize="11" onClick="FS4_UI_DeathEndTurn">Encerrar Turno (Morte)</Button>
-            <Button class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_DeathClose">Fechar</Button>
-        </HorizontalLayout>
-    </VerticalLayout>
-</Panel>
-
-<!-- ====================================================================== -->
-<!-- PROMPT DE FIM DE TURNO: TROCAR OU MANTER SALA (EXTENDED RULEBOOK)      -->
+<!-- PROMPT DE FIM DE TURNO: TROCAR SALA (APENAS PARA O JOGADOR ATIVO!)     -->
 <!-- ====================================================================== -->
 <Panel id="fs4_room_prompt"
        active="false"
-       color="#1C1612F4"
+       visibility=""
+       color="#1C1612F6"
        outline="#F4C542E0"
-       outlineSize="1 -1"
-       rectAlignment="LowerCenter"
-       offsetXY="0 132"
-       width="520"
-       height="82"
+       outlineSize="2 -2"
+       rectAlignment="MiddleCenter"
+       offsetXY="0 -140"
+       width="540"
+       height="86"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
-    <VerticalLayout padding="10 10 8 8" spacing="6" childForceExpandHeight="false">
-        <Text id="fs4_room_prompt_title" color="#F4C542" fontSize="12" fontStyle="Bold" preferredHeight="22" alignment="MiddleCenter">FIM DO TURNO • UM MONSTRO MORREU — TROCAR SALA?</Text>
-        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="8" childForceExpandWidth="true">
+    <VerticalLayout padding="10 10 8 8" spacing="8" childForceExpandHeight="false">
+        <Text id="fs4_room_prompt_title" color="#F4C542" fontSize="13" fontStyle="Bold" preferredHeight="24" alignment="MiddleCenter">FIM DO TURNO • TROCAR SALA?</Text>
+        <HorizontalLayout preferredHeight="32" flexibleHeight="0" spacing="10" childForceExpandWidth="true">
             <Button class="fs4BtnPrimary" fontSize="12" onClick="FS4_UI_RoomSwap">Trocar Sala (Descartar e Revelar)</Button>
             <Button class="fs4BtnSubtle" fontSize="12" onClick="FS4_UI_RoomKeep">Manter Sala Atual</Button>
         </HorizontalLayout>
@@ -350,10 +330,45 @@ ou clique abaixo para empilhar uma resposta.</Text>
 </Panel>
 
 <!-- ====================================================================== -->
-<!-- PLACAR DE JOGADORES (2 A 6 JOGADORES — VIDA, ATK, MOEDAS, MAO, ALMAS)  -->
+<!-- MODAL DE MALDICAO (APENAS PARA O JOGADOR ATIVO ESCOLHER O ALVO)        -->
+<!-- ====================================================================== -->
+<Panel id="fs4_curse_panel"
+       active="false"
+       visibility=""
+       color="#201129F6"
+       outline="#BB6BD9E0"
+       outlineSize="2 -2"
+       rectAlignment="MiddleCenter"
+       offsetXY="0 0"
+       width="460"
+       height="182"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="12 12 10 10" spacing="8" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text id="fs4_curse_title" color="#E0A8FF" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">MALDICAO — ESCOLHA O ALVO</Text>
+            <Button class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_CurseClose">X</Button>
+        </HorizontalLayout>
+        <Text color="#D6CCC2" fontSize="11" preferredHeight="18" alignment="MiddleLeft">Escolha qual jogador recebe esta Maldicao (voce pode escolher a si mesmo):</Text>
+        <HorizontalLayout preferredHeight="32" flexibleHeight="0" spacing="6" childForceExpandWidth="true">
+            <Button id="fs4_curse_btn_1" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_1" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 1</Text></Button>
+            <Button id="fs4_curse_btn_2" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_2" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 2</Text></Button>
+            <Button id="fs4_curse_btn_3" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_3" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 3</Text></Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="32" flexibleHeight="0" spacing="6" childForceExpandWidth="true">
+            <Button id="fs4_curse_btn_4" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_4" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 4</Text></Button>
+            <Button id="fs4_curse_btn_5" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_5" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 5</Text></Button>
+            <Button id="fs4_curse_btn_6" active="false" class="fs4BtnStack" onClick="FS4_UI_CursePickTarget"><Text id="fs4_curse_txt_6" fontSize="11" color="#FFFFFF" raycastTarget="false">Jogador 6</Text></Button>
+        </HorizontalLayout>
+    </VerticalLayout>
+</Panel>
+
+<!-- ====================================================================== -->
+<!-- PLACAR INDIVIDUAL DE JOGADORES (visibility controlada por cor!)        -->
 <!-- ====================================================================== -->
 <Panel id="fs4_score_panel"
        active="false"
+       visibility=""
        class="fs4DarkPanel"
        rectAlignment="UpperRight"
        offsetXY="-12 -110"
@@ -412,3 +427,5 @@ ou clique abaixo para empilhar uma resposta.</Text>
         </Panel>
     </VerticalLayout>
 </Panel>
+
+<!-- __FS4_PER_COLOR_PANELS__ -->

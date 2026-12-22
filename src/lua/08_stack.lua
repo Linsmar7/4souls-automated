@@ -154,6 +154,8 @@ do
             rollSource = entry.rollSource,
             rollerGuid = entry.rollerGuid,
             combatSlotId = entry.combatSlotId,
+            eventKind = entry.eventKind,
+            eventSlotId = entry.eventSlotId,
             effect = entry.effect,
             deductedLootPlay = entry.deductedLootPlay == true
         }
@@ -210,6 +212,10 @@ do
                          " (resultado final = " .. tostring(finalVal) .. ").",
                 color = item.ownerColor
             })
+            -- Gancho de Eventos com Rolagem (ex: Bau Sombrio / Bau)
+            if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
+                pcall(function() FS4.Combat.onEventRollResolved(item, finalVal) end)
+            end
             -- Gancho de Combate + Sala ativa (ex: Dice Room! 1..6)
             if FS4.Combat and FS4.Combat.onRollResolved then
                 pcall(function() FS4.Combat.onRollResolved(item, finalVal) end)
@@ -250,7 +256,6 @@ do
         return item
     end
 
-    -- Resolve toda a pilha em cascata (do topo ate a base)
     -- ------------------------------------------------------------------------
     -- FIZZLING (Extended Rulebook): cancela rolagens de combate ao morrer
     -- Mantem Loots/habilidades independentes intactos na Pilha!
@@ -404,6 +409,50 @@ do
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         autoCloseIfEmpty()
         return item
+    end
+
+    -- Remove um item especifico da Pilha pelo slot visual (1 = topo .. 8) sem disparar efeito
+    function Stack.removeByVisualSlot(visualSlot, clickedByColor)
+        local items = Stack.getItems()
+        local count = #items
+        local itemIdx = count - (visualSlot - 1)
+        if itemIdx < 1 or itemIdx > count then return nil end
+
+        Stack.cancelAutoResolve(true)
+        local item = table.remove(items, itemIdx)
+        if item.cardGuid and item.type == "LOOT" then
+            returnCardToHand(item.cardGuid, item.ownerColor)
+        end
+        if item.deductedLootPlay then
+            FS4.State.data.lootPlaysRemaining = math.min(
+                FS4.State.data.lootPlaysMax or 1,
+                (FS4.State.data.lootPlaysRemaining or 0) + 1
+            )
+        end
+
+        local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+        FS4.Notifier.notify({
+            category = "AVISO",
+            title = "Removido da Pilha: " .. Stack.formatItemLabel(item),
+            reason = "Motivo: Removido manualmente por " .. who .. " sem resolver efeito."
+        })
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        autoCloseIfEmpty()
+        return item
+    end
+
+    -- Limpa toda a Pilha sem resolver (para corrigir acidentes)
+    function Stack.clearAll(clickedByColor)
+        Stack.cancelAutoResolve(true)
+        FS4.State.data.stack = {}
+        FS4.Notifier.notify({
+            category = "AVISO",
+            title = "Pilha limpa",
+            reason = "Motivo: Pilha esvaziada manualmente por " .. FS4.Config.getPlayerLabel(clickedByColor) .. "."
+        })
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        autoCloseIfEmpty()
     end
 
     -- ------------------------------------------------------------------------

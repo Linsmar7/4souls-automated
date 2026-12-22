@@ -1,5 +1,5 @@
 -- ============================================================================
--- 06_hud_controller.lua — Controlador da HUD enxuta (Topo, Toast, Pilha e Log)
+-- 06_hud_controller.lua — Controlador da HUD com visibilidade INDIVIDUAL por cor
 -- ============================================================================
 
 FS4 = FS4 or {}
@@ -17,6 +17,17 @@ do
         pcall(function()
             UI.setValue(id, tostring(text or ""))
         end)
+    end
+
+    -- Helper: calcula string "Blue|Red" de cores que tem um painel aberto individualmente
+    local function buildVisibilityString(colorMap)
+        local list = {}
+        for _, c in ipairs(FS4.Config.COLORS) do
+            if colorMap and colorMap[c] == true then
+                table.insert(list, c)
+            end
+        end
+        return table.concat(list, "|"), #list > 0
     end
 
     -- ------------------------------------------------------------------------
@@ -43,7 +54,7 @@ do
         if not d.started then
             setAttr("fs4_turn_badge", "color", "#6E5A48")
             setVal("fs4_turn_title", "FOUR SOULS PT-BR  •  PRONTO")
-            setVal("fs4_counters_text", "Use 'Iniciar Partida' aqui ou na mesa")
+            setVal("fs4_counters_text", "Use '3 Pers.' para escolher e 'Iniciar Partida'")
             setAttr("fs4_btn_start", "active", "true")
             setAttr("fs4_btn_endturn", "active", "false")
         else
@@ -53,10 +64,11 @@ do
 
             setAttr("fs4_turn_badge", "color", hex)
             setVal("fs4_turn_title", "T#" .. tostring(d.turnNumber) .. " • " .. string.upper(playerLabel))
+            local roomNote = (d.roomsEnabled and d.monsterDiedThisTurn) and "  •  Sala: Pode trocar!" or ""
             setVal(
                 "fs4_counters_text",
                 "Loot " .. tostring(d.lootPlaysRemaining) .. "/" .. tostring(d.lootPlaysMax) ..
-                "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax)
+                "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) .. roomNote
             )
             setAttr("fs4_btn_start", "active", "false")
             setAttr("fs4_btn_endturn", "active", "true")
@@ -77,7 +89,7 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- PAINEL VISUAL DA PILHA (LIFO — SLOT 1 = TOPO)
+    -- PAINEL VISUAL DA PILHA (LIFO — SLOT 1 = TOPO, COM X INDIVIDUAL)
     -- ------------------------------------------------------------------------
     function HUD.refreshStack()
         local d = FS4.State.data
@@ -95,7 +107,6 @@ do
         local topIsRoll = topItem ~= nil and topItem.type == "ROLAGEM"
         setAttr("fs4_stack_roll_bar", "active", topIsRoll and "true" or "false")
 
-        -- Preenche os 8 slots visiveis de cima (topo = items[count]) para baixo
         for slotIdx = 1, 8 do
             local itemIdx = count - (slotIdx - 1)
             local slotId = "fs4_stack_slot_" .. tostring(slotIdx)
@@ -137,13 +148,14 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- PAINEL RETRATIL DE HISTORICO / LOG DE MOTIVOS (DIREITA)
+    -- PAINEL DE LOG INDIVIDUAL POR JOGADOR (visibility="Blue|Red...")
     -- ------------------------------------------------------------------------
     function HUD.refreshLog()
         local d = FS4.State.data
-        local isOpen = d.logOpen == true
-        setAttr("fs4_log_panel", "active", isOpen and "true" or "false")
-        if not isOpen then return end
+        local vis, anyOpen = buildVisibilityString(d.logOpenByColor)
+        setAttr("fs4_log_panel", "visibility", vis)
+        setAttr("fs4_log_panel", "active", anyOpen and "true" or "false")
+        if not anyOpen then return end
 
         local entries = d.log or {}
         if #entries == 0 then
@@ -152,7 +164,7 @@ do
         end
 
         local lines = {}
-        local limit = math.min(#entries, 15)
+        local limit = math.min(#entries, 18)
         for i = 1, limit do
             local e = entries[i]
             local turnTag = (e.turn and e.turn > 0) and ("T" .. tostring(e.turn) .. " ") or ""
@@ -166,6 +178,9 @@ do
         setVal("fs4_log_body", table.concat(lines, "\n\n"))
     end
 
+    -- ------------------------------------------------------------------------
+    -- COMBATE ATIVO, RECOMPENSA (SO PRO KILLER), SALA (SO PRO ATIVO), MALDICAO
+    -- ------------------------------------------------------------------------
     function HUD.refreshCombat()
         local c = FS4.Combat and FS4.Combat.getCurrent() or { active = false }
         local active = c.active == true
@@ -184,7 +199,8 @@ do
 
     function HUD.refreshReward()
         local pr = FS4.State.data.pendingReward
-        local active = type(pr) == "table"
+        local active = type(pr) == "table" and FS4.Config.isValidPlayerColor(pr.playerColor)
+        setAttr("fs4_reward_panel", "visibility", active and pr.playerColor or "")
         setAttr("fs4_reward_panel", "active", active and "true" or "false")
         if active then
             local who = FS4.Config.getPlayerLabel(pr.playerColor)
@@ -192,23 +208,127 @@ do
         end
     end
 
-    function HUD.refreshDeath()
-        local pd = FS4.State.data.pendingDeath
-        local active = type(pd) == "table"
-        setAttr("fs4_death_panel", "active", active and "true" or "false")
+    function HUD.refreshRoomPrompt()
+        local prc = FS4.State.data.pendingRoomChoice
+        local active = type(prc) == "table" and FS4.Config.isValidPlayerColor(prc.playerColor)
+        setAttr("fs4_room_prompt", "visibility", active and prc.playerColor or "")
+        setAttr("fs4_room_prompt", "active", active and "true" or "false")
         if active then
-            local who = FS4.Config.getPlayerLabel(pd.playerColor)
-            setVal("fs4_death_title", "PENALIDADE DE MORTE  •  " .. string.upper(who))
-            local lootStatus = pd.discardedLoot and "OK: 1 Loot descartado" or "Pendente: 1 Loot"
-            setVal("fs4_death_checklist", "OK: Cartas viradas e -1c  |  " .. lootStatus .. "  |  Destrua 1 Item nao-eterno")
+            local who = FS4.Config.getPlayerLabel(prc.playerColor)
+            setVal("fs4_room_prompt_title", "FIM DO TURNO (" .. who .. ") • SALA: " .. tostring(prc.roomName or "Sala") .. " — TROCAR?")
         end
     end
 
+    function HUD.refreshCursePicker()
+        local pc = FS4.State.data.pendingCurse
+        local active = type(pc) == "table" and FS4.Config.isValidPlayerColor(pc.ownerColor)
+        setAttr("fs4_curse_panel", "visibility", active and pc.ownerColor or "")
+        setAttr("fs4_curse_panel", "active", active and "true" or "false")
+        if not active then return end
+
+        setVal("fs4_curse_title", "MALDICAO: " .. tostring(pc.curseName or "Maldicao") .. " — ESCOLHA O ALVO")
+        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+        for i = 1, 6 do
+            local color = players[i]
+            local btnId = "fs4_curse_btn_" .. tostring(i)
+            if color and FS4.Config.isValidPlayerColor(color) then
+                setAttr(btnId, "active", "true")
+                local selfTag = (color == pc.ownerColor) and " (Voce)" or ""
+                setVal("fs4_curse_txt_" .. tostring(i), FS4.Config.getPlayerLabel(color) .. selfTag)
+            else
+                setAttr(btnId, "active", "false")
+            end
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- PENALIDADE DE MORTE INDIVIDUAL (6 PAINEIS SEPARADOS — 1 POR COR!)
+    -- ------------------------------------------------------------------------
+    function HUD.refreshDeathForColor(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[color]
+        local panelId = "fs4_death_panel_" .. color
+        local active = type(pd) == "table"
+
+        setAttr(panelId, "active", active and "true" or "false")
+        if not active then return end
+
+        local who = FS4.Config.getPlayerLabel(color)
+        setVal("fs4_death_title_" .. color, "PENALIDADE DE MORTE  •  " .. string.upper(who))
+        local itemSt = pd.destroyedItem and "OK: Item destruido" or "Escolha 1 Item abaixo"
+        local lootSt = pd.discardedLoot and "OK: Loot descartado" or "Escolha 1 Loot abaixo"
+        setVal("fs4_death_status_" .. color, "OK: Virado e -1c  |  " .. itemSt .. "  |  " .. lootSt)
+
+        local items = pd.items or {}
+        setAttr("fs4_death_noitems_" .. color, "active", (#items == 0) and "true" or "false")
+        for i = 1, 5 do
+            local bId = "fs4_death_item_" .. color .. "_" .. tostring(i)
+            if items[i] then
+                setAttr(bId, "active", "true")
+                setVal("fs4_death_item_txt_" .. color .. "_" .. tostring(i), items[i].name)
+            else
+                setAttr(bId, "active", "false")
+            end
+        end
+
+        local loots = pd.loots or {}
+        setAttr("fs4_death_noloots_" .. color, "active", (#loots == 0) and "true" or "false")
+        for i = 1, 5 do
+            local bId = "fs4_death_loot_" .. color .. "_" .. tostring(i)
+            if loots[i] then
+                setAttr(bId, "active", "true")
+                setVal("fs4_death_loot_txt_" .. color .. "_" .. tostring(i), loots[i].name)
+            else
+                setAttr(bId, "active", "false")
+            end
+        end
+    end
+
+    function HUD.refreshAllDeaths()
+        for _, color in ipairs(FS4.Config.COLORS) do
+            HUD.refreshDeathForColor(color)
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- ESCOLHA DE 3 PERSONAGENS ALEATORIOS (6 PAINEIS INDIVIDUAIS — 1 POR COR!)
+    -- ------------------------------------------------------------------------
+    function HUD.refreshDraftForColor(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local draft = FS4.State.data.pendingDrafts and FS4.State.data.pendingDrafts[color]
+        local panelId = "fs4_draft_panel_" .. color
+        local active = type(draft) == "table" and type(draft.options) == "table" and #draft.options > 0
+
+        setAttr(panelId, "active", active and "true" or "false")
+        if not active then return end
+
+        for i = 1, 3 do
+            local opt = draft.options[i]
+            local btnId = "fs4_draft_opt_" .. color .. "_" .. tostring(i)
+            if opt then
+                setAttr(btnId, "active", "true")
+                setVal("fs4_draft_txt_" .. color .. "_" .. tostring(i), tostring(i) .. ") " .. opt.nome .. "  •  Item: " .. tostring(opt.item))
+            else
+                setAttr(btnId, "active", "false")
+            end
+        end
+    end
+
+    function HUD.refreshAllDrafts()
+        for _, color in ipairs(FS4.Config.COLORS) do
+            HUD.refreshDraftForColor(color)
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- PLACAR INDIVIDUAL POR JOGADOR (visibility="Blue|Red...")
+    -- ------------------------------------------------------------------------
     function HUD.refreshScore()
         local d = FS4.State.data
-        local isOpen = d.scoreOpen == true
-        setAttr("fs4_score_panel", "active", isOpen and "true" or "false")
-        if not isOpen then return end
+        local vis, anyOpen = buildVisibilityString(d.scoreOpenByColor)
+        setAttr("fs4_score_panel", "visibility", vis)
+        setAttr("fs4_score_panel", "active", anyOpen and "true" or "false")
+        if not anyOpen then return end
 
         local goal = tonumber(d.winSouls) or FS4.Config.DEFAULT_WIN_SOULS
         local header = "PLACAR • META: " .. tostring(goal) .. " ALMAS"
@@ -246,23 +366,15 @@ do
         end
     end
 
-    function HUD.refreshRoomPrompt()
-        local prc = FS4.State.data.pendingRoomChoice
-        local active = type(prc) == "table"
-        setAttr("fs4_room_prompt", "active", active and "true" or "false")
-        if active then
-            local who = FS4.Config.getPlayerLabel(prc.playerColor)
-            setVal("fs4_room_prompt_title", "FIM DO TURNO (" .. who .. ") • SALA: " .. tostring(prc.roomName or "Sala") .. " — TROCAR?")
-        end
-    end
-
     function HUD.refreshAll()
         HUD.refreshTopBar()
         HUD.refreshCombat()
         HUD.refreshStack()
         HUD.refreshReward()
-        HUD.refreshDeath()
         HUD.refreshRoomPrompt()
+        HUD.refreshCursePicker()
+        HUD.refreshAllDeaths()
+        HUD.refreshAllDrafts()
         HUD.refreshScore()
         HUD.refreshLog()
         if FS4.BoardButtons and FS4.BoardButtons.refreshAll then
@@ -291,7 +403,19 @@ function FS4_UI_ToggleStack(player)
 end
 
 function FS4_UI_ToggleLog(player)
-    FS4.State.data.logOpen = not FS4.State.data.logOpen
+    local color = player and player.color or nil
+    if not FS4.Config.isValidPlayerColor(color) then return end
+    FS4.State.data.logOpenByColor[color] = not FS4.State.data.logOpenByColor[color]
+    FS4.HUD.refreshLog()
+end
+
+function FS4_UI_RemoveLastLog(player)
+    FS4.State.removeLastLogEntry()
+    FS4.HUD.refreshLog()
+end
+
+function FS4_UI_ClearLog(player)
+    FS4.State.data.log = {}
     FS4.HUD.refreshLog()
 end
 
@@ -306,30 +430,28 @@ function FS4_UI_ToggleAutoDraw(player)
     FS4.HUD.refreshTopBar()
 end
 
-function FS4_UI_ClearLog(player)
-    FS4.State.data.log = {}
-    FS4.HUD.refreshLog()
-end
+-- Pilha (Stack)
+function FS4_UI_StackResolveTop(player) FS4.Stack.resolveTop(player and player.color or nil) end
+function FS4_UI_StackPauseAuto(player) FS4.Stack.cancelAutoResolve(false, player and player.color or nil) end
+function FS4_UI_StackResolveAll(player) FS4.Stack.resolveAll(player and player.color or nil) end
+function FS4_UI_StackCancelTop(player) FS4.Stack.cancelTop(player and player.color or nil) end
+function FS4_UI_StackUndoTop(player) FS4.Stack.undoTop(player and player.color or nil) end
+function FS4_UI_StackClearAll(player) FS4.Stack.clearAll(player and player.color or nil) end
+function FS4_UI_StackRollMinus1(player) FS4.Stack.modifyTopRoll(-1, player and player.color or nil) end
+function FS4_UI_StackRollPlus1(player) FS4.Stack.modifyTopRoll(1, player and player.color or nil) end
+function FS4_UI_StackRollPlus2(player) FS4.Stack.modifyTopRoll(2, player and player.color or nil) end
+function FS4_UI_StackReroll(player) FS4.Stack.rerollTop(player and player.color or nil) end
 
--- Callbacks da Pilha (Stack)
-function FS4_UI_StackResolveTop(player)
-    FS4.Stack.resolveTop(player and player.color or nil)
-end
-
-function FS4_UI_StackPauseAuto(player)
-    FS4.Stack.cancelAutoResolve(false, player and player.color or nil)
+function FS4_UI_StackRemoveSlot(player, _, id)
+    local slotIdx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
+    if slotIdx then
+        FS4.Stack.removeByVisualSlot(slotIdx, player and player.color or nil)
+    end
 end
 
 function FS4_UI_CycleAutoCombatRoll(player)
     local cur = tonumber(FS4.State.data.combatRollAutoSec) or 0
-    local nextVal = 2.5
-    if cur == 2.5 then
-        nextVal = 4
-    elseif cur >= 4 then
-        nextVal = 0
-    else
-        nextVal = 2.5
-    end
+    local nextVal = (cur == 2.5) and 4 or ((cur >= 4) and 0 or 2.5)
     FS4.State.data.combatRollAutoSec = nextVal
     local label = (nextVal > 0) and (tostring(nextVal) .. "s") or "Manual (OFF)"
     FS4.Notifier.notify({
@@ -338,34 +460,6 @@ function FS4_UI_CycleAutoCombatRoll(player)
         reason = "Motivo: Alterado por " .. FS4.Config.getPlayerLabel(player and player.color or nil) .. "."
     })
     FS4.HUD.refreshStack()
-end
-
-function FS4_UI_StackResolveAll(player)
-    FS4.Stack.resolveAll(player and player.color or nil)
-end
-
-function FS4_UI_StackCancelTop(player)
-    FS4.Stack.cancelTop(player and player.color or nil)
-end
-
-function FS4_UI_StackUndoTop(player)
-    FS4.Stack.undoTop(player and player.color or nil)
-end
-
-function FS4_UI_StackRollMinus1(player)
-    FS4.Stack.modifyTopRoll(-1, player and player.color or nil)
-end
-
-function FS4_UI_StackRollPlus1(player)
-    FS4.Stack.modifyTopRoll(1, player and player.color or nil)
-end
-
-function FS4_UI_StackRollPlus2(player)
-    FS4.Stack.modifyTopRoll(2, player and player.color or nil)
-end
-
-function FS4_UI_StackReroll(player)
-    FS4.Stack.rerollTop(player and player.color or nil)
 end
 
 function FS4_UI_StackAddItem(player)
@@ -408,15 +502,9 @@ function FS4_UI_ToggleAutoStackDrops(player)
     FS4.HUD.refreshStack()
 end
 
--- Callbacks de Combate, Recompensa e Morte
-function FS4_UI_CombatRoll(player)
-    FS4.Combat.rollAttackDie(player and player.color or nil)
-end
-
-function FS4_UI_CombatEnd(player)
-    FS4.Combat.endCombat("Encerrado por " .. FS4.Config.getPlayerLabel(player and player.color or nil))
-end
-
+-- Combate e Recompensas
+function FS4_UI_CombatRoll(player) FS4.Combat.rollAttackDie(player and player.color or nil) end
+function FS4_UI_CombatEnd(player) FS4.Combat.endCombat("Encerrado por " .. FS4.Config.getPlayerLabel(player and player.color or nil)) end
 function FS4_UI_RewardCoins3(player) FS4.Combat.claimQuickReward("moedas", 3, player and player.color or nil) end
 function FS4_UI_RewardCoins5(player) FS4.Combat.claimQuickReward("moedas", 5, player and player.color or nil) end
 function FS4_UI_RewardCoins7(player) FS4.Combat.claimQuickReward("moedas", 7, player and player.color or nil) end
@@ -425,20 +513,69 @@ function FS4_UI_RewardLoot2(player) FS4.Combat.claimQuickReward("loots", 2, play
 function FS4_UI_RewardTreasure1(player) FS4.Combat.claimQuickReward("tesouros", 1, player and player.color or nil) end
 function FS4_UI_RewardClose(player) FS4.Combat.closeRewardPanel() end
 
-function FS4_UI_DeathDiscardLoot(player)
-    FS4.Combat.discardOneLootForDeath(player and player.color or nil)
+-- Penalidade de Morte Individual (por cor!)
+function FS4_UI_DeathDestroyItem(player, _, id)
+    local color, idx = string.match(tostring(id or ""), "^fs4_death_item_([A-Za-z]+)_(%d+)$")
+    if color and idx then
+        FS4.Combat.destroyItemForDeath(color, tonumber(idx))
+    end
 end
 
-function FS4_UI_DeathEndTurn(player)
-    FS4.Combat.closeDeathAssistant(true, player and player.color or nil)
+function FS4_UI_DeathDiscardLoot(player, _, id)
+    local color, idx = string.match(tostring(id or ""), "^fs4_death_loot_([A-Za-z]+)_(%d+)$")
+    if color and idx then
+        FS4.Combat.discardChosenLootForDeath(color, tonumber(idx))
+    end
 end
 
-function FS4_UI_DeathClose(player)
-    FS4.Combat.closeDeathAssistant(false, player and player.color or nil)
+function FS4_UI_DeathRefresh(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color and FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[color] then
+        local pd = FS4.State.data.pendingDeaths[color]
+        pd.items = FS4.Combat.getDestroyableItems(color)
+        pd.loots = FS4.Combat.getHandLootCards(color)
+        FS4.HUD.refreshDeathForColor(color)
+    end
 end
 
+function FS4_UI_DeathEndTurn(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.Combat.closeDeathAssistant(color, true) end
+end
+
+function FS4_UI_DeathClose(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.Combat.closeDeathAssistant(color, false) end
+end
+
+-- Draft de 3 Personagens Aleatorios (individual por cor!)
+function FS4_UI_OpenDraft(player)
+    local color = player and player.color or nil
+    FS4.CharDraft.openDraft(color)
+end
+
+function FS4_UI_DraftPick(player, _, id)
+    local color, idx = string.match(tostring(id or ""), "^fs4_draft_opt_([A-Za-z]+)_(%d+)$")
+    if color and idx then
+        FS4.CharDraft.pickOption(color, tonumber(idx))
+    end
+end
+
+function FS4_UI_DraftReroll(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.CharDraft.openDraft(color) end
+end
+
+function FS4_UI_DraftClose(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.CharDraft.closeDraft(color) end
+end
+
+-- Placar Individual
 function FS4_UI_ToggleScore(player)
-    FS4.State.data.scoreOpen = not FS4.State.data.scoreOpen
+    local color = player and player.color or nil
+    if not FS4.Config.isValidPlayerColor(color) then return end
+    FS4.State.data.scoreOpenByColor[color] = not FS4.State.data.scoreOpenByColor[color]
     FS4.HUD.refreshScore()
 end
 
@@ -447,10 +584,21 @@ function FS4_UI_RefreshScore(player)
     FS4.HUD.refreshScore()
 end
 
-function FS4_UI_RoomSwap(player)
-    FS4.Rooms.resolveRoomChoice(true, player and player.color or nil)
+-- Sala (somente jogador ativo)
+function FS4_UI_RoomSwap(player) FS4.Rooms.resolveRoomChoice(true, player and player.color or nil) end
+function FS4_UI_RoomKeep(player) FS4.Rooms.resolveRoomChoice(false, player and player.color or nil) end
+
+-- Maldicao (somente jogador ativo escolhendo alvo, inclusive a si mesmo)
+function FS4_UI_CursePickTarget(player, _, id)
+    local idx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
+    if not idx then return end
+    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+    local targetColor = players[idx]
+    if targetColor then
+        FS4.Combat.applyCurseToTarget(targetColor, player and player.color or nil)
+    end
 end
 
-function FS4_UI_RoomKeep(player)
-    FS4.Rooms.resolveRoomChoice(false, player and player.color or nil)
+function FS4_UI_CurseClose(player)
+    FS4.Combat.closeCursePicker()
 end

@@ -106,6 +106,15 @@ def main() -> int:
             if f"{prefix}{idx}" not in xml_ids:
                 errors.append(f"ID do Placar ausente no XML: {prefix}{idx}")
 
+    # Verifica paineis individuais de Morte e Draft (6 cores) e Maldicao
+    for c in ("Red", "Blue", "Green", "Yellow", "Teal", "Orange"):
+        for req_id in (f"fs4_death_panel_{c}", f"fs4_draft_panel_{c}", f"fs4_death_status_{c}"):
+            if req_id not in xml_ids:
+                errors.append(f"ID individual por cor ausente no XML: {req_id}")
+    for idx in range(1, 7):
+        if f"fs4_curse_btn_{idx}" not in xml_ids:
+            errors.append(f"ID de Maldicao ausente no XML: fs4_curse_btn_{idx}")
+
     # Verifica que todas as ancoras 3D de botoes na mesa foram injetadas
     obj_guids = {o.get("GUID") for o in data.get("ObjectStates", [])}
     for idx in range(1, 19):

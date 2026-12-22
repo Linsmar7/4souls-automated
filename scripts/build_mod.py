@@ -26,9 +26,146 @@ PATCH_MOEDAS_PATH = ROOT / "src" / "patches" / "moedas_instant.lua"
 PATCH_VIDA_PLAYER_PATH = ROOT / "src" / "patches" / "vida_player_combat.lua"
 PATCH_VIDA_MONSTRO_PATH = ROOT / "src" / "patches" / "vida_monstro_heal.lua"
 CARDS_DB_JSON_PATH = ROOT / "src" / "data" / "cards_db.json"
+CARDS_DB_LUA_PATH = ROOT / "src" / "lua" / "00b_cards_db.lua"
+PLAYER_COLORS = ("Red", "Blue", "Green", "Yellow", "Teal", "Orange")
 DIST_DIR = ROOT / "dist"
 OUTPUT_FILENAME = "TS_Save_FourSouls_Automated.json"
 OUTPUT_PATH = DIST_DIR / OUTPUT_FILENAME
+
+
+def lua_escape(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "").replace("\n", "\\n")
+
+
+def sync_cards_db_lua_from_json() -> dict:
+    """Regenera src/lua/00b_cards_db.lua diretamente do src/data/cards_db.json (incluindo revisoes manuais!)."""
+    if not CARDS_DB_JSON_PATH.exists():
+        return {}
+    db = json.loads(CARDS_DB_JSON_PATH.read_text(encoding="utf-8"))
+    lines = [
+        "-- ============================================================================",
+        "-- 00b_cards_db.lua — Compilado automaticamente de src/data/cards_db.json",
+        "-- Edite pelo Revisor HTML (python scripts/card_reviewer.py) ou cards_db.json",
+        "-- ============================================================================",
+        "",
+        "FS4 = FS4 or {}",
+        "FS4.CardsDB = {",
+    ]
+    for guid in sorted(db.keys()):
+        e = db[guid]
+        parts = [f'nome="{lua_escape(e.get("nome", ""))}"', f'tipo="{lua_escape(e.get("tipo", "OUTRO"))}"']
+        if e.get("subtipo"):
+            parts.append(f'subtipo="{lua_escape(e["subtipo"])}"')
+        if e.get("descricao"):
+            parts.append(f'descricao="{lua_escape(e["descricao"])}"')
+        if isinstance(e.get("recompensas"), dict):
+            r = e["recompensas"]
+            rparts = [f"{k}={int(r[k])}" for k in ("moedas", "loots", "tesouros", "almas") if r.get(k)]
+            if rparts:
+                parts.append("recompensas={" + ",".join(rparts) + "}")
+        if isinstance(e.get("efeito"), dict) and e["efeito"].get("trigger") and e["efeito"].get("kind"):
+            ef = e["efeito"]
+            eparts = [
+                f'trigger="{lua_escape(ef["trigger"])}"',
+                f'kind="{lua_escape(ef["kind"])}"',
+            ]
+            if ef.get("amount") is not None:
+                eparts.append(f'amount={int(ef["amount"])}')
+            if ef.get("desc"):
+                eparts.append(f'desc="{lua_escape(ef["desc"])}"')
+            parts.append("efeito={" + ",".join(eparts) + "}")
+        lines.append(f'    ["{guid}"] = {{{", ".join(parts)}}},')
+    lines.append("}")
+    lines.append("")
+    CARDS_DB_LUA_PATH.write_text("\n".join(lines), encoding="utf-8")
+    return db
+
+
+def build_per_color_xml_panels() -> str:
+    """Gera paineis individuais (visibility='<Color>') de Morte e Draft de 3 Personagens para as 6 cores."""
+    blocks = []
+    for c in PLAYER_COLORS:
+        item_btns = "\n".join(
+            f'            <Button id="fs4_death_item_{c}_{i}" active="false" class="fs4BtnDanger" onClick="FS4_UI_DeathDestroyItem">'
+            f'<Text id="fs4_death_item_txt_{c}_{i}" fontSize="10" color="#FFFFFF" raycastTarget="false">Item {i}</Text></Button>'
+            for i in range(1, 6)
+        )
+        loot_btns = "\n".join(
+            f'            <Button id="fs4_death_loot_{c}_{i}" active="false" class="fs4Btn" onClick="FS4_UI_DeathDiscardLoot">'
+            f'<Text id="fs4_death_loot_txt_{c}_{i}" fontSize="10" color="#FFFFFF" raycastTarget="false">Loot {i}</Text></Button>'
+            for i in range(1, 6)
+        )
+        blocks.append(f"""<!-- Painel Individual de Penalidade de Morte ({c}) -->
+<Panel id="fs4_death_panel_{c}"
+       active="false"
+       visibility="{c}"
+       color="#241010F6"
+       outline="#D63031E0"
+       outlineSize="2 -2"
+       rectAlignment="LowerCenter"
+       offsetXY="0 135"
+       width="600"
+       height="216"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="10 10 8 8" spacing="5" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text id="fs4_death_title_{c}" color="#FF7675" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">PENALIDADE DE MORTE ({c})</Text>
+            <Button id="fs4_death_ref_{c}" class="fs4BtnSubtle" preferredWidth="68" preferredHeight="22" onClick="FS4_UI_DeathRefresh">Atualizar</Button>
+            <Button id="fs4_death_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="22" onClick="FS4_UI_DeathClose">X</Button>
+        </HorizontalLayout>
+        <Text id="fs4_death_status_{c}" color="#F0E4E0" fontSize="11" preferredHeight="18" alignment="MiddleLeft">OK: Virado e -1c</Text>
+        <Text color="#F4C542" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">1) Escolha 1 Item equipado para destruir:</Text>
+        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Text id="fs4_death_noitems_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhum item nao-eterno na mesa.</Text>
+{item_btns}
+        </HorizontalLayout>
+        <Text color="#56CCF2" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">2) Escolha 1 carta de Loot da sua mao para descartar:</Text>
+        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Text id="fs4_death_noloots_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhuma carta de Loot na mao.</Text>
+{loot_btns}
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="8" childForceExpandWidth="true">
+            <Button id="fs4_death_end_{c}" class="fs4BtnPrimary" fontSize="11" onClick="FS4_UI_DeathEndTurn">Encerrar Turno (Morte)</Button>
+            <Button id="fs4_death_done_{c}" class="fs4BtnSuccess" fontSize="11" onClick="FS4_UI_DeathClose">Concluir / Fechar</Button>
+        </HorizontalLayout>
+    </VerticalLayout>
+</Panel>
+
+<!-- Modal Individual de Escolha entre 3 Personagens Aleatorios ({c}) -->
+<Panel id="fs4_draft_panel_{c}"
+       active="false"
+       visibility="{c}"
+       color="#181322F6"
+       outline="#C084FCE0"
+       outlineSize="2 -2"
+       rectAlignment="MiddleCenter"
+       offsetXY="0 0"
+       width="460"
+       height="218"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="12 12 10 10" spacing="7" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text color="#E0A8FF" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA SEU PERSONAGEM (3 OPCOES)</Text>
+            <Button id="fs4_draft_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_DraftClose">X</Button>
+        </HorizontalLayout>
+        <Button id="fs4_draft_opt_{c}_1" class="fs4BtnStack" preferredHeight="36" onClick="FS4_UI_DraftPick">
+            <Text id="fs4_draft_txt_{c}_1" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 1</Text>
+        </Button>
+        <Button id="fs4_draft_opt_{c}_2" class="fs4BtnStack" preferredHeight="36" onClick="FS4_UI_DraftPick">
+            <Text id="fs4_draft_txt_{c}_2" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 2</Text>
+        </Button>
+        <Button id="fs4_draft_opt_{c}_3" class="fs4BtnStack" preferredHeight="36" onClick="FS4_UI_DraftPick">
+            <Text id="fs4_draft_txt_{c}_3" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 3</Text>
+        </Button>
+        <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="8" childForceExpandWidth="true">
+            <Button id="fs4_draft_reroll_{c}" class="fs4Btn" fontSize="11" onClick="FS4_UI_DraftReroll">Sortear Outros 3</Button>
+            <Button id="fs4_draft_cancel_{c}" class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_DraftClose">Cancelar</Button>
+        </HorizontalLayout>
+    </VerticalLayout>
+</Panel>""")
+    return "\n\n".join(blocks)
 
 
 def validate_xml(xml_text: str) -> None:
@@ -188,8 +325,12 @@ def build() -> Path:
     with open(BASE_MOD_PATH, "r", encoding="utf-8-sig") as f:
         mod_data = json.load(f)
 
-    # Carrega e valida XML UI
-    xml_text = SRC_XML_PATH.read_text(encoding="utf-8").strip()
+    # Sincroniza 00b_cards_db.lua direto do cards_db.json (respeitando todas as revisoes manuais!)
+    cards_db = sync_cards_db_lua_from_json()
+
+    # Carrega, expande paineis individuais por cor e valida XML UI
+    xml_raw = SRC_XML_PATH.read_text(encoding="utf-8").strip()
+    xml_text = xml_raw.replace("<!-- __FS4_PER_COLOR_PANELS__ -->", build_per_color_xml_panels())
     validate_xml(xml_text)
 
     # Carrega modulos Lua em ordem alfabetica
@@ -265,20 +406,20 @@ def build() -> Path:
         existing_guids.add(guid)
         anchors_added += 1
 
-    # Injeta Nickname e Tags reais nas 742 cartas a partir de src/data/cards_db.json
+    # Injeta Nickname, Description e Tags reais nas 742 cartas a partir de src/data/cards_db.json
     cards_named = 0
-    if CARDS_DB_JSON_PATH.exists():
-        cards_db = json.loads(CARDS_DB_JSON_PATH.read_text(encoding="utf-8"))
-
+    if cards_db:
         def enrich_cards(obj):
             nonlocal cards_named
             if obj.get("Name") in ("Card", "CardCustom"):
                 g = obj.get("GUID")
                 entry = cards_db.get(g)
                 if entry:
-                    if not (obj.get("Nickname") or "").strip() and entry.get("nome"):
+                    if entry.get("nome"):
                         obj["Nickname"] = entry["nome"]
                         cards_named += 1
+                    if entry.get("descricao"):
+                        obj["Description"] = entry["descricao"]
                     if entry.get("tags"):
                         existing_tags = set(obj.get("Tags") or [])
                         obj["Tags"] = sorted(existing_tags | set(entry["tags"]))

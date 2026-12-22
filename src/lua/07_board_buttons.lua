@@ -264,7 +264,7 @@ do
             if anchor then
                 anchor.clearButtons()
                 local slotCfg = FS4.Config.MONSTER_SLOTS[i]
-                local hasCard = slotCfg and FS4.TableAPI.isValid(FS4.TableAPI.getTopCardAt(slotCfg.pos, FS4.Config.SLOT_RADIUS))
+                local kind, _, cardName = FS4.Combat and FS4.Combat.classifyMonsterSlot(i) or "VAZIO", nil, nil
 
                 if combat.active and combat.slotId == i then
                     anchor.createButton({
@@ -279,7 +279,33 @@ do
                         font_color     = { 1, 1, 1 },
                         tooltip        = "[b]Em Combate (Slot " .. tostring(i) .. ")[/b]\nClique esquerdo: Rolar dado de ataque na Pilha\nClique direito: Encerrar combate"
                     })
-                elseif hasCard or i <= activeSlots then
+                elseif kind == "MALDICAO" then
+                    anchor.createButton({
+                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
+                        function_owner = Global,
+                        label          = "Maldicao",
+                        position       = { 0, 0.08, 0 },
+                        width          = 1320,
+                        height         = 400,
+                        font_size      = 175,
+                        color          = { 0.44, 0.18, 0.58 },
+                        font_color     = { 1, 1, 1 },
+                        tooltip        = "[b]Maldicao: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Escolher jogador alvo da Maldicao (pode escolher a si mesmo)"
+                    })
+                elseif kind == "EVENTO" then
+                    anchor.createButton({
+                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
+                        function_owner = Global,
+                        label          = "Resolver",
+                        position       = { 0, 0.08, 0 },
+                        width          = 1320,
+                        height         = 400,
+                        font_size      = 180,
+                        color          = { 0.24, 0.42, 0.66 },
+                        font_color     = { 1, 1, 1 },
+                        tooltip        = "[b]Evento: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Resolver evento (rola dado automaticamente em Baus!)\nClique direito: Descartar evento e repor"
+                    })
+                elseif kind == "MONSTRO" or i <= activeSlots then
                     anchor.createButton({
                         click_function = "FS4_Board_AttackMonster_" .. tostring(i),
                         function_owner = Global,
@@ -404,10 +430,11 @@ function FS4_Board_RevealMonster(_, color)
                 if FS4.TableAPI.isValid(card) then
                     FS4.Notifier.notify({
                         category = "MONSTRO",
-                        title = "Monstro revelado no Slot " .. tostring(slot.id),
+                        title = "Carta revelada no Slot " .. tostring(slot.id) .. ": " .. FS4.TableAPI.getCardDisplayName(card, "Monstro"),
                         reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " puxou " .. FS4.TableAPI.getCardDisplayName(card, "Monstro") .. " do baralho.",
                         color = color
                     })
+                    Wait.time(function() FS4.BoardButtons.refreshMonsterAttackButtons() end, 0.9)
                 end
             end)
             return
@@ -461,6 +488,19 @@ for mIdx = 1, 5 do
                     Wait.time(function() FS4.BoardButtons.refreshMonsterAttackButtons() end, 0.4)
                 end
             end)
+            return
+        end
+
+        local kind = FS4.Combat.classifyMonsterSlot(slotId)
+        if kind == "MALDICAO" then
+            FS4.Combat.openCurseTargetPicker(slotId, color)
+            return
+        elseif kind == "EVENTO" then
+            if alt_click then
+                FS4.Combat.discardEventAndRefill(slotId, color)
+            else
+                FS4.Combat.resolveEventSlot(slotId, color)
+            end
             return
         end
 

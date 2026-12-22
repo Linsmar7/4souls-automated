@@ -1,5 +1,6 @@
 -- ============================================================================
--- 09_combat.lua — Motor de Combate, Rolagem na Pilha, Dano, Morte e Recompensas
+-- 09_combat.lua — Motor de Combate, Eventos (Bau/Bau Sombrio), Maldicoes,
+-- Recompensas e Penalidade de Morte individual (escolher item + loot!)
 -- ============================================================================
 
 FS4 = FS4 or {}
@@ -32,14 +33,285 @@ do
 
     local function getMonsterDisplayName(info)
         if not info then return "Monstro" end
-        if info.name and info.name ~= "" then return info.name end
-        if info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] and FS4.CardsDB[info.guid].nome then
+        if info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] and FS4.CardsDB[info.guid].nome and FS4.CardsDB[info.guid].nome ~= "" then
             return FS4.CardsDB[info.guid].nome
         end
+        if info.name and info.name ~= "" then return info.name end
         if info.stats and info.stats.especial == "cavaleiros_fera" then
             return "Os Cavaleiros / A Fera"
         end
         return "Monstro (Slot " .. tostring(info.slotId or "?") .. ")"
+    end
+
+    -- Classifica a carta em um slot de Monstro: "MONSTRO" | "MALDICAO" | "EVENTO" | "VAZIO"
+    function Combat.classifyMonsterSlot(slotId)
+        local info = Combat.getMonsterInfo(slotId)
+        if not info or not info.ocupado then
+            return "VAZIO", nil, nil
+        end
+        local name = getMonsterDisplayName(info)
+        local db = info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
+
+        -- Checa se e Maldicao (tipo MALDICAO, tag M_CURSE ou nome contem Curse/Maldicao)
+        local lowerName = tostring(name or ""):lower()
+        local isCurse = (db and db.tipo == "MALDICAO")
+            or lowerName:find("curse", 1, true) ~= nil
+            or lowerName:find("maldi", 1, true) ~= nil
+        if isCurse then
+            return "MALDICAO", info, name
+        end
+
+        if info.stats then
+            return "MONSTRO", info, name
+        end
+
+        return "EVENTO", info, name
+    end
+
+    -- ------------------------------------------------------------------------
+    -- RESOLVER CARTA DE EVENTO EM UM SLOT DE MONSTRO (ex: Bau Sombrio, Bau)
+    -- ------------------------------------------------------------------------
+    function Combat.resolveEventSlot(slotId, playerColor)
+        local kind, info, cardName = Combat.classifyMonsterSlot(slotId)
+        if kind == "VAZIO" then
+            FS4.Notifier.warnPlayer(playerColor, "Slot " .. tostring(slotId) .. " vazio", "Nao ha carta neste slot.")
+            return false
+        end
+        if kind == "MALDICAO" then
+            return Combat.openCurseTargetPicker(slotId, playerColor)
+        end
+
+        local lower = tostring(cardName or ""):lower()
+        local db = info and info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
+        local effKind = (db and type(db.efeito) == "table" and db.efeito.kind) or nil
+
+        if not effKind then
+            if lower:find("dark chest", 1, true) or lower:find("baú sombrio", 1, true) or lower:find("bau sombrio", 1, true) then
+                effKind = "darkChestRoll"
+            elseif lower == "chest" or lower == "baú" or lower == "bau" or lower:find("holy chest", 1, true) or lower:find("baú sagrado", 1, true) then
+                effKind = "chestRoll"
+            end
+        end
+
+        if effKind == "darkChestRoll" or effKind == "chestRoll" then
+            local d6 = math.random(1, 6)
+            FS4.Stack.push({
+                type = "ROLAGEM",
+                ownerColor = playerColor,
+                title = cardName .. " (Evento)",
+                details = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) .. " ativou " .. cardName ..
+                          " (d6 = " .. tostring(d6) .. "). Resolva na Pilha para aplicar o efeito automatico!",
+                rollBase = d6,
+                rollMod = 0,
+                rollSource = "EVENTO",
+                eventKind = effKind,
+                eventSlotId = slotId
+            })
+            return true
+        end
+
+        -- Evento generico: empilha na Pilha e descarta o slot (repondo novo card)
+        FS4.Stack.push({
+            type = "EVENTO",
+            ownerColor = playerColor,
+            title = cardName,
+            details = "Motivo: Evento revelado no Slot " .. tostring(slotId) ..
+                      (db and db.descricao and (" — " .. db.descricao) or " — resolva o texto da carta.")
+        })
+
+        Combat.discardEventAndRefill(slotId, playerColor)
+        return true
+    end
+
+    -- Chamado pela Pilha quando a rolagem de um Evento (Bau Sombrio / Bau) resolve!
+    function Combat.onEventRollResolved(stackItem, finalVal)
+        local owner = stackItem.ownerColor
+        local label = FS4.Config.getPlayerLabel(owner)
+        local kind = stackItem.eventKind
+        local slotId = stackItem.eventSlotId
+
+        if kind == "darkChestRoll" then
+            if finalVal <= 2 then
+                FS4.TableAPI.drawLootToPlayer(owner, 1)
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = "Bau Sombrio (" .. tostring(finalVal) .. "): +1 Loot para " .. label,
+                    reason = "Motivo: Resultado 1-2 no Bau Sombrio concede +1 carta de Loot.",
+                    color = owner
+                })
+            elseif finalVal <= 4 then
+                FS4.TableAPI.changeCoins(owner, 3)
+                FS4.Notifier.notify({
+                    category = "LOJA",
+                    title = "Bau Sombrio (" .. tostring(finalVal) .. "): +3c para " .. label,
+                    reason = "Motivo: Resultado 3-4 no Bau Sombrio concede +3 moedas.",
+                    color = owner
+                })
+            else
+                local vidaCounter = FS4.TableAPI.getPlayerCounter(owner, "Vida")
+                if FS4.TableAPI.isValid(vidaCounter) then
+                    pcall(function() vidaCounter.call("FS4_causarDanoJogador", { dano = 2 }) end)
+                end
+                FS4.Notifier.notify({
+                    category = "MORTE",
+                    title = "Bau Sombrio (" .. tostring(finalVal) .. "): " .. label .. " sofreu 2 de dano!",
+                    reason = "Motivo: Resultado 5-6 no Bau Sombrio causa 2 de dano ao jogador.",
+                    color = owner
+                })
+            end
+            if slotId then Combat.discardEventAndRefill(slotId, owner) end
+
+        elseif kind == "chestRoll" then
+            if finalVal <= 2 then
+                FS4.TableAPI.drawLootToPlayer(owner, 1)
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = "Bau (" .. tostring(finalVal) .. "): +1 Loot para " .. label,
+                    reason = "Motivo: Resultado 1-2 no Bau concede +1 carta de Loot.",
+                    color = owner
+                })
+            elseif finalVal <= 4 then
+                FS4.TableAPI.changeCoins(owner, 3)
+                FS4.Notifier.notify({
+                    category = "LOJA",
+                    title = "Bau (" .. tostring(finalVal) .. "): +3c para " .. label,
+                    reason = "Motivo: Resultado 3-4 no Bau concede +3 moedas.",
+                    color = owner
+                })
+            else
+                FS4.Shop.gainTopDeck(owner, "Motivo: Resultado 5-6 no Bau concede +1 Tesouro gratis!")
+            end
+            if slotId then Combat.discardEventAndRefill(slotId, owner) end
+        end
+    end
+
+    function Combat.discardEventAndRefill(slotId, playerColor)
+        local slot = FS4.Config.MONSTER_SLOTS[slotId]
+        if not slot then return end
+        local top = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+        if FS4.TableAPI.isValid(top) then
+            FS4.TableAPI.discardCard(top, "MONSTER", false)
+        end
+        Wait.time(function()
+            local stillThere = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+            if not FS4.TableAPI.isValid(stillThere) then
+                FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
+                    Wait.time(function()
+                        if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                            FS4.BoardButtons.refreshMonsterAttackButtons()
+                        end
+                    end, 0.5)
+                end)
+            end
+        end, 0.7)
+    end
+
+    -- ------------------------------------------------------------------------
+    -- MALDICAO: MODAL INDIVIDUAL PRO JOGADOR ATIVO ESCOLHER O ALVO (INCLUINDO A SI)
+    -- ------------------------------------------------------------------------
+    function Combat.openCurseTargetPicker(slotId, clickedByColor)
+        local _, info, cardName = Combat.classifyMonsterSlot(slotId)
+        local activeColor = FS4.State.data.activeColor or clickedByColor
+        if not FS4.Config.isValidPlayerColor(activeColor) then
+            activeColor = clickedByColor or "Blue"
+        end
+
+        FS4.State.data.pendingCurse = {
+            slotId = slotId,
+            ownerColor = activeColor,
+            curseName = cardName or "Maldicao",
+            cardGuid = info and info.guid or nil
+        }
+
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = "Maldicao: " .. tostring(cardName) .. " — escolha o alvo",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(activeColor) .. " deve escolher qual jogador recebe a Maldicao (pode escolher a si mesmo).",
+            color = activeColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshCursePicker then
+            FS4.HUD.refreshCursePicker()
+        end
+        return true
+    end
+
+    function Combat.applyCurseToTarget(targetColor, clickedByColor)
+        local pc = FS4.State.data.pendingCurse
+        if not pc then return false end
+        if not FS4.Config.isValidPlayerColor(targetColor) then return false end
+
+        local slot = FS4.Config.MONSTER_SLOTS[pc.slotId]
+        local curseName = pc.curseName or "Maldicao"
+        local chosenBy = FS4.Config.getPlayerLabel(pc.ownerColor or clickedByColor)
+        local targetLabel = FS4.Config.getPlayerLabel(targetColor)
+
+        FS4.State.data.pendingCurse = nil
+        if FS4.HUD and FS4.HUD.refreshCursePicker then FS4.HUD.refreshCursePicker() end
+
+        if slot then
+            local card = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+            if FS4.TableAPI.isValid(card) then
+                -- Move a Maldicao para um slot de Pilula/Maldicao (15..16) ou slot livre da mesa do alvo
+                local destPos, destRot = nil, { 0, (FS4.Config.COLOR_INFO[targetColor] and FS4.Config.COLOR_INFO[targetColor].rotY) or 0, 0 }
+                if type(PONTOS) == "table" and PONTOS[targetColor] then
+                    for _, idx in ipairs({ 15, 16 }) do
+                        local pt = PONTOS[targetColor][idx]
+                        if pt then
+                            local p = { x = pt[1], y = pt[2], z = pt[3] }
+                            if not FS4.TableAPI.getTopCardAt(p, 1.35) then
+                                destPos = p
+                                break
+                            end
+                        end
+                    end
+                end
+                if not destPos then
+                    local free = FS4.TableAPI.findFreeItemSlot(targetColor)
+                    if free then destPos, destRot = free.pos, free.rot end
+                end
+
+                if destPos then
+                    if card.tag == "Deck" then
+                        card.takeObject({
+                            position = { destPos.x, destPos.y + 0.6, destPos.z },
+                            rotation = destRot,
+                            smooth = true
+                        })
+                    else
+                        card.setPositionSmooth({ destPos.x, destPos.y + 0.6, destPos.z }, false, false)
+                        card.setRotationSmooth(destRot, false, false)
+                    end
+                end
+            end
+
+            -- Repoe o slot de Monstro apos mover a Maldicao
+            Wait.time(function()
+                local still = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+                if not FS4.TableAPI.isValid(still) then
+                    FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
+                        Wait.time(function()
+                            if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                                FS4.BoardButtons.refreshMonsterAttackButtons()
+                            end
+                        end, 0.5)
+                    end)
+                end
+            end, 0.65)
+        end
+
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = curseName .. " aplicada em " .. targetLabel,
+            reason = "Motivo: " .. chosenBy .. " escolheu " .. targetLabel .. " como alvo da Maldicao.",
+            color = targetColor
+        })
+        return true
+    end
+
+    function Combat.closeCursePicker()
+        FS4.State.data.pendingCurse = nil
+        if FS4.HUD and FS4.HUD.refreshCursePicker then FS4.HUD.refreshCursePicker() end
     end
 
     -- ------------------------------------------------------------------------
@@ -51,23 +323,16 @@ do
             return false
         end
 
-        local info = Combat.getMonsterInfo(slotId)
-        if not info or not info.ocupado then
+        local kind, info, monsterName = Combat.classifyMonsterSlot(slotId)
+        if kind == "VAZIO" then
             FS4.Notifier.warnPlayer(attackerColor, "Slot " .. tostring(slotId) .. " vazio", "Revele um monstro neste slot primeiro.")
             return false
         end
-
-        -- Se a carta no slot nao e um monstro cadastrado (Evento / Maldicao)
-        if not info.stats then
-            local cardName = getMonsterDisplayName(info)
-            FS4.Stack.push({
-                type = "EVENTO",
-                ownerColor = attackerColor,
-                title = "Evento / Maldicao (Slot " .. tostring(slotId) .. ")",
-                details = "Motivo: Carta sem atributos de combate no Slot " .. tostring(slotId) ..
-                          " (" .. cardName .. "). Resolva o texto e clique com botao direito no coracao para descartar."
-            })
-            return false
+        if kind == "MALDICAO" then
+            return Combat.openCurseTargetPicker(slotId, attackerColor)
+        end
+        if kind == "EVENTO" then
+            return Combat.resolveEventSlot(slotId, attackerColor)
         end
 
         local stats = info.stats
@@ -75,7 +340,6 @@ do
         local rollNeeded = tonumber(stats.rolagem) or 4
         local monsterAtk = tonumber(stats.ataque) or 1
         local monsterSouls = tonumber(stats.almas) or 0
-        local monsterName = getMonsterDisplayName(info)
 
         FS4.State.data.combat = {
             active = true,
@@ -111,16 +375,12 @@ do
         return true
     end
 
-    -- ------------------------------------------------------------------------
-    -- ATACAR O TOPO DO BARALHO DE MONSTROS (Regra oficial)
-    -- ------------------------------------------------------------------------
     function Combat.attackTopDeck(attackerColor)
         if not FS4.Config.isValidPlayerColor(attackerColor) then
             FS4.Notifier.warnPlayer(attackerColor, "Cor invalida", "Sente em uma cor de jogador para atacar.")
             return false
         end
 
-        -- Encontra primeiro slot vazio; se todos estiverem ocupados, empilha no Slot 1
         local targetSlot = FS4.Config.MONSTER_SLOTS[1]
         for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
             local existing = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
@@ -141,12 +401,11 @@ do
 
             FS4.Notifier.notify({
                 category = "MONSTRO",
-                title = attackerLabel .. " atacou o Topo de Monstros (Slot " .. tostring(targetSlot.id) .. ")",
+                title = attackerLabel .. " revelou do Topo de Monstros (Slot " .. tostring(targetSlot.id) .. ")",
                 reason = "Motivo: Carta revelada do topo do baralho de Monstros no Slot " .. tostring(targetSlot.id) .. ".",
                 color = attackerColor
             })
 
-            -- Aguarda o contador Vida do Monstro sincronizar a nova carta (~1.2s) e inicia combate
             Wait.time(function()
                 Combat.startAttack(targetSlot.id, attackerColor)
             end, 1.15)
@@ -156,7 +415,7 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- ROLAR DADO DE ATAQUE (EMPURRA DIRETO PARA O TOPO DA PILHA LIFO)
+    -- ROLAR DADO DE ATAQUE (EMPURRA DIRETO PARA A PILHA COM PASSIVOS/PENALIDADES)
     -- ------------------------------------------------------------------------
     function Combat.rollAttackDie(clickedByColor)
         if not Combat.isActive() then
@@ -167,8 +426,6 @@ do
         local c = Combat.getCurrent()
         local rollerColor = c.attackerColor or clickedByColor
 
-        -- Se ja existe uma rolagem de combate sozinha no topo aguardando auto-resolucao,
-        -- resolve ela imediatamente e ja rola a proxima (combate rapido sem clique extra!)
         local top = FS4.Stack.peek()
         if top and top.type == "ROLAGEM" and FS4.Stack.count() == 1 and FS4.Stack.isAutoResolving() then
             FS4.Stack.resolveTop(rollerColor)
@@ -192,7 +449,16 @@ do
                 table.insert(bonusSources, "Sala " .. rName .. " (+" .. tostring(rBonus) .. ")")
             end
         end
-        local bonusNote = (#bonusSources > 0) and (" | Passivos aplicados: " .. table.concat(bonusSources, ", ")) or ""
+
+        -- Aplica penalidade acumulada na proxima rolagem (ex: Mordizita / Parabite: -1 por dano de combate!)
+        local penalty = tonumber(FS4.State.data.nextAttackRollPenalty) or 0
+        if penalty > 0 then
+            passiveBonus = passiveBonus - penalty
+            table.insert(bonusSources, "Penalidade de monstro (-" .. tostring(penalty) .. ")")
+            FS4.State.data.nextAttackRollPenalty = 0
+        end
+
+        local bonusNote = (#bonusSources > 0) and (" | Modificadores: " .. table.concat(bonusSources, ", ")) or ""
 
         FS4.Stack.push({
             type = "ROLAGEM",
@@ -217,11 +483,13 @@ do
         if not Combat.isActive() then return end
         local c = Combat.getCurrent()
 
-        -- So trata como ataque se a rolagem for de combate OU feita pelo atacante durante combate ativo
         local isAttackRoll = (stackItem.rollSource == "COMBATE")
             or (stackItem.combatSlotId ~= nil)
             or (stackItem.ownerColor == c.attackerColor and stackItem.rollSource == "JOGADOR")
         if not isAttackRoll then return end
+
+        FS4.State.data.attackRollsThisTurn = (tonumber(FS4.State.data.attackRollsThisTurn) or 0) + 1
+        local isFirstRollOfTurn = (FS4.State.data.attackRollsThisTurn == 1)
 
         local attackerColor = c.attackerColor
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
@@ -232,6 +500,15 @@ do
         if finalVal >= rollNeeded then
             -- ACERTOU O MONSTRO!
             local playerAtk = math.max(1, FS4.TableAPI.getAttack(attackerColor))
+            local extraDmgNote = ""
+            if isFirstRollOfTurn and FS4.CardEngine and FS4.CardEngine.getFirstAttackDamageBonus then
+                local bonusDmg, bonusNames = FS4.CardEngine.getFirstAttackDamageBonus(attackerColor)
+                if bonusDmg > 0 then
+                    playerAtk = playerAtk + bonusDmg
+                    extraDmgNote = " [+" .. tostring(bonusDmg) .. " ATK: " .. table.concat(bonusNames, ", ") .. "]"
+                end
+            end
+
             local ok, res = false, nil
             if FS4.TableAPI.isValid(counter) then
                 ok, res = pcall(function()
@@ -244,7 +521,7 @@ do
                 FS4.Notifier.notify({
                     category = "MONSTRO",
                     title = "ACERTO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+) • -" .. tostring(playerAtk) .. " HP",
-                    reason = "Motivo: " .. attackerLabel .. " acertou " .. tostring(c.monsterName) ..
+                    reason = "Motivo: " .. attackerLabel .. " acertou " .. tostring(c.monsterName) .. extraDmgNote ..
                              " (HP: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
                     color = attackerColor
                 })
@@ -252,15 +529,12 @@ do
                 if res.morreu then
                     Combat.handleMonsterDefeated(c, res.guid, res.stats)
                 else
+                    -- Dispara efeitos do monstro ao sofrer dano de combate (ex: Mordizita / Parabite: -1 na proxima rolagem!)
+                    if FS4.CardEngine and FS4.CardEngine.onMonsterCombatDamaged then
+                        FS4.CardEngine.onMonsterCombatDamaged(res.guid, c.monsterName, attackerColor)
+                    end
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
-            else
-                FS4.Notifier.notify({
-                    category = "MONSTRO",
-                    title = "ACERTO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+)",
-                    reason = "Motivo: " .. attackerLabel .. " acertou (dano " .. tostring(playerAtk) .. ").",
-                    color = attackerColor
-                })
             end
         else
             -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR!
@@ -287,14 +561,6 @@ do
                 else
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
-            else
-                FS4.Notifier.notify({
-                    category = "AVISO",
-                    title = "ERRO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+)",
-                    reason = "Motivo: " .. attackerLabel .. " errou o ataque contra " .. tostring(c.monsterName) ..
-                             " (ATK do monstro = " .. tostring(monsterAtk) .. ").",
-                    color = attackerColor
-                })
             end
         end
     end
@@ -310,14 +576,12 @@ do
         local slot = FS4.Config.MONSTER_SLOTS[slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
 
-        -- 1. Registra que um monstro morreu neste turno (regra oficial de Salas!) e encerra combate + fizzle
         FS4.State.data.monsterDiedThisTurn = true
         Combat.endCombat(monsterName .. " derrotado", true)
         if FS4.Stack and FS4.Stack.fizzleCombatRolls then
             FS4.Stack.fizzleCombatRolls(monsterName .. " morreu em combate")
         end
 
-        -- 2. Aciona descarte/envio de alma do contador Vida do Monstro
         if FS4.TableAPI.isValid(counter) then
             Wait.time(function()
                 if FS4.TableAPI.isValid(counter) then
@@ -326,7 +590,6 @@ do
             end, 0.35)
         end
 
-        -- 3. Verifica se ha recompensa cadastrada no CardsDB (Etapa 4)
         local dbEntry = (monsterGuid and FS4.CardsDB) and FS4.CardsDB[monsterGuid] or nil
         if dbEntry and type(dbEntry.recompensas) == "table" and (
             (dbEntry.recompensas.moedas or 0) > 0
@@ -335,7 +598,6 @@ do
         ) then
             Combat.payRewards(attackerColor, dbEntry.recompensas, monsterName)
         else
-            -- Monstro com recompensa especial/variavel -> abre mini-painel rapido de 1 clique
             FS4.State.data.pendingReward = {
                 playerColor = attackerColor,
                 monsterName = monsterName,
@@ -349,7 +611,6 @@ do
             })
         end
 
-        -- 3b. Dispara passivos da mesa do jogador e da Sala ativa ao derrotar monstro
         if FS4.CardEngine and FS4.CardEngine.onMonsterKilled then
             FS4.CardEngine.onMonsterKilled(attackerColor, monsterName)
         end
@@ -357,7 +618,6 @@ do
             FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
         end
 
-        -- 4. Repoe o slot de Monstro se ficou vazio (ex: apos animacao de descarte/alma)
         Wait.time(function()
             local s = FS4.Config.MONSTER_SLOTS[slotId]
             if not s then return end
@@ -369,9 +629,14 @@ do
                         if FS4.TableAPI.isValid(newCard) then
                             FS4.Notifier.notify({
                                 category = "MONSTRO",
-                                title = "Novo Monstro revelado (Slot " .. tostring(slotId) .. ")",
+                                title = "Nova carta no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(newCard, "Monstro"),
                                 reason = "Motivo: Reposicao automatica apos derrota do monstro anterior."
                             })
+                            Wait.time(function()
+                                if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                                    FS4.BoardButtons.refreshMonsterAttackButtons()
+                                end
+                            end, 0.5)
                         end
                     end)
                 end
@@ -381,7 +646,6 @@ do
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
-    -- Entrega recompensas estruturadas { moedas = N, loots = N, tesouros = N }
     function Combat.payRewards(playerColor, rewards, sourceName)
         if not FS4.Config.isValidPlayerColor(playerColor) or type(rewards) ~= "table" then return end
         local parts = {}
@@ -418,7 +682,6 @@ do
         end
     end
 
-    -- Encerra o estado de combate (fuga, morte ou derrota do monstro)
     function Combat.endCombat(reason, silent)
         local wasActive = Combat.isActive()
         local c = Combat.getCurrent()
@@ -441,12 +704,58 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- ASSISTENTE GUIADO DE MORTE DO JOGADOR
+    -- ASSISTENTE INDIVIDUAL DE PENALIDADE DE MORTE (EXTENDED RULEBOOK!)
+    -- Suporta ate 6 jogadores morrendo ao mesmo tempo!
+    -- O jogador ESCOLHE qual Item nao-eterno destruir e qual Loot descartar!
     -- ------------------------------------------------------------------------
+    function Combat.getDestroyableItems(playerColor)
+        local list = {}
+        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return list end
+        local seen = {}
+        local pontos = PONTOS[playerColor]
+        for idx = 3, 14 do
+            local pt = pontos[idx]
+            if pt then
+                local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
+                if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                    local g = obj.getGUID()
+                    local isEternal = (type(PERSONAGENS) == "table" and PERSONAGENS[g] ~= nil)
+                        or (type(ITENS) == "table" and ITENS[g] ~= nil)
+                        or obj.hasTag("Eternal") or obj.hasTag("Character")
+                    if not isEternal and not seen[g] then
+                        seen[g] = true
+                        table.insert(list, {
+                            guid = g,
+                            name = FS4.TableAPI.getCardDisplayName(obj, "Item (Slot " .. tostring(idx) .. ")")
+                        })
+                    end
+                end
+            end
+        end
+        return list
+    end
+
+    function Combat.getHandLootCards(playerColor)
+        local list = {}
+        local ok, hand = pcall(function() return Player[playerColor].getHandObjects(1) end)
+        if not ok or type(hand) ~= "table" or #hand == 0 then
+            ok, hand = pcall(function() return Player[playerColor].getHandObjects() end)
+        end
+        if not ok or type(hand) ~= "table" then return list end
+        for _, obj in ipairs(hand) do
+            if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                table.insert(list, {
+                    guid = obj.getGUID(),
+                    name = FS4.TableAPI.getCardDisplayName(obj, "Loot")
+                })
+            end
+        end
+        return list
+    end
+
     function Combat.openDeathAssistant(playerColor)
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
 
-        -- Se o jogador que morreu estava em combate, encerra o combate e aplica fizzle nas rolagens de ataque
         if Combat.isActive() and Combat.getCurrent().attackerColor == playerColor then
             Combat.endCombat("Atacante morreu em combate", true)
             if FS4.Stack and FS4.Stack.fizzleCombatRolls then
@@ -454,78 +763,86 @@ do
             end
         end
 
-        FS4.State.data.pendingDeath = {
+        FS4.State.data.pendingDeaths = FS4.State.data.pendingDeaths or {}
+        local items = Combat.getDestroyableItems(playerColor)
+        local loots = Combat.getHandLootCards(playerColor)
+
+        FS4.State.data.pendingDeaths[playerColor] = {
             playerColor = playerColor,
-            discardedLoot = false
+            discardedLoot = (#loots == 0),
+            destroyedItem = (#items == 0),
+            items = items,
+            loots = loots
         }
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+
+        if FS4.HUD and FS4.HUD.refreshDeathForColor then
+            FS4.HUD.refreshDeathForColor(playerColor)
+        end
     end
 
-    -- Descarta 1 carta aleatoria da mao do jogador morto diretamente para o Descarte de Loots
-    function Combat.discardOneLootForDeath(clickedByColor)
-        local pd = FS4.State.data.pendingDeath
-        local targetColor = (pd and pd.playerColor) or clickedByColor
-        if not FS4.Config.isValidPlayerColor(targetColor) then return false end
+    -- Destroi o Item escolhido pelo jogador morto (envia pro Descarte de Tesouros)
+    function Combat.destroyItemForDeath(playerColor, index)
+        local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[playerColor]
+        if not pd or not pd.items or not pd.items[index] then return false end
 
-        local hand = nil
-        local ok, objs = pcall(function() return Player[targetColor].getHandObjects(1) end)
-        if ok and type(objs) == "table" and #objs > 0 then
-            hand = objs
-        else
-            local ok2, objs2 = pcall(function() return Player[targetColor].getHandObjects() end)
-            if ok2 and type(objs2) == "table" and #objs2 > 0 then
-                hand = objs2
-            end
+        local target = pd.items[index]
+        local card = getObjectFromGUID(target.guid)
+        if FS4.TableAPI.isValid(card) then
+            FS4.TableAPI.discardCard(card, "TREASURE", false)
         end
 
-        if not hand or #hand == 0 then
-            FS4.Notifier.warnPlayer(clickedByColor, "Mao vazia", FS4.Config.getPlayerLabel(targetColor) .. " nao tem cartas de Loot na mao.")
-            if pd then pd.discardedLoot = true end
-            if FS4.HUD and FS4.HUD.refreshDeath then FS4.HUD.refreshDeath() end
-            return false
-        end
-
-        -- Filtra apenas cartas validas da mao
-        local cards = {}
-        for _, obj in ipairs(hand) do
-            if FS4.TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck") then
-                table.insert(cards, obj)
-            end
-        end
-
-        if #cards == 0 then
-            FS4.Notifier.warnPlayer(clickedByColor, "Sem cartas na mao", "Nenhuma carta de Loot encontrada na mao.")
-            return false
-        end
-
-        local card = cards[math.random(1, #cards)]
-        local cardName = FS4.TableAPI.getCardDisplayName(card, "Loot")
-        -- instant = true teleporta a carta para fora da HandZone sem o ima da mao puxar de volta!
-        FS4.TableAPI.discardCard(card, "LOOT", true)
-
-        if pd then pd.discardedLoot = true end
+        pd.destroyedItem = true
+        pd.items = Combat.getDestroyableItems(playerColor)
         FS4.Notifier.notify({
             category = "MORTE",
-            title = "Penalidade: 1 Loot descartado (" .. FS4.Config.getPlayerLabel(targetColor) .. ")",
-            reason = "Motivo: Penalidade de morte — " .. cardName .. " enviada da mao para o Descarte de Loots.",
-            color = targetColor
+            title = FS4.Config.getPlayerLabel(playerColor) .. " destruiu " .. target.name,
+            reason = "Motivo: Penalidade de morte — item nao-eterno escolhido e enviado ao Descarte de Tesouros.",
+            color = playerColor
         })
-        if FS4.HUD and FS4.HUD.refreshDeath then FS4.HUD.refreshDeath() end
+        if FS4.HUD and FS4.HUD.refreshDeathForColor then
+            FS4.HUD.refreshDeathForColor(playerColor)
+        end
         return true
     end
 
-    function Combat.closeDeathAssistant(andEndTurn, clickedByColor)
-        local pd = FS4.State.data.pendingDeath
-        local deadColor = pd and pd.playerColor or clickedByColor
-        FS4.State.data.pendingDeath = nil
-        if FS4.HUD and FS4.HUD.refreshDeath then FS4.HUD.refreshDeath() end
+    -- Descarta a carta de Loot escolhida da mao pelo jogador morto (Extended Rulebook: escolha do jogador!)
+    function Combat.discardChosenLootForDeath(playerColor, index)
+        local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[playerColor]
+        if not pd or not pd.loots or not pd.loots[index] then return false end
 
-        if andEndTurn and deadColor == FS4.State.data.activeColor then
-            FS4.TurnEngine.passTurn(clickedByColor or deadColor)
+        local target = pd.loots[index]
+        local card = getObjectFromGUID(target.guid)
+        if FS4.TableAPI.isValid(card) then
+            FS4.TableAPI.discardCard(card, "LOOT", true)
+        end
+
+        pd.discardedLoot = true
+        pd.loots = Combat.getHandLootCards(playerColor)
+        FS4.Notifier.notify({
+            category = "MORTE",
+            title = FS4.Config.getPlayerLabel(playerColor) .. " descartou " .. target.name,
+            reason = "Motivo: Penalidade de morte — carta de Loot escolhida da mao e enviada ao Descarte de Loots.",
+            color = playerColor
+        })
+        if FS4.HUD and FS4.HUD.refreshDeathForColor then
+            FS4.HUD.refreshDeathForColor(playerColor)
+        end
+        return true
+    end
+
+    function Combat.closeDeathAssistant(playerColor, andEndTurn)
+        if FS4.State.data.pendingDeaths then
+            FS4.State.data.pendingDeaths[playerColor] = nil
+        end
+        if FS4.HUD and FS4.HUD.refreshDeathForColor then
+            FS4.HUD.refreshDeathForColor(playerColor)
+        end
+
+        if andEndTurn and playerColor == FS4.State.data.activeColor then
+            FS4.TurnEngine.passTurn(playerColor)
         end
     end
 
-    -- Coleta rapida de recompensa no mini-painel (1 clique)
     function Combat.claimQuickReward(kind, amount, clickedByColor)
         local pr = FS4.State.data.pendingReward
         local targetColor = (pr and pr.playerColor) or clickedByColor or FS4.State.data.activeColor

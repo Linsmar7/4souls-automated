@@ -1,6 +1,6 @@
 -- ============================================================================
--- 00b_cards_db.lua — Catalogo gerado automaticamente das 742+ cartas PT-BR
--- NAO edite manualmente; edite src/data/cards_db.json ou scripts/generate_cards_db.py
+-- 00b_cards_db.lua — Compilado automaticamente de src/data/cards_db.json
+-- Edite pelo Revisor HTML (python scripts/card_reviewer.py) ou cards_db.json
 -- ============================================================================
 
 FS4 = FS4 or {}

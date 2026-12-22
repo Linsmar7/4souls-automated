@@ -121,6 +121,14 @@ do
             combatRollBonus = 1,
             desc = "+1 nas rolagens de ataque e ataque extra (Champion Belt)"
         },
+        ["curved horn"] = {
+            firstAttackDamageBonus = 1,
+            desc = "+1 de ATK na primeira rolagem de ataque do turno (Chifre Curvo)"
+        },
+        ["chifre curvo"] = {
+            firstAttackDamageBonus = 1,
+            desc = "+1 de ATK na primeira rolagem de ataque do turno (Chifre Curvo)"
+        },
         ["mom's knife"] = {
             onTurnStart = { kind = "extraAttack", amount = 1, desc = "+1 ataque extra disponivel no turno" }
         },
@@ -149,6 +157,14 @@ do
         },
         ["saco-de-lixo"] = {
             onMonsterKilled = { kind = "gainCoins", amount = 1, desc = "+1c (Saco-de-Lixo / Bum-bo)" }
+        },
+
+        -- TRIGGERS DE MONSTROS AO SOFRER DANO DE COMBATE
+        ["parabite"] = {
+            onCombatDamageTaken = { kind = "attackerNextRollPenalty", amount = 1, desc = "Cada vez que sofre dano de combate, o atacante recebe -1 na proxima rolagem de ataque neste turno" }
+        },
+        ["mordizita"] = {
+            onCombatDamageTaken = { kind = "attackerNextRollPenalty", amount = 1, desc = "Cada vez que sofre dano de combate, o atacante recebe -1 na proxima rolagem de ataque neste turno" }
         },
 
         -- TRIGGERS AO MORRER
@@ -243,7 +259,20 @@ do
                     if not seenGuids[guid] then
                         seenGuids[guid] = true
                         local name = FS4.TableAPI.getCardDisplayName(obj, "")
+                        local dbEntry = FS4.CardsDB and FS4.CardsDB[guid] or nil
                         local rule = BOARD_RULES[normName(name)]
+                        -- Se o usuario cadastrou um efeito customizado no Revisor HTML (cards_db.json), ele tem prioridade!
+                        if dbEntry and type(dbEntry.efeito) == "table" and dbEntry.efeito.trigger and dbEntry.efeito.kind then
+                            local eff = dbEntry.efeito
+                            local customRule = {}
+                            if eff.trigger == "passive" then
+                                customRule[eff.kind] = tonumber(eff.amount) or 1
+                                customRule.desc = eff.desc or name
+                            else
+                                customRule[eff.trigger] = { kind = eff.kind, amount = tonumber(eff.amount) or 1, desc = eff.desc or "" }
+                            end
+                            rule = customRule
+                        end
                         table.insert(found, {
                             guid = guid,
                             slot = idx,
@@ -540,6 +569,48 @@ do
         return totalBonus, sources
     end
 
+    -- Retorna bonus de dano (ATK) na primeira rolagem de ataque do turno (ex: Chifre Curvo / Curved Horn)
+    function CardEngine.getFirstAttackDamageBonus(playerColor)
+        local cards = CardEngine.scanPlayerBoard(playerColor)
+        local totalBonus = 0
+        local sources = {}
+        for _, c in ipairs(cards) do
+            if c.rule and c.rule.firstAttackDamageBonus then
+                totalBonus = totalBonus + c.rule.firstAttackDamageBonus
+                table.insert(sources, c.name .. " (+" .. tostring(c.rule.firstAttackDamageBonus) .. ")")
+            end
+        end
+        return totalBonus, sources
+    end
+
+    -- Dispara efeito de monstro ao sofrer dano de combate (ex: Mordizita / Parabite -> -1 na proxima rolagem!)
+    function CardEngine.onMonsterCombatDamaged(monsterGuid, monsterName, attackerColor)
+        local dbEntry = monsterGuid and FS4.CardsDB and FS4.CardsDB[monsterGuid] or nil
+        local eff = nil
+        if dbEntry and type(dbEntry.efeito) == "table" and dbEntry.efeito.trigger == "onCombatDamageTaken" then
+            eff = dbEntry.efeito
+        else
+            local rule = BOARD_RULES[normName(monsterName)]
+            if rule and rule.onCombatDamageTaken then
+                eff = rule.onCombatDamageTaken
+            end
+        end
+        if not eff then return end
+
+        if eff.kind == "attackerNextRollPenalty" then
+            local pen = tonumber(eff.amount) or 1
+            FS4.State.data.nextAttackRollPenalty = (tonumber(FS4.State.data.nextAttackRollPenalty) or 0) + pen
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = tostring(monsterName) .. ": -" .. tostring(pen) .. " na proxima rolagem de ataque!",
+                reason = "Motivo: " .. tostring(eff.desc or "Efeito do monstro ao sofrer dano de combate."),
+                color = attackerColor
+            })
+        else
+            CardEngine.executeEffect(eff, attackerColor, tostring(monsterName))
+        end
+    end
+
     -- Dispara passivos na mesa quando o jogador derrota um monstro
     function CardEngine.onMonsterKilled(playerColor, monsterName)
         local cards = CardEngine.scanPlayerBoard(playerColor)
@@ -566,8 +637,12 @@ do
     function CardEngine.resolveLootOnStack(stackItem)
         if not stackItem or stackItem.type ~= "LOOT" then return false end
         local name = stackItem.title or ""
-        if stackItem.cardGuid and FS4.CardsDB and FS4.CardsDB[stackItem.cardGuid] then
-            name = FS4.CardsDB[stackItem.cardGuid].nome or name
+        local dbEntry = (stackItem.cardGuid and FS4.CardsDB) and FS4.CardsDB[stackItem.cardGuid] or nil
+        if dbEntry then
+            name = dbEntry.nome or name
+            if type(dbEntry.efeito) == "table" and dbEntry.efeito.trigger == "onResolve" and dbEntry.efeito.kind then
+                return CardEngine.executeEffect(dbEntry.efeito, stackItem.ownerColor, name)
+            end
         end
         local rule = LOOT_RULES[normName(name)]
         if not rule then return false end
