@@ -1,0 +1,554 @@
+-- ============================================================================
+-- 08_stack.lua — Motor da Pilha (Stack LIFO) do Four Souls
+-- Suporta: Loots jogados, Rolagens de dado (+1/-1/Rerolar), Itens/Efeitos,
+-- Triggers de turno, Cancelamento (Feijao Manteiga!) e Desfazer (volta pra mao).
+-- ============================================================================
+
+FS4 = FS4 or {}
+
+do
+    local Stack = {}
+    local recentDrops = {}
+    local resolvingAll = false
+    local autoResolveToken = 0
+    local autoResolveActive = false
+    local autoResolveRemaining = 0
+
+    function Stack.isAutoResolving()
+        return autoResolveActive == true
+    end
+
+    function Stack.getAutoResolveRemaining()
+        return autoResolveRemaining
+    end
+
+    function Stack.cancelAutoResolve(silent, clickedByColor)
+        if not autoResolveActive then return end
+        autoResolveToken = autoResolveToken + 1
+        autoResolveActive = false
+        autoResolveRemaining = 0
+        if not silent then
+            local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+            FS4.Notifier.notify({
+                category = "PILHA",
+                title = "Pilha pausada para respostas (" .. who .. ")",
+                reason = "Motivo: Auto-resolucao da rolagem pausada para permitir cartas/modificadores.",
+                color = clickedByColor
+            })
+        end
+        if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+    end
+
+    local function scheduleCombatAutoResolve(expectedItemId, ownerColor)
+        local delay = tonumber(FS4.State.data.combatRollAutoSec) or 0
+        if delay <= 0 then return end
+
+        autoResolveToken = autoResolveToken + 1
+        local myToken = autoResolveToken
+        autoResolveActive = true
+        autoResolveRemaining = math.ceil(delay)
+
+        if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+
+        -- Atualiza contagem regressiva de 1 em 1 segundo
+        local ticks = math.floor(delay)
+        for sec = 1, ticks do
+            local left = math.max(1, math.ceil(delay - sec))
+            Wait.time(function()
+                if autoResolveToken ~= myToken or not autoResolveActive then return end
+                autoResolveRemaining = left
+                if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+            end, sec)
+        end
+
+        Wait.time(function()
+            if autoResolveToken ~= myToken or not autoResolveActive then return end
+            autoResolveActive = false
+            autoResolveRemaining = 0
+            local top = Stack.peek()
+            if top and top.id == expectedItemId and Stack.count() == 1 then
+                Stack.resolveTop(ownerColor)
+            else
+                if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+            end
+        end, delay)
+    end
+
+    local function clampRoll(v)
+        v = math.floor(tonumber(v) or 1)
+        return math.min(6, math.max(1, v))
+    end
+
+    function Stack.getItems()
+        return FS4.State.data.stack or {}
+    end
+
+    function Stack.count()
+        return #(Stack.getItems())
+    end
+
+    function Stack.peek()
+        local items = Stack.getItems()
+        if #items == 0 then return nil end
+        return items[#items]
+    end
+
+    function Stack.formatRollValue(item)
+        local base = tonumber(item.rollBase) or 1
+        local mod = tonumber(item.rollMod) or 0
+        local finalVal = clampRoll(base + mod)
+        if mod == 0 then
+            return tostring(finalVal)
+        end
+        local sinal = mod > 0 and ("+" .. tostring(mod)) or tostring(mod)
+        local extra = (base + mod ~= finalVal) and ", lim 1-6" or ""
+        return tostring(finalVal) .. " (" .. tostring(base) .. " " .. sinal .. extra .. ")"
+    end
+
+    function Stack.formatItemLabel(item)
+        if not item then return "" end
+        local who = FS4.Config.getPlayerLabel(item.ownerColor)
+        if item.type == "ROLAGEM" then
+            if item.rollSource == "COMBATE" then
+                return who .. ": " .. tostring(item.title or "Ataque") .. " = " .. Stack.formatRollValue(item)
+            end
+            local origem = (item.rollSource == "MONSTRO") and "Dado Monstro" or "Dado"
+            return who .. ": " .. origem .. " = " .. Stack.formatRollValue(item)
+        end
+        return who .. ": " .. tostring(item.title or "Acao")
+    end
+
+    local function autoCloseIfEmpty()
+        if Stack.count() == 0 then
+            Wait.time(function()
+                if Stack.count() == 0 and FS4.State.data.stackOpen then
+                    FS4.State.data.stackOpen = false
+                    if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+                end
+            end, 0.35)
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- EMPILHAR NOVO ITEM NO TOPO (LIFO)
+    -- ------------------------------------------------------------------------
+    function Stack.push(entry)
+        if type(entry) ~= "table" then return nil end
+
+        -- Qualquer novo item entrando na Pilha pausa automaticamente qualquer auto-resolucao em andamento!
+        if autoResolveActive then
+            Stack.cancelAutoResolve(true)
+        end
+
+        local d = FS4.State.data
+        d.stackSeq = (tonumber(d.stackSeq) or 0) + 1
+        local item = {
+            id = d.stackSeq,
+            type = entry.type or "EFEITO",
+            ownerColor = entry.ownerColor or d.activeColor or "Blue",
+            title = entry.title or "Efeito",
+            details = entry.details or "",
+            cardGuid = entry.cardGuid,
+            rollBase = entry.rollBase,
+            rollMod = tonumber(entry.rollMod) or 0,
+            rollSource = entry.rollSource,
+            rollerGuid = entry.rollerGuid,
+            combatSlotId = entry.combatSlotId,
+            effect = entry.effect,
+            deductedLootPlay = entry.deductedLootPlay == true
+        }
+
+        table.insert(d.stack, item)
+        d.stackOpen = true
+
+        local pos = #d.stack
+        local summary = Stack.formatItemLabel(item)
+        FS4.Notifier.notify({
+            category = "PILHA",
+            title = "Pilha #" .. tostring(pos) .. " • " .. summary,
+            reason = (item.details ~= "" and item.details) or
+                     ("Motivo: Adicionado ao topo da Pilha (LIFO — resolve primeiro)."),
+            color = item.ownerColor
+        })
+
+        -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
+        local isCombatRoll = item.type == "ROLAGEM" and (
+            item.rollSource == "COMBATE"
+            or item.combatSlotId ~= nil
+            or (FS4.Combat and FS4.Combat.isActive() and item.rollSource == "JOGADOR" and item.ownerColor == FS4.Combat.getCurrent().attackerColor)
+        )
+        if isCombatRoll and pos == 1 and (tonumber(d.combatRollAutoSec) or 0) > 0 then
+            scheduleCombatAutoResolve(item.id, item.ownerColor)
+        end
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        return item
+    end
+
+    -- ------------------------------------------------------------------------
+    -- RESOLVER TOPO DA PILHA (LIFO)
+    -- ------------------------------------------------------------------------
+    function Stack.resolveTop(clickedByColor)
+        Stack.cancelAutoResolve(true)
+        local items = Stack.getItems()
+        if #items == 0 then
+            FS4.Notifier.warnPlayer(clickedByColor, "Pilha vazia", "Nao ha itens pendentes na Pilha.")
+            return nil
+        end
+
+        local item = table.remove(items)
+        local whoOwner = FS4.Config.getPlayerLabel(item.ownerColor)
+        local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or whoOwner
+
+        if item.type == "ROLAGEM" then
+            local finalVal = clampRoll((tonumber(item.rollBase) or 1) + (tonumber(item.rollMod) or 0))
+            local textVal = Stack.formatRollValue(item)
+            FS4.Notifier.notify({
+                category = "PILHA",
+                title = "Rolagem resolvida: " .. textVal .. " (" .. whoOwner .. ")",
+                reason = "Motivo: Rolagem no topo da Pilha resolvida por " .. whoClicked ..
+                         " (resultado final = " .. tostring(finalVal) .. ").",
+                color = item.ownerColor
+            })
+            -- Gancho de Combate + Sala ativa (ex: Dice Room! 1..6)
+            if FS4.Combat and FS4.Combat.onRollResolved then
+                pcall(function() FS4.Combat.onRollResolved(item, finalVal) end)
+            end
+            if FS4.Rooms and FS4.Rooms.onRollResolved then
+                pcall(function() FS4.Rooms.onRollResolved(item.ownerColor, finalVal) end)
+            end
+        elseif type(item.effect) == "table" then
+            local eff = item.effect
+            local target = eff.targetColor or item.ownerColor
+            local handled = false
+            if FS4.CardEngine and FS4.CardEngine.executeEffect then
+                handled = FS4.CardEngine.executeEffect(eff, target, tostring(item.title or "Trigger"))
+            end
+            if not handled then
+                FS4.Notifier.notify({
+                    category = "PILHA",
+                    title = "Resolvido: " .. tostring(item.title),
+                    reason = "Motivo: Resolvido da Pilha por " .. whoClicked ..
+                             (item.details ~= "" and (" (" .. item.details .. ")") or "") .. ".",
+                    color = item.ownerColor
+                })
+            end
+        elseif item.type == "LOOT" and FS4.CardEngine and FS4.CardEngine.resolveLootOnStack and FS4.CardEngine.resolveLootOnStack(item) then
+            -- Resolvido automaticamente pelo CardEngine (ex: moedas, Butter Bean, Bomb, Soul Heart, Dice Shard!)
+        else
+            FS4.Notifier.notify({
+                category = "PILHA",
+                title = "Resolvido: " .. Stack.formatItemLabel(item),
+                reason = "Motivo: Topo da Pilha resolvido por " .. whoClicked ..
+                         (item.details ~= "" and (" — " .. item.details) or "") .. ".",
+                color = item.ownerColor
+            })
+        end
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        autoCloseIfEmpty()
+        return item
+    end
+
+    -- Resolve toda a pilha em cascata (do topo ate a base)
+    -- ------------------------------------------------------------------------
+    -- FIZZLING (Extended Rulebook): cancela rolagens de combate ao morrer
+    -- Mantem Loots/habilidades independentes intactos na Pilha!
+    -- ------------------------------------------------------------------------
+    function Stack.fizzleCombatRolls(reason)
+        local items = Stack.getItems()
+        local fizzled = 0
+        for i = #items, 1, -1 do
+            local it = items[i]
+            if it and it.type == "ROLAGEM" and (it.rollSource == "COMBATE" or it.combatSlotId ~= nil) then
+                table.remove(items, i)
+                fizzled = fizzled + 1
+            end
+        end
+        if fizzled > 0 then
+            Stack.cancelAutoResolve(true)
+            FS4.Notifier.notify({
+                category = "PILHA",
+                title = "Fizzle: " .. tostring(fizzled) .. " rolagem(ns) de combate cancelada(s)",
+                reason = "Motivo (Extended Rulebook): " .. tostring(reason or "Combate encerrado por morte") ..
+                         " — rolagens de ataque pendentes sofrem fizzle; demais cartas na Pilha permanecem."
+            })
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            autoCloseIfEmpty()
+        end
+        return fizzled
+    end
+
+    -- Resolve toda a pilha em cascata (do topo ate a base)
+    function Stack.resolveAll(clickedByColor)
+        if resolvingAll then return end
+        if Stack.count() == 0 then
+            FS4.Notifier.warnPlayer(clickedByColor, "Pilha vazia", "Nao ha itens pendentes na Pilha.")
+            return
+        end
+
+        resolvingAll = true
+        local function step()
+            if Stack.count() == 0 then
+                resolvingAll = false
+                return
+            end
+            Stack.resolveTop(clickedByColor)
+            if Stack.count() > 0 then
+                Wait.time(step, 0.30)
+            else
+                resolvingAll = false
+            end
+        end
+        step()
+    end
+
+    -- ------------------------------------------------------------------------
+    -- CANCELAR TOPO DA PILHA (ex: Feijao Manteiga! / Butter Bean!)
+    -- ------------------------------------------------------------------------
+    function Stack.cancelTop(clickedByColor)
+        Stack.cancelAutoResolve(true)
+        local items = Stack.getItems()
+        if #items == 0 then
+            FS4.Notifier.warnPlayer(clickedByColor, "Pilha vazia", "Nada para cancelar na Pilha.")
+            return nil
+        end
+
+        local item = table.remove(items)
+        local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+
+        FS4.Notifier.notify({
+            category = "MONSTRO",
+            title = "CANCELADO: " .. Stack.formatItemLabel(item),
+            reason = "Motivo: Efeito anulado na Pilha por " .. whoClicked .. " (ex: Feijao Manteiga / cancelamento).",
+            color = clickedByColor or item.ownerColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        autoCloseIfEmpty()
+        return item
+    end
+
+    -- ------------------------------------------------------------------------
+    -- DESFAZER TOPO (remove da pilha e devolve carta de Loot para a mao!)
+    -- ------------------------------------------------------------------------
+    local function returnCardToHand(cardGuid, ownerColor)
+        if not cardGuid or not FS4.Config.isValidPlayerColor(ownerColor) then return false end
+
+        -- 1. Tenta localizar carta solta na mesa
+        local card = getObjectFromGUID(cardGuid)
+        if FS4.TableAPI.isValid(card) and card.tag == "Card" then
+            pcall(function() card.deal(1, ownerColor) end)
+            return true
+        end
+
+        -- 2. Se ja fundiu no baralho de Descarte de Loots, retira de la e devolve pra mao
+        local discard = FS4.TableAPI.getDiscardObject("LOOT")
+        if FS4.TableAPI.isValid(discard) and discard.tag == "Deck" then
+            local foundInDeck = false
+            for _, info in ipairs(discard.getObjects()) do
+                if info.guid == cardGuid then
+                    foundInDeck = true
+                    break
+                end
+            end
+            if foundInDeck then
+                pcall(function()
+                    discard.takeObject({
+                        guid = cardGuid,
+                        smooth = false,
+                        callback_function = function(taken)
+                            if FS4.TableAPI.isValid(taken) then
+                                taken.deal(1, ownerColor)
+                            end
+                        end
+                    })
+                end)
+                return true
+            end
+        end
+
+        return false
+    end
+
+    function Stack.undoTop(clickedByColor)
+        Stack.cancelAutoResolve(true)
+        local items = Stack.getItems()
+        if #items == 0 then
+            FS4.Notifier.warnPlayer(clickedByColor, "Pilha vazia", "Nada para desfazer.")
+            return nil
+        end
+
+        local item = table.remove(items)
+        local returned = false
+        if item.cardGuid and item.type == "LOOT" then
+            returned = returnCardToHand(item.cardGuid, item.ownerColor)
+        end
+
+        if item.deductedLootPlay then
+            FS4.State.data.lootPlaysRemaining = math.min(
+                FS4.State.data.lootPlaysMax or 1,
+                (FS4.State.data.lootPlaysRemaining or 0) + 1
+            )
+        end
+
+        local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+        local extra = returned and " (carta devolvida para a mao)" or ""
+        FS4.Notifier.notify({
+            category = "AVISO",
+            title = "Desfeito: " .. Stack.formatItemLabel(item),
+            reason = "Motivo: Removido da Pilha por " .. whoClicked .. extra .. ".",
+            color = item.ownerColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        autoCloseIfEmpty()
+        return item
+    end
+
+    -- ------------------------------------------------------------------------
+    -- MODIFICADORES DE ROLAGEM NO TOPO DA PILHA (-1, +1, +2, REROLAR)
+    -- ------------------------------------------------------------------------
+    function Stack.modifyTopRoll(delta, clickedByColor)
+        Stack.cancelAutoResolve(true)
+        local top = Stack.peek()
+        if not top or top.type ~= "ROLAGEM" then
+            FS4.Notifier.warnPlayer(clickedByColor, "Sem rolagem no topo", "O item no topo da Pilha nao e uma rolagem de dado.")
+            return false
+        end
+
+        delta = math.floor(tonumber(delta) or 0)
+        if delta == 0 then return false end
+
+        top.rollMod = (tonumber(top.rollMod) or 0) + delta
+        local sinal = delta > 0 and ("+" .. tostring(delta)) or tostring(delta)
+        local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+
+        FS4.Notifier.notify({
+            category = "PILHA",
+            title = "Rolagem " .. sinal .. " -> " .. Stack.formatRollValue(top),
+            reason = "Motivo: " .. who .. " modificou a rolagem no topo da Pilha em " .. sinal .. ".",
+            color = clickedByColor or top.ownerColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+        return true
+    end
+
+    function Stack.rerollTop(clickedByColor)
+        Stack.cancelAutoResolve(true)
+        local top = Stack.peek()
+        if not top or top.type ~= "ROLAGEM" then
+            FS4.Notifier.warnPlayer(clickedByColor, "Sem rolagem no topo", "O item no topo da Pilha nao e uma rolagem de dado.")
+            return false
+        end
+
+        local oldBase = tonumber(top.rollBase) or 1
+        local newBase = math.random(1, 6)
+        top.rollBase = newBase
+        local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+
+        FS4.Notifier.notify({
+            category = "PILHA",
+            title = "Reroll: " .. tostring(oldBase) .. " -> " .. Stack.formatRollValue(top),
+            reason = "Motivo: " .. who .. " rerolou o dado no topo da Pilha (novo d6 = " .. tostring(newBase) .. ").",
+            color = clickedByColor or top.ownerColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
+    -- ENTRADAS AUTOMATICAS: DADOS ROLADOS + LOOT SOLTO NO DESCARTE
+    -- ------------------------------------------------------------------------
+    function Stack.onDiceRolled(params)
+        if not FS4.State.data.autoStackDice then return end
+        if type(params) ~= "table" then return end
+
+        local color = params.color
+        if not FS4.Config.isValidPlayerColor(color) then
+            color = FS4.State.data.activeColor or "Blue"
+        end
+
+        local values = params.values
+        local rawVal = 1
+        if type(values) == "table" and #values > 0 then
+            rawVal = tonumber(values[1]) or 1
+        elseif type(params.value) == "number" then
+            rawVal = params.value
+        end
+
+        local source = params.source or "JOGADOR"
+        local origemLabel = (source == "MONSTRO") and "Rolagem do Monstro" or "Rolagem de Dado"
+
+        Stack.push({
+            type = "ROLAGEM",
+            ownerColor = color,
+            title = origemLabel,
+            details = "Motivo: " .. origemLabel .. " feita por " .. FS4.Config.getPlayerLabel(color) ..
+                      " (d6 = " .. tostring(rawVal) .. "). Use +1/-1/Rerolar antes de resolver.",
+            rollBase = rawVal,
+            rollMod = 0,
+            rollSource = source,
+            rollerGuid = params.rollerGuid
+        })
+    end
+
+    -- Detecta quando um jogador solta uma carta no Descarte de Loots -> entra na Pilha!
+    function Stack.onCardDropped(playerColor, obj)
+        if not FS4.State.data.autoStackDrops then return end
+        if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
+        if not FS4.Config.isValidPlayerColor(playerColor) then return end
+
+        local guid = obj.getGUID()
+        -- Ignora personagens, itens iniciais e monstros cadastrados
+        if (type(PERSONAGENS) == "table" and PERSONAGENS[guid])
+            or (type(ITENS) == "table" and ITENS[guid])
+            or (type(MONSTROS) == "table" and MONSTROS[guid]) then
+            return
+        end
+
+        -- Evita duplicacao se o mesmo card disparar drop 2x seguidas
+        local now = Time.time or 0
+        if recentDrops[guid] and (now - recentDrops[guid]) < 1.2 then
+            return
+        end
+
+        local dropPos = obj.getPosition()
+        local lootDiscard = FS4.Config.DECKS.LOOT.discardPos
+        if FS4.TableAPI.distXZ(dropPos, lootDiscard) > 2.1 then
+            return
+        end
+
+        recentDrops[guid] = now
+        local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
+        local deducted = false
+        if FS4.State.data.activeColor == playerColor and (FS4.State.data.lootPlaysRemaining or 0) > 0 then
+            FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining - 1
+            deducted = true
+        end
+
+        Stack.push({
+            type = "LOOT",
+            ownerColor = playerColor,
+            title = cardName,
+            details = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) ..
+                      " jogou " .. cardName .. " no Descarte de Loots.",
+            cardGuid = guid,
+            deductedLootPlay = deducted
+        })
+    end
+
+    FS4.Stack = Stack
+end
+
+-- ============================================================================
+-- HOOK GLOBAL CHAMADO PELOS LANCADORES DE DADOS (JOGADORES E MONSTROS)
+-- ============================================================================
+
+function FS4_onDiceRolled(params)
+    if FS4 and FS4.Stack and FS4.Stack.onDiceRolled then
+        FS4.Stack.onDiceRolled(params)
+    end
+end

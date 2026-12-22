@@ -1,0 +1,446 @@
+-- ============================================================================
+-- 05_turn_engine.lua — Motor de Partida, Fluxo de Turno e Triggers Automaticos
+-- ============================================================================
+
+FS4 = FS4 or {}
+
+do
+    local TurnEngine = {}
+    local lastEndedTurnKey = nil
+    local lastStartedTurnKey = nil
+    local startingLock = false
+
+    -- Empilha triggers registrados para onTurnStart ou onTurnEnd na Pilha (LIFO)
+    local function runTriggers(hookName, playerColor)
+        local triggers = FS4.State.getTriggersFor(hookName, playerColor)
+        if #triggers == 0 then return 0 end
+
+        local label = FS4.Config.getPlayerLabel(playerColor)
+        local hookLabel = (hookName == "onTurnStart") and "Inicio do Turno" or "Fim do Turno"
+
+        for _, trig in ipairs(triggers) do
+            local cardName = trig.cardName or "Trigger"
+            local desc = trig.description or ""
+            local amount = tonumber(trig.amount) or 1
+
+            if FS4.Stack and FS4.Stack.push then
+                FS4.Stack.push({
+                    type = "TRIGGER",
+                    ownerColor = playerColor,
+                    title = cardName .. " (" .. hookLabel .. ")",
+                    details = "Motivo: Trigger automatico de " .. hookLabel .. " de " .. label ..
+                              (desc ~= "" and (" — " .. desc) or "") .. ".",
+                    effect = {
+                        kind = trig.effectType or "reminder",
+                        amount = amount,
+                        targetColor = playerColor
+                    }
+                })
+            else
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "[" .. cardName .. "] Trigger de " .. hookLabel,
+                    reason = (desc ~= "" and desc or "Resolva o efeito desta carta.") .. " (" .. label .. ")",
+                    color = playerColor
+                })
+            end
+        end
+
+        return #triggers
+    end
+
+    -- Revela monstros iniciais nos slots 1..N (se estiverem vazios)
+    function TurnEngine.fillInitialMonsters(count, callback)
+        count = math.min(5, math.max(1, count or FS4.Config.DEFAULT_MONSTER_SLOTS))
+        local idx = 1
+        local placed = 0
+
+        local function step()
+            if idx > count then
+                if callback then callback(placed) end
+                return
+            end
+
+            local slot = FS4.Config.MONSTER_SLOTS[idx]
+            idx = idx + 1
+
+            local existing = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+            if FS4.TableAPI.isValid(existing) then
+                step()
+            else
+                -- Ativa o contador de vida do monstro no slot
+                local counter = getObjectFromGUID(slot.counterGuid)
+                if FS4.TableAPI.isValid(counter) then
+                    pcall(function() counter.call("activateZone") end)
+                end
+
+                FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(card)
+                    if FS4.TableAPI.isValid(card) then
+                        placed = placed + 1
+                    end
+                    Wait.time(step, 0.30)
+                end)
+            end
+        end
+
+        step()
+    end
+
+    -- Revela 3 Almas Bonus nos slots do topo da mesa (se estiverem vazios)
+    function TurnEngine.fillBonusSouls()
+        local cfg = FS4.Config.DECKS.SOUL
+        if not cfg or not cfg.bonusSlots then return end
+        for i, slotPos in ipairs(cfg.bonusSlots) do
+            local existing = FS4.TableAPI.getTopCardAt(slotPos, FS4.Config.SLOT_RADIUS)
+            if not FS4.TableAPI.isValid(existing) then
+                Wait.time(function()
+                    FS4.TableAPI.drawTopToPosition("SOUL", slotPos, { 0, 180, 0 })
+                end, (i - 1) * 0.28)
+            end
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- SETUP INICIAL DA PARTIDA
+    -- ------------------------------------------------------------------------
+    function TurnEngine.startGame(triggeredByColor)
+        if startingLock then return end
+        startingLock = true
+        Wait.time(function() startingLock = false end, 2.5)
+
+        local seated = FS4.TableAPI.getSeatedColors()
+        local isSoloFallback = false
+
+        if #seated == 0 then
+            -- Modo de teste sem ninguem sentado em cor valida (ex: host em Black/Grey)
+            seated = { "Blue", "Red" }
+            isSoloFallback = true
+        end
+
+        FS4.State.reset()
+        FS4.State.data.started = true
+        FS4.State.data.activePlayers = seated
+        FS4.State.data.phase = "PREPARACAO"
+        FS4.State.data.turnNumber = 0
+        lastEndedTurnKey = nil
+        lastStartedTurnKey = nil
+
+        -- 1. Embaralha baralhos principais
+        FS4.TableAPI.shuffleMainDecks()
+
+        -- 2. Distribui 3 moedas e 3 Loots para cada jogador ativo
+        for i, color in ipairs(seated) do
+            local delay = (i - 1) * 0.35
+            Wait.time(function()
+                local curCoins = FS4.TableAPI.getCoins(color)
+                local diff = FS4.Config.STARTING_COINS - curCoins
+                if diff > 0 then
+                    FS4.TableAPI.changeCoins(color, diff)
+                end
+                FS4.TableAPI.drawLootToPlayer(color, FS4.Config.STARTING_LOOT)
+            end, delay)
+        end
+
+        -- 3. Revela 2 itens na Loja, 2 Monstros, 3 Almas Bonus e 1 Sala (se Salas ON)
+        FS4.Shop.refillEmptySlots("Setup inicial da loja", true)
+        TurnEngine.fillInitialMonsters(FS4.State.data.monsterSlotsCount)
+        TurnEngine.fillBonusSouls()
+        if FS4.Rooms and FS4.Rooms.revealInitialRoom then
+            FS4.Rooms.revealInitialRoom(true)
+        end
+
+        local names = {}
+        for _, c in ipairs(seated) do
+            table.insert(names, FS4.Config.getColorName(c))
+        end
+
+        FS4.Notifier.notify({
+            category = "SISTEMA",
+            title = "PARTIDA INICIADA (" .. tostring(#seated) .. " jogador(es))",
+            reason = "Baralhos embaralhados, " .. tostring(FS4.Config.STARTING_COINS) .. "c e " ..
+                     tostring(FS4.Config.STARTING_LOOT) .. " Loots para [" .. table.concat(names, ", ") ..
+                     "], 2 Tesouros na Loja e 2 Monstros revelados." ..
+                     (isSoloFallback and " (Modo Teste: Azul/Vermelho)" or "")
+        })
+
+        -- 4. Ativa o sistema de turnos do TTS apos distribuir as cartas iniciais
+        local startDelay = (#seated * 0.35) + 1.2
+        Wait.time(function()
+            Turns.type = 2
+            Turns.order = seated
+            Turns.pass_turns = true
+            Turns.turn_color = seated[1]
+            Turns.enable = true
+
+            -- Caso o TTS nao dispare onPlayerTurn em modo solo sem jogador sentado, iniciamos manualmente
+            Wait.time(function()
+                if FS4.State.data.turnNumber == 0 then
+                    TurnEngine.onTurnStart(seated[1], nil)
+                end
+            end, 0.5)
+        end, startDelay)
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- FIM DE TURNO (Triggers + Curar Monstros + Checar Limite de Mao)
+    -- ------------------------------------------------------------------------
+    function TurnEngine.runEndOfTurn(endingColor)
+        if not FS4.Config.isValidPlayerColor(endingColor) then return 0 end
+
+        local key = tostring(FS4.State.data.turnNumber) .. ":" .. tostring(endingColor)
+        if lastEndedTurnKey == key then
+            return 0
+        end
+        lastEndedTurnKey = key
+        FS4.State.data.phase = "FIM"
+
+        -- 1. Triggers manuais + triggers automaticos de cartas na mesa no fim do turno
+        runTriggers("onTurnEnd", endingColor)
+        if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
+            FS4.CardEngine.triggerBoardHook("onTurnEnd", endingColor)
+        end
+
+        -- 2. Curar todos os monstros danificados
+        local healedMonsters = 0
+        if FS4.State.data.autoHealOnTurnEnd then
+            healedMonsters = FS4.TableAPI.healAllMonsters()
+        end
+
+        -- 3. Checar limite de mao (> 10 cartas)
+        local handCount = FS4.TableAPI.getHandCount(endingColor)
+        if handCount > FS4.Config.HAND_LIMIT then
+            local excess = handCount - FS4.Config.HAND_LIMIT
+            FS4.Notifier.notify({
+                category = "AVISO",
+                title = "Limite de Mao Excedido — " .. FS4.Config.getPlayerLabel(endingColor),
+                reason = "Motivo: Voce terminou com " .. tostring(handCount) .. " cartas (limite " ..
+                         tostring(FS4.Config.HAND_LIMIT) .. "). Descarte " .. tostring(excess) .. " carta(s).",
+                color = endingColor
+            })
+        end
+
+        return healedMonsters
+    end
+
+    -- ------------------------------------------------------------------------
+    -- INICIO DE TURNO (Recarregar + Puxar 1 Loot + Triggers + Aviso com Motivo)
+    -- ------------------------------------------------------------------------
+    function TurnEngine.onTurnStart(newColor, previousColor, healedMonstersFromEnd)
+        if not FS4.Config.isValidPlayerColor(newColor) then return end
+
+        local nextTurn = (FS4.State.data.turnNumber or 0) + 1
+        local startKey = tostring(nextTurn) .. ":" .. tostring(newColor)
+        if lastStartedTurnKey == startKey then return end
+        lastStartedTurnKey = startKey
+
+        FS4.State.data.started = true
+        FS4.State.data.turnNumber = nextTurn
+        FS4.State.data.activeColor = newColor
+        FS4.State.data.phase = "INICIO"
+        FS4.State.data.monsterDiedThisTurn = false
+        FS4.State.data.pendingRoomChoice = nil
+        FS4.State.resetTurnCounters()
+
+        -- Garante que a cor esteja na lista de jogadores ativos
+        local found = false
+        for _, c in ipairs(FS4.State.data.activePlayers) do
+            if c == newColor then found = true break end
+        end
+        if not found then
+            table.insert(FS4.State.data.activePlayers, newColor)
+        end
+
+        -- Ordem oficial do Extended Rulebook (Start Phase):
+        -- 1) Recharge Step (executado pelo script base PT-BR no frame 5)
+        -- 2) Start-of-Turn Triggers (manuais + cartas na mesa + Sala ativa)
+        -- 3) Loot Step (+1 Loot para o jogador ativo)
+        Wait.frames(function()
+            local reasons = {}
+            table.insert(reasons, "cartas recarregadas")
+            if previousColor then
+                table.insert(reasons, "jogadores curados")
+            end
+            if (healedMonstersFromEnd or 0) > 0 then
+                table.insert(reasons, tostring(healedMonstersFromEnd) .. " monstro(s) curado(s)")
+            end
+
+            -- Passo 2: Triggers de inicio de turno
+            runTriggers("onTurnStart", newColor)
+            if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
+                FS4.CardEngine.triggerBoardHook("onTurnStart", newColor)
+            end
+            if FS4.Rooms and FS4.Rooms.onTurnStart then
+                FS4.Rooms.onTurnStart(newColor)
+            end
+
+            local function finalizeStart(drewCount)
+                if drewCount and drewCount > 0 then
+                    table.insert(reasons, "+" .. tostring(drewCount) .. " Loot automatico")
+                end
+
+                local label = FS4.Config.getPlayerLabel(newColor)
+                FS4.Notifier.notify({
+                    category = "TURNO",
+                    title = "TURNO #" .. tostring(FS4.State.data.turnNumber) .. " — " .. label,
+                    reason = "Motivo (Start Phase): " .. table.concat(reasons, ", ") .. ".",
+                    color = newColor,
+                    accentHex = FS4.Config.getColorHex(newColor)
+                })
+
+                FS4.State.data.phase = "ACAO"
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+
+            -- Passo 3: Loot Step (Loot 1)
+            if FS4.State.data.autoDrawOnTurnStart then
+                FS4.TableAPI.drawLootToPlayer(newColor, 1, function(drawn)
+                    finalizeStart(drawn)
+                end)
+            else
+                finalizeStart(0)
+            end
+        end, 12)
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- PASSAR TURNO (Botao da HUD/Mesa ou comando !passar)
+    -- Segue a End Phase oficial: se um monstro morreu no turno e Salas estao
+    -- ligadas, pergunta se deseja Trocar ou Manter a Sala antes de passar!
+    -- ------------------------------------------------------------------------
+    function TurnEngine.completePassTurnAfterRoom(current)
+        local healedMonsters = TurnEngine.runEndOfTurn(current)
+
+        -- Atualiza lista de jogadores caso alguem tenha entrado ou saido no multiplayer
+        local seated = FS4.TableAPI.getSeatedColors()
+        if #seated >= 2 then
+            FS4.State.data.activePlayers = seated
+        end
+
+        -- Se o sistema de turnos do TTS estiver ativo com >= 2 jogadores, avanca por ele
+        if Turns.enable then
+            local nextColor = Turns.getNextTurnColor()
+            if nextColor and nextColor ~= "" and nextColor ~= current then
+                Turns.turn_color = nextColor
+                return
+            end
+        end
+
+        -- Fallback para teste solo (1 jogador) ou quando Turns esta desligado
+        local list = FS4.State.data.activePlayers
+        if #list == 0 then list = { current } end
+        local nextIdx = 1
+        for i, c in ipairs(list) do
+            if c == current then
+                nextIdx = (i % #list) + 1
+                break
+            end
+        end
+        local nextColor = list[nextIdx]
+
+        -- Executa manualmente cura de jogadores + recarga do script base PT-BR
+        if type(encerrarTurnoIsaac) == "function" then
+            encerrarTurnoIsaac()
+        end
+        Wait.frames(function()
+            if type(iniciarTurnoIsaac) == "function" then
+                iniciarTurnoIsaac(nextColor)
+            end
+            TurnEngine.onTurnStart(nextColor, current, healedMonsters)
+        end, 5)
+    end
+
+    function TurnEngine.passTurn(clickedByColor)
+        local current = FS4.State.data.activeColor or (Turns.enable and Turns.turn_color) or clickedByColor
+        if not FS4.Config.isValidPlayerColor(current) then
+            FS4.Notifier.warnPlayer(clickedByColor, "Partida nao iniciada", "Clique em 'Iniciar Partida' primeiro.")
+            return
+        end
+
+        -- Regra oficial de Salas na End Phase: se um monstro morreu neste turno, oferece Trocar/Manter Sala
+        if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(current) then
+            return
+        end
+
+        TurnEngine.completePassTurnAfterRoom(current)
+    end
+
+    -- ------------------------------------------------------------------------
+    -- ACOES RAPIDAS DO TURNO (Puxar Loot, Registrar jogada de Loot, etc.)
+    -- ------------------------------------------------------------------------
+    function TurnEngine.actionDrawLoot(playerColor, amount, customReason)
+        amount = math.max(1, tonumber(amount) or 1)
+        if not FS4.Config.isValidPlayerColor(playerColor) then
+            FS4.Notifier.warnPlayer(playerColor, "Cor invalida", "Sente em uma cor de jogador para puxar Loot.")
+            return
+        end
+
+        FS4.TableAPI.drawLootToPlayer(playerColor, amount, function(drawn)
+            if drawn > 0 then
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = FS4.Config.getPlayerLabel(playerColor) .. " puxou +" .. tostring(drawn) .. " Loot",
+                    reason = customReason or "Motivo: Acao manual de compra de Loot.",
+                    color = playerColor
+                })
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+        end)
+    end
+
+    function TurnEngine.useLootPlay(playerColor)
+        local deducted = false
+        if FS4.State.data.lootPlaysRemaining > 0 then
+            FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining - 1
+            deducted = true
+        end
+        if FS4.Stack and FS4.Stack.push then
+            FS4.Stack.push({
+                type = "LOOT",
+                ownerColor = playerColor,
+                title = "Carta de Loot",
+                details = "Motivo: Jogada de Loot registrada por " .. FS4.Config.getPlayerLabel(playerColor) ..
+                          " (restantes no turno: " .. tostring(FS4.State.data.lootPlaysRemaining) ..
+                          "/" .. tostring(FS4.State.data.lootPlaysMax) .. ").",
+                deductedLootPlay = deducted
+            })
+        else
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = FS4.Config.getPlayerLabel(playerColor) .. " jogou 1 carta de Loot",
+                reason = "Motivo: Jogadas de Loot restantes no turno: " .. tostring(FS4.State.data.lootPlaysRemaining) ..
+                         "/" .. tostring(FS4.State.data.lootPlaysMax) .. " (ou vire seu Personagem para +1).",
+                color = playerColor
+            })
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        end
+    end
+
+    function TurnEngine.addExtraLootPlay(playerColor)
+        FS4.State.data.lootPlaysMax = FS4.State.data.lootPlaysMax + 1
+        FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining + 1
+        FS4.Notifier.notify({
+            category = "LOOT",
+            title = "+1 Jogada de Loot disponivel",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) .. " ativou Personagem ou efeito de Loot extra.",
+            color = playerColor
+        })
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+    end
+
+    -- Hook chamado pelo wrapper de onPlayerTurn no bootstrap
+    function TurnEngine.handleTTSPlayerTurn(player, previous_player)
+        if not player or not FS4.Config.isValidPlayerColor(player.color) then return end
+        local prevColor = previous_player and previous_player.color or FS4.State.data.activeColor
+        local healedMonsters = 0
+        if prevColor and prevColor ~= player.color then
+            healedMonsters = TurnEngine.runEndOfTurn(prevColor)
+        end
+        TurnEngine.onTurnStart(player.color, prevColor, healedMonsters)
+    end
+
+    FS4.TurnEngine = TurnEngine
+end

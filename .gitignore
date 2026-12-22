@@ -1,0 +1,15 @@
+# Arquivos brutos baixados da Steam Workshop (30MB+, pertencentes aos mods de referencia)
+reference/
+
+# Save compilado gerado pelo build_mod.py
+dist/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Arquivos temporarios / editores
+.DS_Store
+Thumbs.db
+*.tmp

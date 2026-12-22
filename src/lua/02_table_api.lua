@@ -1,0 +1,490 @@
+-- ============================================================================
+-- 02_table_api.lua — Utilitarios de manipulacao da mesa, baralhos e contadores
+-- Lida com edge cases do TTS (deck com 1 carta, reembaralhar descarte, filas).
+-- ============================================================================
+
+FS4 = FS4 or {}
+
+do
+    local TableAPI = {}
+    local counterCache = {}
+
+    function TableAPI.distXZ(a, b)
+        local ax = a.x or a[1] or 0
+        local az = a.z or a[3] or 0
+        local bx = b.x or b[1] or 0
+        local bz = b.z or b[3] or 0
+        local dx = ax - bx
+        local dz = az - bz
+        return math.sqrt(dx * dx + dz * dz)
+    end
+
+    function TableAPI.isValid(obj)
+        return obj ~= nil and not obj.isDestroyed()
+    end
+
+    -- ------------------------------------------------------------------------
+    -- Identificacao de cartas (usa Nickname -> PERSONAGENS -> ITENS -> MONSTROS)
+    -- ------------------------------------------------------------------------
+    function TableAPI.getCardDisplayName(obj, fallbackLabel)
+        fallbackLabel = fallbackLabel or "Carta"
+        if not TableAPI.isValid(obj) then return fallbackLabel end
+        local nick = obj.getName()
+        if nick and nick ~= "" then
+            return nick
+        end
+        local guid = obj.getGUID()
+        if type(PERSONAGENS) == "table" and PERSONAGENS[guid] then
+            return PERSONAGENS[guid].nome or fallbackLabel
+        end
+        if type(ITENS) == "table" and ITENS[guid] then
+            return ITENS[guid].nome or fallbackLabel
+        end
+        if FS4.CardsDB and FS4.CardsDB[guid] and FS4.CardsDB[guid].nome then
+            return FS4.CardsDB[guid].nome
+        end
+        if type(MONSTROS) == "table" and MONSTROS[guid] then
+            local m = MONSTROS[guid]
+            if m.especial == "cavaleiros_fera" then
+                return "Os Cavaleiros / A Fera"
+            end
+            return "Monstro (" .. tostring(m.vida) .. " HP)"
+        end
+        return fallbackLabel
+    end
+
+    -- ------------------------------------------------------------------------
+    -- Busca de Deck ou Carta unica em uma coordenada
+    -- ------------------------------------------------------------------------
+    function TableAPI.findDeckOrCardAt(pos, radius, preferredGuid)
+        radius = radius or FS4.Config.DECK_RADIUS
+
+        if preferredGuid then
+            local pref = getObjectFromGUID(preferredGuid)
+            if TableAPI.isValid(pref) and (pref.tag == "Deck" or pref.tag == "Card") then
+                if TableAPI.distXZ(pref.getPosition(), pos) <= radius * 2.2 then
+                    return pref
+                end
+            end
+        end
+
+        local bestObj = nil
+        local bestY = -999
+        for _, obj in ipairs(getObjects()) do
+            if TableAPI.isValid(obj) and (obj.tag == "Deck" or obj.tag == "Card") then
+                local opos = obj.getPosition()
+                if opos.y > -1.0 and TableAPI.distXZ(opos, pos) <= radius then
+                    -- Prefere Deck sobre Card se ambos estiverem no local, ou o mais alto
+                    local score = opos.y + (obj.tag == "Deck" and 10 or 0)
+                    if score > bestY then
+                        bestY = score
+                        bestObj = obj
+                    end
+                end
+            end
+        end
+        return bestObj
+    end
+
+    -- Retorna a carta ou pilha mais alta em um slot (Loja, Monstro, Jogador)
+    function TableAPI.getTopCardAt(pos, radius)
+        radius = radius or FS4.Config.SLOT_RADIUS
+        local best = nil
+        local bestY = -999
+        for _, obj in ipairs(getObjects()) do
+            if TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck") then
+                local opos = obj.getPosition()
+                if opos.y > 0.5 and opos.y < 6.0 and TableAPI.distXZ(opos, pos) <= radius then
+                    if opos.y > bestY then
+                        bestY = opos.y
+                        best = obj
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    function TableAPI.getDeckObject(deckKey)
+        local cfg = FS4.Config.DECKS[deckKey]
+        if not cfg then return nil end
+        return TableAPI.findDeckOrCardAt(cfg.pos, FS4.Config.DECK_RADIUS, cfg.guid)
+    end
+
+    function TableAPI.getDiscardObject(deckKey)
+        local cfg = FS4.Config.DECKS[deckKey]
+        if not cfg or not cfg.discardPos then return nil end
+        return TableAPI.findDeckOrCardAt(cfg.discardPos, FS4.Config.DECK_RADIUS, nil)
+    end
+
+    -- Garante que o baralho tem cartas; se vazio, reembaralha o descarte automaticamente
+    function TableAPI.ensureDeckAvailable(deckKey, callback)
+        local cfg = FS4.Config.DECKS[deckKey]
+        if not cfg then
+            if callback then callback(nil) end
+            return
+        end
+
+        local deck = TableAPI.getDeckObject(deckKey)
+        if TableAPI.isValid(deck) then
+            if callback then callback(deck) end
+            return
+        end
+
+        local discard = TableAPI.getDiscardObject(deckKey)
+        if not TableAPI.isValid(discard) then
+            FS4.Notifier.notify({
+                category = "AVISO",
+                title = "Baralho de " .. cfg.nome .. " vazio",
+                reason = "Nao ha cartas nem no baralho nem no descarte de " .. cfg.nome .. "."
+            })
+            if callback then callback(nil) end
+            return
+        end
+
+        -- Move o descarte de volta para o baralho, vira de costas e embaralha
+        discard.setPositionSmooth({ cfg.pos.x, cfg.pos.y + 1.2, cfg.pos.z }, false, true)
+        discard.setRotationSmooth({ 0, 180, 180 }, false, true)
+
+        FS4.Notifier.notify({
+            category = "SISTEMA",
+            title = "Baralho de " .. cfg.nome .. " reembaralhado",
+            reason = "Motivo: O baralho acabou; o descarte foi devolvido e embaralhado automaticamente."
+        })
+
+        Wait.time(function()
+            if TableAPI.isValid(discard) then
+                if discard.tag == "Deck" then
+                    discard.shuffle()
+                end
+                if callback then callback(discard) end
+            else
+                local novo = TableAPI.getDeckObject(deckKey)
+                if callback then callback(novo) end
+            end
+        end, 0.65)
+    end
+
+    -- Compra N cartas do baralho de Loot para a mao do jogador
+    function TableAPI.drawLootToPlayer(playerColor, count, callback)
+        count = math.max(1, tonumber(count) or 1)
+        if not FS4.Config.isValidPlayerColor(playerColor) then
+            if callback then callback(0) end
+            return
+        end
+
+        local drawn = 0
+        local function drawNext()
+            if drawn >= count then
+                if callback then callback(drawn) end
+                return
+            end
+
+            TableAPI.ensureDeckAvailable("LOOT", function(deck)
+                if not TableAPI.isValid(deck) then
+                    if callback then callback(drawn) end
+                    return
+                end
+
+                local ok = pcall(function()
+                    deck.deal(1, playerColor)
+                end)
+
+                if ok then
+                    drawn = drawn + 1
+                else
+                    if callback then callback(drawn) end
+                    return
+                end
+
+                if drawn < count then
+                    Wait.time(drawNext, 0.22)
+                else
+                    if callback then callback(drawn) end
+                end
+            end)
+        end
+
+        drawNext()
+    end
+
+    -- Retira a carta do topo de um baralho e posiciona na mesa (lida com Deck e Card unica)
+    function TableAPI.drawTopToPosition(deckKey, targetPos, targetRot, callback)
+        targetRot = targetRot or { 0, 180, 0 }
+
+        TableAPI.ensureDeckAvailable(deckKey, function(deck)
+            if not TableAPI.isValid(deck) then
+                if callback then callback(nil) end
+                return
+            end
+
+            local dest = {
+                targetPos.x or targetPos[1],
+                (targetPos.y or targetPos[2] or 1.55) + 0.6,
+                targetPos.z or targetPos[3]
+            }
+
+            if deck.tag == "Deck" then
+                deck.takeObject({
+                    position = dest,
+                    rotation = targetRot,
+                    smooth = true,
+                    callback_function = function(card)
+                        if callback then callback(card) end
+                    end
+                })
+            else
+                -- Ultima carta do baralho (ja virou objeto Card)
+                deck.setPositionSmooth(dest, false, false)
+                deck.setRotationSmooth(targetRot, false, false)
+                Wait.time(function()
+                    if callback then callback(deck) end
+                end, 0.35)
+            end
+        end)
+    end
+
+    -- Move uma carta para o descarte de um baralho (instant=true garante saida limpa da mao)
+    function TableAPI.discardCard(card, deckKey, instant)
+        if not TableAPI.isValid(card) then return false end
+        local cfg = FS4.Config.DECKS[deckKey]
+        if not cfg or not cfg.discardPos then return false end
+
+        local existing = TableAPI.getDiscardObject(deckKey)
+        local y = cfg.discardPos.y + 0.8
+        if TableAPI.isValid(existing) then
+            y = existing.getPosition().y + 1.0
+        end
+
+        if instant then
+            card.setVelocity({ 0, 0, 0 })
+            card.setAngularVelocity({ 0, 0, 0 })
+            card.setPosition({ cfg.discardPos.x, y + 0.8, cfg.discardPos.z })
+            card.setRotation({ 0, 180, 0 })
+        else
+            card.setPositionSmooth({ cfg.discardPos.x, y, cfg.discardPos.z }, false, false)
+            card.setRotationSmooth({ 0, 180, 0 }, false, false)
+        end
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
+    -- Slots do jogador (PONTOS[cor][1..14])
+    -- Prefere slots 4..14 para nao sobrescrever personagem/item inicial (1..3)
+    -- ------------------------------------------------------------------------
+    function TableAPI.findFreeItemSlot(playerColor)
+        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then
+            return nil
+        end
+        local pontos = PONTOS[playerColor]
+        local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 0
+
+        local searchOrder = { 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 3, 2, 1 }
+        for _, idx in ipairs(searchOrder) do
+            local pt = pontos[idx]
+            if pt then
+                local pos = { x = pt[1], y = pt[2], z = pt[3] }
+                local existing = TableAPI.getTopCardAt(pos, 1.35)
+                if not existing then
+                    return { index = idx, pos = pos, rot = { 0, rotY, 0 } }
+                end
+            end
+        end
+
+        -- Se todos os 14 slots estiverem ocupados, empilha no slot 14 um pouco mais alto
+        local fallback = pontos[14]
+        return {
+            index = 14,
+            pos = { x = fallback[1], y = fallback[2] + 0.8, z = fallback[3] },
+            rot = { 0, rotY, 0 }
+        }
+    end
+
+    -- ------------------------------------------------------------------------
+    -- API de Contadores (Vida, Ataque, Moedas, Vida dos Monstros)
+    -- ------------------------------------------------------------------------
+    function TableAPI.getPlayerCounter(playerColor, counterName)
+        local key = tostring(playerColor) .. ":" .. tostring(counterName)
+        local cached = counterCache[key]
+        if TableAPI.isValid(cached) and cached.getName() == counterName and cached.getVar("PLAYER_COLOR") == playerColor then
+            return cached
+        end
+        counterCache[key] = nil
+
+        for _, obj in ipairs(getObjects()) do
+            if TableAPI.isValid(obj) and obj.getName() == counterName and obj.getVar("PLAYER_COLOR") == playerColor then
+                counterCache[key] = obj
+                return obj
+            end
+        end
+        return nil
+    end
+
+    function TableAPI.getCoins(playerColor)
+        local counter = TableAPI.getPlayerCounter(playerColor, "Moedas")
+        if not counter then return 0 end
+        local ok, val = pcall(function() return counter.call("FS4_obterMoedas") end)
+        if ok and type(val) == "number" then
+            return val
+        end
+        return tonumber(counter.getVar("val")) or 0
+    end
+
+    function TableAPI.changeCoins(playerColor, delta)
+        delta = math.floor(tonumber(delta) or 0)
+        if delta == 0 then return true end
+        local counter = TableAPI.getPlayerCounter(playerColor, "Moedas")
+        if not counter then return false end
+
+        local ok, res = pcall(function()
+            return counter.call("FS4_alterarMoedas", { delta = delta })
+        end)
+        if ok and res then
+            return true
+        end
+        return false
+    end
+
+    function TableAPI.getLife(playerColor)
+        local counter = TableAPI.getPlayerCounter(playerColor, "Vida")
+        if not counter then return 0 end
+        return tonumber(counter.getVar("val")) or 0
+    end
+
+    function TableAPI.getAttack(playerColor)
+        local counter = TableAPI.getPlayerCounter(playerColor, "Ataque")
+        if not counter then return 1 end
+        return tonumber(counter.getVar("val")) or 1
+    end
+
+    function TableAPI.getHandCount(playerColor)
+        if not FS4.Config.isValidPlayerColor(playerColor) then return 0 end
+        local ok, hand = pcall(function() return Player[playerColor].getHandObjects() end)
+        if ok and type(hand) == "table" then
+            return #hand
+        end
+        return 0
+    end
+
+    -- Conta quantas Almas um jogador possui nos slots de Soul (PONTOS[cor][17..20])
+    function TableAPI.countPlayerSouls(playerColor)
+        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return 0 end
+        local pontos = PONTOS[playerColor]
+        local total = 0
+        local seen = {}
+
+        for idx = 17, 20 do
+            local pt = pontos[idx]
+            if pt then
+                local pos = { x = pt[1], y = pt[2], z = pt[3] }
+                for _, obj in ipairs(getObjects()) do
+                    if TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck") then
+                        local guid = obj.getGUID()
+                        if not seen[guid] then
+                            local opos = obj.getPosition()
+                            if opos.y > 0.5 and opos.y < 6.0 and TableAPI.distXZ(opos, pos) <= 1.45 then
+                                seen[guid] = true
+                                if obj.tag == "Deck" then
+                                    -- Soma almas de todas as cartas empilhadas nesse slot
+                                    for _, item in ipairs(obj.getObjects()) do
+                                        local g = item.guid
+                                        local m = type(MONSTROS) == "table" and MONSTROS[g] or nil
+                                        if m and m.almas and m.almas > 0 then
+                                            total = total + m.almas
+                                        else
+                                            total = total + 1
+                                        end
+                                    end
+                                else
+                                    local m = type(MONSTROS) == "table" and MONSTROS[guid] or nil
+                                    if m and m.especial == "cavaleiros_fera" then
+                                        total = total + 2
+                                    elseif m and m.almas and m.almas > 0 then
+                                        total = total + m.almas
+                                    else
+                                        total = total + 1
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        return total
+    end
+
+    -- Checa se algum jogador atingiu a meta de Almas (padrao 4) e anuncia vitoria!
+    function TableAPI.checkVictory(playerColor)
+        if FS4.State.data.winnerColor then return false end
+        local goal = math.max(1, tonumber(FS4.State.data.winSouls) or FS4.Config.DEFAULT_WIN_SOULS)
+
+        local toCheck = playerColor and { playerColor } or (
+            (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+        )
+
+        for _, color in ipairs(toCheck) do
+            if FS4.Config.isValidPlayerColor(color) then
+                local souls = TableAPI.countPlayerSouls(color)
+                if souls >= goal then
+                    FS4.State.data.winnerColor = color
+                    local label = FS4.Config.getPlayerLabel(color)
+                    FS4.Notifier.notify({
+                        category = "TURNO",
+                        title = "VITORIA! " .. string.upper(label) .. " VENCEU COM " .. tostring(souls) .. " ALMAS!",
+                        reason = "Motivo: " .. label .. " atingiu a meta de " .. tostring(goal) .. " Almas na area de Souls!",
+                        color = color,
+                        accentHex = FS4.Config.getColorHex(color),
+                        duration = 6.0
+                    })
+                    broadcastToAll("VITORIA! " .. label .. " alcancou " .. tostring(souls) .. " Almas e venceu a partida!", FS4.Config.getColorRGB(color))
+                    if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    -- Cura todos os monstros ativos que tenham sofrido dano no turno
+    function TableAPI.healAllMonsters()
+        local healedCount = 0
+        for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
+            local counter = getObjectFromGUID(slot.counterGuid)
+            if TableAPI.isValid(counter) then
+                local ok, res = pcall(function()
+                    return counter.call("FS4_curarMonstro")
+                end)
+                if ok and type(res) == "table" and res.curado then
+                    healedCount = healedCount + 1
+                end
+            end
+        end
+        return healedCount
+    end
+
+    -- Lista jogadores sentados na ordem da mesa (ou todos se modo teste solo)
+    function TableAPI.getSeatedColors()
+        local seated = {}
+        for _, color in ipairs(FS4.Config.COLORS) do
+            if Player[color] and Player[color].seated then
+                table.insert(seated, color)
+            end
+        end
+        return seated
+    end
+
+    -- Embaralha todos os baralhos principais no inicio da partida
+    function TableAPI.shuffleMainDecks()
+        local keys = { "LOOT", "TREASURE", "MONSTER", "ROOM", "SOUL" }
+        for _, key in ipairs(keys) do
+            local deck = TableAPI.getDeckObject(key)
+            if TableAPI.isValid(deck) and deck.tag == "Deck" then
+                deck.shuffle()
+            end
+        end
+    end
+
+    FS4.TableAPI = TableAPI
+end

@@ -1,0 +1,8293 @@
+{
+  "004a27": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "004a9d": {
+    "exp": "BASE_GAME",
+    "nome": "Mystery Sack",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "00bc3d": {
+    "exp": "BASE_GAME",
+    "nome": "Mini Mush",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "00df77": {
+    "exp": "FOUR_SOULS",
+    "nome": "Curse of Blood Lust",
+    "tags": [
+      "FOUR_SOULS",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "011710": {
+    "almas": 0,
+    "ataque": 0,
+    "exp": "BASE_GAME",
+    "nome": "Cod Worm",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "01306f": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Gurglings",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 5,
+    "tags": [
+      "GOLD_BOX",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "0141a7": {
+    "exp": "REQUIEM",
+    "nome": "Fetal Haunt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "01700c": {
+    "exp": "BASE_GAME",
+    "nome": "XVII. The Stars",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "0203de": {
+    "almas": 2,
+    "ataque": 1,
+    "nome": "Os Cavaleiros / A Fera",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_EPIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "020e88": {
+    "nome": "Trapos de Lázaro",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "021536": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Swarmer",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "023ffc": {
+    "exp": "REQUIEM",
+    "nome": "A Lucky Penny!",
+    "tags": [
+      "L_ONE_CENT",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "027f04": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Cursed Tumor",
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "02f97c": {
+    "exp": "BASE_GAME",
+    "nome": "IV. The Emperor",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "037d71": {
+    "exp": "BASE_GAME",
+    "nome": "Guppy's Hairball",
+    "tags": [
+      "BASE_GAME",
+      "Guppy",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "03ba73": {
+    "nome": "A Prostituta",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "03f9eb": {
+    "exp": "BASE_GAME",
+    "nome": "XI. Strength",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "040f76": {
+    "exp": "REQUIEM",
+    "nome": "I Am Error",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "04f370": {
+    "exp": "BASE_GAME",
+    "nome": "Chaos Card",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "05415d": {
+    "nome": "O Selvagem",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "058ac2": {
+    "nome": "O Desertor",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "062603": {
+    "exp": "BASE_GAME",
+    "nome": "We Need to go Deeper!",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "0689fc": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Holy Mom's Eye",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "06ddef": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of Greed",
+    "tags": [
+      "BASE_GAME",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "0792fd": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "07d3a3": {
+    "exp": "REQUIEM",
+    "nome": "Algiz",
+    "tags": [
+      "L_RUNE",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "07e928": {
+    "exp": "REQUIEM",
+    "nome": "Car Battery",
+    "subtipo": "PAGO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "08034b": {
+    "exp": "REQUIEM",
+    "nome": "Emergency Contact",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "081a9a": {
+    "exp": "REQUIEM",
+    "nome": "All Hallows' Eve",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "08b04f": {
+    "almas": 0,
+    "ataque": 0,
+    "exp": "GOLD_BOX",
+    "nome": "Death's Head",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 0,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "08b397": {
+    "exp": "GOLD_BOX",
+    "nome": "Dad's Key",
+    "subtipo": "PAGO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "08e85e": {
+    "exp": "REQUIEM",
+    "nome": "Curse of the Hollow",
+    "tags": [
+      "M_CURSE",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "09169a": {
+    "exp": "BASE_GAME",
+    "nome": "Jawbone",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "095ff7": {
+    "exp": "BASE_GAME",
+    "nome": "Pills!",
+    "tags": [
+      "BASE_GAME",
+      "L_PILL",
+      "Pill"
+    ],
+    "tipo": "LOOT"
+  },
+  "096f51": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Roundy",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "09a6f6": {
+    "exp": "REQUIEM",
+    "nome": "Battery Pack",
+    "subtipo": "PAGO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "0a0f3b": {
+    "exp": "BASE_GAME",
+    "nome": "Lost Soul",
+    "tags": [
+      "BASE_GAME",
+      "L_LOST_SOUL"
+    ],
+    "tipo": "LOOT"
+  },
+  "0a5c97": {
+    "exp": "REQUIEM",
+    "nome": "Playdough Cookie",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "0a864c": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "0ad297": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "0af1f9": {
+    "exp": "FOUR_SOULS",
+    "nome": "Tape Worm",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "0b1845": {
+    "exp": "GOLD_BOX",
+    "nome": "Infamy",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "0b8284": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Parabite",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "0c0cca": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "0c2043": {
+    "exp": "GOLD_BOX",
+    "nome": "Jera",
+    "tags": [
+      "GOLD_BOX",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "0c2bf7": {
+    "nome": "Abismo",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "0dff93": {
+    "exp": "BASE_GAME",
+    "nome": "V. The Hierophant",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "0e753c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Bony",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "0f1985": {
+    "exp": "GOLD_BOX",
+    "nome": "Two of Diamonds",
+    "tags": [
+      "GOLD_BOX",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "0f2873": {
+    "exp": "BASE_GAME",
+    "nome": "XL Floor!",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "103d00": {
+    "exp": "GOLD_BOX",
+    "nome": "Skeleton Key",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "10cdb5": {
+    "exp": "BASE_GAME",
+    "nome": "The D10",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "110acb": {
+    "nome": "Fiscula",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "110fa9": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Big Spider",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "120f83": {
+    "exp": "REQUIEM",
+    "nome": "Punching Bag",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "12225d": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Psy Horf",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "123428": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Mask of Infamy",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "127898": {
+    "exp": "REQUIEM",
+    "nome": "Planetarium",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "128a78": {
+    "exp": "BASE_GAME",
+    "nome": "Starter Deck",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "12a90b": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "The Scourge",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BOSS",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "12fbcd": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Boil",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "1309d2": {
+    "exp": "BASE_GAME",
+    "nome": "Counterfeit Penny",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "141ed4": {
+    "exp": "REQUIEM",
+    "nome": "Bomb Bum",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "146bb1": {
+    "exp": "BASE_GAME",
+    "nome": "Steamy Sale!",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "15186d": {
+    "exp": "FOUR_SOULS",
+    "nome": "Gold Key",
+    "tags": [
+      "FOUR_SOULS",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "15b2a9": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Box",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "16033c": {
+    "exp": "REQUIEM",
+    "nome": "Dice Shard",
+    "tags": [
+      "L_DICE_SHARD",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "1623b6": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "War",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 8
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "162a3c": {
+    "exp": "FOUR_SOULS",
+    "nome": "Divorce Papers",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "167b6f": {
+    "exp": "BASE_GAME",
+    "nome": "Butter Bean!",
+    "tags": [
+      "BASE_GAME",
+      "L_BUTTER_BEAN"
+    ],
+    "tipo": "LOOT"
+  },
+  "16f3be": {
+    "exp": "BASE_GAME",
+    "nome": "Bomb!",
+    "tags": [
+      "BASE_GAME",
+      "Bomb",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "175c4f": {
+    "exp": "BASE_GAME",
+    "nome": "Mr. Boom",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "17b048": {
+    "exp": "REQUIEM",
+    "nome": "Social Goals!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "17c5c1": {
+    "almas": 0,
+    "ataque": 4,
+    "exp": "BASE_GAME",
+    "nome": "Mulliboom",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 2,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "181b3a": {
+    "nome": "Mãos-Ágeis",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "19e9ea": {
+    "exp": "BASE_GAME",
+    "nome": "Dark Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "1b900e": {
+    "exp": "FOUR_SOULS",
+    "nome": "Telepathy for Dummies",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "1bbbee": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "REQUIEM",
+    "nome": "Sisters Vis",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "1bbe39": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Conquest",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 6
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "1c6994": {
+    "exp": "REQUIEM",
+    "nome": "White Champions",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "1ca1e8": {
+    "exp": "GOLD_BOX",
+    "nome": "Lemon Mishap",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "1cc810": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "1d3d23": {
+    "exp": "REQUIEM",
+    "nome": "Laser Eye!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "1d3fb3": {
+    "exp": "BASE_GAME",
+    "nome": "There's Options",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "1d90f2": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Peeping Fatty",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BASIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "1daf45": {
+    "exp": "REQUIEM",
+    "nome": "Blessing of the Sack",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "1dc34f": {
+    "exp": "BASE_GAME",
+    "nome": "Purple Heart",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "1eb7e5": {
+    "exp": "FOUR_SOULS",
+    "nome": "Curse of Impulse",
+    "tags": [
+      "FOUR_SOULS",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "1ec28f": {
+    "exp": "REQUIEM",
+    "nome": "Samson's Blessing",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "1ec42e": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "1ed9b0": {
+    "exp": "REQUIEM",
+    "nome": "Restock Machine",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "1ee418": {
+    "exp": "REQUIEM",
+    "nome": "R Key",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "1f2d03": {
+    "exp": "BASE_GAME",
+    "nome": "Ambush!",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "210fee": {
+    "exp": "BASE_GAME",
+    "nome": "Dice Shard",
+    "tags": [
+      "BASE_GAME",
+      "L_DICE_SHARD"
+    ],
+    "tipo": "LOOT"
+  },
+  "2136ad": {
+    "nome": "Artes Sombrias",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "2196fc": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Krampus",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "21c6f7": {
+    "exp": "REQUIEM",
+    "nome": "Eternal D6",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "2269e1": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Peep",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "22b47f": {
+    "exp": "REQUIEM",
+    "nome": "Overflow",
+    "tags": [
+      "M_BAD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "238453": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Charger",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 5,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "238b4c": {
+    "exp": "GOLD_BOX",
+    "nome": "Pills!",
+    "tags": [
+      "GOLD_BOX",
+      "L_PILL",
+      "Pill"
+    ],
+    "tipo": "LOOT"
+  },
+  "2526ba": {
+    "exp": "BASE_GAME",
+    "nome": "Goat Head",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "259a08": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "25bca0": {
+    "nome": "Moeda de Madeira",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "27049c": {
+    "exp": "FOUR_SOULS",
+    "nome": "Boss Rush!",
+    "tags": [
+      "FOUR_SOULS",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "27b7c0": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "27b894": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Greedling",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 6,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "28219e": {
+    "exp": "BASE_GAME",
+    "nome": "Secret Room!",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "2895a7": {
+    "exp": "REQUIEM",
+    "nome": "Book of the Dead",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "28cdbb": {
+    "exp": "FOUR_SOULS",
+    "nome": "Pills!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_PILL",
+      "Pill"
+    ],
+    "tipo": "LOOT"
+  },
+  "294a4d": {
+    "exp": "REQUIEM",
+    "nome": "Hagalaz",
+    "tags": [
+      "L_RUNE",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "2a4389": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Ring of Flies",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "2a6bac": {
+    "exp": "BASE_GAME",
+    "nome": "Greed's Gullet",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "2aa508": {
+    "nome": "Infestação",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "2b0669": {
+    "exp": "BASE_GAME",
+    "nome": "The Blue Map",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "2b135d": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "The Fallen",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "2b6f3f": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Holy Brain",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "2bea83": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Round Worm",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 5,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "2c574e": {
+    "exp": "BASE_GAME",
+    "nome": "Breakfast",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "2c81f6": {
+    "exp": "REQUIEM",
+    "nome": "Ace of Diamonds",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "2c8ef1": {
+    "exp": "FOUR_SOULS",
+    "nome": "Head Trauma",
+    "tags": [
+      "FOUR_SOULS",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "2d8495": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Sucker",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "2da260": {
+    "exp": "FOUR_SOULS",
+    "nome": "Mama Haunt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "2deca2": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "2f0d45": {
+    "exp": "BASE_GAME",
+    "nome": "A Dime!!",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "2f5aff": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Hopper",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "2f5d56": {
+    "nome": "O Enganador",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "3003de": {
+    "exp": "FOUR_SOULS",
+    "nome": "Mom's Eye Shadow",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "30362b": {
+    "exp": "FOUR_SOULS",
+    "nome": "Rainbow Baby",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "30c6bb": {
+    "exp": "BASE_GAME",
+    "nome": "Cheese Grater",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "31526c": {
+    "exp": "FOUR_SOULS",
+    "nome": "Athame",
+    "subtipo": "PAGO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "31d3d6": {
+    "almas": 1,
+    "ataque": 6,
+    "exp": "BASE_GAME",
+    "nome": "The Lamb",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_EPIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "3201ef": {
+    "exp": "BASE_GAME",
+    "nome": "The Relic",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "3217a3": {
+    "exp": "FOUR_SOULS",
+    "nome": "Holy Chest",
+    "tags": [
+      "FOUR_SOULS",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "3280f2": {
+    "exp": "REQUIEM",
+    "nome": "Jar of Flies",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "329ab1": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "32a6c9": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "33435f": {
+    "exp": "BASE_GAME",
+    "nome": "Pills!",
+    "tags": [
+      "BASE_GAME",
+      "L_PILL",
+      "Pill"
+    ],
+    "tipo": "LOOT"
+  },
+  "3364b1": {
+    "nome": "O Esquecido",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "33bd1b": {
+    "exp": "BASE_GAME",
+    "nome": "Guppy's Head",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Guppy",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "345fa0": {
+    "exp": "BASE_GAME",
+    "nome": "Flush!",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "3471e4": {
+    "exp": "REQUIEM",
+    "nome": "Blood Lust",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "34f5df": {
+    "exp": "BASE_GAME",
+    "nome": "Spider Mod",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "3525af": {
+    "exp": "REQUIEM",
+    "nome": "2 Cents!",
+    "tags": [
+      "L_TWO_CENT",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "363693": {
+    "exp": "BASE_GAME",
+    "nome": "Monster Manual",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "365fe6": {
+    "nome": "O Acorrentado",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "374660": {
+    "exp": "REQUIEM",
+    "nome": "Isaac's Blessing",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "37a273": {
+    "nome": "O Lamentável",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "37aa83": {
+    "exp": "REQUIEM",
+    "nome": "Mega Bomb!",
+    "tags": [
+      "Bomb",
+      "L_BOMB",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "37ced0": {
+    "exp": "REQUIEM",
+    "nome": "Tax for the Mighty",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "37e4c9": {
+    "exp": "BASE_GAME",
+    "nome": "Eye of Greed",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "37fc48": {
+    "exp": "FOUR_SOULS",
+    "nome": "Hourglass",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "38091b": {
+    "exp": "REQUIEM",
+    "nome": "Cursed Soul",
+    "subtipo": "ALMA",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_SOUL"
+    ],
+    "tipo": "TESOURO"
+  },
+  "384f02": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Horf",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "3888a4": {
+    "exp": "REQUIEM",
+    "nome": "Keeper's Penny",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "38b8e0": {
+    "exp": "REQUIEM",
+    "nome": "Experimental Treatment",
+    "subtipo": "ALMA",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_SOUL"
+    ],
+    "tipo": "TESOURO"
+  },
+  "38cf60": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Mom's Dead Hand",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "398bf0": {
+    "nome": "Rivalidade entre Irmãos",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "39d466": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "3ba083": {
+    "exp": "GOLD_BOX",
+    "nome": "Mom's Knife",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "3beb3a": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "3d2b30": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Monstro",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "3dcef8": {
+    "nome": "Anima Sola",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "3de8db": {
+    "exp": "FOUR_SOULS",
+    "nome": "Forget Me Now",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "3e3b65": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "3e5afa": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "4024c5": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "40d0f5": {
+    "nome": "Glitch",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "41089d": {
+    "exp": "BASE_GAME",
+    "nome": "Chaos",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "411ed6": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "REQUIEM",
+    "nome": "Turdlings",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 2,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "413aa4": {
+    "nome": "Lázaro",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "41445c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Knight",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 6,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "417e3b": {
+    "exp": "BASE_GAME",
+    "nome": "Charged Baby",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "41b698": {
+    "exp": "BASE_GAME",
+    "nome": "XXI. The World",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "41bc02": {
+    "exp": "BASE_GAME",
+    "nome": "The Shovel",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "41c099": {
+    "exp": "BASE_GAME",
+    "nome": "Polydactyly",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4206ed": {
+    "exp": "BASE_GAME",
+    "nome": "Curved Horn",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "42e9ed": {
+    "exp": "BASE_GAME",
+    "nome": "Lucky Foot",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "42ee60": {
+    "exp": "BASE_GAME",
+    "nome": "Meat!",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "431af3": {
+    "nome": "Sansão",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "4346c2": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "The Haunt",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "43d6b0": {
+    "nome": "Livro da Virtude",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "43f3b7": {
+    "exp": "BASE_GAME",
+    "nome": "IX. The Hermit",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "4435b5": {
+    "exp": "BASE_GAME",
+    "nome": "Dinner",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "44c0ea": {
+    "exp": "BASE_GAME",
+    "nome": "Butter Bean!",
+    "tags": [
+      "BASE_GAME",
+      "L_BUTTER_BEAN"
+    ],
+    "tipo": "LOOT"
+  },
+  "44c24e": {
+    "exp": "BASE_GAME",
+    "nome": "Cambion Conception",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "45657e": {
+    "exp": "REQUIEM",
+    "nome": "Red Champions",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "45c819": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Null",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BASIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "46407e": {
+    "exp": "BASE_GAME",
+    "nome": "Spoon Bender",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4680f5": {
+    "exp": "REQUIEM",
+    "nome": "Mom's Bottle of Pills",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "46aebd": {
+    "exp": "REQUIEM",
+    "nome": "Soul of Pride",
+    "tags": [
+      "BonusSoul",
+      "REQUIEM"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "4713a1": {
+    "exp": "FOUR_SOULS",
+    "nome": "Rubber Cement",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4733e7": {
+    "exp": "BASE_GAME",
+    "nome": "Pandora's Box",
+    "subtipo": "ALMA",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_SOUL"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4796c8": {
+    "exp": "BASE_GAME",
+    "nome": "Dry Baby",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "47bf66": {
+    "nome": "Eden",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "4909cd": {
+    "exp": "BASE_GAME",
+    "nome": "Cain's Eye",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "494db9": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "49c4ff": {
+    "nome": "Bebê Azul",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "49fe22": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "REQUIEM",
+    "nome": "Cursed Dople",
+    "rolagem": 4,
+    "tags": [
+      "M_CURSED",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "4afd09": {
+    "exp": "BASE_GAME",
+    "nome": "Bob's Brain",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4b8ca1": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Holy Portal",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "4bb6cf": {
+    "exp": "REQUIEM",
+    "nome": "Marbles",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4bc7d9": {
+    "nome": "Coração Mordido",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "4c505d": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Holy Keeper Head",
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "4c674d": {
+    "exp": "GOLD_BOX",
+    "nome": "Credit Card",
+    "tags": [
+      "GOLD_BOX",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "4c7b0f": {
+    "exp": "BASE_GAME",
+    "nome": "Soul Heart",
+    "tags": [
+      "BASE_GAME",
+      "L_SOUL_HEART"
+    ],
+    "tipo": "LOOT"
+  },
+  "4cae7a": {
+    "exp": "REQUIEM",
+    "nome": "4 Cents!",
+    "tags": [
+      "L_FOUR_CENT",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "4d32c2": {
+    "exp": "REQUIEM",
+    "nome": "Pitfall",
+    "tags": [
+      "M_BAD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "4d6bf1": {
+    "exp": "FOUR_SOULS",
+    "nome": "Smart Fly",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4da4b2": {
+    "exp": "GOLD_BOX",
+    "nome": "Joker",
+    "tags": [
+      "GOLD_BOX",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "4dadc8": {
+    "exp": "BASE_GAME",
+    "nome": "Dark Bum",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4edd0b": {
+    "exp": "BASE_GAME",
+    "nome": "The D4",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "4f5178": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Dark One",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "4fa78a": {
+    "nome": "Vácuo",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "4ff95c": {
+    "exp": "FOUR_SOULS",
+    "nome": "Perthro",
+    "tags": [
+      "FOUR_SOULS",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "501c75": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Tumor",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 5,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "5099b0": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "516e61": {
+    "exp": "REQUIEM",
+    "nome": "Chocolate Milk",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "51ccef": {
+    "exp": "REQUIEM",
+    "nome": "Gnawed Leaf",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "529d4e": {
+    "exp": "REQUIEM",
+    "nome": "Undefined",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "53083c": {
+    "exp": "BASE_GAME",
+    "nome": "Smelter",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "53d973": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of Pain",
+    "tags": [
+      "BASE_GAME",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "53e163": {
+    "nome": "Eden",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "5449ef": {
+    "exp": "REQUIEM",
+    "nome": "Key Master",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "545a98": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Keeper Head",
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "54ac5a": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "REQUIEM",
+    "nome": "Charmed Keeper",
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "5555ee": {
+    "exp": "FOUR_SOULS",
+    "nome": "Black Rune",
+    "tags": [
+      "FOUR_SOULS",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "5659ea": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "56b488": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Holy Squirt",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "570975": {
+    "exp": "GOLD_BOX",
+    "nome": "Library Card",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "57417c": {
+    "exp": "GOLD_BOX",
+    "nome": "A Penny!",
+    "tags": [
+      "GOLD_BOX",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "5778db": {
+    "nome": "Rolagem Clássica",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "57a51f": {
+    "exp": "REQUIEM",
+    "nome": "Shadow of Famine",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "57a712": {
+    "exp": "BASE_GAME",
+    "nome": "Troll Bombs",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "57d425": {
+    "exp": "REQUIEM",
+    "nome": "Blessing of Greed",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "583908": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Dip",
+    "recompensas": {
+      "moedas": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "586c41": {
+    "exp": "REQUIEM",
+    "nome": "Soul of Envy",
+    "tags": [
+      "BonusSoul",
+      "REQUIEM"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "588b10": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Dinga",
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "593995": {
+    "exp": "REQUIEM",
+    "nome": "Blood Money",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "595985": {
+    "exp": "REQUIEM",
+    "nome": "Sticky Nickel",
+    "tags": [
+      "L_NICKEL",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "599c7d": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Cursed Globin",
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "59c316": {
+    "exp": "REQUIEM",
+    "nome": "Blind Rage",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "59d77c": {
+    "exp": "REQUIEM",
+    "nome": "Static Shock",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "5a80ae": {
+    "nome": "Gimpy",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "5a83e1": {
+    "exp": "REQUIEM",
+    "nome": "Backstabber",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "5aaddd": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "5abe2d": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Monstro II",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS",
+      "ONLY_MULTIPLAYER"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "5b14f1": {
+    "exp": "BASE_GAME",
+    "nome": "Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "5d6998": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of the Tower",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "5d70ad": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Whipper",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BASIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "5d7ecd": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Gutted Fatty",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_BASIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "5f1a44": {
+    "exp": "REQUIEM",
+    "nome": "TNT Barrel",
+    "tags": [
+      "M_GOOD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "5f8f00": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Brownie",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "5f9ff8": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "602b4c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Mulligan",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "60785a": {
+    "exp": "BASE_GAME",
+    "nome": "Dead Bird",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "610985": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Brain",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "614f19": {
+    "exp": "BASE_GAME",
+    "nome": "Gold Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "61ebe6": {
+    "exp": "BASE_GAME",
+    "nome": "Gold Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "632960": {
+    "exp": "REQUIEM",
+    "nome": "Hand-Me-Downs",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "63add9": {
+    "exp": "REQUIEM",
+    "nome": "ULTRA FLESH KID!",
+    "subtipo": "ALMA",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_SOUL"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6436b0": {
+    "nome": "O Osso",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "644be7": {
+    "exp": "FOUR_SOULS",
+    "nome": "Head of the Keeper",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6459f8": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Fatty",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 2,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "6460ca": {
+    "exp": "REQUIEM",
+    "nome": "Dad's Note",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "64ccca": {
+    "nome": "Keeper",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "64e792": {
+    "exp": "GOLD_BOX",
+    "nome": "I Am Error!",
+    "tags": [
+      "GOLD_BOX",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "657de3": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "REQUIEM",
+    "nome": "Mama Gurdy",
+    "recompensas": {
+      "almas": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 7
+  },
+  "65ccdb": {
+    "exp": "REQUIEM",
+    "nome": "Curse of Empathy",
+    "tags": [
+      "M_CURSE",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "65cffa": {
+    "exp": "REQUIEM",
+    "nome": "Wishbone",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "66c838": {
+    "exp": "FOUR_SOULS",
+    "nome": "Polyphemus",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "67ed32": {
+    "exp": "FOUR_SOULS",
+    "nome": "? Card",
+    "tags": [
+      "FOUR_SOULS",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "67f876": {
+    "exp": "REQUIEM",
+    "nome": "Blood Donation",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "682df3": {
+    "nome": "Hipercoagulação",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "6844bb": {
+    "exp": "BASE_GAME",
+    "nome": "Blank Rune",
+    "tags": [
+      "BASE_GAME",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "689c91": {
+    "almas": 0,
+    "ataque": 0,
+    "exp": "BASE_GAME",
+    "nome": "Stoney",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 0,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "6a71c9": {
+    "exp": "REQUIEM",
+    "nome": "Keeper's Sack",
+    "subtipo": "PAGO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6a92bd": {
+    "exp": "FOUR_SOULS",
+    "nome": "Carta de Loot (FS+)",
+    "tags": [
+      "FOUR_SOULS"
+    ],
+    "tipo": "LOOT"
+  },
+  "6b124c": {
+    "exp": "GOLD_BOX",
+    "nome": "Ouija Board",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6b1bc9": {
+    "exp": "REQUIEM",
+    "nome": "Blessing of the Inner Eye",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "6b4b6d": {
+    "exp": "BASE_GAME",
+    "nome": "Champion Belt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6bfee4": {
+    "exp": "BASE_GAME",
+    "nome": "The Midas Touch",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6c412e": {
+    "exp": "BASE_GAME",
+    "nome": "XIV. Temperance",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "6c5a93": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Baby Plum",
+    "recompensas": {
+      "almas": 1
+    },
+    "rolagem": 2,
+    "tags": [
+      "M_BOSS",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "6c91ec": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Death",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "6cbb45": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Cursed Mulligan",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_CURSED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "6ccf23": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Rag Mega",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "6d54bd": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "The Cage",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "GOLD_BOX",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "6d97a6": {
+    "exp": "REQUIEM",
+    "nome": "Betrayal!",
+    "tags": [
+      "M_GOOD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "6dbceb": {
+    "exp": "REQUIEM",
+    "nome": "Bobby Bomb",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6df4a1": {
+    "exp": "REQUIEM",
+    "nome": "Consolation Prize",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6e0fcb": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Blastocyst",
+    "recompensas": {
+      "almas": 1,
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "6e60b6": {
+    "nome": "Cain",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "6e6b31": {
+    "exp": "BASE_GAME",
+    "nome": "Shiny Rock",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "6e8677": {
+    "exp": "BASE_GAME",
+    "nome": "Dice Shard",
+    "tags": [
+      "BASE_GAME",
+      "L_DICE_SHARD"
+    ],
+    "tipo": "LOOT"
+  },
+  "6ef387": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Mom's Hand",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "6f4e00": {
+    "exp": "REQUIEM",
+    "nome": "Gus",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "6f8f7e": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Gurdy",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 7
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "6fd940": {
+    "exp": "REQUIEM",
+    "nome": "Curse of the Soulless",
+    "tags": [
+      "M_CURSE",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "707f6b": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Mega Fatty",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "713b35": {
+    "exp": "FOUR_SOULS",
+    "nome": "2 Cents!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "713bbd": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Imp",
+    "rolagem": 5,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "716be3": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Dople",
+    "recompensas": {
+      "moedas": 7
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC",
+      "ONLY_MULTIPLAYER"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "725374": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Envy",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "728aa4": {
+    "exp": "FOUR_SOULS",
+    "nome": "Game Breaking Bug!",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "72a3fb": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "733347": {
+    "exp": "GOLD_BOX",
+    "nome": "The Butter Bean",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "74468c": {
+    "exp": "BASE_GAME",
+    "nome": "Ehwaz",
+    "tags": [
+      "BASE_GAME",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "749591": {
+    "exp": "GOLD_BOX",
+    "nome": "Holy Card",
+    "tags": [
+      "GOLD_BOX",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "74a02d": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "752abe": {
+    "exp": "REQUIEM",
+    "nome": "Battle Royale!!!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "75976e": {
+    "exp": "REQUIEM",
+    "nome": "Friendly Sack",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "7597da": {
+    "exp": "REQUIEM",
+    "nome": "Bum-Bo is Loose!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "75f5ab": {
+    "almas": 2,
+    "ataque": 6,
+    "exp": "REQUIEM",
+    "nome": "Mega Satan",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 2
+    },
+    "rolagem": 6,
+    "tags": [
+      "Indomitable",
+      "M_EPIC",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "768a68": {
+    "exp": "FOUR_SOULS",
+    "nome": "Red Candle",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "769a3d": {
+    "exp": "BASE_GAME",
+    "nome": "Decoy",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "76af4d": {
+    "exp": "BASE_GAME",
+    "nome": "The Poop",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "76f94c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Holy Dip",
+    "recompensas": {
+      "moedas": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "77b382": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Fat Bat",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "77d4fb": {
+    "exp": "REQUIEM",
+    "nome": "Friendly Ball",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "783629": {
+    "nome": "Lilith",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "7853da": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Daddy Long Legs",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 7
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "78ac26": {
+    "exp": "REQUIEM",
+    "nome": "Golden Trinket",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "79271b": {
+    "exp": "GOLD_BOX",
+    "nome": "Succubus",
+    "subtipo": "PAGO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "7929c3": {
+    "exp": "BASE_GAME",
+    "nome": "Monstro's Tooth",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "792bca": {
+    "nome": "Lemegeton",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "79568f": {
+    "exp": "BASE_GAME",
+    "nome": "The Dead Cat",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "79c546": {
+    "nome": "A Destemida",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "79d4c2": {
+    "exp": "BASE_GAME",
+    "nome": "Modeling Clay",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "7a9393": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Clotty",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "7ad3ad": {
+    "exp": "FOUR_SOULS",
+    "nome": "Ansuz",
+    "tags": [
+      "FOUR_SOULS",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "7b3f82": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "The Siren",
+    "recompensas": {
+      "almas": 1,
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "7b8e1b": {
+    "exp": "FOUR_SOULS",
+    "nome": "Butter Bean!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_BUTTER_BEAN"
+    ],
+    "tipo": "LOOT"
+  },
+  "7bcb46": {
+    "exp": "GOLD_BOX",
+    "nome": "A Sack",
+    "tags": [
+      "GOLD_BOX",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "7bed74": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "7c0fce": {
+    "nome": "O Benigno",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "7d2509": {
+    "exp": "REQUIEM",
+    "nome": "Eternal Chest",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "7d6d63": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Hornfel",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "7d7490": {
+    "almas": 0,
+    "ataque": 3,
+    "exp": "REQUIEM",
+    "nome": "Dogma",
+    "recompensas": {
+      "tesouros": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_EPIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "7d7afa": {
+    "exp": "GOLD_BOX",
+    "nome": "Plan C",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "7d8cc2": {
+    "exp": "GOLD_BOX",
+    "nome": "Cancer",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "7dc856": {
+    "exp": "BASE_GAME",
+    "nome": "Soul of Gluttony",
+    "tags": [
+      "BonusSoul",
+      "BASE_GAME"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "7dda0b": {
+    "almas": 2,
+    "ataque": 8,
+    "exp": "REQUIEM",
+    "nome": "Mother!",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 1,
+    "tags": [
+      "M_EPIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 8
+  },
+  "7e4933": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!!!!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "7f53f8": {
+    "exp": "BASE_GAME",
+    "nome": "Battery Bum",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "7fa102": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "8064c8": {
+    "exp": "REQUIEM",
+    "nome": "Heavy is the Head",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "8071aa": {
+    "exp": "REQUIEM",
+    "nome": "Pity for the Poor",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "807ea9": {
+    "exp": "REQUIEM",
+    "nome": "Magic Marker",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "80914b": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Holy Bony",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "809aa5": {
+    "exp": "REQUIEM",
+    "nome": "Magic Skin",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "80dfc3": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Holy Mulligan",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "80e52a": {
+    "exp": "REQUIEM",
+    "nome": "Mother's Shadow!",
+    "tags": [
+      "M_BAD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "811653": {
+    "exp": "GOLD_BOX",
+    "nome": "Curse of Fatigue",
+    "tags": [
+      "GOLD_BOX",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "811c4e": {
+    "exp": "BASE_GAME",
+    "nome": "Bomb!",
+    "tags": [
+      "BASE_GAME",
+      "Bomb",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "815fce": {
+    "nome": "Barganha do Keeper",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "8182f8": {
+    "exp": "GOLD_BOX",
+    "nome": "Fruitcake",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "819b23": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Dank Globin",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "81a919": {
+    "exp": "BASE_GAME",
+    "nome": "A Nickel!",
+    "tags": [
+      "BASE_GAME",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "82a433": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Rage Creep",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC",
+      "ONLY_MULTIPLAYER"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "834919": {
+    "exp": "FOUR_SOULS",
+    "nome": "Get out of Jail Card",
+    "tags": [
+      "FOUR_SOULS",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "837058": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Nerve Ending",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 2,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "838851": {
+    "exp": "BASE_GAME",
+    "nome": "Shadow",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "839639": {
+    "exp": "REQUIEM",
+    "nome": "Conjoined Twin",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "841f52": {
+    "exp": "REQUIEM",
+    "nome": "Alabaster Box",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8437ac": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Trite",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "849bae": {
+    "exp": "FOUR_SOULS",
+    "nome": "20/20",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "852559": {
+    "nome": "Dado Marcador",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "852b12": {
+    "nome": "Guppy",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "853f2c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Spider",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "858cdd": {
+    "exp": "BASE_GAME",
+    "nome": "II. The High Priestess",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "85b08d": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!!!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "85ec47": {
+    "exp": "BASE_GAME",
+    "nome": "Sacred Heart",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "86a9ff": {
+    "exp": "REQUIEM",
+    "nome": "The Mirror",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "86c5d3": {
+    "nome": "Saco de Artesanato",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "8754d5": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Clotty",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "8853c0": {
+    "exp": "REQUIEM",
+    "nome": "Dressing Table",
+    "tags": [
+      "M_GOOD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "885eb1": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Red Host",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "888900": {
+    "exp": "REQUIEM",
+    "nome": "Ball of Bandages",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "88e7e3": {
+    "exp": "REQUIEM",
+    "nome": "Lucky Toe",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "89bcb1": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Fatty",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 2,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "8a36dc": {
+    "exp": "BASE_GAME",
+    "nome": "Ipecac",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8a46df": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "8aa375": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Monstro",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 6
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "8aec20": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Dingle",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 6
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "8af2a0": {
+    "exp": "BASE_GAME",
+    "nome": "I Can See Forever!",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "8af59d": {
+    "exp": "GOLD_BOX",
+    "nome": "Crooked Penny",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8af6a7": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Razor",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8b2bea": {
+    "exp": "BASE_GAME",
+    "nome": "Dad's Lost Coin",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8b5bcc": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Begotten",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "8b9c0c": {
+    "nome": "O Avarento",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "8cb65c": {
+    "exp": "FOUR_SOULS",
+    "nome": "Lil Battery",
+    "tags": [
+      "FOUR_SOULS",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "8cbf66": {
+    "exp": "GOLD_BOX",
+    "nome": "The Bible",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8cef47": {
+    "nome": "Jacó e Esaú",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "8d4f7f": {
+    "nome": "Bíblia Satânica",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "8e088d": {
+    "exp": "FOUR_SOULS",
+    "nome": "Bomb!",
+    "tags": [
+      "Bomb",
+      "FOUR_SOULS",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "8e720b": {
+    "exp": "REQUIEM",
+    "nome": "Eden's Blessing",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "8e9ce3": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Black Bony",
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "8f2d43": {
+    "exp": "FOUR_SOULS",
+    "nome": "The Wiz",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8f51cf": {
+    "nome": "Apollyon",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "8f9a76": {
+    "exp": "REQUIEM",
+    "nome": "Halo of Flies",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "8fe3fc": {
+    "exp": "BASE_GAME",
+    "nome": "Pills!",
+    "tags": [
+      "BASE_GAME",
+      "L_PILL",
+      "Pill"
+    ],
+    "tipo": "LOOT"
+  },
+  "8ff53f": {
+    "exp": "BASE_GAME",
+    "nome": "A Nickel!",
+    "tags": [
+      "BASE_GAME",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "91d04a": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "The Bloat",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "91e2f0": {
+    "exp": "REQUIEM",
+    "nome": "Butter Fingers",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "9231a8": {
+    "exp": "REQUIEM",
+    "nome": "Equality",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "92f3dd": {
+    "exp": "REQUIEM",
+    "nome": "A Nickel!",
+    "tags": [
+      "L_NICKEL",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "932532": {
+    "exp": "REQUIEM",
+    "nome": "Keeper's Box",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "93262e": {
+    "exp": "GOLD_BOX",
+    "nome": "4 Cents!",
+    "tags": [
+      "GOLD_BOX",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "933247": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Bony",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "936e88": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "938c8f": {
+    "exp": "BASE_GAME",
+    "nome": "Lost Soul",
+    "tags": [
+      "BASE_GAME",
+      "L_LOST_SOUL"
+    ],
+    "tipo": "LOOT"
+  },
+  "93c585": {
+    "exp": "FOUR_SOULS",
+    "nome": "Distant Admiration",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "93e5b2": {
+    "exp": "REQUIEM",
+    "nome": "Fire Mind",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9604ef": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Sloth",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "96e9b1": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "975ef5": {
+    "exp": "FOUR_SOULS",
+    "nome": "Guppy's Eye",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Guppy",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "97ed01": {
+    "exp": "GOLD_BOX",
+    "nome": "Placenta",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "97f9c8": {
+    "almas": 2,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Satan!",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_EPIC",
+      "ONLY_MULTIPLAYER",
+      "card"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 6
+  },
+  "986c5d": {
+    "exp": "REQUIEM",
+    "nome": "Troll Bombs",
+    "tags": [
+      "M_BAD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "98b824": {
+    "exp": "GOLD_BOX",
+    "nome": "Soy Milk",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "98ef48": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of Amnesia",
+    "tags": [
+      "BASE_GAME",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "990df1": {
+    "exp": "BASE_GAME",
+    "nome": "Pay to Play",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9939fc": {
+    "exp": "REQUIEM",
+    "nome": "Damocles",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "995efc": {
+    "exp": "GOLD_BOX",
+    "nome": "9 Volt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "99df0b": {
+    "exp": "REQUIEM",
+    "nome": "Member Card",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "99e4f7": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Shovel",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9a0bdb": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "9a69fd": {
+    "exp": "REQUIEM",
+    "nome": "Splash Damage",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "9a9e5e": {
+    "exp": "BASE_GAME",
+    "nome": "Tech X",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9aa582": {
+    "almas": 0,
+    "ataque": 3,
+    "exp": "REQUIEM",
+    "nome": "Cursed Mulliboom",
+    "recompensas": {
+      "moedas": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_CURSED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "9ab78a": {
+    "exp": "BASE_GAME",
+    "nome": "Portable Slot Machine",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9bca78": {
+    "exp": "FOUR_SOULS",
+    "nome": "Daddy Long Legs",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9be0b8": {
+    "exp": "REQUIEM",
+    "nome": "Butter Bean!",
+    "tags": [
+      "L_BUTTER_BEAN",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "9bf212": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Gaper",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "9bf3bd": {
+    "exp": "BASE_GAME",
+    "nome": "Bomb!",
+    "tags": [
+      "BASE_GAME",
+      "Bomb",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "9bf5fc": {
+    "exp": "REQUIEM",
+    "nome": "X-Ray Vision",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9c0335": {
+    "nome": "Bum-bo",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "9c0403": {
+    "exp": "BASE_GAME",
+    "nome": "Swallowed Penny",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "9c171e": {
+    "exp": "REQUIEM",
+    "nome": "Berkano",
+    "tags": [
+      "L_RUNE",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "9c692e": {
+    "nome": "Azazel",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "9c8b15": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Ultra Greed!",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 40
+    },
+    "rolagem": 5,
+    "tags": [
+      "M_EPIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 8
+  },
+  "9db568": {
+    "exp": "BASE_GAME",
+    "nome": "Dagaz",
+    "tags": [
+      "BASE_GAME",
+      "L_RUNE"
+    ],
+    "tipo": "LOOT"
+  },
+  "9dcc0a": {
+    "exp": "BASE_GAME",
+    "nome": "Tarot Cloth",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9dcf56": {
+    "exp": "REQUIEM",
+    "nome": "Pills!",
+    "tags": [
+      "L_PILL",
+      "Pill",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "9de36f": {
+    "nome": "Bethany",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "9fdf4b": {
+    "exp": "FOUR_SOULS",
+    "nome": "P. H. D.",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "9fe9a7": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Boom Fly",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "a06de0": {
+    "exp": "FOUR_SOULS",
+    "nome": "A Penny!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "a099c7": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Fistula",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 7
+    },
+    "rolagem": 2,
+    "tags": [
+      "GOLD_BOX",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "a0bbdd": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Famine",
+    "recompensas": {
+      "almas": 1,
+      "loots": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "a0caea": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "a0f6af": {
+    "exp": "REQUIEM",
+    "nome": "Lust for Blood!",
+    "tags": [
+      "M_GOOD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "a19804": {
+    "exp": "BASE_GAME",
+    "nome": "The Habit",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a1c815": {
+    "nome": "Eden",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "a1c887": {
+    "exp": "BASE_GAME",
+    "nome": "XIII. Death",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "a1d84e": {
+    "exp": "REQUIEM",
+    "nome": "Birthright",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a210f0": {
+    "exp": "REQUIEM",
+    "nome": "Red Vise",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "a26af7": {
+    "nome": "O Instável",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "a283a6": {
+    "exp": "BASE_GAME",
+    "nome": "Suicide King",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a28f54": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Ragling",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "a3f0e5": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "a41518": {
+    "almas": 2,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Mom's Heart",
+    "recompensas": {
+      "almas": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_EPIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 8
+  },
+  "a446f0": {
+    "exp": "GOLD_BOX",
+    "nome": "3 Cents!",
+    "tags": [
+      "GOLD_BOX",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "a46067": {
+    "exp": "GOLD_BOX",
+    "nome": "I Can't Believe It's Not Butter Bean",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "GOLD_BOX",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a47b4a": {
+    "exp": "BASE_GAME",
+    "nome": "Soul of Greed",
+    "tags": [
+      "BonusSoul",
+      "BASE_GAME"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "a48cce": {
+    "exp": "FOUR_SOULS",
+    "nome": "Spiked Chest",
+    "tags": [
+      "FOUR_SOULS",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "a4a52d": {
+    "exp": "BASE_GAME",
+    "nome": "Lil Battery",
+    "tags": [
+      "BASE_GAME",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "a50474": {
+    "exp": "BASE_GAME",
+    "nome": "XII. The Hanged Man",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "a546cc": {
+    "almas": 2,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Mom!",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_EPIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "a585ee": {
+    "exp": "BASE_GAME",
+    "nome": "Fanny Pack",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a5bd44": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Little Horn",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 6,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "a6f499": {
+    "exp": "BASE_GAME",
+    "nome": "Razor Blade",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a7165e": {
+    "exp": "REQUIEM",
+    "nome": "Mama Mega",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a720f4": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Widow",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "a7a971": {
+    "exp": "BASE_GAME",
+    "nome": "Dice Shard",
+    "tags": [
+      "BASE_GAME",
+      "L_DICE_SHARD"
+    ],
+    "tipo": "LOOT"
+  },
+  "a81066": {
+    "exp": "FOUR_SOULS",
+    "nome": "1-Up",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a82bb7": {
+    "almas": 0,
+    "ataque": 3,
+    "exp": "BASE_GAME",
+    "nome": "Delirium",
+    "recompensas": {
+      "tesouros": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_EPIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "a88cfa": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Holy Greedling",
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "a8dc38": {
+    "exp": "REQUIEM",
+    "nome": "Soul Heart",
+    "tags": [
+      "L_SOUL_HEART",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "a8e826": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Pestilence",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "a8f306": {
+    "exp": "BASE_GAME",
+    "nome": "XVIII. The Moon",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "a8fdb6": {
+    "exp": "BASE_GAME",
+    "nome": "The D20",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "a94e11": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "a97f41": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Wizoob",
+    "recompensas": {
+      "loots": 3
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "a9801f": {
+    "exp": "BASE_GAME",
+    "nome": "VII. The Chariot",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "ab06ff": {
+    "exp": "BASE_GAME",
+    "nome": "Sack of Pennies",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "ab57ca": {
+    "exp": "REQUIEM",
+    "nome": "Beggar",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "abc178": {
+    "exp": "REQUIEM",
+    "nome": "Curse of the Hunted",
+    "tags": [
+      "M_CURSE",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "ac3925": {
+    "nome": "Lâmina Cerimonial",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "acbda9": {
+    "exp": "REQUIEM",
+    "nome": "Battle Royale!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "acca98": {
+    "exp": "BASE_GAME",
+    "nome": "Bum Friend",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "acd5b0": {
+    "nome": "Saco-de-Lixo",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "ad2dc1": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Greed",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 9
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "ae8e24": {
+    "exp": "BASE_GAME",
+    "nome": "Shop Upgrade!",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "ae9fce": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Pin",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "afc76d": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "afd3ae": {
+    "exp": "BASE_GAME",
+    "nome": "Cursed Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "afe57a": {
+    "exp": "FOUR_SOULS",
+    "nome": "Troll Bombs",
+    "tags": [
+      "FOUR_SOULS",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "b00de2": {
+    "exp": "GOLD_BOX",
+    "nome": "Curse of Tiny Hands",
+    "tags": [
+      "GOLD_BOX",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "b080e7": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Gurdy Jr.",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "b09eae": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Fatty",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 2,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "b14f19": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Psy Horf",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "b1918c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Greedling",
+    "recompensas": {
+      "moedas": 7
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "b1b42e": {
+    "exp": "BASE_GAME",
+    "nome": "Box!",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b38e58": {
+    "exp": "REQUIEM",
+    "nome": "Haunted!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "b38e82": {
+    "exp": "BASE_GAME",
+    "nome": "I. The Magician",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "b613a0": {
+    "exp": "REQUIEM",
+    "nome": "Abel",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b6535a": {
+    "exp": "GOLD_BOX",
+    "nome": "Charged Penny",
+    "tags": [
+      "GOLD_BOX",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "b65d5f": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Purse",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b6af15": {
+    "exp": "BASE_GAME",
+    "nome": "Baby Haunt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE",
+      "card"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b6dae7": {
+    "exp": "BASE_GAME",
+    "nome": "Restock",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b740cd": {
+    "exp": "BASE_GAME",
+    "nome": "Donation Machine",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b75220": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "b80341": {
+    "exp": "REQUIEM",
+    "nome": "Soul of Sloth",
+    "tags": [
+      "BonusSoul",
+      "REQUIEM"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "b81489": {
+    "exp": "REQUIEM",
+    "nome": "Callus",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "b8681c": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Portal",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "b8763d": {
+    "exp": "BASE_GAME",
+    "nome": "Dark Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "b8a42f": {
+    "exp": "BASE_GAME",
+    "nome": "X. Wheel of Fortune",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "b93ee4": {
+    "exp": "REQUIEM",
+    "nome": "Devil Beggar",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "b9664e": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Holy Dinga",
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_HOLY_CHARMED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "b985c0": {
+    "exp": "REQUIEM",
+    "nome": "Double Treasure",
+    "tags": [
+      "M_GOOD",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "b9a7e4": {
+    "exp": "BASE_GAME",
+    "nome": "The Chest",
+    "subtipo": "ALMA",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_SOUL"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b9f51a": {
+    "exp": "BASE_GAME",
+    "nome": "Belly Button",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "b9fe1b": {
+    "nome": "O Enigma",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "baffb6": {
+    "exp": "FOUR_SOULS",
+    "nome": "Dice Shard",
+    "tags": [
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
+    ],
+    "tipo": "LOOT"
+  },
+  "bb75c6": {
+    "exp": "BASE_GAME",
+    "nome": "XX. Judgement",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "bb7df3": {
+    "exp": "FOUR_SOULS",
+    "nome": "Libra",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "bbd0de": {
+    "nome": "Ibus",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "bbee20": {
+    "exp": "REQUIEM",
+    "nome": "Lil Chest",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "bc3287": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Globin",
+    "recompensas": {
+      "loots": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "bd3f5d": {
+    "exp": "REQUIEM",
+    "nome": "Spider Webs",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "bd55ae": {
+    "exp": "REQUIEM",
+    "nome": "Lunch",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "bda01a": {
+    "exp": "REQUIEM",
+    "nome": "Lodestone",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "bde067": {
+    "exp": "BASE_GAME",
+    "nome": "Greed!",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "be894c": {
+    "exp": "REQUIEM",
+    "nome": "Hallowed Ground",
+    "subtipo": "PAGO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "be90fb": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Headless Horseman",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "be93fc": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Mom's Hand",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "bebd38": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Cursed Lil Haunt",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_CURSED",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "bf2184": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Horf",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "bf404e": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of the Blind",
+    "tags": [
+      "BASE_GAME",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "bff9f4": {
+    "exp": "REQUIEM",
+    "nome": "Sacrificial Dagger",
+    "subtipo": "PAGO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c0233e": {
+    "nome": "Isaac",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "c03bce": {
+    "nome": "Sede de Sangue",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "c16589": {
+    "exp": "FOUR_SOULS",
+    "nome": "Magnet",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c21c4c": {
+    "exp": "REQUIEM",
+    "nome": "PILLS!",
+    "tags": [
+      "L_PILL",
+      "Pill",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "c2303f": {
+    "exp": "BASE_GAME",
+    "nome": "Blank Card",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c28240": {
+    "exp": "BASE_GAME",
+    "nome": "Synthoil",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c33df6": {
+    "exp": "REQUIEM",
+    "nome": "Slot Machine",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "c35204": {
+    "exp": "BASE_GAME",
+    "nome": "Bum-Bo!",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c44ff2": {
+    "exp": "BASE_GAME",
+    "nome": "Placebo",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c4d22a": {
+    "exp": "BASE_GAME",
+    "nome": "Bomb!",
+    "tags": [
+      "BASE_GAME",
+      "Bomb",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "c4d942": {
+    "exp": "GOLD_BOX",
+    "nome": "Guppy's Tail",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Guppy",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c4f24e": {
+    "exp": "FOUR_SOULS",
+    "nome": "Head of Krampus",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c4f47a": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "c55d52": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Bra",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c5b8ac": {
+    "nome": "Solitário",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "c5c8b8": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "c5df93": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Carrion Queen",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "c68ee3": {
+    "exp": "BASE_GAME",
+    "nome": "XIX. The Sun",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "c6a697": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Fat Bat",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "c6f940": {
+    "exp": "GOLD_BOX",
+    "nome": "Trap Door!",
+    "tags": [
+      "GOLD_BOX",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "c7a9e6": {
+    "exp": "REQUIEM",
+    "nome": "Judas' Shadow",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c7fce7": {
+    "exp": "BASE_GAME",
+    "nome": "The Battery",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c81874": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Squirt",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "c89dbb": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "The Rainmaker",
+    "recompensas": {
+      "almas": 1,
+      "loots": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "c8a151": {
+    "exp": "BASE_GAME",
+    "nome": "Brimstone",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c8a342": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Chub",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 7
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "c90503": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Pale Fatty",
+    "recompensas": {
+      "moedas": 6
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "c90829": {
+    "exp": "BASE_GAME",
+    "nome": "Contract from Below",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "c95391": {
+    "exp": "FOUR_SOULS",
+    "nome": "Poker Chip",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "ca240a": {
+    "exp": "REQUIEM",
+    "nome": "Angelic Intervention",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "ca7cb7": {
+    "exp": "BASE_GAME",
+    "nome": "Gold Bomb!!",
+    "tags": [
+      "BASE_GAME",
+      "Bomb",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "cade6e": {
+    "exp": "REQUIEM",
+    "nome": "Red Key",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "cc3472": {
+    "exp": "BASE_GAME",
+    "nome": "Butter Bean!",
+    "tags": [
+      "BASE_GAME",
+      "L_BUTTER_BEAN"
+    ],
+    "tipo": "LOOT"
+  },
+  "cc4974": {
+    "exp": "REQUIEM",
+    "nome": "Handicapped Placard",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "cca464": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Gemini",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "ccbb2b": {
+    "exp": "BASE_GAME",
+    "nome": "VIII. Justice",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "cd2808": {
+    "nome": "Puta da Babilônia",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "cd2a64": {
+    "exp": "REQUIEM",
+    "nome": "3 Cents!",
+    "tags": [
+      "L_THREE_CENT",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "cd520b": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Clog",
+    "recompensas": {
+      "almas": 1,
+      "loots": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BOSS",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "cd60a2": {
+    "exp": "BASE_GAME",
+    "nome": "Compost",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "ce6d9c": {
+    "exp": "REQUIEM",
+    "nome": "Challenge Room",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "cebd49": {
+    "exp": "BASE_GAME",
+    "nome": "VI. The Lovers",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "cf0f0f": {
+    "exp": "BASE_GAME",
+    "nome": "Soul Heart",
+    "tags": [
+      "BASE_GAME",
+      "L_SOUL_HEART"
+    ],
+    "tipo": "LOOT"
+  },
+  "cf30fa": {
+    "nome": "O Vazio",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "cfcb8b": {
+    "exp": "GOLD_BOX",
+    "nome": "More Options",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d0e313": {
+    "exp": "BASE_GAME",
+    "nome": "Trinity Shield",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d0e490": {
+    "exp": "BASE_GAME",
+    "nome": "Host Hat",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d1db09": {
+    "almas": 1,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Rag Man",
+    "recompensas": {
+      "almas": 1,
+      "loots": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "d20745": {
+    "nome": "Gello",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "d275cc": {
+    "exp": "FOUR_SOULS",
+    "nome": "3 Cents!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "d2c802": {
+    "exp": "REQUIEM",
+    "nome": "Blessing of Steam",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "d2ed0a": {
+    "exp": "BASE_GAME",
+    "nome": "The Polaroid",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d31c42": {
+    "exp": "BASE_GAME",
+    "nome": "Broken Ankh",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "d33a40": {
+    "exp": "GOLD_BOX",
+    "nome": "Pink Eye",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "d36db6": {
+    "exp": "REQUIEM",
+    "nome": "Auction Gavel",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d37f86": {
+    "exp": "FOUR_SOULS",
+    "nome": "A Nickel!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "d3d6f7": {
+    "exp": "REQUIEM",
+    "nome": "The Clicker",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Active",
+      "Item",
+      "REQUIEM",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d3dd21": {
+    "exp": "REQUIEM",
+    "nome": "Lil Battery",
+    "tags": [
+      "L_BATTERY",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "d40082": {
+    "almas": 0,
+    "exp": "REQUIEM",
+    "nome": "Holy Psy Horf",
+    "recompensas": {
+      "loots": 3
+    },
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "d41fb9": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "The Duke of Flies",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "d457a2": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Cursed Keeper Head",
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_CURSED"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "d47ce6": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Conjoined Fatty",
+    "recompensas": {
+      "loots": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "d4873e": {
+    "exp": "GOLD_BOX",
+    "nome": "Bomb!",
+    "tags": [
+      "Bomb",
+      "GOLD_BOX",
+      "L_BOMB"
+    ],
+    "tipo": "LOOT"
+  },
+  "d50cd2": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "d53914": {
+    "nome": "Isaac do Flash",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "d58c36": {
+    "nome": "O Quebrado",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "d5bfdb": {
+    "almas": 2,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Isaac!",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "FOUR_SOULS",
+      "M_EPIC",
+      "ONLY_MULTIPLAYER"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 7
+  },
+  "d656ed": {
+    "exp": "FOUR_SOULS",
+    "nome": "Mutant Spider",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d6967c": {
+    "exp": "REQUIEM",
+    "nome": "Floor Spikes",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "d6a951": {
+    "exp": "BASE_GAME",
+    "nome": "Daddy Haunt",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d6a9a9": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "FOUR_SOULS",
+    "nome": "Globin",
+    "recompensas": {
+      "loots": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "d6ec0d": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Polycephalus",
+    "recompensas": {
+      "almas": 1,
+      "loots": 3
+    },
+    "rolagem": 3,
+    "tags": [
+      "GOLD_BOX",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "d70b39": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "d7601b": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "d79058": {
+    "exp": "BASE_GAME",
+    "nome": "Mega Battery",
+    "tags": [
+      "BASE_GAME",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "d7afa3": {
+    "exp": "BASE_GAME",
+    "nome": "Mom's Coin Purse",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d7ebe8": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Swarm of Flies",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 2,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 5
+  },
+  "d88ffb": {
+    "exp": "REQUIEM",
+    "nome": "Bag Lunch",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "d95f7b": {
+    "exp": "BASE_GAME",
+    "nome": "Finger!",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "d9859d": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Wrath",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 6
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "d9aecf": {
+    "exp": "REQUIEM",
+    "nome": "Blessing of Gluttony",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "da4c4a": {
+    "nome": "Hemoptise",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "dae66c": {
+    "exp": "REQUIEM",
+    "nome": "Broken Remote",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "db0835": {
+    "exp": "BASE_GAME",
+    "nome": "XVI. The Tower",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "dc79c0": {
+    "exp": "BASE_GAME",
+    "nome": "2 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "dc8111": {
+    "exp": "REQUIEM",
+    "nome": "Soul of Wrath",
+    "tags": [
+      "BonusSoul",
+      "REQUIEM"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "dc87c4": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Mushroom",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "M_BASIC",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "dd19cb": {
+    "exp": "BASE_GAME",
+    "nome": "A Penny!",
+    "tags": [
+      "BASE_GAME",
+      "L_ONE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "dd4432": {
+    "exp": "BASE_GAME",
+    "nome": "The Map",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "dd98c3": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Pooter",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "ddfc2f": {
+    "exp": "REQUIEM",
+    "nome": "Black Champions",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "de2275": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Larry Jr.",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 6
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "de35a9": {
+    "exp": "BASE_GAME",
+    "nome": "Diplopia",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "de60c0": {
+    "exp": "BASE_GAME",
+    "nome": "Crystal Ball",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "de84f6": {
+    "exp": "BASE_GAME",
+    "nome": "Curse of Loss",
+    "tags": [
+      "BASE_GAME",
+      "M_CURSE"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "de9ea1": {
+    "exp": "BASE_GAME",
+    "nome": "Guppy's Collar",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Guppy",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "debc2d": {
+    "exp": "REQUIEM",
+    "nome": "Two of Spades",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "df4482": {
+    "nome": "Íncubo",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "dfb4b2": {
+    "exp": "REQUIEM",
+    "nome": "Might for the Meek",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "e037a9": {
+    "exp": "BASE_GAME",
+    "nome": "A Nickel!",
+    "tags": [
+      "BASE_GAME",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "e0d2d6": {
+    "exp": "FOUR_SOULS",
+    "nome": "Euthanasia",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e19fc7": {
+    "exp": "REQUIEM",
+    "nome": "Shell Game",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "e1b129": {
+    "exp": "BASE_GAME",
+    "nome": "The Compass",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e213e5": {
+    "exp": "BASE_GAME",
+    "nome": "Godhead",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e24a0c": {
+    "exp": "BASE_GAME",
+    "nome": "Book of Sin",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e2eef2": {
+    "exp": "BASE_GAME",
+    "nome": "Guppy's Paw",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Guppy",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e3aec6": {
+    "nome": "Peso Morto",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "e3d4ba": {
+    "exp": "REQUIEM",
+    "nome": "Fortune Teller",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "e4009a": {
+    "exp": "REQUIEM",
+    "nome": "Blood Puppy",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e40983": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Steven",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 2,
+    "tags": [
+      "GOLD_BOX",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "e53888": {
+    "exp": "REQUIEM",
+    "nome": "A Sack",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "e5549b": {
+    "exp": "BASE_GAME",
+    "nome": "Two of Clubs",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e56509": {
+    "nome": "Maggy",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "e5e8e2": {
+    "exp": "BASE_GAME",
+    "nome": "Soul of Guppy",
+    "tags": [
+      "BonusSoul",
+      "BASE_GAME"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "e638e6": {
+    "exp": "BASE_GAME",
+    "nome": "A Nickel!",
+    "tags": [
+      "BASE_GAME",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "e68cc9": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Pride",
+    "recompensas": {
+      "almas": 1,
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "e6f216": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Leaper",
+    "recompensas": {
+      "moedas": 5
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "e78eb0": {
+    "exp": "FOUR_SOULS",
+    "nome": "Abaddon",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e7b89d": {
+    "exp": "BASE_GAME",
+    "nome": "Golden Razor Blade",
+    "subtipo": "PAGO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e80d3d": {
+    "nome": "Judas",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "e88e25": {
+    "exp": "FOUR_SOULS",
+    "nome": "Black Candle",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "FOUR_SOULS",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e89a29": {
+    "exp": "BASE_GAME",
+    "nome": "Mega Troll Bomb!",
+    "tags": [
+      "BASE_GAME",
+      "M_BAD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "e8c3be": {
+    "exp": "FOUR_SOULS",
+    "nome": "Angel Room",
+    "tags": [
+      "FOUR_SOULS",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "e99280": {
+    "exp": "BASE_GAME",
+    "nome": "Remote Detonator",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "ONLY_MULTIPLAYER",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "e99d5a": {
+    "nome": "Almas Ligadas",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "e9b551": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Red Ghost",
+    "recompensas": {
+      "loots": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BASIC",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "ea787b": {
+    "exp": "BASE_GAME",
+    "nome": "Potato Peeler",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "ea78cb": {
+    "nome": "Eve",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "eaca10": {
+    "nome": "Senhor das Profundezas",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "ead2d0": {
+    "exp": "REQUIEM",
+    "nome": "Bomb!",
+    "tags": [
+      "Bomb",
+      "L_BOMB",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "eb37c9": {
+    "exp": "REQUIEM",
+    "nome": "Dice Room!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "eb5607": {
+    "exp": "FOUR_SOULS",
+    "nome": "The Left Hand",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "ebe6be": {
+    "exp": "FOUR_SOULS",
+    "nome": "Lard",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "ecc36e": {
+    "exp": "REQUIEM",
+    "nome": "Golden Troll Bomb!",
+    "tags": [
+      "M_GOOD",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "ee1a69": {
+    "nome": "Manto Sagrado",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "ee81ee": {
+    "exp": "GOLD_BOX",
+    "nome": "Soul Heart",
+    "tags": [
+      "GOLD_BOX",
+      "L_SOUL_HEART"
+    ],
+    "tipo": "LOOT"
+  },
+  "eea5f7": {
+    "nome": "Coagulado",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "eeeffc": {
+    "nome": "Berserk",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "ef14bd": {
+    "exp": "GOLD_BOX",
+    "nome": "2 Cents!",
+    "tags": [
+      "GOLD_BOX",
+      "L_TWO_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "ef22db": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "ef6f9d": {
+    "exp": "REQUIEM",
+    "nome": "Greed Looms",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "efa0f2": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Evil Twin",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC",
+      "ONLY_MULTIPLAYER"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "efb121": {
+    "exp": "REQUIEM",
+    "nome": "Key",
+    "tags": [
+      "L_TAROT_MISC",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "efc4c9": {
+    "exp": "REQUIEM",
+    "nome": "Spelunker Hat",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f07fcb": {
+    "nome": "Dark Judas",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "f0b63e": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Corny",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_BASIC",
+      "ONLY_MULTIPLAYER",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "f0baa7": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Scolex",
+    "recompensas": {
+      "almas": 1,
+      "tesouros": 1
+    },
+    "rolagem": 5,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 3
+  },
+  "f0cea2": {
+    "exp": "BASE_GAME",
+    "nome": "Lil Battery",
+    "tags": [
+      "BASE_GAME",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "f16ef4": {
+    "exp": "REQUIEM",
+    "nome": "Tick",
+    "tags": [
+      "Eternal",
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "f198c7": {
+    "almas": 2,
+    "ataque": 2,
+    "exp": "GOLD_BOX",
+    "nome": "Hush",
+    "recompensas": {
+      "almas": 2,
+      "tesouros": 2
+    },
+    "rolagem": 3,
+    "tags": [
+      "GOLD_BOX",
+      "M_EPIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 8
+  },
+  "f1a911": {
+    "exp": "REQUIEM",
+    "nome": "Pageant Boy",
+    "subtipo": "USO_UNICO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_ONE_USE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f20590": {
+    "exp": "REQUIEM",
+    "nome": "Soul of Lust",
+    "tags": [
+      "BonusSoul",
+      "REQUIEM"
+    ],
+    "tipo": "ALMA_BONUS"
+  },
+  "f22bf0": {
+    "exp": "REQUIEM",
+    "nome": "Battle Royale!!!!",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "f2b34b": {
+    "nome": "O Sujo",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "f2b378": {
+    "exp": "REQUIEM",
+    "nome": "Rib of Greed",
+    "tags": [
+      "Item",
+      "L_TRINKET",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "f2c7a8": {
+    "exp": "BASE_GAME",
+    "nome": "III. The Empress",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "f37e11": {
+    "nome": "Vire",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "f3ad8f": {
+    "exp": "BASE_GAME",
+    "nome": "A Nickel!",
+    "tags": [
+      "BASE_GAME",
+      "L_NICKEL"
+    ],
+    "tipo": "LOOT"
+  },
+  "f3ca70": {
+    "exp": "BASE_GAME",
+    "nome": "Bloody Penny",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "f407ce": {
+    "exp": "BASE_GAME",
+    "nome": "4 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "f43e6c": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Hanger",
+    "recompensas": {
+      "moedas": 7
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "f47858": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Leech",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "f4bb15": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Lust",
+    "recompensas": {
+      "almas": 1,
+      "loots": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "f4e55a": {
+    "exp": "BASE_GAME",
+    "nome": "3 Cents!",
+    "tags": [
+      "BASE_GAME",
+      "L_THREE_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "f4f3cd": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "BASE_GAME",
+    "nome": "Mom's Eye",
+    "recompensas": {
+      "loots": 1
+    },
+    "rolagem": 4,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "f52fb7": {
+    "exp": "GOLD_BOX",
+    "nome": "The Missing Page",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "GOLD_BOX",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f53ca6": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Fly",
+    "recompensas": {
+      "moedas": 1
+    },
+    "rolagem": 2,
+    "tags": [
+      "BASE_GAME",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "f57032": {
+    "exp": "BASE_GAME",
+    "nome": "The D100",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f6cf06": {
+    "exp": "FOUR_SOULS",
+    "nome": "Cursed Eye",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f6e14a": {
+    "exp": "BASE_GAME",
+    "nome": "Lil Battery",
+    "tags": [
+      "BASE_GAME",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "f72dbb": {
+    "exp": "BASE_GAME",
+    "nome": "XV. The Devil",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "f742d4": {
+    "exp": "BASE_GAME",
+    "nome": "No!",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f7773b": {
+    "exp": "BASE_GAME",
+    "nome": "Devil Deal",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "f7a0f6": {
+    "exp": "FOUR_SOULS",
+    "nome": "AAA Battery",
+    "tags": [
+      "FOUR_SOULS",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "f7aa68": {
+    "exp": "FOUR_SOULS",
+    "nome": "4 Cents!",
+    "tags": [
+      "FOUR_SOULS",
+      "L_FOUR_CENT"
+    ],
+    "tipo": "LOOT"
+  },
+  "f81881": {
+    "exp": "BASE_GAME",
+    "nome": "Glass Cannon",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f8399f": {
+    "nome": "A Maldição",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "f84102": {
+    "exp": "BASE_GAME",
+    "nome": "0. The Fool",
+    "tags": [
+      "BASE_GAME",
+      "L_TAROT_MISC"
+    ],
+    "tipo": "LOOT"
+  },
+  "f94a54": {
+    "nome": "A Fanática",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "f9787b": {
+    "exp": "BASE_GAME",
+    "nome": "Empty Vessel",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "f9a269": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "REQUIEM",
+    "nome": "Charmed Dip",
+    "recompensas": {
+      "moedas": 2
+    },
+    "rolagem": 4,
+    "tags": [
+      "M_HOLY_CHARMED",
+      "REQUIEM"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "fa1f3f": {
+    "exp": "REQUIEM",
+    "nome": "Rock Bottom",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "fa258e": {
+    "almas": 0,
+    "ataque": 1,
+    "exp": "GOLD_BOX",
+    "nome": "Gaper",
+    "recompensas": {
+      "moedas": 3
+    },
+    "rolagem": 4,
+    "tags": [
+      "GOLD_BOX",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 2
+  },
+  "fac659": {
+    "exp": "BASE_GAME",
+    "nome": "Eden's Blessing",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "fb0fd4": {
+    "exp": "REQUIEM",
+    "nome": "Black Heart",
+    "tags": [
+      "L_SOUL_HEART",
+      "REQUIEM"
+    ],
+    "tipo": "LOOT"
+  },
+  "fb5660": {
+    "exp": "REQUIEM",
+    "nome": "Shadow of War",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "fbc3d2": {
+    "exp": "REQUIEM",
+    "nome": "The Jar",
+    "subtipo": "PAGO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PAID"
+    ],
+    "tipo": "TESOURO"
+  },
+  "fbc662": {
+    "exp": "BASE_GAME",
+    "nome": "Sack Head",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "fbd4db": {
+    "exp": "REQUIEM",
+    "nome": "Trick Penny",
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Item",
+      "REQUIEM",
+      "T_PASSIVE"
+    ],
+    "tipo": "TESOURO"
+  },
+  "fbf08b": {
+    "nome": "O Perdido",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "fc0b0f": {
+    "nome": "O D6",
+    "tags": [
+      "Item",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
+  },
+  "fc7368": {
+    "almas": 1,
+    "ataque": 1,
+    "exp": "BASE_GAME",
+    "nome": "Gluttony",
+    "recompensas": {
+      "almas": 1,
+      "loots": 1
+    },
+    "rolagem": 3,
+    "tags": [
+      "BASE_GAME",
+      "M_BOSS"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 4
+  },
+  "fc7b93": {
+    "exp": "REQUIEM",
+    "nome": "Maggy's Blessing",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "fc81f6": {
+    "nome": "O Colecionador",
+    "tags": [
+      "Character"
+    ],
+    "tipo": "PERSONAGEM"
+  },
+  "fc9eaa": {
+    "exp": "REQUIEM",
+    "nome": "Spoils of War",
+    "tags": [
+      "Room",
+      "REQUIEM"
+    ],
+    "tipo": "SALA"
+  },
+  "fcce35": {
+    "almas": 0,
+    "ataque": 2,
+    "exp": "FOUR_SOULS",
+    "nome": "Flaming Hopper",
+    "recompensas": {
+      "moedas": 4
+    },
+    "rolagem": 4,
+    "tags": [
+      "FOUR_SOULS",
+      "M_BASIC"
+    ],
+    "tipo": "MONSTRO",
+    "vida": 1
+  },
+  "fce16c": {
+    "exp": "BASE_GAME",
+    "nome": "Golden Horseshoe",
+    "tags": [
+      "BASE_GAME",
+      "Item",
+      "L_TRINKET"
+    ],
+    "tipo": "LOOT"
+  },
+  "fce680": {
+    "exp": "BASE_GAME",
+    "nome": "Chest",
+    "tags": [
+      "BASE_GAME",
+      "M_GOOD"
+    ],
+    "tipo": "EVENTO_MONSTRO"
+  },
+  "fe7f7a": {
+    "exp": "BASE_GAME",
+    "nome": "Lil Battery",
+    "tags": [
+      "BASE_GAME",
+      "L_BATTERY"
+    ],
+    "tipo": "LOOT"
+  },
+  "ff02c5": {
+    "exp": "BASE_GAME",
+    "nome": "Boomerang",
+    "subtipo": "ATIVO",
+    "tags": [
+      "Active",
+      "BASE_GAME",
+      "Item",
+      "T_ACTIVE"
+    ],
+    "tipo": "TESOURO"
+  }
+}

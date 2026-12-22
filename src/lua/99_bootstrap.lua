@@ -1,0 +1,308 @@
+-- ============================================================================
+-- 99_bootstrap.lua — Integracao nao-destrutiva com o script base PT-BR (3832076756)
+-- Preserva 100% do sorteio de personagens, monstros, Cavaleiros/Fera e contadores.
+-- ============================================================================
+
+do
+    local _orig_onSave = onSave
+    local _orig_onLoad = onLoad
+    local _orig_onPlayerTurn = onPlayerTurn
+    local _orig_onObjectDrop = onObjectDrop
+    local _orig_onPlayerChangeColor = onPlayerChangeColor
+    local _orig_onChat = onChat
+    local _orig_processarMorteIsaac = processarMorteIsaac
+    local _orig_concluirDerrotaMonstro = concluirDerrotaMonstro
+
+    function onSave()
+        local baseTable = {}
+        if type(_orig_onSave) == "function" then
+            local raw = _orig_onSave()
+            if type(raw) == "string" and raw ~= "" then
+                local ok, decoded = pcall(JSON.decode, raw)
+                if ok and type(decoded) == "table" then
+                    baseTable = decoded
+                end
+            end
+        end
+
+        baseTable.fs4 = FS4.State.serialize()
+        return JSON.encode(baseTable)
+    end
+
+    function onLoad(saved_data)
+        if type(_orig_onLoad) == "function" then
+            _orig_onLoad(saved_data)
+        end
+
+        if type(saved_data) == "string" and saved_data ~= "" then
+            local ok, decoded = pcall(JSON.decode, saved_data)
+            if ok and type(decoded) == "table" and type(decoded.fs4) == "table" then
+                FS4.State.deserialize(decoded.fs4)
+            else
+                FS4.State.reset()
+            end
+        else
+            FS4.State.reset()
+        end
+
+        Wait.frames(function()
+            FS4.HUD.refreshAll()
+            FS4.Notifier.notify({
+                category = "SISTEMA",
+                title = "Four Souls Automated PT-BR " .. FS4.Config.VERSION,
+                reason = "HUD, Fluxo de Turno, Loja e Avisos prontos. Digite !ajuda para comandos de chat."
+            })
+        end, 15)
+    end
+
+    function onPlayerTurn(player, previous_player)
+        if type(_orig_onPlayerTurn) == "function" then
+            _orig_onPlayerTurn(player, previous_player)
+        end
+        FS4.TurnEngine.handleTTSPlayerTurn(player, previous_player)
+    end
+
+    function onObjectDrop(player_color, objeto)
+        if type(_orig_onObjectDrop) == "function" then
+            _orig_onObjectDrop(player_color, objeto)
+        end
+        if FS4.Stack and FS4.Stack.onCardDropped then
+            FS4.Stack.onCardDropped(player_color, objeto)
+        end
+        -- Checa se uma carta foi colocada na area de Almas (slots 17..20) para atualizar placar/vitoria
+        if FS4.TableAPI.isValid(objeto) and (objeto.tag == "Card" or objeto.tag == "Deck") then
+            Wait.time(function()
+                FS4.TableAPI.checkVictory(nil)
+                if FS4.State.data.scoreOpen and FS4.HUD and FS4.HUD.refreshScore then
+                    FS4.HUD.refreshScore()
+                end
+            end, 0.5)
+        end
+    end
+
+    function onPlayerChangeColor(player_color)
+        if type(_orig_onPlayerChangeColor) == "function" then
+            _orig_onPlayerChangeColor(player_color)
+        end
+        if FS4.State.data.started then
+            local seated = FS4.TableAPI.getSeatedColors()
+            if #seated >= 2 then
+                FS4.State.data.activePlayers = seated
+                if Turns.enable then
+                    Turns.order = seated
+                end
+            end
+        end
+        Wait.frames(function()
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        end, 5)
+    end
+
+    function processarMorteIsaac(params)
+        local ok = false
+        if type(_orig_processarMorteIsaac) == "function" then
+            ok = _orig_processarMorteIsaac(params)
+        end
+
+        if ok and type(params) == "table" and params.cor then
+            local label = FS4.Config.getPlayerLabel(params.cor)
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = label .. " MORREU!",
+                reason = "Penalidade automatica: cartas viradas e -1c. Assistente de morte aberto para descartar 1 Loot, destruir 1 Item nao-eterno e encerrar turno.",
+                color = params.cor
+            })
+            if FS4.Combat and FS4.Combat.openDeathAssistant then
+                FS4.Combat.openDeathAssistant(params.cor)
+            end
+            if FS4.CardEngine and FS4.CardEngine.onPlayerDeath then
+                FS4.CardEngine.onPlayerDeath(params.cor)
+            end
+        end
+        return ok
+    end
+
+    function concluirDerrotaMonstro(params)
+        local ok = false
+        if type(_orig_concluirDerrotaMonstro) == "function" then
+            ok = _orig_concluirDerrotaMonstro(params)
+        end
+
+        if type(params) == "table" and type(params.plano) == "table" and params.sucesso then
+            FS4.State.data.monsterDiedThisTurn = true
+            local plano = params.plano
+            if plano.tipo == "alma" and plano.cor then
+                local label = FS4.Config.getPlayerLabel(plano.cor)
+                FS4.Notifier.notify({
+                    category = "MONSTRO",
+                    title = label .. " ganhou +" .. tostring(plano.almas or 1) .. " Alma!",
+                    reason = "Motivo: Monstro derrotado e carta de Alma movida automaticamente para a area do jogador.",
+                    color = plano.cor
+                })
+                Wait.time(function()
+                    FS4.TableAPI.checkVictory(plano.cor)
+                    if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
+                end, 0.6)
+            elseif plano.dogma then
+                FS4.Notifier.notify({
+                    category = "MONSTRO",
+                    title = "DOGMA DERROTADO — Os Cavaleiros apareceram!",
+                    reason = "Motivo: Regra especial de Dogma invocou Os Cavaleiros/A Fera no slot."
+                })
+            end
+        end
+        return ok
+    end
+
+    -- Comandos uteis de chat (!iniciar, !passar, !loot, !repor, !trigger, !ajuda)
+    function onChat(mensagem, jogador)
+        local texto = tostring(mensagem or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local lower = texto:lower()
+        local color = jogador and jogador.color or FS4.State.data.activeColor
+
+        if lower == "!ajuda" or lower == "!fs4" then
+            printToAll("=== Four Souls Automated PT-BR (" .. FS4.Config.VERSION .. ") ===", { 0.96, 0.77, 0.26 })
+            printToAll("!iniciar — Embaralha decks, da 3c/3 Loots, abre Loja/Monstros e inicia turnos", { 0.9, 0.9, 0.9 })
+            printToAll("!passar  — Executa fim de turno (cura monstros, checa mao) e passa a vez", { 0.9, 0.9, 0.9 })
+            printToAll("!loot [N] — Puxa N cartas de Loot para sua mao", { 0.9, 0.9, 0.9 })
+            printToAll("!moedas [+/-N] — Adiciona ou remove N moedas (ex: !moedas +4 ou !moedas -2)", { 0.9, 0.9, 0.9 })
+            printToAll("!repor   — Repoe slots vazios da Loja", { 0.9, 0.9, 0.9 })
+            printToAll("!pilha <texto> | !resolver | !cancelar | !desfazer — Controle rapido da Pilha", { 0.9, 0.9, 0.9 })
+            printToAll("!atacar <1-5|topo> | !rolar | !fugir — Controle rapido de Combate", { 0.9, 0.9, 0.9 })
+            printToAll("!mesa    — Lista cartas, passivos e triggers detectados na sua mesa", { 0.9, 0.9, 0.9 })
+            printToAll("!placar  — Abre/exibe o placar de Vida, ATK, Moedas e Almas dos jogadores", { 0.9, 0.9, 0.9 })
+            printToAll("!sala    — Troca a Sala ativa manualmente (ou mostra a sala atual)", { 0.9, 0.9, 0.9 })
+            printToAll("!almas N — Define a meta de Almas para vencer (padrao 4)", { 0.9, 0.9, 0.9 })
+            printToAll("!resetar — Reseta o estado da automacao (Pilha, Combate, Turnos)", { 0.9, 0.9, 0.9 })
+            printToAll("!lembrete inicio <texto> | !lembrete fim <texto> — Cria trigger de inicio/fim de turno", { 0.9, 0.9, 0.9 })
+            return false
+        elseif lower == "!sala" then
+            if FS4.Rooms then
+                FS4.Rooms.discardAndReplace(color)
+            end
+            return false
+        elseif lower == "!placar" then
+            FS4.State.data.scoreOpen = not FS4.State.data.scoreOpen
+            FS4.HUD.refreshScore()
+            return false
+        elseif lower:sub(1, 6) == "!almas" then
+            local meta = tonumber(lower:match("^!almas%s+(%d+)"))
+            if meta and meta >= 1 and meta <= 10 then
+                FS4.State.data.winSouls = meta
+                FS4.State.data.winnerColor = nil
+                FS4.Notifier.notify({
+                    category = "SISTEMA",
+                    title = "Meta de Vitoria alterada para " .. tostring(meta) .. " Almas",
+                    reason = "Motivo: Alterado via !almas por " .. FS4.Config.getPlayerLabel(color) .. "."
+                })
+                FS4.HUD.refreshScore()
+            end
+            return false
+        elseif lower == "!resetar" then
+            FS4.State.reset()
+            Turns.enable = false
+            FS4.HUD.refreshAll()
+            FS4.Notifier.notify({
+                category = "SISTEMA",
+                title = "Automacao resetada",
+                reason = "Motivo: Estado de turnos, Pilha e Combate limpos por " .. FS4.Config.getPlayerLabel(color) .. "."
+            })
+            return false
+        elseif lower == "!mesa" then
+            if FS4.CardEngine and FS4.CardEngine.printBoardSummary then
+                FS4.CardEngine.printBoardSummary(color)
+            end
+            return false
+        elseif lower:sub(1, 7) == "!atacar" then
+            local alvo = lower:match("^!atacar%s+(%S+)")
+            if alvo == "topo" then
+                FS4.Combat.attackTopDeck(color)
+            else
+                local slotNum = tonumber(alvo) or 1
+                FS4.Combat.startAttack(slotNum, color)
+            end
+            return false
+        elseif lower == "!rolar" then
+            FS4.Combat.rollAttackDie(color)
+            return false
+        elseif lower == "!fugir" then
+            FS4.Combat.endCombat("Encerrado via !fugir por " .. FS4.Config.getPlayerLabel(color))
+            return false
+        elseif lower:sub(1, 6) == "!pilha" then
+            local desc = texto:match("^![Pp][Ii][Ll][Hh][Aa]%s+(.+)$")
+            if desc then
+                FS4.Stack.push({
+                    type = "EFEITO",
+                    ownerColor = color,
+                    title = desc,
+                    details = "Motivo: Empilhado via chat por " .. FS4.Config.getPlayerLabel(color) .. "."
+                })
+            else
+                FS4.State.data.stackOpen = not FS4.State.data.stackOpen
+                FS4.HUD.refreshStack()
+            end
+            return false
+        elseif lower == "!resolver" then
+            FS4.Stack.resolveTop(color)
+            return false
+        elseif lower == "!cancelar" then
+            FS4.Stack.cancelTop(color)
+            return false
+        elseif lower == "!desfazer" then
+            FS4.Stack.undoTop(color)
+            return false
+        elseif lower == "!iniciar" then
+            FS4.TurnEngine.startGame(color)
+            return false
+        elseif lower == "!passar" then
+            FS4.TurnEngine.passTurn(color)
+            return false
+        elseif lower == "!repor" then
+            FS4.Shop.refillEmptySlots("Motivo: Comando !repor executado por " .. FS4.Config.getPlayerLabel(color) .. ".", false)
+            return false
+        elseif lower:sub(1, 5) == "!loot" then
+            local qtd = tonumber(lower:match("^!loot%s+(%d+)")) or 1
+            FS4.TurnEngine.actionDrawLoot(color, qtd, "Motivo: Comando !loot.")
+            return false
+        elseif lower:sub(1, 7) == "!moedas" then
+            local delta = tonumber(lower:match("^!moedas%s+([+-]?%d+)"))
+            if delta and FS4.Config.isValidPlayerColor(color) then
+                FS4.TableAPI.changeCoins(color, delta)
+                local sinal = delta >= 0 and ("+" .. tostring(delta)) or tostring(delta)
+                FS4.Notifier.notify({
+                    category = "SISTEMA",
+                    title = FS4.Config.getPlayerLabel(color) .. ": " .. sinal .. "c",
+                    reason = "Motivo: Ajuste via comando !moedas.",
+                    color = color
+                })
+            end
+            return false
+        elseif lower:sub(1, 9) == "!lembrete" then
+            local tipo, desc = texto:match("^![Ll][Ee][Mm][Bb][Rr][Ee][Tt][Ee]%s+(%S+)%s+(.+)$")
+            if tipo and desc then
+                local hook = (tipo:lower() == "fim") and "onTurnEnd" or "onTurnStart"
+                local id = "rem_" .. tostring(math.floor(Time.time * 1000))
+                FS4.State.registerTrigger(hook, {
+                    id = id,
+                    ownerColor = color,
+                    cardName = "Lembrete",
+                    description = desc,
+                    effectType = "reminder"
+                })
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Trigger registrado (" .. (hook == "onTurnStart" and "Inicio" or "Fim") .. " do Turno)",
+                    reason = FS4.Config.getPlayerLabel(color) .. ": " .. desc,
+                    color = color
+                })
+            else
+                FS4.Notifier.warnPlayer(color, "Uso incorreto", "Exemplo: !lembrete inicio Ganhar +1 moeda pela carta X")
+            end
+            return false
+        end
+
+        if type(_orig_onChat) == "function" then
+            return _orig_onChat(mensagem, jogador)
+        end
+    end
+end
