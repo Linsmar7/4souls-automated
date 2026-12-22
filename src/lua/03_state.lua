@@ -22,6 +22,7 @@ do
             attacksMax = 1,
             attackRollsThisTurn = 0,
             nextAttackRollPenalty = 0,
+            rollsByColorThisTurn = {},
             shopSlotsCount = FS4.Config.DEFAULT_SHOP_SLOTS,
             monsterSlotsCount = FS4.Config.DEFAULT_MONSTER_SLOTS,
             shopPrice = FS4.Config.DEFAULT_SHOP_PRICE,
@@ -78,6 +79,7 @@ do
             attacksMax = d.attacksMax,
             attackRollsThisTurn = d.attackRollsThisTurn,
             nextAttackRollPenalty = d.nextAttackRollPenalty,
+            rollsByColorThisTurn = d.rollsByColorThisTurn,
             shopSlotsCount = d.shopSlotsCount,
             monsterSlotsCount = d.monsterSlotsCount,
             shopPrice = d.shopPrice,
@@ -137,6 +139,7 @@ do
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
+        if type(State.data.rollsByColorThisTurn) ~= "table" then State.data.rollsByColorThisTurn = {} end
         State.data.activePlayers = State.data.activePlayers or {}
     end
 
@@ -191,6 +194,7 @@ do
         State.data.attacksRemaining = 1
         State.data.attackRollsThisTurn = 0
         State.data.nextAttackRollPenalty = 0
+        State.data.rollsByColorThisTurn = {}
     end
 
     FS4.State = State

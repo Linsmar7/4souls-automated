@@ -129,6 +129,14 @@ do
             firstAttackDamageBonus = 1,
             desc = "+1 de ATK na primeira rolagem de ataque do turno (Chifre Curvo)"
         },
+        ["cancer"] = {
+            firstRollOfTurnBonus = 1,
+            desc = "+1 na primeira jogada de dados a cada turno (Cancer)"
+        },
+        ["câncer"] = {
+            firstRollOfTurnBonus = 1,
+            desc = "+1 na primeira jogada de dados a cada turno (Cancer)"
+        },
         ["mom's knife"] = {
             onTurnStart = { kind = "extraAttack", amount = 1, desc = "+1 ataque extra disponivel no turno" }
         },
@@ -916,6 +924,32 @@ do
             if not added and c.rule and c.rule.combatRollBonus then
                 totalBonus = totalBonus + c.rule.combatRollBonus
                 table.insert(sources, c.name .. " (+" .. tostring(c.rule.combatRollBonus) .. ")")
+            end
+        end
+        return totalBonus, sources
+    end
+
+    function CardEngine.getFirstRollOfTurnBonus(playerColor)
+        local cards = CardEngine.scanPlayerBoard(playerColor)
+        local totalBonus = 0
+        local sources = {}
+        for _, c in ipairs(cards) do
+            local added = false
+            if c.customEffects then
+                for _, ef in ipairs(c.customEffects) do
+                    if ef.trigger == "passive" and ef.kind == "firstRollOfTurnBonus" then
+                        local v = tonumber(ef.amount) or 0
+                        if v ~= 0 then
+                            totalBonus = totalBonus + v
+                            table.insert(sources, c.name .. " (+" .. tostring(v) .. ")")
+                            added = true
+                        end
+                    end
+                end
+            end
+            if not added and c.rule and c.rule.firstRollOfTurnBonus then
+                totalBonus = totalBonus + c.rule.firstRollOfTurnBonus
+                table.insert(sources, c.name .. " (+" .. tostring(c.rule.firstRollOfTurnBonus) .. ")")
             end
         end
         return totalBonus, sources

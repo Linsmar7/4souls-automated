@@ -2539,11 +2539,15 @@
     "tipo": "TESOURO"
   },
   "57417c": {
+    "descricao": "Você tem +1 em sua primeira jogada de dados a cada turno.",
     "exp": "GOLD_BOX",
-    "nome": "A Penny!",
+    "nome": "Câncer",
+    "revisada": false,
+    "subtipo": "PASSIVO",
     "tags": [
       "GOLD_BOX",
-      "L_ONE_CENT"
+      "L_ONE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -4565,11 +4569,25 @@
     "tipo": "TESOURO"
   },
   "93262e": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
     "exp": "GOLD_BOX",
-    "nome": "4 Cents!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "GOLD_BOX",
-      "L_FOUR_CENT"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },

@@ -142,15 +142,33 @@ do
 
         local d = FS4.State.data
         d.stackSeq = (tonumber(d.stackSeq) or 0) + 1
+        local rollModInit = tonumber(entry.rollMod) or 0
+        local extraDetails = entry.details or ""
+
+        -- Passivo de 1a rolagem de dados do turno (ex: Cancer: +1 na primeira jogada de dados a cada turno!)
+        if entry.type == "ROLAGEM" and FS4.CardEngine and FS4.CardEngine.getFirstRollOfTurnBonus then
+            local roller = entry.ownerColor or d.activeColor or "Blue"
+            d.rollsByColorThisTurn = d.rollsByColorThisTurn or {}
+            local countBefore = tonumber(d.rollsByColorThisTurn[roller]) or 0
+            d.rollsByColorThisTurn[roller] = countBefore + 1
+            if countBefore == 0 then
+                local fBonus, fSources = FS4.CardEngine.getFirstRollOfTurnBonus(roller)
+                if fBonus ~= 0 then
+                    rollModInit = rollModInit + fBonus
+                    extraDetails = extraDetails .. " [1a rolagem do turno: " .. table.concat(fSources, ", ") .. "]"
+                end
+            end
+        end
+
         local item = {
             id = d.stackSeq,
             type = entry.type or "EFEITO",
             ownerColor = entry.ownerColor or d.activeColor or "Blue",
             title = entry.title or "Efeito",
-            details = entry.details or "",
+            details = extraDetails,
             cardGuid = entry.cardGuid,
             rollBase = entry.rollBase,
-            rollMod = tonumber(entry.rollMod) or 0,
+            rollMod = rollModInit,
             rollSource = entry.rollSource,
             rollerGuid = entry.rollerGuid,
             combatSlotId = entry.combatSlotId,
@@ -249,18 +267,38 @@ do
                 })
             end
         elseif item.type == "LOOT" and FS4.CardEngine and FS4.CardEngine.resolveLootOnStack and FS4.CardEngine.resolveLootOnStack(item) then
-            -- Resolvido automaticamente pelo CardEngine -> envia carta jogada para o Descarte de Loots!
+            -- Se for Trinket (Acessorio), move para a mesa do dono; senao vai pro Descarte de Loots!
             if item.cardGuid then
                 local cardObj = getObjectFromGUID(item.cardGuid)
                 if FS4.TableAPI.isValid(cardObj) then
-                    FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                    local db = FS4.CardsDB and FS4.CardsDB[item.cardGuid] or nil
+                    local isTrinket = (db and db.subtipo == "TRINKET") or cardObj.hasTag("L_TRINKET")
+                    if isTrinket then
+                        local slotDest = FS4.TableAPI.findFreeItemSlot(item.ownerColor)
+                        if slotDest then
+                            cardObj.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
+                            cardObj.setRotationSmooth(slotDest.rot, false, false)
+                        end
+                    else
+                        FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                    end
                 end
             end
         else
             if item.type == "LOOT" and item.cardGuid then
                 local cardObj = getObjectFromGUID(item.cardGuid)
                 if FS4.TableAPI.isValid(cardObj) then
-                    FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                    local db = FS4.CardsDB and FS4.CardsDB[item.cardGuid] or nil
+                    local isTrinket = (db and db.subtipo == "TRINKET") or cardObj.hasTag("L_TRINKET")
+                    if isTrinket then
+                        local slotDest = FS4.TableAPI.findFreeItemSlot(item.ownerColor)
+                        if slotDest then
+                            cardObj.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
+                            cardObj.setRotationSmooth(slotDest.rot, false, false)
+                        end
+                    else
+                        FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                    end
                 end
             end
             FS4.Notifier.notify({
