@@ -5182,11 +5182,22 @@
     "vida": 8
   },
   "a446f0": {
+    "descricao": "Ganhe 3 loot",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3 loot",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
     "exp": "GOLD_BOX",
-    "nome": "3 Cents!",
+    "nome": "Sacola",
+    "revisada": true,
     "tags": [
-      "GOLD_BOX",
-      "L_THREE_CENT"
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
@@ -7610,11 +7621,24 @@
     "tipo": "ITEM_INICIAL"
   },
   "ef14bd": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
     "exp": "GOLD_BOX",
-    "nome": "2 Cents!",
+    "nome": "Uma Moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "GOLD_BOX",
-      "L_TWO_CENT"
+      "L_ONE_CENT"
     ],
     "tipo": "LOOT"
   },

@@ -393,6 +393,45 @@ do
         end
     end
 
+    function HUD.refreshTargetForColor(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local pt = FS4.State.data.pendingTargets and FS4.State.data.pendingTargets[color]
+        local panelId = "fs4_target_panel_" .. color
+        local active = type(pt) == "table"
+        setAttr(panelId, "active", active and "true" or "false")
+        if not active then return end
+
+        setVal("fs4_target_title_" .. color, string.upper(tostring(pt.cardName or "CARTA")) .. " — ESCOLHA O ALVO")
+        local mons = pt.monsters or {}
+        setAttr("fs4_target_nomon_" .. color, "active", (#mons == 0) and "true" or "false")
+        for i = 1, 5 do
+            local btnId = "fs4_target_m_" .. color .. "_" .. tostring(i)
+            if mons[i] then
+                setAttr(btnId, "active", "true")
+                setVal("fs4_target_m_txt_" .. color .. "_" .. tostring(i), mons[i].name)
+            else
+                setAttr(btnId, "active", "false")
+            end
+        end
+
+        local pls = pt.players or {}
+        for i = 1, 6 do
+            local btnId = "fs4_target_p_" .. color .. "_" .. tostring(i)
+            if pls[i] then
+                setAttr(btnId, "active", "true")
+                setVal("fs4_target_p_txt_" .. color .. "_" .. tostring(i), pls[i].name)
+            else
+                setAttr(btnId, "active", "false")
+            end
+        end
+    end
+
+    function HUD.refreshAllTargets()
+        for _, color in ipairs(FS4.Config.COLORS) do
+            HUD.refreshTargetForColor(color)
+        end
+    end
+
     function HUD.refreshAll()
         HUD.refreshTopBar()
         HUD.refreshCombat()
@@ -403,6 +442,7 @@ do
         HUD.refreshAllDeaths()
         HUD.refreshAllDrafts()
         HUD.refreshAllChoices()
+        HUD.refreshAllTargets()
         HUD.refreshScore()
         HUD.refreshLog()
         if FS4.BoardButtons and FS4.BoardButtons.refreshAll then
@@ -642,6 +682,19 @@ end
 function FS4_UI_ChoiceClose(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
     if color then FS4.CardEngine.closeChoice(color) end
+end
+
+-- Modal Individual de Escolha de Alvo (Monstro ou Jogador — ex: Bomba!)
+function FS4_UI_TargetPick(player, _, id)
+    local tType, color, idx = string.match(tostring(id or ""), "^fs4_target_([mp])_([A-Za-z]+)_(%d+)$")
+    if tType and color and idx then
+        FS4.CardEngine.applyPickedTarget(color, tType, tonumber(idx))
+    end
+end
+
+function FS4_UI_TargetClose(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.CardEngine.closeTargetPicker(color) end
 end
 
 -- Ativar Personagem (gira fisicamente 90 graus e dispara habilidade automatica!)

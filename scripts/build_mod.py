@@ -241,6 +241,47 @@ def build_per_color_xml_panels() -> str:
             <Text id="fs4_choice_txt_{c}_4" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 4</Text>
         </Button>
     </VerticalLayout>
+</Panel>
+
+<!-- Modal Individual de Escolha de Alvo: Monstro ou Jogador ({c}) -->
+<Panel id="fs4_target_panel_{c}"
+       active="false"
+       visibility="{c}"
+       color="#211614F6"
+       outline="#F2994AE0"
+       outlineSize="2 -2"
+       rectAlignment="MiddleCenter"
+       offsetXY="0 0"
+       width="520"
+       height="230"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="12 12 10 10" spacing="6" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text id="fs4_target_title_{c}" color="#F4C542" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA O ALVO</Text>
+            <Button id="fs4_target_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_TargetClose">X</Button>
+        </HorizontalLayout>
+        <Text color="#FF8A80" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Monstros na mesa:</Text>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Text id="fs4_target_nomon_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhum monstro disponivel.</Text>
+            <Button id="fs4_target_m_{c}_1" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_1" fontSize="10" color="#FFFFFF" raycastTarget="false">M1</Text></Button>
+            <Button id="fs4_target_m_{c}_2" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_2" fontSize="10" color="#FFFFFF" raycastTarget="false">M2</Text></Button>
+            <Button id="fs4_target_m_{c}_3" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_3" fontSize="10" color="#FFFFFF" raycastTarget="false">M3</Text></Button>
+            <Button id="fs4_target_m_{c}_4" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_4" fontSize="10" color="#FFFFFF" raycastTarget="false">M4</Text></Button>
+            <Button id="fs4_target_m_{c}_5" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_5" fontSize="10" color="#FFFFFF" raycastTarget="false">M5</Text></Button>
+        </HorizontalLayout>
+        <Text color="#56CCF2" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Jogadores:</Text>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Button id="fs4_target_p_{c}_1" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_1" fontSize="10" color="#FFFFFF" raycastTarget="false">P1</Text></Button>
+            <Button id="fs4_target_p_{c}_2" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_2" fontSize="10" color="#FFFFFF" raycastTarget="false">P2</Text></Button>
+            <Button id="fs4_target_p_{c}_3" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_3" fontSize="10" color="#FFFFFF" raycastTarget="false">P3</Text></Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Button id="fs4_target_p_{c}_4" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_4" fontSize="10" color="#FFFFFF" raycastTarget="false">P4</Text></Button>
+            <Button id="fs4_target_p_{c}_5" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_5" fontSize="10" color="#FFFFFF" raycastTarget="false">P5</Text></Button>
+            <Button id="fs4_target_p_{c}_6" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_6" fontSize="10" color="#FFFFFF" raycastTarget="false">P6</Text></Button>
+        </HorizontalLayout>
+    </VerticalLayout>
 </Panel>""")
     return "\n\n".join(blocks)
 

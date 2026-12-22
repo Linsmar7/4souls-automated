@@ -36,6 +36,7 @@ do
             pendingDeaths = {},      -- [color] = { playerColor, discardedLoot, destroyedItem }
             pendingDrafts = {},      -- [color] = { options = { {guid, nome, item, itemGUID}, ... } }
             pendingChoices = {},     -- [color] = { cardName, choices = { {label, kind, amount, desc}, ... } }
+            pendingTargets = {},     -- [color] = { cardName, effect, targets = { {kind, slotId, color, label}, ... } }
             logOpenByColor = {},     -- [color] = true/false
             scoreOpenByColor = {},   -- [color] = true/false
             stackOpen = false,
@@ -90,6 +91,7 @@ do
             pendingDeaths = d.pendingDeaths,
             pendingDrafts = d.pendingDrafts,
             pendingChoices = d.pendingChoices,
+            pendingTargets = d.pendingTargets,
             logOpenByColor = d.logOpenByColor,
             scoreOpenByColor = d.scoreOpenByColor,
             stackOpen = d.stackOpen,
@@ -132,6 +134,7 @@ do
         if type(State.data.pendingDeaths) ~= "table" then State.data.pendingDeaths = {} end
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
+        if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         State.data.activePlayers = State.data.activePlayers or {}

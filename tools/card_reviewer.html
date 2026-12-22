@@ -108,6 +108,13 @@
   .choice-row {
     display: grid; grid-template-columns: 160px 1fr 70px 1fr 30px; gap: 6px; align-items: center;
   }
+  .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+    border-radius: 14px; border: 1px solid var(--border); background: var(--bg);
+    color: var(--muted); font-size: 12px; cursor: pointer; user-select: none;
+  }
+  .tag-chip.on { background: #3b2d1f; border-color: var(--accent); color: #fff; font-weight: 600; }
   .hint { font-size: 11px; color: var(--muted); }
   .actions-bar {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -183,7 +190,7 @@
           </select>
         </label>
       </div>
-      <div class="grid3">
+      <div class="grid2">
         <label>Subtipo (opcional)
           <select id="edSubtipo">
             <option value="">(Nenhum)</option>
@@ -211,9 +218,10 @@
             <option value="passar">Passar / efeito especial (manual)</option>
           </select>
         </label>
-        <label>Tags (separadas por vírgula)
-          <input type="text" id="edTags" placeholder="Ex: M_BOSS, BASE_GAME" />
-        </label>
+      </div>
+      <div>
+        <div class="hint" style="margin-bottom:5px; font-weight:600;">Propriedades Especiais (opcional — clique para marcar/desmarcar):</div>
+        <div class="tag-chips" id="tagChips"></div>
       </div>
       <label>Descrição / Texto da Carta (PT-BR)
         <textarea id="edDesc" placeholder="Texto exatamente como está na carta em PT-BR..."></textarea>
@@ -281,6 +289,7 @@ const TRIGGERS = [
 ];
 
 const ACTIONS = [
+  ['dealDamage', 'Causar Dano (N) — funciona em Monstro ou Jogador'],
   ['gainCoins', 'Ganhar Moedas (+N)'],
   ['loseCoins', 'Perder Moedas (-N)'],
   ['doubleCoins', 'Dobrar Moedas'],
@@ -307,16 +316,30 @@ const ACTIONS = [
 
 const TARGETS = [
   ['self', 'Dono / Quem ativou'],
+  ['chooseMonsterOrPlayer', 'Escolher na hora: Monstro OU Jogador (ex: Bomba!)'],
+  ['chooseMonster', 'Escolher na hora: Qualquer Monstro na mesa'],
+  ['choosePlayer', 'Escolher na hora: Qualquer Jogador'],
   ['activePlayer', 'Jogador Ativo'],
   ['allPlayers', 'Todos os Jogadores'],
   ['otherPlayers', 'Outros Jogadores'],
   ['combatMonster', 'Monstro em Combate']
 ];
 
+const FRIENDLY_TAGS = [
+  ['Eternal', 'Eterno (não pode ser destruído ao morrer)'],
+  ['Guppy', 'Item de Guppy (conta p/ Alma de Guppy)'],
+  ['M_CURSE', 'Maldição (abre escolha de alvo)'],
+  ['M_BOSS', 'Chefe / Boss'],
+  ['L_TRINKET', 'Trinket (fica na mesa como item)'],
+  ['Bomb', 'Bomba'],
+  ['Pill', 'Pílula']
+];
+
 let allCards = [];
 let filtered = [];
 let currentGuid = null;
 let currentEffects = [];
+let currentTags = new Set();
 
 function optionsHtml(pairs, selected) {
   return pairs.map(([v, l]) => `<option value="${v}" ${v === selected ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
@@ -415,7 +438,8 @@ function selectCard(guid) {
   document.getElementById('edTipo').value = d.tipo || 'LOOT';
   document.getElementById('edSubtipo').value = d.subtipo || '';
   document.getElementById('edMaldicaoMorte').value = d.maldicaoAoMorrer || '';
-  document.getElementById('edTags').value = (d.tags || []).join(', ');
+  currentTags = new Set(d.tags || []);
+  renderTagChips();
   document.getElementById('edDesc').value = d.descricao || '';
   document.getElementById('edNotas').value = d.notas || '';
 
@@ -443,6 +467,22 @@ function selectCard(guid) {
   document.getElementById('edRevisada').checked = !!d.revisada;
   document.getElementById('statusMsg').textContent = '';
   renderList();
+}
+
+function renderTagChips() {
+  const wrap = document.getElementById('tagChips');
+  wrap.innerHTML = '';
+  for (const [tag, label] of FRIENDLY_TAGS) {
+    const el = document.createElement('span');
+    el.className = 'tag-chip' + (currentTags.has(tag) ? ' on' : '');
+    el.textContent = (currentTags.has(tag) ? '✓ ' : '+ ') + label;
+    el.onclick = () => {
+      if (currentTags.has(tag)) currentTags.delete(tag);
+      else currentTags.add(tag);
+      renderTagChips();
+    };
+    wrap.appendChild(el);
+  }
 }
 
 function renderEffects() {
@@ -602,7 +642,7 @@ function collectFormData(forceReviewed) {
   const malMorte = document.getElementById('edMaldicaoMorte').value;
   if (malMorte) existing.maldicaoAoMorrer = malMorte; else delete existing.maldicaoAoMorrer;
 
-  existing.tags = document.getElementById('edTags').value.split(',').map(s => s.trim()).filter(Boolean);
+  existing.tags = Array.from(currentTags).sort();
 
   const desc = document.getElementById('edDesc').value.trim();
   if (desc) existing.descricao = desc; else delete existing.descricao;

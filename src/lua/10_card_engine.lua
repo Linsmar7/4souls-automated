@@ -215,9 +215,11 @@ do
         ["butter bean!"]      = { kind = "cancelNextOnStack", desc = "Anula o proximo item/efeito abaixo na Pilha!" },
         ["wait what?"]        = { kind = "cancelNextOnStack", desc = "Anula o proximo item/efeito abaixo na Pilha!" },
 
-        -- Dano em Combate
-        ["bomb!"]             = { kind = "damageCombatMonster", amount = 1, desc = "Causa 1 dano a um monstro ou jogador" },
-        ["gold bomb!"]        = { kind = "damageCombatMonster", amount = 3, desc = "Causa 3 de dano a um monstro ou jogador" },
+        -- Dano com escolha de alvo (Monstro OU Jogador!)
+        ["bomb!"]             = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1, desc = "Causa 1 dano a um monstro ou jogador escolhido" },
+        ["bomba!"]            = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1, desc = "Causa 1 dano a um monstro ou jogador escolhido" },
+        ["gold bomb!"]        = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 3, desc = "Causa 3 de dano a um monstro ou jogador escolhido" },
+        ["bomba dourada!"]    = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 3, desc = "Causa 3 de dano a um monstro ou jogador escolhido" },
 
         -- Vida temporaria
         ["soul heart"]        = { kind = "addTempLife", amount = 1, desc = "+1 de Vida temporaria ate o fim do turno" },
@@ -307,7 +309,7 @@ do
             })
             return true
 
-        elseif kind == "damageSelf" then
+        elseif kind == "dealDamage" or kind == "damageSelf" then
             local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
             if FS4.TableAPI.isValid(vc) then
                 pcall(function() vc.call("FS4_causarDanoJogador", { dano = amount }) end)
@@ -604,6 +606,112 @@ do
         return false
     end
 
+    function CardEngine.openTargetPicker(playerColor, cardName, effect, targetMode)
+        if not FS4.Config.isValidPlayerColor(playerColor) then return false end
+        local allowMonsters = (targetMode == "chooseMonsterOrPlayer" or targetMode == "chooseMonster")
+        local allowPlayers = (targetMode == "chooseMonsterOrPlayer" or targetMode == "choosePlayer")
+
+        local monsters = {}
+        if allowMonsters and FS4.Combat and FS4.Combat.classifyMonsterSlot then
+            for i = 1, 5 do
+                local k, info, mName = FS4.Combat.classifyMonsterSlot(i)
+                if k == "MONSTRO" and info then
+                    table.insert(monsters, {
+                        slotId = i,
+                        name = tostring(mName or ("Monstro " .. tostring(i))) .. " (" .. tostring(info.vida or "?") .. " HP)",
+                        rawName = tostring(mName or ("Monstro " .. tostring(i)))
+                    })
+                end
+            end
+        end
+
+        local players = {}
+        if allowPlayers then
+            local pList = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+            for _, c in ipairs(pList) do
+                if FS4.Config.isValidPlayerColor(c) then
+                    local selfTag = (c == playerColor) and " (Voce)" or ""
+                    table.insert(players, {
+                        color = c,
+                        name = FS4.Config.getPlayerLabel(c) .. selfTag .. " (" .. tostring(FS4.TableAPI.getLife(c)) .. " HP)"
+                    })
+                end
+            end
+        end
+
+        FS4.State.data.pendingTargets = FS4.State.data.pendingTargets or {}
+        FS4.State.data.pendingTargets[playerColor] = {
+            cardName = cardName or "Carta",
+            effect = effect,
+            monsters = monsters,
+            players = players
+        }
+        if FS4.HUD and FS4.HUD.refreshTargetForColor then
+            FS4.HUD.refreshTargetForColor(playerColor)
+        end
+        return true
+    end
+
+    function CardEngine.applyPickedTarget(ownerColor, targetType, idx)
+        local pt = FS4.State.data.pendingTargets and FS4.State.data.pendingTargets[ownerColor]
+        if not pt then return false end
+        local cardName = pt.cardName or "Carta"
+        local eff = pt.effect or {}
+        local amount = tonumber(eff.amount) or 1
+
+        FS4.State.data.pendingTargets[ownerColor] = nil
+        if FS4.HUD and FS4.HUD.refreshTargetForColor then
+            FS4.HUD.refreshTargetForColor(ownerColor)
+        end
+
+        if targetType == "m" then
+            local m = pt.monsters and pt.monsters[idx]
+            if not m then return false end
+            local slot = FS4.Config.MONSTER_SLOTS[m.slotId]
+            local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
+            if FS4.TableAPI.isValid(counter) then
+                local ok, res = pcall(function()
+                    return counter.call("FS4_causarDanoMonstro", { dano = amount, atacante = ownerColor })
+                end)
+                if ok and type(res) == "table" and res.ok then
+                    FS4.Notifier.notify({
+                        category = "MONSTRO",
+                        title = cardName .. ": -" .. tostring(amount) .. " HP em " .. m.rawName,
+                        reason = "Motivo: " .. FS4.Config.getPlayerLabel(ownerColor) .. " escolheu " .. m.rawName ..
+                                 " como alvo de " .. cardName .. " (HP: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
+                        color = ownerColor
+                    })
+                    if res.morreu and FS4.Combat and FS4.Combat.handleMonsterDefeated then
+                        FS4.Combat.handleMonsterDefeated({
+                            slotId = m.slotId,
+                            attackerColor = ownerColor,
+                            monsterName = m.rawName
+                        }, res.guid, res.stats)
+                    end
+                    return true
+                end
+            end
+            return false
+        elseif targetType == "p" then
+            local p = pt.players and pt.players[idx]
+            if not p then return false end
+            local effCopy = {}
+            for k, v in pairs(eff) do effCopy[k] = v end
+            effCopy.target = "self"
+            return CardEngine.executeEffect(effCopy, p.color, cardName)
+        end
+        return false
+    end
+
+    function CardEngine.closeTargetPicker(ownerColor)
+        if FS4.State.data.pendingTargets then
+            FS4.State.data.pendingTargets[ownerColor] = nil
+        end
+        if FS4.HUD and FS4.HUD.refreshTargetForColor then
+            FS4.HUD.refreshTargetForColor(ownerColor)
+        end
+    end
+
     function CardEngine.runEffectDef(ef, ownerColor, cardName)
         if type(ef) ~= "table" then return false end
         local mode = ef.mode or (ef.rollTable and "rollTable") or (ef.choices and "choice") or "simple"
@@ -625,6 +733,9 @@ do
         elseif mode == "choice" and type(ef.choices) == "table" then
             return CardEngine.openChoiceModal(ownerColor, cardName, ef.choices)
         else
+            if ef.target == "chooseMonsterOrPlayer" or ef.target == "chooseMonster" or ef.target == "choosePlayer" then
+                return CardEngine.openTargetPicker(ownerColor, cardName, ef, ef.target)
+            end
             local targets = getTargetColors(ef.target, ownerColor)
             local any = false
             for _, tColor in ipairs(targets) do
@@ -934,7 +1045,7 @@ do
         end
         local rule = LOOT_RULES[normName(name)]
         if not rule then return false end
-        return CardEngine.executeEffect(rule, stackItem.ownerColor, name)
+        return CardEngine.runEffectDef(rule, stackItem.ownerColor, name)
     end
 
     -- Relatorio via chat (!mesa) mostrando todas as cartas e passivos detectados na mesa do jogador
