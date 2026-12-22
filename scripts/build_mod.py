@@ -37,6 +37,52 @@ def lua_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "").replace("\n", "\\n")
 
 
+def serialize_effect_lua(ef: dict) -> str:
+    eparts = []
+    if ef.get("mode"):
+        eparts.append(f'mode="{lua_escape(ef["mode"])}"')
+    if ef.get("trigger"):
+        eparts.append(f'trigger="{lua_escape(ef["trigger"])}"')
+    if ef.get("rollNumber") is not None:
+        eparts.append(f'rollNumber={int(ef["rollNumber"])}')
+    if ef.get("kind"):
+        eparts.append(f'kind="{lua_escape(ef["kind"])}"')
+    if ef.get("target"):
+        eparts.append(f'target="{lua_escape(ef["target"])}"')
+    if ef.get("amount") is not None:
+        eparts.append(f'amount={int(ef["amount"])}')
+    if ef.get("desc"):
+        eparts.append(f'desc="{lua_escape(ef["desc"])}"')
+    if isinstance(ef.get("rollTable"), list) and ef["rollTable"]:
+        r_strs = []
+        for r in ef["rollTable"]:
+            rp = [
+                f'min={int(r.get("min", 1))}',
+                f'max={int(r.get("max", 6))}',
+                f'kind="{lua_escape(r.get("kind", "reminder"))}"',
+            ]
+            if r.get("amount") is not None:
+                rp.append(f'amount={int(r["amount"])}')
+            if r.get("desc"):
+                rp.append(f'desc="{lua_escape(r["desc"])}"')
+            r_strs.append("{" + ",".join(rp) + "}")
+        eparts.append("rollTable={" + ",".join(r_strs) + "}")
+    if isinstance(ef.get("choices"), list) and ef["choices"]:
+        c_strs = []
+        for ch in ef["choices"]:
+            cp = [
+                f'label="{lua_escape(ch.get("label", "Opcao"))}"',
+                f'kind="{lua_escape(ch.get("kind", "reminder"))}"',
+            ]
+            if ch.get("amount") is not None:
+                cp.append(f'amount={int(ch["amount"])}')
+            if ch.get("desc"):
+                cp.append(f'desc="{lua_escape(ch["desc"])}"')
+            c_strs.append("{" + ",".join(cp) + "}")
+        eparts.append("choices={" + ",".join(c_strs) + "}")
+    return "{" + ",".join(eparts) + "}"
+
+
 def sync_cards_db_lua_from_json() -> dict:
     """Regenera src/lua/00b_cards_db.lua diretamente do src/data/cards_db.json (incluindo revisoes manuais!)."""
     if not CARDS_DB_JSON_PATH.exists():
@@ -56,6 +102,8 @@ def sync_cards_db_lua_from_json() -> dict:
         parts = [f'nome="{lua_escape(e.get("nome", ""))}"', f'tipo="{lua_escape(e.get("tipo", "OUTRO"))}"']
         if e.get("subtipo"):
             parts.append(f'subtipo="{lua_escape(e["subtipo"])}"')
+        if e.get("maldicaoAoMorrer"):
+            parts.append(f'maldicaoAoMorrer="{lua_escape(e["maldicaoAoMorrer"])}"')
         if e.get("descricao"):
             parts.append(f'descricao="{lua_escape(e["descricao"])}"')
         if isinstance(e.get("recompensas"), dict):
@@ -63,17 +111,13 @@ def sync_cards_db_lua_from_json() -> dict:
             rparts = [f"{k}={int(r[k])}" for k in ("moedas", "loots", "tesouros", "almas") if r.get(k)]
             if rparts:
                 parts.append("recompensas={" + ",".join(rparts) + "}")
-        if isinstance(e.get("efeito"), dict) and e["efeito"].get("trigger") and e["efeito"].get("kind"):
-            ef = e["efeito"]
-            eparts = [
-                f'trigger="{lua_escape(ef["trigger"])}"',
-                f'kind="{lua_escape(ef["kind"])}"',
-            ]
-            if ef.get("amount") is not None:
-                eparts.append(f'amount={int(ef["amount"])}')
-            if ef.get("desc"):
-                eparts.append(f'desc="{lua_escape(ef["desc"])}"')
-            parts.append("efeito={" + ",".join(eparts) + "}")
+        eff_list = []
+        if isinstance(e.get("efeitos"), list) and e["efeitos"]:
+            eff_list = e["efeitos"]
+        elif isinstance(e.get("efeito"), dict) and e["efeito"].get("trigger"):
+            eff_list = [e["efeito"]]
+        if eff_list:
+            parts.append("efeitos={" + ",".join(serialize_effect_lua(ef) for ef in eff_list) + "}")
         lines.append(f'    ["{guid}"] = {{{", ".join(parts)}}},')
     lines.append("}")
     lines.append("")
@@ -163,6 +207,39 @@ def build_per_color_xml_panels() -> str:
             <Button id="fs4_draft_reroll_{c}" class="fs4Btn" fontSize="11" onClick="FS4_UI_DraftReroll">Sortear Outros 3</Button>
             <Button id="fs4_draft_cancel_{c}" class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_DraftClose">Cancelar</Button>
         </HorizontalLayout>
+    </VerticalLayout>
+</Panel>
+
+<!-- Modal Individual de Multipla Escolha de Carta ({c}) -->
+<Panel id="fs4_choice_panel_{c}"
+       active="false"
+       visibility="{c}"
+       color="#171C26F6"
+       outline="#56CCF2E0"
+       outlineSize="2 -2"
+       rectAlignment="MiddleCenter"
+       offsetXY="0 20"
+       width="460"
+       height="244"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="12 12 10 10" spacing="6" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text id="fs4_choice_title_{c}" color="#56CCF2" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA UM EFEITO</Text>
+            <Button id="fs4_choice_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_ChoiceClose">X</Button>
+        </HorizontalLayout>
+        <Button id="fs4_choice_btn_{c}_1" active="false" class="fs4BtnPrimary" preferredHeight="34" onClick="FS4_UI_ChoicePick">
+            <Text id="fs4_choice_txt_{c}_1" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 1</Text>
+        </Button>
+        <Button id="fs4_choice_btn_{c}_2" active="false" class="fs4BtnPrimary" preferredHeight="34" onClick="FS4_UI_ChoicePick">
+            <Text id="fs4_choice_txt_{c}_2" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 2</Text>
+        </Button>
+        <Button id="fs4_choice_btn_{c}_3" active="false" class="fs4BtnPrimary" preferredHeight="34" onClick="FS4_UI_ChoicePick">
+            <Text id="fs4_choice_txt_{c}_3" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 3</Text>
+        </Button>
+        <Button id="fs4_choice_btn_{c}_4" active="false" class="fs4BtnPrimary" preferredHeight="34" onClick="FS4_UI_ChoicePick">
+            <Text id="fs4_choice_txt_{c}_4" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 4</Text>
+        </Button>
     </VerticalLayout>
 </Panel>""")
     return "\n\n".join(blocks)

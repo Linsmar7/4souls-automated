@@ -8,6 +8,7 @@ do
     local _orig_onLoad = onLoad
     local _orig_onPlayerTurn = onPlayerTurn
     local _orig_onObjectDrop = onObjectDrop
+    local _orig_onObjectRotate = onObjectRotate
     local _orig_onPlayerChangeColor = onPlayerChangeColor
     local _orig_onChat = onChat
     local _orig_processarMorteIsaac = processarMorteIsaac
@@ -78,6 +79,32 @@ do
                     FS4.BoardButtons.refreshMonsterAttackButtons()
                 end
             end, 0.55)
+        end
+    end
+
+    -- Detecta quando o jogador gira 90 graus a carta do seu Personagem (Ativar ↷ -> +1 Loot ou efeito custom!)
+    function onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
+        if type(_orig_onObjectRotate) == "function" then
+            _orig_onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
+        end
+        if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
+        if not FS4.Config.isValidPlayerColor(player_color) then return end
+
+        local guid = obj.getGUID()
+        if type(PERSONAGENS) ~= "table" or not PERSONAGENS[guid] then return end
+        if FS4.TableAPI.getLife(player_color) <= 0 then return end
+
+        local baseRot = (FS4.Config.COLOR_INFO[player_color] and FS4.Config.COLOR_INFO[player_color].rotY) or 0
+        local function angDiff(a, b)
+            local d = math.abs((a - b) % 360)
+            return d > 180 and (360 - d) or d
+        end
+
+        -- Estava em pe (recarregado) e virou ~90 graus para ativado!
+        if angDiff(old_spin or 0, baseRot) <= 25 and angDiff(spin or 0, baseRot) >= 65 then
+            if FS4.CardEngine and FS4.CardEngine.activateCharacter then
+                FS4.CardEngine.activateCharacter(player_color, obj)
+            end
         end
     end
 
@@ -165,6 +192,7 @@ do
             printToAll("=== Four Souls Automated PT-BR (" .. FS4.Config.VERSION .. ") ===", { 0.96, 0.77, 0.26 })
             printToAll("!iniciar — Embaralha decks, da 3c/3 Loots, abre Loja/Monstros e inicia turnos", { 0.9, 0.9, 0.9 })
             printToAll("!sortear3 — Sorteia 3 opcoes aleatorias de Personagem so para voce escolher", { 0.9, 0.9, 0.9 })
+            printToAll("!ativar   — Ativa seu Personagem (vira 90 graus e aplica +1 Loot ou efeito proprio)", { 0.9, 0.9, 0.9 })
             printToAll("!passar  — Executa fim de turno (cura monstros, checa mao, troca sala) e passa a vez", { 0.9, 0.9, 0.9 })
             printToAll("!loot [N] — Puxa N cartas de Loot para sua mao", { 0.9, 0.9, 0.9 })
             printToAll("!moedas [+/-N] — Adiciona ou remove N moedas (ex: !moedas +4 ou !moedas -2)", { 0.9, 0.9, 0.9 })
@@ -185,6 +213,9 @@ do
             return false
         elseif lower == "!sortear3" or lower == "!draft" then
             if FS4.CharDraft then FS4.CharDraft.openDraft(color) end
+            return false
+        elseif lower == "!ativar" then
+            FS4_UI_ActivateChar({ color = color })
             return false
         elseif lower == "!placar" then
             if FS4.Config.isValidPlayerColor(color) then

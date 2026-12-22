@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Four Souls PT-BR — Revisor de Cartas (742)</title>
+<title>Four Souls PT-BR — Revisor Dinâmico de Cartas (742)</title>
 <style>
   :root {
     --bg: #12100f;
@@ -16,6 +16,7 @@
     --green: #38a169;
     --red: #e53e3e;
     --purple: #9f7aea;
+    --blue: #4299e1;
   }
   * { box-sizing: border-box; }
   body {
@@ -24,22 +25,25 @@
   }
   header {
     background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
-  header h1 { font-size: 16px; margin: 0; color: var(--accent); }
-  .progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
-  .bar { flex: 1; height: 10px; background: #2c2420; border-radius: 6px; overflow: hidden; max-width: 260px; }
+  header h1 { font-size: 15px; margin: 0; color: var(--accent); }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+  .bar { flex: 1; height: 10px; background: #2c2420; border-radius: 6px; overflow: hidden; max-width: 240px; }
   .bar-fill { height: 100%; background: var(--green); width: 0%; transition: width .2s; }
   .badge { font-size: 12px; color: var(--muted); }
   .btn {
     border: 1px solid var(--border); background: var(--panel2); color: var(--text);
-    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+    padding: 6px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
   }
   .btn:hover { filter: brightness(1.15); }
   .btn-primary { background: var(--accent); color: #16100b; border-color: var(--accent); }
   .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-red { background: var(--red); color: #fff; border-color: var(--red); }
   .btn-purple { background: var(--purple); color: #fff; border-color: var(--purple); }
-  main { flex: 1; display: grid; grid-template-columns: 310px 360px 1fr; overflow: hidden; }
+  .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  main { flex: 1; display: grid; grid-template-columns: 290px 350px 1fr; overflow: hidden; }
   .sidebar {
     border-right: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; overflow: hidden;
   }
@@ -59,63 +63,82 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #4a3f38; flex-shrink: 0; }
   .dot.ok { background: var(--green); }
   .preview-col {
-    border-right: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column;
-    align-items: center; gap: 12px; overflow-y: auto; background: #161311;
+    border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column;
+    align-items: center; gap: 10px; overflow-y: auto; background: #161311;
   }
   .card-frame {
-    width: 310px; height: 425px; border-radius: 12px; border: 2px solid var(--border);
+    width: 306px; height: 420px; border-radius: 12px; border: 2px solid var(--border);
     background-color: #0b0908; background-repeat: no-repeat; box-shadow: 0 8px 24px rgba(0,0,0,.6);
-    position: relative; overflow: hidden;
+    flex-shrink: 0;
   }
-  .card-frame.landscape { width: 320px; height: 235px; }
+  .card-frame.landscape { width: 316px; height: 230px; }
   .meta-box {
     width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px; font-size: 12px; color: var(--muted); line-height: 1.5;
   }
-  .editor-col { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .editor-col { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
   input[type="text"], input[type="number"], select, textarea {
-    padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
-    background: var(--panel); color: var(--text); font-size: 14px; font-family: inherit;
+    padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit;
   }
-  textarea { resize: vertical; min-height: 78px; line-height: 1.4; }
+  textarea { resize: vertical; min-height: 66px; line-height: 1.4; }
   .section {
     background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
     display: flex; flex-direction: column; gap: 10px;
   }
-  .section h3 { margin: 0; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .section h3 { margin: 0; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .4px; }
+  .effect-card {
+    background: var(--panel2); border: 1px solid #5a483c; border-radius: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .effect-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .effect-badge { font-size: 11px; font-weight: 700; color: #f4c542; }
+  .sub-list {
+    background: #161210; border: 1px dashed #524237; border-radius: 6px; padding: 8px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .sub-row {
+    display: grid; grid-template-columns: 56px 56px 1fr 70px 1fr 30px; gap: 6px; align-items: center;
+  }
+  .choice-row {
+    display: grid; grid-template-columns: 160px 1fr 70px 1fr 30px; gap: 6px; align-items: center;
+  }
+  .hint { font-size: 11px; color: var(--muted); }
   .actions-bar {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     padding-top: 8px; border-top: 1px solid var(--border);
   }
   .status-msg { font-size: 13px; color: var(--green); font-weight: 600; }
-  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
-  .checkbox-row input { width: 18px; height: 18px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .checkbox-row input { width: 17px; height: 17px; }
   pre#buildOut {
     background: #0c0a09; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
-    font-size: 12px; color: #d6ccc2; white-space: pre-wrap; max-height: 180px; overflow-y: auto; display: none;
+    font-size: 12px; color: #d6ccc2; white-space: pre-wrap; max-height: 170px; overflow-y: auto; display: none;
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Four Souls PT-BR — Revisor de Cartas</h1>
+  <h1>Four Souls PT-BR — Revisor Dinâmico</h1>
   <div class="progress-wrap">
     <div class="bar"><div class="bar-fill" id="progBar"></div></div>
     <span class="badge" id="progText">0 / 0 revisadas</span>
   </div>
-  <button class="btn" id="btnPrev" title="Atalho: Alt+Seta Esquerda">← Anterior</button>
-  <button class="btn" id="btnNext" title="Atalho: Alt+Seta Direita">Próxima →</button>
-  <button class="btn btn-green" id="btnSaveNext" title="Atalho: Ctrl+Enter">Salvar & Revisada →</button>
+  <button class="btn" id="btnPrev" title="Alt + Seta Esquerda">← Anterior</button>
+  <button class="btn" id="btnNext" title="Alt + Seta Direita">Próxima →</button>
+  <button class="btn btn-green" id="btnSaveNext" title="Ctrl + Enter">Salvar & Revisada →</button>
   <button class="btn btn-purple" id="btnBuild">Compilar & Copiar pro TTS</button>
 </header>
 
 <main>
   <aside class="sidebar">
     <div class="filters">
-      <input type="text" id="fSearch" placeholder="Buscar por nome, GUID ou descrição..." />
+      <input type="text" id="fSearch" placeholder="Buscar por nome, GUID ou texto..." />
       <select id="fDeck">
         <option value="">Todos os baralhos</option>
         <option value="Loots">Loots</option>
@@ -160,13 +183,13 @@
           </select>
         </label>
       </div>
-      <div class="grid2">
+      <div class="grid3">
         <label>Subtipo (opcional)
           <select id="edSubtipo">
             <option value="">(Nenhum)</option>
             <option value="PASSIVO">PASSIVO</option>
-            <option value="ATIVO">ATIVO</option>
-            <option value="PAGO">PAGO</option>
+            <option value="ATIVO">ATIVO (↷)</option>
+            <option value="PAGO">PAGO ($)</option>
             <option value="USO_UNICO">USO_UNICO</option>
             <option value="ALMA">ALMA</option>
             <option value="MOEDA">MOEDA</option>
@@ -176,9 +199,16 @@
             <option value="RUNA">RUNA</option>
             <option value="PILULA">PILULA</option>
             <option value="CORACAO">CORACAO</option>
-            <option value="CANCELAR">CANCELAR (Feijão Manteiga)</option>
-            <option value="DADO">DADO (Caco de Dado)</option>
+            <option value="CANCELAR">CANCELAR</option>
+            <option value="DADO">DADO</option>
             <option value="BATERIA">BATERIA</option>
+          </select>
+        </label>
+        <label>Maldição ao Morrer
+          <select id="edMaldicaoMorte">
+            <option value="">Padrão (descartar ao morrer)</option>
+            <option value="manter">Manter na mesa ao morrer</option>
+            <option value="passar">Passar / efeito especial (manual)</option>
           </select>
         </label>
         <label>Tags (separadas por vírgula)
@@ -190,7 +220,7 @@
       </label>
     </div>
 
-    <div class="section" id="secMonster">
+    <div class="section">
       <h3>Atributos & Recompensas (Monstros)</h3>
       <div class="grid4">
         <label>Vida (HP) <input type="number" id="edVida" min="0" max="20" /></label>
@@ -207,53 +237,21 @@
     </div>
 
     <div class="section">
-      <h3>Automação / Efeitos (Opcional — usado pelo Motor do TTS)</h3>
-      <div class="grid2">
-        <label>Gatilho (Trigger)
-          <select id="edTrigger">
-            <option value="">(Nenhum / Manual)</option>
-            <option value="onResolve">Ao Resolver na Pilha (Loot / Evento)</option>
-            <option value="onTurnStart">Início do Turno</option>
-            <option value="onTurnEnd">Fim do Turno</option>
-            <option value="onMonsterKilled">Ao Matar Monstro</option>
-            <option value="onPlayerDeath">Ao Morrer</option>
-            <option value="onCombatDamageTaken">Monstro: Ao Sofrer Dano de Combate</option>
-            <option value="passive">Passivo Contínuo (Mesa / Sala)</option>
-          </select>
-        </label>
-        <label>Ação Automática
-          <select id="edEffectKind">
-            <option value="">(Nenhuma)</option>
-            <option value="gainCoins">Ganhar Moedas (+N)</option>
-            <option value="drawLoot">Comprar Loots (+N)</option>
-            <option value="gainTreasure">Ganhar Tesouro Grátis (+N)</option>
-            <option value="addTempLife">Vida Temporária (+N)</option>
-            <option value="damageCombatMonster">Dano no Monstro em Combate (N)</option>
-            <option value="cancelNextOnStack">Cancelar Próximo Item na Pilha</option>
-            <option value="rerollNextOnStack">Rerolar Rolagem na Pilha</option>
-            <option value="doubleCoins">Dobrar Moedas</option>
-            <option value="extraLootPlay">+N Jogada de Loot no Turno</option>
-            <option value="extraShopBuy">+N Compra na Loja no Turno</option>
-            <option value="extraAttack">+N Ataque Extra no Turno</option>
-            <option value="shopDiscount">Desconto na Loja (-Nc)</option>
-            <option value="combatRollBonus">Bônus em Rolagens de Ataque (+N)</option>
-            <option value="firstAttackDamageBonus">Bônus de Dano na 1ª Rolagem de Ataque (+N)</option>
-            <option value="attackerNextRollPenalty">Penalidade na Próxima Rolagem do Atacante (-N)</option>
-            <option value="darkChestRoll">Baú Sombrio (Rolar d6 automático)</option>
-            <option value="chestRoll">Baú (Rolar d6 automático)</option>
-            <option value="applyCurse">Maldição (Escolher Jogador Alvo)</option>
-            <option value="reminder">Lembrete na Pilha / Log</option>
-          </select>
-        </label>
+      <div class="section-head">
+        <h3>Construtor Dinâmico de Efeitos (Múltiplos Efeitos / Dado d6 / Múltipla Escolha)</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" id="btnAddSimple">+ Efeito Direto</button>
+          <button class="btn btn-sm btn-blue" id="btnAddRoll">+ Efeito por Dado (d6)</button>
+          <button class="btn btn-sm btn-purple" id="btnAddChoice">+ Múltipla Escolha</button>
+        </div>
       </div>
-      <div class="grid2">
-        <label>Valor / Quantidade (N)
-          <input type="number" id="edEffectAmount" min="0" max="99" placeholder="Ex: 1, 3, 5..." />
-        </label>
-        <label>Nota do Efeito / Motivo
-          <input type="text" id="edEffectNote" placeholder="Resumo curto exibido no Log" />
-        </label>
-      </div>
+      <div class="hint">Você pode adicionar quantos efeitos quiser na mesma carta (ex: Passivo + Início do Turno + Tabela de Dado 1–2 / 3–4 / 5–6 + Múltipla Escolha).</div>
+      <div id="effectsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <div class="section">
+      <h3>Notas de Automação (para cartas exóticas)</h3>
+      <textarea id="edNotas" style="min-height:46px;" placeholder="Anote regras muito específicas se quiser pedir automação customizada depois..."></textarea>
     </div>
 
     <div class="actions-bar">
@@ -270,18 +268,70 @@
 </main>
 
 <script>
+const TRIGGERS = [
+  ['onResolve', 'Ao Resolver na Pilha (Loot / Evento)'],
+  ['onActivate', 'Ao Ativar ↷ (Personagem / Item Ativo)'],
+  ['onTurnStart', 'Início do Turno'],
+  ['onTurnEnd', 'Fim do Turno'],
+  ['onMonsterKilled', 'Ao Matar Monstro'],
+  ['onCombatDamageTaken', 'Monstro: Ao Sofrer Dano de Combate'],
+  ['onPlayerDeath', 'Ao Morrer'],
+  ['onRollNumber', 'Quando Qualquer Dado Resolver em N'],
+  ['passive', 'Passivo Contínuo (Mesa / Sala)']
+];
+
+const ACTIONS = [
+  ['gainCoins', 'Ganhar Moedas (+N)'],
+  ['loseCoins', 'Perder Moedas (-N)'],
+  ['doubleCoins', 'Dobrar Moedas'],
+  ['drawLoot', 'Comprar Loots (+N)'],
+  ['gainTreasure', 'Ganhar Tesouro Grátis (+N)'],
+  ['addTempLife', 'Vida Temporária (+N)'],
+  ['damageSelf', 'Causar Dano ao Dono (N)'],
+  ['damageCombatMonster', 'Dano no Monstro em Combate (N)'],
+  ['damageAllPlayers', 'Dano em TODOS os Jogadores (N)'],
+  ['cancelNextOnStack', 'Cancelar Próximo Item na Pilha'],
+  ['rerollNextOnStack', 'Rerolar Rolagem na Pilha'],
+  ['extraLootPlay', '+N Jogada de Loot no Turno'],
+  ['extraShopBuy', '+N Compra na Loja no Turno'],
+  ['extraAttack', '+N Ataque Extra no Turno'],
+  ['shopDiscount', 'Desconto na Loja (-Nc)'],
+  ['combatRollBonus', 'Bônus em Rolagens de Ataque (+N)'],
+  ['firstAttackDamageBonus', 'Bônus de ATK na 1ª Rolagem do Turno (+N)'],
+  ['attackerNextRollPenalty', 'Penalidade na Próxima Rolagem do Atacante (-N)'],
+  ['endTurnNow', 'Encerrar o Turno Imediatamente'],
+  ['lostSoul', 'Ganhar +1 Alma (Lost Soul)'],
+  ['applyCurse', 'Escolher Alvo da Maldição'],
+  ['reminder', 'Lembrete / Texto na Pilha e Log']
+];
+
+const TARGETS = [
+  ['self', 'Dono / Quem ativou'],
+  ['activePlayer', 'Jogador Ativo'],
+  ['allPlayers', 'Todos os Jogadores'],
+  ['otherPlayers', 'Outros Jogadores'],
+  ['combatMonster', 'Monstro em Combate']
+];
+
 let allCards = [];
 let filtered = [];
 let currentGuid = null;
+let currentEffects = [];
+
+function optionsHtml(pairs, selected) {
+  return pairs.map(([v, l]) => `<option value="${v}" ${v === selected ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 
 async function loadAll() {
   const res = await fetch('/api/cards');
   const json = await res.json();
   allCards = json.cards || [];
   applyFilters();
-  if (filtered.length > 0 && !currentGuid) {
-    selectCard(filtered[0].guid);
-  }
+  if (filtered.length > 0 && !currentGuid) selectCard(filtered[0].guid);
   updateProgress();
 }
 
@@ -307,7 +357,6 @@ function applyFilters() {
     }
     return true;
   });
-
   renderList();
 }
 
@@ -318,19 +367,17 @@ function renderList() {
     const row = document.createElement('div');
     row.className = 'card-row' + (c.guid === currentGuid ? ' active' : '');
     row.onclick = () => selectCard(c.guid);
+    const effCount = (c.data.efeitos || []).length + (c.data.efeito ? 1 : 0);
+    const effTag = effCount > 0 ? ` • ${effCount} ef.` : '';
     row.innerHTML = `
       <div>
         <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong></div>
-        <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid} • ${escapeHtml(c.data.tipo || '')}</div>
+        <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid}${effTag}</div>
       </div>
-      <span class="dot ${c.data.revisada ? 'ok' : ''}" title="${c.data.revisada ? 'Revisada' : 'Pendente'}"></span>
+      <span class="dot ${c.data.revisada ? 'ok' : ''}"></span>
     `;
     listEl.appendChild(row);
   }
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 function selectCard(guid) {
@@ -340,7 +387,6 @@ function selectCard(guid) {
   const d = item.data || {};
   const sp = item.sprite || {};
 
-  // Preview recortado do Sprite Sheet real da Steam!
   const frame = document.getElementById('cardFrame');
   const isRoom = sp.deck === 'Salas' || d.tipo === 'SALA';
   frame.className = 'card-frame' + (isRoom ? ' landscape' : '');
@@ -368,8 +414,10 @@ function selectCard(guid) {
   document.getElementById('edNome').value = d.nome || '';
   document.getElementById('edTipo').value = d.tipo || 'LOOT';
   document.getElementById('edSubtipo').value = d.subtipo || '';
+  document.getElementById('edMaldicaoMorte').value = d.maldicaoAoMorrer || '';
   document.getElementById('edTags').value = (d.tags || []).join(', ');
   document.getElementById('edDesc').value = d.descricao || '';
+  document.getElementById('edNotas').value = d.notas || '';
 
   document.getElementById('edVida').value = d.vida ?? '';
   document.getElementById('edRolagem').value = d.rolagem ?? '';
@@ -382,17 +430,165 @@ function selectCard(guid) {
   document.getElementById('edRewTesouros').value = rew.tesouros ?? '';
   document.getElementById('edRewAlmas').value = rew.almas ?? '';
 
-  const eff = d.efeito || {};
-  document.getElementById('edTrigger').value = eff.trigger || '';
-  document.getElementById('edEffectKind').value = eff.kind || '';
-  document.getElementById('edEffectAmount').value = eff.amount ?? '';
-  document.getElementById('edEffectNote').value = eff.desc || '';
+  // Carrega lista de efeitos (migrando formato antigo efeito -> efeitos[])
+  if (Array.isArray(d.efeitos)) {
+    currentEffects = JSON.parse(JSON.stringify(d.efeitos));
+  } else if (d.efeito && d.efeito.trigger) {
+    currentEffects = [{ mode: 'simple', ...JSON.parse(JSON.stringify(d.efeito)) }];
+  } else {
+    currentEffects = [];
+  }
+  renderEffects();
 
   document.getElementById('edRevisada').checked = !!d.revisada;
   document.getElementById('statusMsg').textContent = '';
-
   renderList();
 }
+
+function renderEffects() {
+  const wrap = document.getElementById('effectsContainer');
+  wrap.innerHTML = '';
+  if (currentEffects.length === 0) {
+    wrap.innerHTML = '<div class="hint" style="padding:6px;">Nenhum efeito customizado adicionado (usará as regras padrão do motor, se houver).</div>';
+    return;
+  }
+
+  currentEffects.forEach((ef, idx) => {
+    const mode = ef.mode || (ef.rollTable ? 'rollTable' : (ef.choices ? 'choice' : 'simple'));
+    ef.mode = mode;
+    const modeLabel = mode === 'rollTable' ? 'TABELA DE DADO (d6)' : (mode === 'choice' ? 'MÚLTIPLA ESCOLHA' : 'EFEITO DIRETO');
+
+    const card = document.createElement('div');
+    card.className = 'effect-card';
+
+    let bodyHtml = '';
+    if (mode === 'simple') {
+      bodyHtml = `
+        <div class="grid3">
+          <label>Ação Automática
+            <select onchange="updEff(${idx},'kind',this.value)">${optionsHtml(ACTIONS, ef.kind || 'gainCoins')}</select>
+          </label>
+          <label>Alvo
+            <select onchange="updEff(${idx},'target',this.value)">${optionsHtml(TARGETS, ef.target || 'self')}</select>
+          </label>
+          <label>Valor / Qtd (N)
+            <input type="number" value="${ef.amount ?? 1}" onchange="updEff(${idx},'amount',parseInt(this.value||0,10))" />
+          </label>
+        </div>
+        <label>Descrição / Motivo no Log
+          <input type="text" value="${escapeHtml(ef.desc || '')}" placeholder="Ex: +1c no início do turno" onchange="updEff(${idx},'desc',this.value)" />
+        </label>
+      `;
+    } else if (mode === 'rollTable') {
+      const rows = (ef.rollTable || []).map((r, rIdx) => `
+        <div class="sub-row">
+          <input type="number" min="1" max="6" value="${r.min ?? 1}" title="De (1-6)" onchange="updRollRow(${idx},${rIdx},'min',parseInt(this.value||1,10))" />
+          <input type="number" min="1" max="6" value="${r.max ?? 2}" title="Até (1-6)" onchange="updRollRow(${idx},${rIdx},'max',parseInt(this.value||6,10))" />
+          <select onchange="updRollRow(${idx},${rIdx},'kind',this.value)">${optionsHtml(ACTIONS, r.kind || 'gainCoins')}</select>
+          <input type="number" value="${r.amount ?? 1}" title="Qtd" onchange="updRollRow(${idx},${rIdx},'amount',parseInt(this.value||0,10))" />
+          <input type="text" value="${escapeHtml(r.desc || '')}" placeholder="Texto do resultado" onchange="updRollRow(${idx},${rIdx},'desc',this.value)" />
+          <button class="btn btn-sm btn-red" onclick="delRollRow(${idx},${rIdx})">×</button>
+        </div>
+      `).join('');
+      bodyHtml = `
+        <div class="sub-list">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="hint">Faixas do d6 (Min | Max | Ação | Qtd | Texto):</span>
+            <button class="btn btn-sm btn-blue" onclick="addRollRow(${idx})">+ Faixa d6</button>
+          </div>
+          ${rows}
+        </div>
+      `;
+    } else if (mode === 'choice') {
+      const rows = (ef.choices || []).map((ch, cIdx) => `
+        <div class="choice-row">
+          <input type="text" value="${escapeHtml(ch.label || '')}" placeholder="Texto do botão" onchange="updChoiceRow(${idx},${cIdx},'label',this.value)" />
+          <select onchange="updChoiceRow(${idx},${cIdx},'kind',this.value)">${optionsHtml(ACTIONS, ch.kind || 'gainCoins')}</select>
+          <input type="number" value="${ch.amount ?? 1}" title="Qtd" onchange="updChoiceRow(${idx},${cIdx},'amount',parseInt(this.value||0,10))" />
+          <input type="text" value="${escapeHtml(ch.desc || '')}" placeholder="Motivo no Log" onchange="updChoiceRow(${idx},${cIdx},'desc',this.value)" />
+          <button class="btn btn-sm btn-red" onclick="delChoiceRow(${idx},${cIdx})">×</button>
+        </div>
+      `).join('');
+      bodyHtml = `
+        <div class="sub-list">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="hint">Opções clicáveis (máx 4 — Botão | Ação | Qtd | Motivo):</span>
+            <button class="btn btn-sm btn-purple" onclick="addChoiceRow(${idx})">+ Opção</button>
+          </div>
+          ${rows}
+        </div>
+      `;
+    }
+
+    const rollNumInput = (ef.trigger === 'onRollNumber')
+      ? `<label>Nº do Dado (1–6)<input type="number" min="1" max="6" value="${ef.rollNumber ?? 6}" onchange="updEff(${idx},'rollNumber',parseInt(this.value||6,10))" /></label>`
+      : '';
+
+    card.innerHTML = `
+      <div class="effect-head">
+        <span class="effect-badge">#${idx + 1} • ${modeLabel}</span>
+        <button class="btn btn-sm btn-red" onclick="delEffect(${idx})">Remover</button>
+      </div>
+      <div class="${rollNumInput ? 'grid2' : ''}">
+        <label>Quando dispara (Gatilho)
+          <select onchange="updEff(${idx},'trigger',this.value); renderEffects();">${optionsHtml(TRIGGERS, ef.trigger || 'onResolve')}</select>
+        </label>
+        ${rollNumInput}
+      </div>
+      ${bodyHtml}
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+window.updEff = (i, k, v) => { currentEffects[i][k] = v; };
+window.delEffect = (i) => { currentEffects.splice(i, 1); renderEffects(); };
+window.addRollRow = (i) => {
+  currentEffects[i].rollTable = currentEffects[i].rollTable || [];
+  currentEffects[i].rollTable.push({ min: 1, max: 6, kind: 'gainCoins', amount: 1, desc: '' });
+  renderEffects();
+};
+window.updRollRow = (i, r, k, v) => { currentEffects[i].rollTable[r][k] = v; };
+window.delRollRow = (i, r) => { currentEffects[i].rollTable.splice(r, 1); renderEffects(); };
+window.addChoiceRow = (i) => {
+  currentEffects[i].choices = currentEffects[i].choices || [];
+  if (currentEffects[i].choices.length >= 4) return;
+  currentEffects[i].choices.push({ label: 'Opção', kind: 'gainCoins', amount: 1, desc: '' });
+  renderEffects();
+};
+window.updChoiceRow = (i, c, k, v) => { currentEffects[i].choices[c][k] = v; };
+window.delChoiceRow = (i, c) => { currentEffects[i].choices.splice(c, 1); renderEffects(); };
+
+document.getElementById('btnAddSimple').onclick = () => {
+  const defaultTrig = document.getElementById('edTipo').value === 'PERSONAGEM' ? 'onActivate' : 'onResolve';
+  currentEffects.push({ mode: 'simple', trigger: defaultTrig, kind: 'gainCoins', target: 'self', amount: 1, desc: '' });
+  renderEffects();
+};
+document.getElementById('btnAddRoll').onclick = () => {
+  const defaultTrig = document.getElementById('edTipo').value === 'TESOURO' ? 'onTurnStart' : 'onResolve';
+  currentEffects.push({
+    mode: 'rollTable',
+    trigger: defaultTrig,
+    rollTable: [
+      { min: 1, max: 2, kind: 'drawLoot', amount: 1, desc: '+1 Loot' },
+      { min: 3, max: 4, kind: 'gainCoins', amount: 3, desc: '+3c' },
+      { min: 5, max: 6, kind: 'damageSelf', amount: 1, desc: 'Sofre 1 dano' }
+    ]
+  });
+  renderEffects();
+};
+document.getElementById('btnAddChoice').onclick = () => {
+  const defaultTrig = document.getElementById('edTipo').value === 'PERSONAGEM' ? 'onActivate' : 'onResolve';
+  currentEffects.push({
+    mode: 'choice',
+    trigger: defaultTrig,
+    choices: [
+      { label: '+3 Moedas', kind: 'gainCoins', amount: 3, desc: 'Escolheu +3c' },
+      { label: '+1 Loot', kind: 'drawLoot', amount: 1, desc: 'Escolheu +1 Loot' }
+    ]
+  });
+  renderEffects();
+};
 
 function collectFormData(forceReviewed) {
   const item = allCards.find(c => c.guid === currentGuid);
@@ -403,11 +599,16 @@ function collectFormData(forceReviewed) {
   const sub = document.getElementById('edSubtipo').value;
   if (sub) existing.subtipo = sub; else delete existing.subtipo;
 
-  const tagsRaw = document.getElementById('edTags').value.split(',').map(s => s.trim()).filter(Boolean);
-  existing.tags = tagsRaw;
+  const malMorte = document.getElementById('edMaldicaoMorte').value;
+  if (malMorte) existing.maldicaoAoMorrer = malMorte; else delete existing.maldicaoAoMorrer;
+
+  existing.tags = document.getElementById('edTags').value.split(',').map(s => s.trim()).filter(Boolean);
 
   const desc = document.getElementById('edDesc').value.trim();
   if (desc) existing.descricao = desc; else delete existing.descricao;
+
+  const notas = document.getElementById('edNotas').value.trim();
+  if (notas) existing.notas = notas; else delete existing.notas;
 
   const numOrDel = (key, elId) => {
     const v = document.getElementById(elId).value;
@@ -429,16 +630,11 @@ function collectFormData(forceReviewed) {
   if (ra !== '' && parseInt(ra,10) > 0) rew.almas = parseInt(ra,10);
   if (Object.keys(rew).length > 0) existing.recompensas = rew; else delete existing.recompensas;
 
-  const trig = document.getElementById('edTrigger').value;
-  const kind = document.getElementById('edEffectKind').value;
-  const amt = document.getElementById('edEffectAmount').value;
-  const note = document.getElementById('edEffectNote').value.trim();
-  if (trig && kind) {
-    existing.efeito = { trigger: trig, kind: kind };
-    if (amt !== '') existing.efeito.amount = parseInt(amt, 10);
-    if (note) existing.efeito.desc = note;
+  delete existing.efeito;
+  if (currentEffects.length > 0) {
+    existing.efeitos = currentEffects;
   } else {
-    delete existing.efeito;
+    delete existing.efeitos;
   }
 
   existing.revisada = forceReviewed ? true : document.getElementById('edRevisada').checked;
@@ -460,11 +656,7 @@ async function saveCurrent(forceReviewed = false, goNext = false) {
     document.getElementById('edRevisada').checked = !!data.revisada;
     document.getElementById('statusMsg').textContent = 'Salvo em cards_db.json ✓';
     updateProgress();
-    if (goNext) {
-      stepCard(1);
-    } else {
-      applyFilters();
-    }
+    if (goNext) stepCard(1); else applyFilters();
   } else {
     document.getElementById('statusMsg').textContent = 'Erro: ' + (json.error || '?');
   }

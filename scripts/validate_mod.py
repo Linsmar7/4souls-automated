@@ -106,9 +106,9 @@ def main() -> int:
             if f"{prefix}{idx}" not in xml_ids:
                 errors.append(f"ID do Placar ausente no XML: {prefix}{idx}")
 
-    # Verifica paineis individuais de Morte e Draft (6 cores) e Maldicao
+    # Verifica paineis individuais de Morte, Draft e Multipla Escolha (6 cores) e Maldicao
     for c in ("Red", "Blue", "Green", "Yellow", "Teal", "Orange"):
-        for req_id in (f"fs4_death_panel_{c}", f"fs4_draft_panel_{c}", f"fs4_death_status_{c}"):
+        for req_id in (f"fs4_death_panel_{c}", f"fs4_draft_panel_{c}", f"fs4_choice_panel_{c}", f"fs4_death_status_{c}"):
             if req_id not in xml_ids:
                 errors.append(f"ID individual por cor ausente no XML: {req_id}")
     for idx in range(1, 7):

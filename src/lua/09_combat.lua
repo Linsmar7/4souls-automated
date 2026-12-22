@@ -753,6 +753,63 @@ do
         return list
     end
 
+    -- Descarta automaticamente Maldicoes vinculadas ao jogador ao morrer (Extended Rulebook),
+    -- respeitando maldicoes especiais marcadas como "manter" ou "passar" no Revisor HTML!
+    function Combat.handleCursesOnDeath(playerColor)
+        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return end
+        local pontos = PONTOS[playerColor]
+        local seen = {}
+        local slotsToCheck = { 15, 16, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
+
+        for _, idx in ipairs(slotsToCheck) do
+            local pt = pontos[idx]
+            if pt then
+                local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
+                if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                    local g = obj.getGUID()
+                    if not seen[g] then
+                        seen[g] = true
+                        local db = FS4.CardsDB and FS4.CardsDB[g] or nil
+                        local name = FS4.TableAPI.getCardDisplayName(obj, "")
+                        local lower = name:lower()
+                        local isCurse = (db and db.tipo == "MALDICAO")
+                            or obj.hasTag("M_CURSE")
+                            or lower:find("curse", 1, true) ~= nil
+                            or lower:find("maldi", 1, true) ~= nil
+
+                        if isCurse then
+                            local behavior = db and db.maldicaoAoMorrer or ""
+                            if behavior == "manter" then
+                                FS4.Notifier.notify({
+                                    category = "TRIGGER",
+                                    title = "Maldicao mantida ao morrer: " .. name,
+                                    reason = "Motivo: Esta maldicao esta marcada para permanecer na mesa ao morrer.",
+                                    color = playerColor
+                                })
+                            elseif behavior == "passar" then
+                                FS4.Notifier.notify({
+                                    category = "TRIGGER",
+                                    title = "Maldicao especial ao morrer: " .. name,
+                                    reason = "Motivo: Confira o texto desta maldicao (passar para outro jogador / efeito especial).",
+                                    color = playerColor
+                                })
+                            else
+                                FS4.TableAPI.discardCard(obj, "MONSTER", false)
+                                FS4.Notifier.notify({
+                                    category = "MORTE",
+                                    title = "Maldicao descartada ao morrer: " .. name,
+                                    reason = "Motivo (Extended Rulebook): Maldicoes vinculadas a " ..
+                                             FS4.Config.getPlayerLabel(playerColor) .. " sao descartadas ao morrer.",
+                                    color = playerColor
+                                })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     function Combat.openDeathAssistant(playerColor)
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
 
@@ -762,6 +819,9 @@ do
                 FS4.Stack.fizzleCombatRolls(FS4.Config.getPlayerLabel(playerColor) .. " morreu em combate")
             end
         end
+
+        -- Descarta maldicoes vinculadas ao jogador morto (regra oficial, respeitando excecoes!)
+        Combat.handleCursesOnDeath(playerColor)
 
         FS4.State.data.pendingDeaths = FS4.State.data.pendingDeaths or {}
         local items = Combat.getDestroyableItems(playerColor)

@@ -35,6 +35,7 @@ do
             -- Mapas individuais por cor (cada jogador controla sua propria HUD!)
             pendingDeaths = {},      -- [color] = { playerColor, discardedLoot, destroyedItem }
             pendingDrafts = {},      -- [color] = { options = { {guid, nome, item, itemGUID}, ... } }
+            pendingChoices = {},     -- [color] = { cardName, choices = { {label, kind, amount, desc}, ... } }
             logOpenByColor = {},     -- [color] = true/false
             scoreOpenByColor = {},   -- [color] = true/false
             stackOpen = false,
@@ -88,6 +89,7 @@ do
             pendingReward = d.pendingReward,
             pendingDeaths = d.pendingDeaths,
             pendingDrafts = d.pendingDrafts,
+            pendingChoices = d.pendingChoices,
             logOpenByColor = d.logOpenByColor,
             scoreOpenByColor = d.scoreOpenByColor,
             stackOpen = d.stackOpen,
@@ -129,6 +131,7 @@ do
         if type(State.data.combat) ~= "table" then State.data.combat = { active = false } end
         if type(State.data.pendingDeaths) ~= "table" then State.data.pendingDeaths = {} end
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
+        if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         State.data.activePlayers = State.data.activePlayers or {}

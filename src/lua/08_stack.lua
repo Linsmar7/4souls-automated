@@ -156,6 +156,8 @@ do
             combatSlotId = entry.combatSlotId,
             eventKind = entry.eventKind,
             eventSlotId = entry.eventSlotId,
+            rollTable = entry.rollTable,
+            cardName = entry.cardName,
             effect = entry.effect,
             deductedLootPlay = entry.deductedLootPlay == true
         }
@@ -212,16 +214,23 @@ do
                          " (resultado final = " .. tostring(finalVal) .. ").",
                 color = item.ownerColor
             })
+            -- Gancho de Tabela de Dado d6 dinamica (configurada no Revisor HTML!)
+            if item.rollSource == "CARD_ROLL" and type(item.rollTable) == "table" and FS4.CardEngine and FS4.CardEngine.resolveRollTable then
+                pcall(function() FS4.CardEngine.resolveRollTable(item.rollTable, finalVal, item.ownerColor, item.cardName or item.title) end)
+            end
             -- Gancho de Eventos com Rolagem (ex: Bau Sombrio / Bau)
             if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
                 pcall(function() FS4.Combat.onEventRollResolved(item, finalVal) end)
             end
-            -- Gancho de Combate + Sala ativa (ex: Dice Room! 1..6)
+            -- Gancho de Combate + Sala ativa + cartas com trigger onRollNumber!
             if FS4.Combat and FS4.Combat.onRollResolved then
                 pcall(function() FS4.Combat.onRollResolved(item, finalVal) end)
             end
             if FS4.Rooms and FS4.Rooms.onRollResolved then
                 pcall(function() FS4.Rooms.onRollResolved(item.ownerColor, finalVal) end)
+            end
+            if FS4.CardEngine and FS4.CardEngine.onAnyRollResolved then
+                pcall(function() FS4.CardEngine.onAnyRollResolved(item.ownerColor, finalVal) end)
             end
         elseif type(item.effect) == "table" then
             local eff = item.effect
@@ -240,8 +249,20 @@ do
                 })
             end
         elseif item.type == "LOOT" and FS4.CardEngine and FS4.CardEngine.resolveLootOnStack and FS4.CardEngine.resolveLootOnStack(item) then
-            -- Resolvido automaticamente pelo CardEngine (ex: moedas, Butter Bean, Bomb, Soul Heart, Dice Shard!)
+            -- Resolvido automaticamente pelo CardEngine -> envia carta jogada para o Descarte de Loots!
+            if item.cardGuid then
+                local cardObj = getObjectFromGUID(item.cardGuid)
+                if FS4.TableAPI.isValid(cardObj) then
+                    FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                end
+            end
         else
+            if item.type == "LOOT" and item.cardGuid then
+                local cardObj = getObjectFromGUID(item.cardGuid)
+                if FS4.TableAPI.isValid(cardObj) then
+                    FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+                end
+            end
             FS4.Notifier.notify({
                 category = "PILHA",
                 title = "Resolvido: " .. Stack.formatItemLabel(item),
@@ -320,6 +341,12 @@ do
         end
 
         local item = table.remove(items)
+        if item.type == "LOOT" and item.cardGuid then
+            local cardObj = getObjectFromGUID(item.cardGuid)
+            if FS4.TableAPI.isValid(cardObj) then
+                FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+            end
+        end
         local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
 
         FS4.Notifier.notify({
@@ -544,29 +571,29 @@ do
         })
     end
 
-    -- Detecta quando um jogador solta uma carta no Descarte de Loots -> entra na Pilha!
+    -- Detecta quando um jogador solta uma carta na ZONA DE JOGAR NA PILHA (abaixo do Descarte de Loots).
+    -- Soltar direto no Descarte de Loots (1.71, 0.00) agora e DESCARTE PURO e NAO entra na Pilha!
     function Stack.onCardDropped(playerColor, obj)
         if not FS4.State.data.autoStackDrops then return end
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
 
         local guid = obj.getGUID()
-        -- Ignora personagens, itens iniciais e monstros cadastrados
         if (type(PERSONAGENS) == "table" and PERSONAGENS[guid])
             or (type(ITENS) == "table" and ITENS[guid])
             or (type(MONSTROS) == "table" and MONSTROS[guid]) then
             return
         end
 
-        -- Evita duplicacao se o mesmo card disparar drop 2x seguidas
         local now = Time.time or 0
         if recentDrops[guid] and (now - recentDrops[guid]) < 1.2 then
             return
         end
 
+        -- Zona dedicada "Jogar na Pilha": (1.71, -2.95), separada do Descarte de Loots (1.71, 0.00)!
         local dropPos = obj.getPosition()
-        local lootDiscard = FS4.Config.DECKS.LOOT.discardPos
-        if FS4.TableAPI.distXZ(dropPos, lootDiscard) > 2.1 then
+        local playZonePos = { x = 1.71, z = -2.95 }
+        if FS4.TableAPI.distXZ(dropPos, playZonePos) > 1.85 then
             return
         end
 
@@ -583,7 +610,7 @@ do
             ownerColor = playerColor,
             title = cardName,
             details = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) ..
-                      " jogou " .. cardName .. " no Descarte de Loots.",
+                      " jogou " .. cardName .. " na Zona da Pilha (ira pro descarte ao resolver).",
             cardGuid = guid,
             deductedLootPlay = deducted
         })

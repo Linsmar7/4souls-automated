@@ -366,6 +366,33 @@ do
         end
     end
 
+    function HUD.refreshChoiceForColor(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local pc = FS4.State.data.pendingChoices and FS4.State.data.pendingChoices[color]
+        local panelId = "fs4_choice_panel_" .. color
+        local active = type(pc) == "table" and type(pc.choices) == "table" and #pc.choices > 0
+        setAttr(panelId, "active", active and "true" or "false")
+        if not active then return end
+
+        setVal("fs4_choice_title_" .. color, string.upper(tostring(pc.cardName or "CARTA")) .. " — ESCOLHA")
+        for i = 1, 4 do
+            local ch = pc.choices[i]
+            local btnId = "fs4_choice_btn_" .. color .. "_" .. tostring(i)
+            if ch then
+                setAttr(btnId, "active", "true")
+                setVal("fs4_choice_txt_" .. color .. "_" .. tostring(i), tostring(ch.label or ("Opcao " .. tostring(i))))
+            else
+                setAttr(btnId, "active", "false")
+            end
+        end
+    end
+
+    function HUD.refreshAllChoices()
+        for _, color in ipairs(FS4.Config.COLORS) do
+            HUD.refreshChoiceForColor(color)
+        end
+    end
+
     function HUD.refreshAll()
         HUD.refreshTopBar()
         HUD.refreshCombat()
@@ -375,6 +402,7 @@ do
         HUD.refreshCursePicker()
         HUD.refreshAllDeaths()
         HUD.refreshAllDrafts()
+        HUD.refreshAllChoices()
         HUD.refreshScore()
         HUD.refreshLog()
         if FS4.BoardButtons and FS4.BoardButtons.refreshAll then
@@ -601,4 +629,33 @@ end
 
 function FS4_UI_CurseClose(player)
     FS4.Combat.closeCursePicker()
+end
+
+-- Modal Individual de Multipla Escolha de Carta
+function FS4_UI_ChoicePick(player, _, id)
+    local color, idx = string.match(tostring(id or ""), "^fs4_choice_btn_([A-Za-z]+)_(%d+)$")
+    if color and idx then
+        FS4.CardEngine.pickChoice(color, tonumber(idx))
+    end
+end
+
+function FS4_UI_ChoiceClose(player, _, id)
+    local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
+    if color then FS4.CardEngine.closeChoice(color) end
+end
+
+-- Ativar Personagem (gira fisicamente 90 graus e dispara habilidade automatica!)
+function FS4_UI_ActivateChar(player)
+    local color = player and player.color or FS4.State.data.activeColor
+    if not FS4.Config.isValidPlayerColor(color) then return end
+    local charObj = nil
+    if type(PONTOS) == "table" and PONTOS[color] and PONTOS[color][1] then
+        local p1 = PONTOS[color][1]
+        charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
+        if FS4.TableAPI.isValid(charObj) then
+            local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 0
+            charObj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
+        end
+    end
+    FS4.CardEngine.activateCharacter(color, charObj)
 end

@@ -143,7 +143,7 @@ do
             })
         end
 
-        -- Registrar jogada de Loot (abaixo do descarte de Loots)
+        -- Zona de Jogar Carta na Pilha (separada do Descarte de Loots!)
         local playAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.LOOT_PLAY)
         if playAnchor then
             local rem = FS4.State.data.lootPlaysRemaining or 1
@@ -152,14 +152,14 @@ do
             playAnchor.createButton({
                 click_function = "FS4_Board_LootPlay",
                 function_owner = Global,
-                label          = "Loot (" .. tostring(rem) .. "/" .. tostring(mx) .. ")",
+                label          = "Jogar (" .. tostring(rem) .. "/" .. tostring(mx) .. ")",
                 position       = { 0, 0.08, 0 },
-                width          = 1300,
-                height         = 380,
-                font_size      = 175,
-                color          = { 0.26, 0.34, 0.42 },
-                font_color     = { 0.96, 0.96, 0.96 },
-                tooltip        = "[b]Jogadas de Loot no Turno[/b]\nClique esquerdo: Registrar 1 Loot jogado (-1)\nClique direito: +1 jogada extra (ex: virar Personagem)"
+                width          = 1380,
+                height         = 400,
+                font_size      = 170,
+                color          = { 0.34, 0.24, 0.48 },
+                font_color     = { 0.98, 0.96, 1.00 },
+                tooltip        = "[b]Zona de Jogar Loot na Pilha[/b]\n• Solte uma carta de Loot AQUI para jogar na Pilha (vai pro descarte ao resolver)\n• Arrastar direto no Descarte de Loots apenas descarta sem empilhar!\n• Clique esquerdo: registrar jogada | Clique direito: +1 jogada extra"
             })
         end
 

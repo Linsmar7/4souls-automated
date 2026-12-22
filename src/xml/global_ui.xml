@@ -33,7 +33,8 @@
               flexibleWidth="1"
               fontSize="11"
               alignment="MiddleCenter">Use '3 Pers.' e 'Iniciar Partida'</Text>
-        <Button id="fs4_btn_draft" class="fs4BtnStack" preferredWidth="62" onClick="FS4_UI_OpenDraft">3 Pers.</Button>
+        <Button id="fs4_btn_draft" class="fs4BtnStack" preferredWidth="58" onClick="FS4_UI_OpenDraft">3 Pers.</Button>
+        <Button id="fs4_btn_actchar" class="fs4Btn" preferredWidth="68" onClick="FS4_UI_ActivateChar">Ativar ↷</Button>
         <Button id="fs4_btn_start" class="fs4BtnSuccess" preferredWidth="104" onClick="FS4_UI_StartGame">Iniciar Partida</Button>
         <Button id="fs4_btn_endturn" class="fs4BtnPrimary" active="false" preferredWidth="94" onClick="FS4_UI_EndTurn">Passar Turno</Button>
         <Button id="fs4_btn_stack" class="fs4BtnSubtle" preferredWidth="72" onClick="FS4_UI_ToggleStack">
@@ -148,8 +149,8 @@
                   fontSize="12"
                   preferredHeight="90"
                   alignment="MiddleCenter">Pilha vazia.
-Arraste um Loot ao descarte, role um dado
-ou clique abaixo para empilhar uma resposta.</Text>
+Solte um Loot na zona 'Jogar' (abaixo do descarte)
+para empilhar. Soltar no Descarte apenas descarta.</Text>
 
             <Panel id="fs4_stack_slot_1" active="false" color="#261D2EE8" outline="#C084FCE0" outlineSize="1 -1" preferredHeight="32">
                 <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
