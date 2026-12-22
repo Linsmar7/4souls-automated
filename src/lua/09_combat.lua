@@ -459,6 +459,12 @@ do
             FS4.State.data.nextAttackRollPenalty = 0
         end
 
+        local tempRollBonus = (FS4.State.data.tempRollBonusByColor and tonumber(FS4.State.data.tempRollBonusByColor[rollerColor])) or 0
+        if tempRollBonus ~= 0 then
+            passiveBonus = passiveBonus + tempRollBonus
+            table.insert(bonusSources, "Bonus temporario (" .. (tempRollBonus > 0 and "+" or "") .. tostring(tempRollBonus) .. ")")
+        end
+
         local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[rollerColor])) or 0
         local effectiveRollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local bonusNote = (#bonusSources > 0) and (" | Modificadores: " .. table.concat(bonusSources, ", ")) or ""
@@ -504,7 +510,11 @@ do
         if finalVal >= rollNeeded then
             -- ACERTOU O MONSTRO!
             local playerAtk = math.max(1, FS4.TableAPI.getAttack(attackerColor))
-            local extraDmgNote = ""
+            local tempAtk = (FS4.State.data.tempAttackBonusByColor and tonumber(FS4.State.data.tempAttackBonusByColor[attackerColor])) or 0
+            if tempAtk ~= 0 then
+                playerAtk = math.max(1, playerAtk + tempAtk)
+            end
+            local extraDmgNote = (tempAtk ~= 0) and (" [+" .. tostring(tempAtk) .. " ATK temp]") or ""
             if isFirstRollOfTurn and FS4.CardEngine and FS4.CardEngine.getFirstAttackDamageBonus then
                 local bonusDmg, bonusNames = FS4.CardEngine.getFirstAttackDamageBonus(attackerColor)
                 if bonusDmg > 0 then

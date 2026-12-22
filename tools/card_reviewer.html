@@ -109,10 +109,10 @@
     display: flex; flex-direction: column; gap: 6px;
   }
   .sub-row {
-    display: grid; grid-template-columns: 56px 56px 1fr 70px 1fr 30px; gap: 6px; align-items: center;
+    display: grid; grid-template-columns: 48px 48px 1.2fr 1fr 56px 1fr 28px; gap: 5px; align-items: center;
   }
   .choice-row {
-    display: grid; grid-template-columns: 160px 1fr 70px 1fr 30px; gap: 6px; align-items: center;
+    display: grid; grid-template-columns: 120px 1.2fr 1fr 56px 1fr 28px; gap: 5px; align-items: center;
   }
   .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag-chip {
@@ -291,47 +291,105 @@ const TRIGGERS = [
   ['onTurnEnd', 'Fim do Turno'],
   ['onMonsterKilled', 'Ao Matar Monstro'],
   ['onCombatDamageTaken', 'Monstro: Ao Sofrer Dano de Combate'],
-  ['onPlayerDeath', 'Ao Morrer'],
-  ['onOtherPlayerDeath', 'Quando Outro Jogador Morrer'],
+  ['onMissedAttackRoll', 'Ao Errar Qualquer Rolagem de Ataque (ex: Tênia)'],
+  ['onMissedAttackRoll1', 'Ao Errar Ataque em Rolagem 1 e Sofrer Dano (ex: Olho Rosa)'],
+  ['onItemActivated', 'Toda Vez que Você Ativar um Item (ex: Controle Quebrado)'],
+  ['onPlayerDeath', 'Ao Morrer (Dono da Carta)'],
+  ['onOtherPlayerDeath', 'Quando Outro Jogador Morrer (ex: Mão Esquerda)'],
   ['onRollNumber', 'Quando Qualquer Dado Resolver em N'],
   ['passive', 'Passivo Contínuo (Mesa / Sala)']
 ];
 
-const ACTIONS = [
-  ['dealDamage', 'Causar Dano (N) — funciona em Monstro ou Jogador'],
-  ['gainCoins', 'Ganhar Moedas (+N)'],
-  ['loseCoins', 'Perder Moedas (-N)'],
-  ['doubleCoins', 'Dobrar Moedas'],
-  ['drawLoot', 'Comprar Loots (+N)'],
-  ['gainTreasure', 'Ganhar Tesouro Grátis (+N)'],
-  ['addTempLife', 'Vida Temporária (+N)'],
-  ['damageSelf', 'Causar Dano ao Dono (N)'],
-  ['damageCombatMonster', 'Dano no Monstro em Combate (N)'],
-  ['damageAllMonsters', 'Dano em TODOS os Monstros (N)'],
-  ['damageAllPlayers', 'Dano em TODOS os Jogadores (N)'],
-  ['forceDiscardLoot', 'Forçar Descarte de Loot (N)'],
-  ['discardHandAndDraw', 'Descartar Toda a Mão e Comprar Loots (N)'],
-  ['rerollItem', 'Rerolar 1 Item (destruir e trocar pelo topo)'],
-  ['doubleRewardsThisTurn', 'Dobrar Recompensas até o Fim do Turno'],
-  ['freeFirstShopBuyThisTurn', '1ª Compra na Loja Custa 0c neste Turno'],
-  ['preventNonCombatDamage', 'Passivo: Previne Dano Não-Combate (ex: Calo)'],
-  ['cancelNextOnStack', 'Cancelar Próximo Item na Pilha'],
-  ['rerollNextOnStack', 'Rerolar Rolagem na Pilha'],
-  ['rechargeChosenItem', 'Recarregar 1 Item Escolhido (ex: Moeda Carregada / Bateria)'],
-  ['rechargeAll', 'Recarregar TODOS os Itens do Alvo (ex: Mega Bateria / O Sol)'],
-  ['extraLootPlay', '+N Jogada de Loot no Turno'],
-  ['extraShopBuy', '+N Compra na Loja no Turno'],
-  ['extraAttack', '+N Ataque Extra no Turno'],
-  ['shopDiscount', 'Desconto na Loja (-Nc)'],
-  ['combatRollBonus', 'Bônus em Rolagens de Ataque (+N)'],
-  ['firstRollOfTurnBonus', 'Bônus na 1ª Rolagem de Dados do Turno (+N) (ex: Câncer)'],
-  ['firstAttackDamageBonus', 'Bônus de ATK na 1ª Rolagem do Turno (+N)'],
-  ['attackerNextRollPenalty', 'Penalidade na Próxima Rolagem do Atacante (-N)'],
-  ['endTurnNow', 'Encerrar o Turno Imediatamente'],
-  ['lostSoul', 'Ganhar +1 Alma (Lost Soul)'],
-  ['applyCurse', 'Escolher Alvo da Maldição'],
-  ['reminder', 'Lembrete / Texto na Pilha e Log']
+const AMOUNT_EXPRS = [
+  ['fixed', 'Número fixo (N)'],
+  ['handCount', 'X = Cartas de Loot na mão (ex: Jera)'],
+  ['monsterSlots', 'X = Espaços de Monstro na mesa'],
+  ['monsterSlotsPlusHand', 'X = Espaços de Monstro + Loots na mão (ex: Ás de Ouros)'],
+  ['coins', 'X = Moedas atuais do alvo (ex: Dois de Ouros)'],
+  ['itemCount', 'X = Itens controlados pelo alvo'],
+  ['soulCount', 'X = Almas do alvo']
 ];
+
+const ACTION_GROUPS = [
+  ['Moedas & Loja', [
+    ['gainCoins', 'Ganhar Moedas (+N ou X)'],
+    ['loseCoins', 'Perder Moedas (-N ou X)'],
+    ['stealCoins', 'Roubar Moedas do Alvo (N ou X)'],
+    ['doubleCoins', 'Dobrar Moedas'],
+    ['gainTreasure', 'Ganhar Tesouro Grátis (+N)'],
+    ['shopDiscount', 'Passivo: Desconto na Loja (-Nc)'],
+    ['freeFirstShopBuyThisTurn', '1ª Compra na Loja Custa 0c no Turno'],
+    ['doubleRewardsThisTurn', 'Dobrar Recompensas até o Fim do Turno'],
+    ['pokerChip', 'Passivo: Ficha de Pôker (1º ganho c: 1-3=1c, 4-6=dobro)']
+  ]],
+  ['Cartas, Loots & Baralhos', [
+    ['drawLoot', 'Comprar Loots (+N ou X)'],
+    ['forceDiscardLoot', 'Forçar Descarte de Loot (N)'],
+    ['discardHandAndDraw', 'Descartar Toda a Mão e Comprar Loots (N)'],
+    ['stealHandLoot', 'Olhar Mão do Alvo e Roubar 1 Loot (ex: Joker)'],
+    ['peekDeck4', 'Olhar 4 do Topo de um Baralho (ex: Ansuz)'],
+    ['discardMonsterOrRoom', 'Descartar Sala ou Monstro Fora de Combate'],
+    ['reviveDiscardMonsters', 'Trazer até 3 Monstros do Descarte (ex: Carta do Papai)'],
+    ['extraLootPlay', '+N Jogada de Loot no Turno']
+  ]],
+  ['Dano, Vida & Combate', [
+    ['dealDamage', 'Causar Dano (N ou X) — Monstro ou Jogador'],
+    ['killMonster', 'Matar 1 Monstro Escolhido Instantaneamente'],
+    ['damageSelf', 'Causar Dano ao Dono (N ou X)'],
+    ['damageCombatMonster', 'Dano no Monstro em Combate (N ou X)'],
+    ['damageAllMonsters', 'Dano em TODOS os Monstros (N ou X)'],
+    ['damageAllPlayers', 'Dano em TODOS os Jogadores (N ou X)'],
+    ['preventDamage', 'Prevenir Próximo N de Dano / +N Vida Temp'],
+    ['healPlayer', 'Curar +N de Vida'],
+    ['tempAttackBonus', '+N de ATK até o Fim do Turno'],
+    ['tempRollBonus', '+N em Rolagens de Ataque até o Fim do Turno'],
+    ['tempMonsterRollMod', 'Modificar Dado dos Monstros Atacados (±N no turno)'],
+    ['combatRollBonus', 'Passivo: Bônus em Rolagens de Ataque (+N)'],
+    ['firstRollOfTurnBonus', 'Passivo: Bônus na 1ª Rolagem do Turno (+N) (Câncer)'],
+    ['firstAttackDamageBonus', 'Passivo: +N ATK na 1ª Rolagem de Ataque (Chifre Curvo)'],
+    ['attackerNextRollPenalty', 'Penalidade na Próxima Rolagem do Atacante (-N)'],
+    ['extraAttack', '+N Ataque Extra no Turno'],
+    ['unlimitedTopDeckAttacks', 'Ataques Ilimitados ao Baralho de Monstros no Turno']
+  ]],
+  ['Itens & Recarga', [
+    ['rechargeChosenItem', 'Recarregar 1 Item Escolhido (Bateria / Moeda Carregada)'],
+    ['rechargeAll', 'Recarregar TODOS os Itens do Alvo (Mega Bateria / Sol)'],
+    ['destroyChosenItem', 'Destruir 1 Item Escolhido'],
+    ['destroyItemAndGainShop', 'Destruir 1 Item e Dono Pega 1 da Loja (Berkano)'],
+    ['rerollItem', 'Rerolar 1 Item — Destruir e Trocar pelo Topo (Perthro)'],
+    ['copyActivatedItem', 'Copiar Habilidade Ativar de 1 Item (Carta ?)'],
+    ['makeItemsEternalThisTurn', 'Tornar Itens do Alvo Eternos até o Fim do Turno (Algiz)'],
+    ['lunchBagShield', 'Passivo: Na 1ª Destruição, +1 Contador e +1 Vida (Sacola Almoço)']
+  ]],
+  ['Proteção, Pilha & Controle', [
+    ['cancelNextOnStack', 'Cancelar Próximo Item/Loot na Pilha (Feijão Branco)'],
+    ['rerollNextOnStack', 'Rerolar Dado na Pilha (Fragmento de Dados)'],
+    ['holyCardProtect', 'Evitar Próxima Morte do Alvo no Turno (Carta Santa)'],
+    ['blackHeartProtect', 'Coração Negro: Previne 1 Dano; se morrer, 2 dano nos outros'],
+    ['preventNonCombatDamage', 'Passivo: Previne Todo Dano Não-Combate (Calo)'],
+    ['silenceOthersThisTurn', 'Outros Jogadores Não Podem Jogar Loots/Itens no Turno'],
+    ['endTurnNow', 'Encerrar o Turno Imediatamente (O Louco)'],
+    ['extraShopBuy', '+N Compra na Loja no Turno'],
+    ['lostSoul', 'Ganhar +1 Alma (Lost Soul)'],
+    ['applyCurse', 'Escolher Alvo da Maldição'],
+    ['reminder', 'Lembrete / Texto na Pilha e Log']
+  ]]
+];
+
+function actionOptionsHtml(selected) {
+  let found = false;
+  let html = ACTION_GROUPS.map(([grp, items]) => {
+    const opts = items.map(([v, l]) => {
+      if (v === selected) found = true;
+      return `<option value="${v}" ${v === selected ? 'selected' : ''}>${escapeHtml(l)}</option>`;
+    }).join('');
+    return `<optgroup label="${escapeHtml(grp)}">${opts}</optgroup>`;
+  }).join('');
+  if (selected && !found) {
+    html = `<option value="${escapeHtml(selected)}" selected>[Custom: ${escapeHtml(selected)}]</option>` + html;
+  }
+  return html;
+}
 
 const TARGETS = [
   ['self', 'Dono / Quem ativou'],
@@ -528,37 +586,44 @@ function renderEffects() {
 
     let bodyHtml = '';
     if (mode === 'simple') {
+      const expr = ef.amountExpr || 'fixed';
       bodyHtml = `
-        <div class="grid3">
+        <div class="grid2">
           <label>Ação Automática
-            <select onchange="updEff(${idx},'kind',this.value)">${optionsHtml(ACTIONS, ef.kind || 'gainCoins')}</select>
+            <select onchange="updEff(${idx},'kind',this.value)">${actionOptionsHtml(ef.kind || 'gainCoins')}</select>
           </label>
           <label>Alvo
             <select onchange="updEff(${idx},'target',this.value)">${optionsHtml(TARGETS, ef.target || 'self')}</select>
           </label>
-          <label>Valor / Qtd (N)
-            <input type="number" value="${ef.amount ?? 1}" onchange="updEff(${idx},'amount',parseInt(this.value||0,10))" />
+        </div>
+        <div class="grid3">
+          <label>Tipo de Valor (N ou X dinâmico)
+            <select onchange="updEff(${idx},'amountExpr',this.value==='fixed'?undefined:this.value); renderEffects();">${optionsHtml(AMOUNT_EXPRS, expr)}</select>
+          </label>
+          <label>Valor / Qtd (se fixo)
+            <input type="number" ${expr !== 'fixed' ? 'disabled' : ''} value="${ef.amount ?? 1}" onchange="updEff(${idx},'amount',parseInt(this.value||0,10))" />
+          </label>
+          <label>Descrição / Motivo no Log
+            <input type="text" value="${escapeHtml(ef.desc || '')}" placeholder="Ex: +1c no início do turno" onchange="updEff(${idx},'desc',this.value)" />
           </label>
         </div>
-        <label>Descrição / Motivo no Log
-          <input type="text" value="${escapeHtml(ef.desc || '')}" placeholder="Ex: +1c no início do turno" onchange="updEff(${idx},'desc',this.value)" />
-        </label>
       `;
     } else if (mode === 'rollTable') {
       const rows = (ef.rollTable || []).map((r, rIdx) => `
         <div class="sub-row">
           <input type="number" min="1" max="6" value="${r.min ?? 1}" title="De (1-6)" onchange="updRollRow(${idx},${rIdx},'min',parseInt(this.value||1,10))" />
           <input type="number" min="1" max="6" value="${r.max ?? 2}" title="Até (1-6)" onchange="updRollRow(${idx},${rIdx},'max',parseInt(this.value||6,10))" />
-          <select onchange="updRollRow(${idx},${rIdx},'kind',this.value)">${optionsHtml(ACTIONS, r.kind || 'gainCoins')}</select>
+          <select title="Ação" onchange="updRollRow(${idx},${rIdx},'kind',this.value)">${actionOptionsHtml(r.kind || 'gainCoins')}</select>
+          <select title="Alvo" onchange="updRollRow(${idx},${rIdx},'target',this.value)">${optionsHtml(TARGETS, r.target || 'self')}</select>
           <input type="number" value="${r.amount ?? 1}" title="Qtd" onchange="updRollRow(${idx},${rIdx},'amount',parseInt(this.value||0,10))" />
-          <input type="text" value="${escapeHtml(r.desc || '')}" placeholder="Texto do resultado" onchange="updRollRow(${idx},${rIdx},'desc',this.value)" />
+          <input type="text" value="${escapeHtml(r.desc || '')}" placeholder="Texto" onchange="updRollRow(${idx},${rIdx},'desc',this.value)" />
           <button class="btn btn-sm btn-red" onclick="delRollRow(${idx},${rIdx})">×</button>
         </div>
       `).join('');
       bodyHtml = `
         <div class="sub-list">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="hint">Faixas do d6 (Min | Max | Ação | Qtd | Texto):</span>
+            <span class="hint">Faixas do d6 (Min | Max | Ação | Alvo | Qtd | Texto):</span>
             <button class="btn btn-sm btn-blue" onclick="addRollRow(${idx})">+ Faixa d6</button>
           </div>
           ${rows}
@@ -568,16 +633,17 @@ function renderEffects() {
       const rows = (ef.choices || []).map((ch, cIdx) => `
         <div class="choice-row">
           <input type="text" value="${escapeHtml(ch.label || '')}" placeholder="Texto do botão" onchange="updChoiceRow(${idx},${cIdx},'label',this.value)" />
-          <select onchange="updChoiceRow(${idx},${cIdx},'kind',this.value)">${optionsHtml(ACTIONS, ch.kind || 'gainCoins')}</select>
+          <select title="Ação" onchange="updChoiceRow(${idx},${cIdx},'kind',this.value)">${actionOptionsHtml(ch.kind || 'gainCoins')}</select>
+          <select title="Alvo" onchange="updChoiceRow(${idx},${cIdx},'target',this.value)">${optionsHtml(TARGETS, ch.target || 'self')}</select>
           <input type="number" value="${ch.amount ?? 1}" title="Qtd" onchange="updChoiceRow(${idx},${cIdx},'amount',parseInt(this.value||0,10))" />
-          <input type="text" value="${escapeHtml(ch.desc || '')}" placeholder="Motivo no Log" onchange="updChoiceRow(${idx},${cIdx},'desc',this.value)" />
+          <input type="text" value="${escapeHtml(ch.desc || '')}" placeholder="Motivo" onchange="updChoiceRow(${idx},${cIdx},'desc',this.value)" />
           <button class="btn btn-sm btn-red" onclick="delChoiceRow(${idx},${cIdx})">×</button>
         </div>
       `).join('');
       bodyHtml = `
         <div class="sub-list">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="hint">Opções clicáveis (máx 4 — Botão | Ação | Qtd | Motivo):</span>
+            <span class="hint">Opções clicáveis (máx 4 — Botão | Ação | Alvo | Qtd | Motivo):</span>
             <button class="btn btn-sm btn-purple" onclick="addChoiceRow(${idx})">+ Opção</button>
           </div>
           ${rows}
@@ -610,7 +676,7 @@ window.updEff = (i, k, v) => { currentEffects[i][k] = v; };
 window.delEffect = (i) => { currentEffects.splice(i, 1); renderEffects(); };
 window.addRollRow = (i) => {
   currentEffects[i].rollTable = currentEffects[i].rollTable || [];
-  currentEffects[i].rollTable.push({ min: 1, max: 6, kind: 'gainCoins', amount: 1, desc: '' });
+  currentEffects[i].rollTable.push({ min: 1, max: 6, kind: 'gainCoins', target: 'self', amount: 1, desc: '' });
   renderEffects();
 };
 window.updRollRow = (i, r, k, v) => { currentEffects[i].rollTable[r][k] = v; };
@@ -618,7 +684,7 @@ window.delRollRow = (i, r) => { currentEffects[i].rollTable.splice(r, 1); render
 window.addChoiceRow = (i) => {
   currentEffects[i].choices = currentEffects[i].choices || [];
   if (currentEffects[i].choices.length >= 4) return;
-  currentEffects[i].choices.push({ label: 'Opção', kind: 'gainCoins', amount: 1, desc: '' });
+  currentEffects[i].choices.push({ label: 'Opção', kind: 'gainCoins', target: 'self', amount: 1, desc: '' });
   renderEffects();
 };
 window.updChoiceRow = (i, c, k, v) => { currentEffects[i].choices[c][k] = v; };

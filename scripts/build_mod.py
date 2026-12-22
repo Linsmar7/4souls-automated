@@ -51,6 +51,8 @@ def serialize_effect_lua(ef: dict) -> str:
         eparts.append(f'target="{lua_escape(ef["target"])}"')
     if ef.get("amount") is not None:
         eparts.append(f'amount={int(ef["amount"])}')
+    if ef.get("amountExpr"):
+        eparts.append(f'amountExpr="{lua_escape(ef["amountExpr"])}"')
     if ef.get("desc"):
         eparts.append(f'desc="{lua_escape(ef["desc"])}"')
     if isinstance(ef.get("rollTable"), list) and ef["rollTable"]:

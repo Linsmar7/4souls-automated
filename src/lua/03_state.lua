@@ -25,6 +25,8 @@ do
             rollsByColorThisTurn = {},
             blackHeartMark = {},
             monsterRollModByColor = {},
+            tempAttackBonusByColor = {},
+            tempRollBonusByColor = {},
             rewardMultiplierThisTurn = 1,
             coinGainCountThisTurn = {},
             unlimitedTopDeckAttacksThisTurn = false,
@@ -92,6 +94,8 @@ do
             rollsByColorThisTurn = d.rollsByColorThisTurn,
             blackHeartMark = d.blackHeartMark,
             monsterRollModByColor = d.monsterRollModByColor,
+            tempAttackBonusByColor = d.tempAttackBonusByColor,
+            tempRollBonusByColor = d.tempRollBonusByColor,
             rewardMultiplierThisTurn = d.rewardMultiplierThisTurn,
             coinGainCountThisTurn = d.coinGainCountThisTurn,
             unlimitedTopDeckAttacksThisTurn = d.unlimitedTopDeckAttacksThisTurn,
@@ -162,6 +166,8 @@ do
         if type(State.data.rollsByColorThisTurn) ~= "table" then State.data.rollsByColorThisTurn = {} end
         if type(State.data.blackHeartMark) ~= "table" then State.data.blackHeartMark = {} end
         if type(State.data.monsterRollModByColor) ~= "table" then State.data.monsterRollModByColor = {} end
+        if type(State.data.tempAttackBonusByColor) ~= "table" then State.data.tempAttackBonusByColor = {} end
+        if type(State.data.tempRollBonusByColor) ~= "table" then State.data.tempRollBonusByColor = {} end
         if type(State.data.coinGainCountThisTurn) ~= "table" then State.data.coinGainCountThisTurn = {} end
         if type(State.data.eternalItemsThisTurn) ~= "table" then State.data.eternalItemsThisTurn = {} end
         if type(State.data.holyCardPreventDeath) ~= "table" then State.data.holyCardPreventDeath = {} end
@@ -225,6 +231,8 @@ do
         State.data.rollsByColorThisTurn = {}
         State.data.blackHeartMark = {}
         State.data.monsterRollModByColor = {}
+        State.data.tempAttackBonusByColor = {}
+        State.data.tempRollBonusByColor = {}
         State.data.rewardMultiplierThisTurn = 1
         State.data.coinGainCountThisTurn = {}
         State.data.unlimitedTopDeckAttacksThisTurn = false
