@@ -579,6 +579,9 @@ do
                 else
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
+                if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
+                    FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
+                end
             elseif rawMonsterAtk > 0 and monsterAtk == 0 then
                 FS4.Notifier.notify({
                     category = "TRIGGER",

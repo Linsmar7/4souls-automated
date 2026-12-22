@@ -357,6 +357,21 @@ do
             end
         end
 
+        -- Moeda Falsificada: ao ganhar c, ganhe +1c
+        if delta > 0 and FS4.State and FS4.State.data and FS4.State.data.started
+           and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
+            local hasFake, fakeCard = FS4.CardEngine.hasBoardEffect(playerColor, "counterfeitPenny")
+            if hasFake then
+                delta = delta + 1
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = (fakeCard and fakeCard.name or "Moeda Falsificada") .. ": +1c extra!",
+                    reason = "Motivo: Moeda Falsificada adicionou +1c ao ganho de moedas de " .. FS4.Config.getPlayerLabel(playerColor) .. ".",
+                    color = playerColor
+                })
+            end
+        end
+
         local counter = TableAPI.getPlayerCounter(playerColor, "Moedas")
         if not counter then return false end
 

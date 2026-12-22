@@ -1,10 +1,24 @@
 {
   "004a27": {
+    "descricao": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que esteja sendo jogada",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cancelou o próximo item da pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Feijão Branco!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "FOUR_SOULS",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -333,11 +347,27 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "0792fd": {
+    "descricao": "Ao ganhar c, ganhe +1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao ganhar c, ganhe +1c",
+        "kind": "counterfeitPenny",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Moeda falsificada",
+    "notasImplementadas": "Ao ganhar c, ganhe +1c",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_THREE_CENT"
+      "L_THREE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -544,20 +574,48 @@
     "tipo": "TESOURO"
   },
   "0a864c": {
+    "descricao": "Escolha uma rolagem de dado, então role novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "rerolagem de dado",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "Fragmento de dado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "L_BUTTER_BEAN",
+      "REQUIEM"
     ],
     "tipo": "LOOT"
   },
   "0ad297": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -614,8 +672,35 @@
     "vida": 2
   },
   "0c0cca": {
+    "descricao": "Escolha um-\n- Destrua uma maldição\n- Escolha um jogador para prevenir o próximo 1 de dano",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "Destroi uma maldicao em jogo",
+            "kind": "destroyCurse",
+            "label": "Destruir 1 Maldicao",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Previne o proximo 1 de dano no jogador escolhido",
+            "kind": "preventDamage",
+            "label": "Prevenir proximo 1 dano",
+            "target": "choosePlayer"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Dagaz",
+    "notasImplementadas": "Escolha um-\n- Destrua uma maldição\n- Escolha um jogador para prevenir o próximo 1 de dano",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_THREE_CENT"
@@ -892,8 +977,23 @@
     "vida": 2
   },
   "1309d2": {
+    "descricao": "Cada vez que você sofrer dano, ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cada vez que sofrer dano, ganhe 1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTakeDamage"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Counterfeit Penny",
+    "nome": "Moeda cuspida",
+    "notasImplementadas": "Cada vez que você sofrer dano, ganhe 1c",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
       "Item",
@@ -1034,20 +1134,49 @@
     "tipo": "TESOURO"
   },
   "167b6f": {
+    "descricao": "No inicio do seu turno, olhe a carta do topo do deck de monstros, você pode coloca-la no fundo.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Olhe o topo do deck de monstros (pode por no fundo)",
+        "kind": "peekTopMonsterOptionBottom",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Butter Bean!",
+    "nome": "Coração Roxo",
+    "notasImplementadas": "No inicio do seu turno, olhe a carta do topo do deck de monstros, você pode coloca-la no fundo.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_BUTTER_BEAN"
+      "L_BUTTER_BEAN",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
   "16f3be": {
+    "descricao": "Quando isso entrar em jogo, torna-se uma alma.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 alma",
+        "kind": "lostSoul",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Bomb!",
+    "nome": "Alma Perdida",
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
       "BASE_GAME",
-      "Bomb",
       "L_BOMB"
     ],
     "tipo": "LOOT"
@@ -1173,8 +1302,23 @@
     "tipo": "TESOURO"
   },
   "1cc810": {
+    "descricao": "Veja as 5 primeiras cartas do deck de monstros, coloque 4 em baixo e 1 no topo do deck",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Veja as 5 primeiras de monstros (1 no topo, 4 no fundo)",
+        "kind": "peekMonsterKeep1Bottom4",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "IV. O Imperador",
+    "notasImplementadas": "Veja as 5 primeiras cartas do deck de monstros, coloque 4 em baixo e 1 no topo do deck",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_ONE_CENT"
@@ -1268,8 +1412,23 @@
     "tipo": "SALA"
   },
   "1ec42e": {
+    "descricao": "Escolha um jogador ou monstro, então role-\nCause dano igual ao número rolado",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Escolha monstro ou jogador e role d6 para causar dano igual ao dado",
+        "kind": "highPriestessRoll",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "II. A Alta Sacerdotisa",
+    "notasImplementadas": "Escolha um jogador ou monstro, então role-\nCause dano igual ao número rolado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_ONE_CENT"
@@ -1307,11 +1466,24 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "210fee": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Dice Shard",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "L_DICE_SHARD"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -1455,8 +1627,23 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "27b7c0": {
+    "descricao": "Escolha um jogador. Ele ganha +1 de ataque e +1 nas rolagens de dados até o final do turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 de ataque e +1 nas rolagens de dados ate o fim do turno",
+        "kind": "empressBuff",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "III. A Imperatriz",
+    "notasImplementadas": "Escolha um jogador. Ele ganha +1 de ataque e +1 nas rolagens de dados até o final do turno",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_ONE_CENT"
@@ -1714,20 +1901,49 @@
     "tipo": "TESOURO"
   },
   "2deca2": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
   "2f0d45": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Dime!!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_TAROT_MISC"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -1850,8 +2066,23 @@
     "tipo": "TESOURO"
   },
   "329ab1": {
+    "descricao": "Veja as 5 primeiras cartas do deck de tesouro, coloque 4 em baixo e 1 no topo do deck",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Veja as 5 primeiras de tesouros (1 no topo, 4 no fundo)",
+        "kind": "peekTreasureKeep1Bottom4",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "IX. O Eremita",
+    "notasImplementadas": "Veja as 5 primeiras cartas do deck de tesouro, coloque 4 em baixo e 1 no topo do deck",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_ONE_CENT"
@@ -1859,8 +2090,22 @@
     "tipo": "LOOT"
   },
   "32a6c9": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "5 centavos",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -2224,8 +2469,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "39d466": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -2244,11 +2503,26 @@
     "tipo": "TESOURO"
   },
   "3beb3a": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
@@ -2290,20 +2564,50 @@
     "tipo": "TESOURO"
   },
   "3e3b65": {
+    "descricao": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que esteja sendo jogada",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cancelou o próximo item da pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Feijão Branco!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "FOUR_SOULS",
+      "Item"
     ],
     "tipo": "LOOT"
   },
   "3e5afa": {
+    "descricao": "Quando for morrer, role-\n6: previna a morte. Se for a sua vez cancele tudo que não terminou e finalize seu turno",
+    "efeitos": [
+      {
+        "amount": 6,
+        "desc": "Ao morrer, role d6: em 6 previne a morte e encerra turno se for sua vez",
+        "kind": "brokenAnkh",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Ankh Quebrado",
+    "notasImplementadas": "Quando for morrer, role-\n6: previna a morte. Se for a sua vez cancele tudo que não terminou e finalize seu turno",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_THREE_CENT"
+      "L_THREE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -2454,12 +2758,24 @@
     "tipo": "TESOURO"
   },
   "4206ed": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Curved Horn",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -2553,11 +2869,25 @@
     "tipo": "TESOURO"
   },
   "44c0ea": {
+    "descricao": "Escolha um jogador para prevenir o próximo 1 de dano que ele sofreria",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "previne 1 de dano",
+        "kind": "addTempLife",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Butter Bean!",
+    "nome": "Coração da alma",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_BUTTER_BEAN"
+      "GOLD_BOX",
+      "L_PILL"
     ],
     "tipo": "LOOT"
   },
@@ -2671,18 +3001,45 @@
     "tipo": "PERSONAGEM"
   },
   "4909cd": {
+    "descricao": "Escolha um jogador para prevenir o próximo 1 de dano que ele sofreria",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "previne 1 de dano",
+        "kind": "addTempLife",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Cain's Eye",
+    "nome": "Coração da alma",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "GOLD_BOX",
+      "L_PILL"
     ],
     "tipo": "LOOT"
   },
   "494db9": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "5 centavos",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -2976,11 +3333,25 @@
     "vida": 2
   },
   "5099b0": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -3105,8 +3476,22 @@
     "tipo": "LOOT"
   },
   "5659ea": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -3325,11 +3710,25 @@
     "tipo": "TESOURO"
   },
   "5aaddd": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -3430,11 +3829,25 @@
     "vida": 6
   },
   "5f9ff8": {
+    "descricao": "Escolha uma rolagem de dado, então role novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "rerolagem de dado",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Fragmento de dado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "L_BUTTER_BEAN",
+      "REQUIEM"
     ],
     "tipo": "LOOT"
   },
@@ -3699,11 +4112,25 @@
     "tipo": "ITEM_INICIAL"
   },
   "6844bb": {
+    "descricao": "Recarregue um item",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Blank Rune",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_RUNE"
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
     ],
     "tipo": "LOOT"
   },
@@ -3992,11 +4419,24 @@
     "tipo": "TESOURO"
   },
   "6e8677": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Dice Shard",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "L_DICE_SHARD"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -4185,11 +4625,24 @@
     "tipo": "TESOURO"
   },
   "74468c": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Ehwaz",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "L_RUNE"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -4218,11 +4671,25 @@
     "tipo": "LOOT"
   },
   "74a02d": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -4585,8 +5052,22 @@
     "tipo": "LOOT"
   },
   "7bed74": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -4724,8 +5205,22 @@
     "tipo": "TESOURO"
   },
   "7fa102": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "5 centavos",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -4860,12 +5355,48 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "811c4e": {
+    "descricao": "Role-\n1-2: ganhe 1 loot\n3-4: ganhe 3 loot\n5-6: descarte 1 carta de loot",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1 loot",
+            "kind": "drawLoot",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 3,
+            "desc": "+3 loots",
+            "kind": "drawLoot",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "-1 loot",
+            "kind": "forceDiscardLoot",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Bomb!",
+    "nome": "Pílulas!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "Bomb",
-      "L_BOMB"
+      "FOUR_SOULS",
+      "L_TAROT_MISC",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -4906,11 +5437,27 @@
     "vida": 2
   },
   "81a919": {
+    "descricao": "No inicio da sua vez, olhe para a carta do topo do deck de tesouro, você pode colocá-lo no fundo.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Olhe o topo do deck de tesouros (pode por no fundo)",
+        "kind": "peekTopTreasureOptionBottom",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Nickel!",
+    "nome": "Ferradura Dourada",
+    "notasImplementadas": "No inicio da sua vez, olhe para a carta do topo do deck de tesouro, você pode colocá-lo no fundo.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_NICKEL"
+      "L_NICKEL",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -5225,8 +5772,22 @@
     "tipo": "TESOURO"
   },
   "8a46df": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -5507,11 +6068,32 @@
     "tipo": "LOOT"
   },
   "8ff53f": {
+    "descricao": "Cada vez que você for receber dano, role-\n6: Previna 1 desse dano",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "preveniu 1 de dano",
+            "kind": "preventDamage",
+            "max": 6,
+            "min": 6
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Nickel!",
+    "nome": "Bola de pelo do guppy",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_NICKEL"
+      "Guppy",
+      "L_NICKEL",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -5626,8 +6208,22 @@
     "vida": 2
   },
   "936e88": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -5835,11 +6431,25 @@
     "tipo": "TESOURO"
   },
   "9a0bdb": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -5942,11 +6552,25 @@
     "vida": 2
   },
   "9bf3bd": {
+    "descricao": "Termine o turno e cancele tudo que não se resolveu",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Termine o turno e cancele tudo que nao se resolveu",
+        "kind": "theFoolEndTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Bomb!",
+    "nome": "0. O Tolo",
+    "notasImplementadas": "Termine o turno e cancele tudo que não se resolveu",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
-      "Bomb",
       "L_BOMB"
     ],
     "tipo": "LOOT"
@@ -6044,11 +6668,24 @@
     "vida": 8
   },
   "9db568": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Dagaz",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "L_RUNE"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -6181,11 +6818,34 @@
     "vida": 2
   },
   "a0caea": {
+    "descricao": "Cada vez que um jogador morrer, pegue 1 loot",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 de loot quando um jogador morre",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onPlayerDeath"
+      },
+      {
+        "amount": 1,
+        "desc": "+1 de loot quando um jogador morre",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onOtherPlayerDeath"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Moeda ensanguentada",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_THREE_CENT"
+      "L_THREE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -6308,11 +6968,26 @@
     "vida": 2
   },
   "a3f0e5": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
@@ -6518,11 +7193,24 @@
     "vida": 3
   },
   "a7a971": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Dice Shard",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "L_DICE_SHARD"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -6643,11 +7331,25 @@
     "tipo": "TESOURO"
   },
   "a94e11": {
+    "descricao": "Recarregue um item",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_ONE_CENT"
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
     ],
     "tipo": "LOOT"
   },
@@ -6802,11 +7504,26 @@
     "vida": 2
   },
   "afc76d": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
@@ -7028,11 +7745,25 @@
     "tipo": "TESOURO"
   },
   "b75220": {
+    "descricao": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que esteja sendo jogada",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cancelou o próximo item da pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Feijão Branco!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "FOUR_SOULS",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -7514,12 +8245,25 @@
     "tipo": "TESOURO"
   },
   "c4d22a": {
+    "descricao": "Escolha um jogador. Recarregue todos os itens do jogador",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou todos os itens do jogador",
+        "kind": "rechargeAll",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Bomb!",
+    "nome": "Mega Bateria",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "Bomb",
-      "L_BOMB"
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
     ],
     "tipo": "LOOT"
   },
@@ -7548,8 +8292,23 @@
     "tipo": "TESOURO"
   },
   "c4f47a": {
+    "descricao": "Coloque cada monstro que não está sendo atacado para o descarte e substitua cada um pelo topo do deck de monstros",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Descarta todos os monstros fora de combate e substitui pelo topo",
+        "kind": "ehwazReplaceMonsters",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "Ehwaz",
+    "notasImplementadas": "Coloque cada monstro que não está sendo atacado para o descarte e substitua cada um pelo topo do deck de monstros",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_FOUR_CENT"
@@ -7577,11 +8336,25 @@
     "tipo": "ITEM_INICIAL"
   },
   "c5c8b8": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -7798,12 +8571,24 @@
     "tipo": "SALA"
   },
   "ca7cb7": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Gold Bomb!!",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "Bomb",
-      "L_BOMB"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -7820,11 +8605,48 @@
     "tipo": "TESOURO"
   },
   "cc3472": {
+    "descricao": "Role-\n1-2: +1 de ataque até o final do turno\n3-4: +1 de vida até o final do turno\n5-6: sofra 1 de dano",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1 de ataque até o fim do turno",
+            "kind": "tempAttackBonus",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "+1 de vida até o fim do turno",
+            "kind": "preventDamage",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "1 de dano ao dono da carta",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Butter Bean!",
+    "nome": "Pílulas!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_BUTTER_BEAN"
+      "FOUR_SOULS",
+      "L_TAROT_MISC",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -8148,12 +8970,48 @@
     "tipo": "TESOURO"
   },
   "d31c42": {
+    "descricao": "Role-\n1-2: ganhe 1c\n3-4: ganhe 7c\n5-6: perca 4c",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1c",
+            "kind": "gainCoins",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 7,
+            "desc": "+7c",
+            "kind": "gainCoins",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 4,
+            "desc": "-4c",
+            "kind": "loseCoins",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Broken Ankh",
+    "nome": "Pílulas!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "FOUR_SOULS",
+      "L_TAROT_MISC",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -8359,11 +9217,27 @@
     "tipo": "LOOT"
   },
   "d50cd2": {
+    "descricao": "Ganhe +1 de ataque para a primeira jogada de ataque da sua vez.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 de ataque na primeira jogada de ataque do seu turno",
+        "kind": "firstAttackDamageBonus",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Chifre curvo",
+    "notasImplementadas": "Ganhe +1 de ataque para a primeira jogada de ataque da sua vez.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_THREE_CENT"
+      "L_THREE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -8465,8 +9339,68 @@
     "vida": 3
   },
   "d70b39": {
+    "descricao": "Role-\n1: Cada jogador ganha 1c\n2: Cada jogador pega 2 loots\n3: Cada jogador sofre 3 de dano\n4: Cada jogador ganha 4c\n5: Cada jogador pega 5 loots\n6: Cada jogador ganha 6c",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "+1c para todos",
+            "kind": "gainCoins",
+            "max": 1,
+            "min": 1,
+            "target": "allPlayers"
+          },
+          {
+            "amount": 2,
+            "desc": "+2 loot para todos",
+            "kind": "drawLoot",
+            "max": 2,
+            "min": 2,
+            "target": "allPlayers"
+          },
+          {
+            "amount": 3,
+            "desc": "3 de dano para todos",
+            "kind": "damageAllPlayers",
+            "max": 3,
+            "min": 3,
+            "target": "allPlayers"
+          },
+          {
+            "amount": 4,
+            "desc": "+4c para todos",
+            "kind": "gainCoins",
+            "max": 4,
+            "min": 4,
+            "target": "allPlayers"
+          },
+          {
+            "amount": 5,
+            "desc": "+5 loot para todos",
+            "kind": "drawLoot",
+            "max": 5,
+            "min": 5,
+            "target": "allPlayers"
+          },
+          {
+            "amount": 6,
+            "desc": "+6c para todos",
+            "kind": "gainCoins",
+            "max": 6,
+            "min": 6,
+            "target": "allPlayers"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Runa em branco",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -8474,8 +9408,22 @@
     "tipo": "LOOT"
   },
   "d7601b": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "Uma moeda!",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -8649,8 +9597,22 @@
     "tipo": "LOOT"
   },
   "dc79c0": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "2 Cents!",
+    "nome": "5 centavos",
+    "revisada": true,
+    "subtipo": "MOEDA",
     "tags": [
       "BASE_GAME",
       "L_TWO_CENT"
@@ -8683,11 +9645,25 @@
     "vida": 3
   },
   "dd19cb": {
+    "descricao": "Recarregue um item",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Penny!",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_ONE_CENT"
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
     ],
     "tipo": "LOOT"
   },
@@ -8831,8 +9807,23 @@
     "tipo": "SALA"
   },
   "e037a9": {
+    "descricao": "Mude o resultado de uma rolagem de dados para um número de sua escolha (não podem escolher mais de 6 ou menos de 1).",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Mude o resultado de uma rolagem de dados para 1 a 6",
+        "kind": "magicianSetRoll",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Nickel!",
+    "nome": "I. O Mágico",
+    "notasImplementadas": "Mude o resultado de uma rolagem de dados para um número de sua escolha (não podem escolher mais de 6 ou menos de 1).",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "BASE_GAME",
       "L_NICKEL"
@@ -9006,11 +9997,26 @@
     "tipo": "ALMA_BONUS"
   },
   "e638e6": {
+    "descricao": "Dê 3 de dano em um monstro ou jogador",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "3 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Nickel!",
+    "nome": "Bomba de ouro!",
+    "revisada": true,
+    "subtipo": "BOMBA",
     "tags": [
-      "BASE_GAME",
-      "L_NICKEL"
+      "BOMB",
+      "Bomb",
+      "GOLD_BOX"
     ],
     "tipo": "LOOT"
   },
@@ -9319,11 +10325,25 @@
     "tipo": "LOOT"
   },
   "ef22db": {
+    "descricao": "Escolha uma rolagem de dado, então role novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "rerolagem de dado",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Fragmento de dado",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_THREE_CENT"
+      "L_BUTTER_BEAN",
+      "REQUIEM"
     ],
     "tipo": "LOOT"
   },
@@ -9599,30 +10619,71 @@
     "tipo": "ITEM_INICIAL"
   },
   "f3ad8f": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "A Nickel!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_NICKEL"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
   "f3ca70": {
+    "descricao": "Recarregue um item",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Bloody Penny",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "FOUR_SOULS",
+      "L_DICE_SHARD"
     ],
     "tipo": "LOOT"
   },
   "f407ce": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "4 Cents!",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "BASE_GAME",
-      "L_FOUR_CENT"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -9676,11 +10737,27 @@
     "vida": 2
   },
   "f4e55a": {
+    "descricao": "No inicio do seu turno, olhe a carta do topo do deck de loot, você pode coloca-la no fundo",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Olhe o topo do deck de loot (pode por no fundo)",
+        "kind": "peekTopLootOptionBottom",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "3 Cents!",
+    "nome": "Olho do cain",
+    "notasImplementadas": "No inicio do seu turno, olhe a carta do topo do deck de loot, você pode coloca-la no fundo",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "BASE_GAME",
-      "L_THREE_CENT"
+      "L_THREE_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -10126,12 +11203,24 @@
     "vida": 1
   },
   "fce16c": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Golden Horseshoe",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
-      "BASE_GAME",
-      "Item",
-      "L_TRINKET"
+      "GOLD_BOX",
+      "Item"
     ],
     "tipo": "LOOT"
   },

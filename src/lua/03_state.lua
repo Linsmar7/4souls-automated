@@ -27,6 +27,7 @@ do
             monsterRollModByColor = {},
             tempAttackBonusByColor = {},
             tempRollBonusByColor = {},
+            tempAllRollsBonusByColor = {},
             damagePreventByColor = {},
             tickUsedThisTurn = false,
             extraTurnForColor = nil,
@@ -100,6 +101,7 @@ do
             monsterRollModByColor = d.monsterRollModByColor,
             tempAttackBonusByColor = d.tempAttackBonusByColor,
             tempRollBonusByColor = d.tempRollBonusByColor,
+            tempAllRollsBonusByColor = d.tempAllRollsBonusByColor,
             damagePreventByColor = d.damagePreventByColor,
             tickUsedThisTurn = d.tickUsedThisTurn,
             extraTurnForColor = d.extraTurnForColor,
@@ -177,6 +179,7 @@ do
         if type(State.data.monsterRollModByColor) ~= "table" then State.data.monsterRollModByColor = {} end
         if type(State.data.tempAttackBonusByColor) ~= "table" then State.data.tempAttackBonusByColor = {} end
         if type(State.data.tempRollBonusByColor) ~= "table" then State.data.tempRollBonusByColor = {} end
+        if type(State.data.tempAllRollsBonusByColor) ~= "table" then State.data.tempAllRollsBonusByColor = {} end
         if type(State.data.damagePreventByColor) ~= "table" then State.data.damagePreventByColor = {} end
         if type(State.data.goldTrinketLinkedGuid) ~= "table" then State.data.goldTrinketLinkedGuid = {} end
         if type(State.data.coinGainCountThisTurn) ~= "table" then State.data.coinGainCountThisTurn = {} end
@@ -244,6 +247,7 @@ do
         State.data.monsterRollModByColor = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}
+        State.data.tempAllRollsBonusByColor = {}
         State.data.damagePreventByColor = {}
         State.data.tickUsedThisTurn = false
         State.data.rewardMultiplierThisTurn = 1

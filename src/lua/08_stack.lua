@@ -158,6 +158,11 @@ do
                     extraDetails = extraDetails .. " [1a rolagem do turno: " .. table.concat(fSources, ", ") .. "]"
                 end
             end
+            local allBonus = (d.tempAllRollsBonusByColor and tonumber(d.tempAllRollsBonusByColor[roller])) or 0
+            if allBonus ~= 0 then
+                rollModInit = rollModInit + allBonus
+                extraDetails = extraDetails .. " [Imperatriz/Bonus dados: +" .. tostring(allBonus) .. "]"
+            end
         end
 
         local item = {
@@ -176,6 +181,7 @@ do
             eventSlotId = entry.eventSlotId,
             rollTable = entry.rollTable,
             pokerChipAmount = entry.pokerChipAmount,
+            hpTarget = entry.hpTarget,
             cardName = entry.cardName,
             effect = entry.effect,
             deductedLootPlay = entry.deductedLootPlay == true
@@ -233,6 +239,10 @@ do
                          " (resultado final = " .. tostring(finalVal) .. ").",
                 color = item.ownerColor
             })
+            -- Gancho de II. A Alta Sacerdotisa (dano igual ao numero rolado no alvo escolhido)
+            if item.rollSource == "HIGH_PRIESTESS" and item.hpTarget and FS4.CardEngine and FS4.CardEngine.resolveHighPriestessRoll then
+                pcall(function() FS4.CardEngine.resolveHighPriestessRoll(item.ownerColor, finalVal, item.hpTarget, item.cardName) end)
+            end
             -- Gancho de Ficha de Poker (1a vez que ganha moedas no turno: 1-3 -> 1c, 4-6 -> dobro)
             if item.rollSource == "POKER_CHIP" and item.pokerChipAmount and FS4.CardEngine and FS4.CardEngine.resolvePokerChipRoll then
                 pcall(function() FS4.CardEngine.resolvePokerChipRoll(item.ownerColor, finalVal, item.pokerChipAmount) end)

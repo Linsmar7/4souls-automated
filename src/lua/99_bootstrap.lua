@@ -173,6 +173,47 @@ do
             return false
         end
 
+        -- Ankh Quebrado: ao morrer, rola d6 -> em 6 previne a morte (e encerra turno se for sua vez)!
+        if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
+           and FS4.CardEngine.hasBoardEffect(params.cor, "brokenAnkh") then
+            local pColor = params.cor
+            local d6 = math.random(1, 6)
+            local label = FS4.Config.getPlayerLabel(pColor)
+            if d6 == 6 then
+                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
+                if FS4.TableAPI.isValid(vc) then
+                    pcall(function() vc.call("setValue", 1) end)
+                end
+                local isTurn = (FS4.State.data.activeColor == pColor)
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Ankh Quebrado (6!): evitou a morte de " .. label .. "!",
+                    reason = isTurn and "Motivo: Rolou 6 no Ankh Quebrado — morte prevenida, pilha cancelada e turno encerrado."
+                             or "Motivo: Rolou 6 no Ankh Quebrado — morte prevenida (1 HP restaurado).",
+                    color = pColor
+                })
+                if isTurn then
+                    if FS4.Combat and FS4.Combat.isActive() then
+                        FS4.Combat.endCombat("Cancelado por Ankh Quebrado", true)
+                    end
+                    if FS4.Stack and FS4.Stack.clearAll then
+                        FS4.Stack.clearAll(pColor)
+                    end
+                    Wait.time(function()
+                        FS4.TurnEngine.passTurn(pColor)
+                    end, 0.45)
+                end
+                return false
+            else
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Ankh Quebrado (" .. tostring(d6) .. "): nao salvou " .. label,
+                    reason = "Motivo: Precisava de 6 para prevenir a morte.",
+                    color = pColor
+                })
+            end
+        end
+
         local ok = false
         if type(_orig_processarMorteIsaac) == "function" then
             ok = _orig_processarMorteIsaac(params)
