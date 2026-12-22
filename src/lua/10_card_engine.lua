@@ -524,6 +524,86 @@ do
             end, 0.4)
             return true
 
+        elseif kind == "rechargeCardGuid" then
+            local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
+            local itemOwner = effect.itemOwnerColor or ownerColor
+            if FS4.TableAPI.isValid(card) then
+                local rotY = (FS4.Config.COLOR_INFO[itemOwner] and FS4.Config.COLOR_INFO[itemOwner].rotY) or 0
+                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = cardName .. ": recarregou " .. FS4.TableAPI.getCardDisplayName(card, "Item"),
+                    reason = "Motivo: Item escolhido recarregado automaticamente por " .. cardName .. ".",
+                    color = ownerColor
+                })
+                return true
+            end
+            return false
+
+        elseif kind == "rechargeChosenItem" then
+            -- Busca cartas viradas (deitadas ~90 graus) na mesa do dono primeiro, depois dos demais jogadores
+            local function isTapped(obj, pColor)
+                local baseRot = (FS4.Config.COLOR_INFO[pColor] and FS4.Config.COLOR_INFO[pColor].rotY) or 0
+                local curY = obj.getRotation().y or 0
+                local diff = math.abs((curY - baseRot) % 360)
+                if diff > 180 then diff = 360 - diff end
+                return diff >= 55
+            end
+
+            local tappedChoices = {}
+            local searchColors = { ownerColor }
+            for _, c in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
+                if c ~= ownerColor then table.insert(searchColors, c) end
+            end
+
+            for _, pColor in ipairs(searchColors) do
+                local boardCards = CardEngine.scanPlayerBoard(pColor)
+                for _, c in ipairs(boardCards) do
+                    if #tappedChoices < 4 and FS4.TableAPI.isValid(c.obj) and isTapped(c.obj, pColor) then
+                        local ownerTag = (pColor == ownerColor) and "" or (" (" .. FS4.Config.getColorName(pColor) .. ")")
+                        table.insert(tappedChoices, {
+                            label = "Recarregar: " .. c.name .. ownerTag,
+                            kind = "rechargeCardGuid",
+                            targetGuid = c.guid,
+                            itemOwnerColor = pColor,
+                            desc = "Item recarregado por " .. cardName
+                        })
+                    end
+                end
+            end
+
+            if #tappedChoices == 0 then
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = cardName .. ": nenhum item virado para recarregar",
+                    reason = "Motivo: Todos os itens/personagens na mesa ja estao recarregados.",
+                    color = ownerColor
+                })
+                return true
+            elseif #tappedChoices == 1 then
+                return CardEngine.executeEffect(tappedChoices[1], ownerColor, cardName)
+            else
+                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Escolha Item", tappedChoices)
+            end
+
+        elseif kind == "rechargeAll" then
+            local recharged = 0
+            local boardCards = CardEngine.scanPlayerBoard(ownerColor)
+            local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
+            for _, c in ipairs(boardCards) do
+                if FS4.TableAPI.isValid(c.obj) then
+                    c.obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                    recharged = recharged + 1
+                end
+            end
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. ": recarregou " .. tostring(recharged) .. " carta(s) de " .. label,
+                reason = "Motivo: Efeito automatico de " .. cardName .. ".",
+                color = ownerColor
+            })
+            return true
+
         elseif kind == "lostSoul" then
             FS4.Notifier.notify({
                 category = "MONSTRO",

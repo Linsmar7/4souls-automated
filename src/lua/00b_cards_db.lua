@@ -338,7 +338,7 @@ FS4.CardsDB = {
     ["7ad3ad"] = {nome="Ansuz", tipo="LOOT"},
     ["7b3f82"] = {nome="The Siren", tipo="MONSTRO", recompensas={loots=1,almas=1}},
     ["7b8e1b"] = {nome="Butter Bean!", tipo="LOOT"},
-    ["7bcb46"] = {nome="A Sack", tipo="LOOT"},
+    ["7bcb46"] = {nome="Moeda Carregada", tipo="LOOT", subtipo="USO_UNICO", efeitos={{mode="simple",trigger="onResolve",kind="gainCoins",target="self",amount=1,desc="+1c"}}},
     ["7bed74"] = {nome="2 Cents!", tipo="LOOT"},
     ["7c0fce"] = {nome="O Benigno", tipo="PERSONAGEM"},
     ["7d2509"] = {nome="Eternal Chest", tipo="SALA"},
