@@ -135,8 +135,23 @@
     "vida": 4
   },
   "023ffc": {
+    "descricao": "Ganhe Xc, onde X é o número de espaços de monstro mais o número de cartas de loot em sua mão.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ganhe Xc (espacos de monstro + loots na mao)",
+        "kind": "aceOfDiamonds",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "A Lucky Penny!",
+    "nome": "Ás de Ouros",
+    "notasImplementadas": "Ganhe Xc, onde X é o número de espaços de monstro mais o número de cartas de loot em sua mão.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_ONE_CENT",
       "REQUIEM"
@@ -271,8 +286,23 @@
     "tipo": "LOOT"
   },
   "07d3a3": {
+    "descricao": "Escolha um jogador. Previna o próximo 1 de dano que ele receberia neste turno. Se o jogador morrer neste turno, dê 2 de dano em cada jogador, exceto você e o jogador escolhido.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Previne 1 dano; se alvo morrer neste turno, demais jogadores sofrem 2 dano",
+        "kind": "blackHeartProtect",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Algiz",
+    "nome": "Coração negro",
+    "notasImplementadas": "Escolha um jogador. Previna o próximo 1 de dano que ele receberia neste turno. Se o jogador morrer neste turno, dê 2 de dano em cada jogador, exceto você e o jogador escolhido.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_RUNE",
       "REQUIEM"
@@ -433,8 +463,23 @@
     "tipo": "LOOT"
   },
   "0af1f9": {
+    "descricao": "Cada vez que outro jogador morrer, você pode recarregar um item.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Quando outro jogador morrer, recarregue 1 item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onOtherPlayerDeath"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Tape Worm",
+    "nome": "Mão esquerda",
+    "notasImplementadas": "Cada vez que outro jogador morrer, você pode recarregar um item.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "FOUR_SOULS",
       "Item",
@@ -479,11 +524,48 @@
     "tipo": "LOOT"
   },
   "0c2043": {
+    "descricao": "Role-\n1-2: Recarregue cada item que você possui\n3-4: Monstros que você ataca tem -1 de dado até o final do turno.\n5-6: Monstros que você ataca tem +2 de dado até o final do turno.",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Recarregue cada item que voce possui",
+            "kind": "rechargeAll",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": -1,
+            "desc": "Monstros que voce ataca tem -1 de dado ate o fim do turno",
+            "kind": "tempMonsterRollMod",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 2,
+            "desc": "Monstros que voce ataca tem +2 de dado ate o fim do turno",
+            "kind": "tempMonsterRollMod",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Jera",
+    "nome": "Pírulas!",
+    "notasImplementadas": "Role-\n1-2: Recarregue cada item que você possui\n3-4: Monstros que você ataca tem -1 de dado até o final do turno.\n5-6: Monstros que você ataca tem +2 de dado até o final do turno.",
+    "revisada": true,
     "tags": [
       "GOLD_BOX",
-      "L_RUNE"
+      "L_RUNE",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -521,8 +603,22 @@
     "vida": 2
   },
   "0f1985": {
+    "descricao": "Escolha um jogador. Ele ganha Xc, onde X é o número de c que ele têm.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "dobra a quantidade de moedas",
+        "kind": "doubleCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Two of Diamonds",
+    "nome": "Dois de ouros",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
       "L_TAROT_MISC"
@@ -713,11 +809,49 @@
     "tipo": "TESOURO"
   },
   "15186d": {
+    "descricao": "Role-\n1-2: cancele o efeito de um loot que esteja sendo jogado.\n3-4: os outros jogadores descartam uma carta de loot.",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Cancele o efeito de um loot na Pilha",
+            "kind": "cancelNextOnStack",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Os outros jogadores descartam 1 carta de loot",
+            "kind": "forceDiscardLoot",
+            "max": 4,
+            "min": 3,
+            "target": "otherPlayers"
+          },
+          {
+            "amount": 1,
+            "desc": "Confira o efeito 5-6 na carta Pilulas!",
+            "kind": "reminder",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Gold Key",
+    "nome": "Pílulas!",
+    "notasImplementadas": "Role-\n1-2: cancele o efeito de um loot que esteja sendo jogado.\n3-4: os outros jogadores descartam uma carta de loot.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
-      "L_TAROT_MISC"
+      "L_TAROT_MISC",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -1119,12 +1253,25 @@
     "vida": 1
   },
   "238b4c": {
+    "descricao": "Escolha um jogador para prevenir o próximo 1 de dano que ele sofreria",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "previne 1 de dano",
+        "kind": "addTempLife",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Pills!",
+    "nome": "Coração da alma",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
-      "L_PILL",
-      "Pill"
+      "L_PILL"
     ],
     "tipo": "LOOT"
   },
@@ -1212,12 +1359,26 @@
     "tipo": "TESOURO"
   },
   "28cdbb": {
+    "descricao": "Quando usar isso, escolha um item. Isso copia a habilidade <ativar> desse item.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Copia a habilidade ativar de um item escolhido",
+        "kind": "copyActivatedItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Pills!",
+    "nome": "Carta \"?\"",
+    "notasImplementadas": "Quando usar isso, escolha um item. Isso copia a habilidade <ativar> desse item.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
-      "L_PILL",
-      "Pill"
+      "L_PILL"
     ],
     "tipo": "LOOT"
   },
@@ -1337,8 +1498,23 @@
     "tipo": "TESOURO"
   },
   "2c81f6": {
+    "descricao": "Destrua um item. Se o item for controlado por um jogador, esse jogador rouba um item da loja.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Destrua 1 item; dono ganha 1 item da loja",
+        "kind": "destroyItemAndGainShop",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Ace of Diamonds",
+    "nome": "Berkano",
+    "notasImplementadas": "Destrua um item. Se o item for controlado por um jogador, esse jogador rouba um item da loja.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_TAROT_MISC",
       "REQUIEM"
@@ -1598,8 +1774,31 @@
     "tipo": "TESOURO"
   },
   "3525af": {
+    "descricao": "Ganhe 1c.\nRecompensas são dobradas até o fim do turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      },
+      {
+        "amount": 2,
+        "desc": "Recompensas dobradas ate o fim do turno",
+        "kind": "doubleRewardsThisTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "2 Cents!",
+    "nome": "Moeda da sorte!",
+    "notasImplementadas": "Ganhe 1c.\nRecompensas são dobradas até o fim do turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_TWO_CENT",
       "REQUIEM"
@@ -2257,8 +2456,23 @@
     "vida": 2
   },
   "4c674d": {
+    "descricao": "Loot x, onde x é igual ao número de cartas de loot em sua mão",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Loot X igual ao numero de cartas na mao",
+        "kind": "jeraLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Credit Card",
+    "nome": "Jera",
+    "notasImplementadas": "Loot x, onde x é igual ao número de cartas de loot em sua mão",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
       "L_TAROT_MISC"
@@ -2275,8 +2489,22 @@
     "tipo": "LOOT"
   },
   "4cae7a": {
+    "descricao": "Loot 3.",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3 loot",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "4 Cents!",
+    "nome": "Sacola",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_FOUR_CENT",
       "REQUIEM"
@@ -2305,11 +2533,27 @@
     "tipo": "TESOURO"
   },
   "4da4b2": {
+    "descricao": "Cada vez que você sofrer dano de combate de um monstro ou jogador em uma rolagem de ataque de 1, cause 1 de dano a ele.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao sofrer dano de combate em rolagem 1, causa 1 dano de volta",
+        "kind": "pinkEye",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Joker",
+    "nome": "Olho Rosa",
+    "notasImplementadas": "Cada vez que você sofrer dano de combate de um monstro ou jogador em uma rolagem de ataque de 1, cause 1 de dano a ele.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "GOLD_BOX",
-      "L_TAROT_MISC"
+      "L_TAROT_MISC",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -2362,11 +2606,27 @@
     "tipo": "ITEM_INICIAL"
   },
   "4ff95c": {
+    "descricao": "Na primeira vez que você for ganhar c em cada turno, role-\n1-3: Ganhe 1c em vez disso.\n4-6: Ganhe o dobro de c.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1o ganho de moedas no turno: role d6 (1-3: 1c, 4-6: dobro)",
+        "kind": "pokerChip",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Perthro",
+    "nome": "Ficha de pôker",
+    "notasImplementadas": "Na primeira vez que você for ganhar c em cada turno, role-\n1-3: Ganhe 1c em vez disso.\n4-6: Ganhe o dobro de c.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "FOUR_SOULS",
-      "L_RUNE"
+      "L_RUNE",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -2493,8 +2753,22 @@
     "vida": 2
   },
   "5555ee": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Black Rune",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_RUNE"
@@ -2540,10 +2814,22 @@
   },
   "57417c": {
     "descricao": "Você tem +1 em sua primeira jogada de dados a cada turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "",
+        "kind": "firstRollOfTurnBonus",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Câncer",
-    "revisada": false,
-    "subtipo": "PASSIVO",
+    "notasImplementadas": "Lembrando que essa carta funciona em qualquer novo turno, seja do player dono da carta ou dos outros, mas só na rolagem do dono da carta",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "GOLD_BOX",
       "L_ONE_CENT",
@@ -2997,8 +3283,23 @@
     "tipo": "TESOURO"
   },
   "67ed32": {
+    "descricao": "Olhe as 4 primeiras cartas de um deck e coloque-as de volta em qualquer ordem.",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "Olhe as 4 do topo de um baralho",
+        "kind": "peekDeck4",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "? Card",
+    "nome": "Ansuz",
+    "notasImplementadas": "Olhe as 4 primeiras cartas de um deck e coloque-as de volta em qualquer ordem.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_TAROT_MISC"
@@ -3059,8 +3360,22 @@
     "tipo": "TESOURO"
   },
   "6a92bd": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Carta de Loot (FS+)",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS"
     ],
@@ -3346,8 +3661,22 @@
     "vida": 3
   },
   "713b35": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "2 Cents!",
+    "nome": "5 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_TWO_CENT"
@@ -3443,8 +3772,23 @@
     "tipo": "LOOT"
   },
   "749591": {
+    "descricao": "Olhe para a mão de um jogador. Você pode roubar uma carta de loot dele.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Olhe a mao de um jogador e roube 1 loot",
+        "kind": "stealHandLoot",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Holy Card",
+    "nome": "Joker",
+    "notasImplementadas": "Olhe para a mão de um jogador. Você pode roubar uma carta de loot dele.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
       "L_TAROT_MISC"
@@ -3699,8 +4043,22 @@
     "vida": 2
   },
   "7ad3ad": {
+    "descricao": "Escolha um dado lançado. Então role ele novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "rerolou dado lançádo",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Ansuz",
+    "nome": "Fragmento de Dados",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_RUNE"
@@ -3725,8 +4083,23 @@
     "vida": 4
   },
   "7b8e1b": {
+    "descricao": "O jogador ativo pode atacar o deck de monstros quantas vezes quiser até o final do turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ataques ilimitados ao deck de monstros ate o fim do turno",
+        "kind": "unlimitedTopDeckAttacks",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Butter Bean!",
+    "nome": "Chave de ouro",
+    "notasImplementadas": "O jogador ativo pode atacar o deck de monstros quantas vezes quiser até o final do turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_BUTTER_BEAN"
@@ -3742,11 +4115,20 @@
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Moeda Carregada",
-    "revisada": false,
+    "revisada": true,
     "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
@@ -3825,12 +4207,25 @@
     "tipo": "TESOURO"
   },
   "7d8cc2": {
+    "descricao": "Ganhe 4c",
+    "efeitos": [
+      {
+        "amount": 4,
+        "desc": "+4c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Cancer",
+    "nome": "4 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -4051,8 +4446,23 @@
     "vida": 1
   },
   "834919": {
+    "descricao": "Rerole novamente um item.\n(destrua esse item e substitua-o pela carta do topo do deck de tesouros.)",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Destrua 1 item e substitua pelo topo do deck de tesouros",
+        "kind": "rerollItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Get out of Jail Card",
+    "nome": "Perthro",
+    "notasImplementadas": "Rerole novamente um item.\n(destrua esse item e substitua-o pela carta do topo do deck de tesouros.)",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_TAROT_MISC"
@@ -4410,11 +4820,49 @@
     "tipo": "PERSONAGEM"
   },
   "8cb65c": {
+    "descricao": "Role-\n1-2: dê 1 de dano a um jogador\n3-4: dê 1 de dano a um monstro\n5-6: sofra 1 de dano",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "De 1 de dano a um jogador",
+            "kind": "dealDamage",
+            "max": 2,
+            "min": 1,
+            "target": "choosePlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "De 1 de dano a um monstro",
+            "kind": "dealDamage",
+            "max": 4,
+            "min": 3,
+            "target": "chooseMonster"
+          },
+          {
+            "amount": 1,
+            "desc": "Sofra 1 de dano",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Lil Battery",
+    "nome": "Pílula!",
+    "notasImplementadas": "Role-\n1-2: dê 1 de dano a um jogador\n3-4: dê 1 de dano a um monstro\n5-6: sofra 1 de dano",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
-      "L_BATTERY"
+      "L_BATTERY",
+      "Pill"
     ],
     "tipo": "LOOT"
   },
@@ -4446,10 +4894,24 @@
     "tipo": "ITEM_INICIAL"
   },
   "8e088d": {
+    "descricao": "Os outros jogadores não podem jogar cartas de loot ou ativar itens até o final do turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Outros jogadores nao podem jogar loots ou ativar itens ate o fim do turno",
+        "kind": "silenceOthersThisTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Bomb!",
+    "nome": "Cartão de saída da cadeia",
+    "notasImplementadas": "Os outros jogadores não podem jogar cartas de loot ou ativar itens até o final do turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "Bomb",
       "FOUR_SOULS",
       "L_BOMB"
     ],
@@ -4561,8 +5023,23 @@
     "tipo": "SALA"
   },
   "92f3dd": {
+    "descricao": "Escolha um jogador. Cada item que esse jogador possui se torna eterno até o fim do turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Itens do jogador escolhido sao eternos ate o fim do turno",
+        "kind": "makeItemsEternalThisTurn",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "A Nickel!",
+    "nome": "Algiz",
+    "notasImplementadas": "Escolha um jogador. Cada item que esse jogador possui se torna eterno até o fim do turno",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_NICKEL",
       "REQUIEM"
@@ -4592,6 +5069,7 @@
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Bomba!",
     "revisada": true,
@@ -4947,10 +5425,26 @@
     "tipo": "LOOT"
   },
   "9c171e": {
+    "descricao": "Toda vez que você ativar um item, você pode descartar uma carta de sala ou monstro que não está sendo atacado",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao ativar item, pode descartar sala ou monstro fora de combate",
+        "kind": "brokenRemote",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Berkano",
+    "nome": "Controle Quebrado",
+    "notasImplementadas": "Toda vez que você ativar um item, você pode descartar uma carta de sala ou monstro que não está sendo atacado",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "L_RUNE",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -5044,9 +5538,24 @@
     "vida": 1
   },
   "a06de0": {
+    "descricao": "Dê 1 de dano em monstros ou jogadores",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "A Penny!",
+    "nome": "Bomba!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
+      "Bomb",
       "FOUR_SOULS",
       "L_ONE_CENT"
     ],
@@ -5223,6 +5732,7 @@
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Sacola",
     "revisada": true,
@@ -5750,8 +6260,23 @@
     "tipo": "TESOURO"
   },
   "b6535a": {
+    "descricao": "Escolha um jogador. Na próxima vez que esse jogador morrer neste turno, evite a morte. Se for a vez dele, cancele tudo o que não resolveu e encerre o turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Evita a proxima morte neste turno (e encerra turno se for a vez dele)",
+        "kind": "holyCardProtect",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Charged Penny",
+    "nome": "Carta Santa",
+    "notasImplementadas": "Escolha um jogador. Na próxima vez que esse jogador morrer neste turno, evite a morte. Se for a vez dele, cancele tudo o que não resolveu e encerre o turno.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
       "L_ONE_CENT"
@@ -5926,8 +6451,22 @@
     "tipo": "PERSONAGEM"
   },
   "baffb6": {
+    "descricao": "Recarregue um item",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "recarregou um item",
+        "kind": "rechargeChosenItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Dice Shard",
+    "nome": "Bateria pequena",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_DICE_SHARD"
@@ -6454,8 +6993,23 @@
     "tipo": "TESOURO"
   },
   "c95391": {
+    "descricao": "Cada vez que você errar uma jogada de ataque, cause 1 de dano a outro jogador.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao errar rolagem de ataque, causa 1 dano a outro jogador",
+        "kind": "tapeworm",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "Poker Chip",
+    "nome": "Tênia",
+    "notasImplementadas": "Cada vez que você errar uma jogada de ataque, cause 1 de dano a outro jogador.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "FOUR_SOULS",
       "Item",
@@ -6548,8 +7102,22 @@
     "tipo": "PERSONAGEM"
   },
   "cd2a64": {
+    "descricao": "Ganhe 5c",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "+5c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "3 Cents!",
+    "nome": "5 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_THREE_CENT",
       "REQUIEM"
@@ -6680,8 +7248,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "d275cc": {
+    "descricao": "Ganhe 1c",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "3 Cents!",
+    "nome": "Uma moeda",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_THREE_CENT"
@@ -6719,12 +7301,24 @@
     "tipo": "LOOT"
   },
   "d33a40": {
+    "descricao": "Ganhe 3c",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Pink Eye",
+    "nome": "3 centavos!",
+    "revisada": true,
     "tags": [
       "GOLD_BOX",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -6742,8 +7336,45 @@
     "tipo": "TESOURO"
   },
   "d37f86": {
+    "descricao": "Role-\n1-2: Cause 1 de dano a cada monstro.\n3-4: Role novamente um item.\n5-6: Descarte sua mão e, em seguida, loot 3.",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Cause 1 de dano a cada monstro",
+            "kind": "damageAllMonsters",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Rerole novamente um item",
+            "kind": "rerollItem",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 3,
+            "desc": "Descarte sua mao e loot 3",
+            "kind": "discardHandAndDraw",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "A Nickel!",
+    "nome": "Runa Negra",
+    "notasImplementadas": "Role-\n1-2: Cause 1 de dano a cada monstro.\n3-4: Role novamente um item.\n5-6: Descarte sua mão e, em seguida, loot 3.",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
       "L_NICKEL"
@@ -6832,10 +7463,24 @@
     "vida": 4
   },
   "d4873e": {
+    "descricao": "O primeiro item da loja que o jogador comprar neste turno custa 0c.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Primeiro item comprado na loja neste turno custa 0c",
+        "kind": "freeFirstShopBuyThisTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Bomb!",
+    "nome": "Cartão de crédito",
+    "notasImplementadas": "O primeiro item da loja que o jogador comprar neste turno custa 0c",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
-      "Bomb",
       "GOLD_BOX",
       "L_BOMB"
     ],
@@ -7002,11 +7647,25 @@
     "vida": 5
   },
   "d88ffb": {
+    "descricao": "Dê 1 de dano em um monstro ou jogador",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano da bomba",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Bag Lunch",
+    "nome": "Bomba",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
+      "Bomb",
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -7057,11 +7716,25 @@
     "tipo": "ITEM_INICIAL"
   },
   "dae66c": {
+    "descricao": "Escolha até 3 cartas de monstro que não são eventos da pilha de descarte. Ponha-os em um ou mais espaços que não estão sendo atacados",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "Ate 3 monstros (nao-eventos) do descarte voltam para espacos fora de combate",
+        "kind": "reviveDiscardMonsters",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Broken Remote",
+    "nome": "Carta do papai",
+    "notasImplementadas": "Escolha até 3 cartas de monstro que não são eventos da pilha de descarte. Ponha-os em um ou mais espaços que não estão sendo atacados",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "Item",
-      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -7365,10 +8038,26 @@
     "vida": 4
   },
   "e53888": {
+    "descricao": "Se isso for destruído e não houver nenhum ponto nisto, ao invés de o destruir ponha um ponto nisto.\nVocê tem +1 de vida enquanto isto tiver um ponto",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Na 1a destruicao, recebe 1 contador e +1 Vida em vez de destruir",
+        "kind": "lunchBagShield",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "A Sack",
+    "nome": "Sacola do Almoço",
+    "notasImplementadas": "Se isso for destruído e não houver nenhum ponto nisto, ao invés de o destruir ponha um ponto nisto.\nVocê tem +1 de vida enquanto isto tiver um ponto",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "L_TAROT_MISC",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -7569,11 +8258,26 @@
     "tipo": "ITEM_INICIAL"
   },
   "ead2d0": {
+    "descricao": "Previne todo dano que não seja de origem de combate que você sofreria.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Previne todo dano nao-combate",
+        "kind": "preventNonCombatDamage",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Bomb!",
+    "nome": "Calo",
+    "notasImplementadas": "Previne todo dano que não seja de origem de combate que você sofreria.",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
-      "Bomb",
       "L_BOMB",
+      "L_TRINKET",
       "REQUIEM"
     ],
     "tipo": "LOOT"
@@ -7588,12 +8292,24 @@
     "tipo": "SALA"
   },
   "eb5607": {
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "+3c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "The Left Hand",
+    "nome": "3 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
@@ -7627,8 +8343,22 @@
     "tipo": "ITEM_INICIAL"
   },
   "ee81ee": {
+    "descricao": "Ganhe 2c",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
-    "nome": "Soul Heart",
+    "nome": "2 centavos!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "GOLD_BOX",
       "L_SOUL_HEART"
@@ -7662,6 +8392,7 @@
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Uma Moeda!",
     "revisada": true,
@@ -8060,21 +8791,54 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "f7a0f6": {
+    "descricao": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que esteja sendo jogada",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cancelou o próximo item da pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "AAA Battery",
+    "nome": "Feijão Branco!",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "FOUR_SOULS",
-      "Item",
-      "L_TRINKET"
+      "Item"
     ],
     "tipo": "LOOT"
   },
   "f7aa68": {
+    "descricao": "No final do seu turno, role-\n4-6: Recarregue um item.",
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "recarrega 1 item escolhido",
+            "kind": "rechargeChosenItem",
+            "max": 6,
+            "min": 4
+          }
+        ],
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
-    "nome": "4 Cents!",
+    "nome": "Bateria AAA",
+    "revisada": true,
+    "subtipo": "TRINKET",
     "tags": [
       "FOUR_SOULS",
-      "L_FOUR_CENT"
+      "L_FOUR_CENT",
+      "L_TRINKET"
     ],
     "tipo": "LOOT"
   },
@@ -8180,8 +8944,23 @@
     "tipo": "TESOURO"
   },
   "fb0fd4": {
+    "descricao": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que está sendo jogada",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cancele o efeito de item ou loot na Pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Black Heart",
+    "nome": "Feijão branco",
+    "notasImplementadas": "Cancele o efeito <ativar> ou <comprar> de um item ou de uma carta de loot que está sendo jogada",
+    "revisada": true,
+    "subtipo": "USO_UNICO",
     "tags": [
       "L_SOUL_HEART",
       "REQUIEM"

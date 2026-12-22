@@ -82,16 +82,13 @@ do
         end
     end
 
-    -- Detecta quando o jogador gira 90 graus a carta do seu Personagem (Ativar ↷ -> +1 Loot ou efeito custom!)
+    -- Detecta quando o jogador gira 90 graus o Personagem (Ativar ↷) ou um Item na mesa (Controle Quebrado / Silencio)
     function onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
         if type(_orig_onObjectRotate) == "function" then
             _orig_onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
         end
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
         if not FS4.Config.isValidPlayerColor(player_color) then return end
-
-        local guid = obj.getGUID()
-        if type(PERSONAGENS) ~= "table" or not PERSONAGENS[guid] then return end
         if FS4.TableAPI.getLife(player_color) <= 0 then return end
 
         local baseRot = (FS4.Config.COLOR_INFO[player_color] and FS4.Config.COLOR_INFO[player_color].rotY) or 0
@@ -102,8 +99,25 @@ do
 
         -- Estava em pe (recarregado) e virou ~90 graus para ativado!
         if angDiff(old_spin or 0, baseRot) <= 25 and angDiff(spin or 0, baseRot) >= 65 then
-            if FS4.CardEngine and FS4.CardEngine.activateCharacter then
-                FS4.CardEngine.activateCharacter(player_color, obj)
+            local silenced = FS4.State and FS4.State.data and FS4.State.data.silencedExceptColor
+            if silenced and silenced ~= player_color then
+                FS4.Notifier.warnPlayer(
+                    player_color,
+                    "Silenciado ate o fim do turno!",
+                    "Cartao de Saida da Cadeia impede outros jogadores de ativar itens neste turno."
+                )
+            end
+
+            local guid = obj.getGUID()
+            if type(PERSONAGENS) == "table" and PERSONAGENS[guid] then
+                if FS4.CardEngine and FS4.CardEngine.activateCharacter then
+                    FS4.CardEngine.activateCharacter(player_color, obj)
+                end
+            else
+                -- Item ativado na mesa do jogador -> dispara triggers como Controle Quebrado!
+                if FS4.CardEngine and FS4.CardEngine.onItemActivated then
+                    FS4.CardEngine.onItemActivated(player_color, obj)
+                end
             end
         end
     end
@@ -127,6 +141,38 @@ do
     end
 
     function processarMorteIsaac(params)
+        -- Carta Santa: evita a proxima morte deste jogador neste turno!
+        if type(params) == "table" and params.cor and FS4.State and FS4.State.data
+           and FS4.State.data.holyCardPreventDeath and FS4.State.data.holyCardPreventDeath[params.cor] then
+            local pColor = params.cor
+            FS4.State.data.holyCardPreventDeath[pColor] = nil
+            local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                pcall(function() vc.call("setValue", 1) end)
+            end
+            local label = FS4.Config.getPlayerLabel(pColor)
+            local isTurn = (FS4.State.data.activeColor == pColor)
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = "Carta Santa evitou a morte de " .. label .. "!",
+                reason = isTurn and "Motivo: Morte prevenida por Carta Santa; pilha cancelada e turno encerrado."
+                         or "Motivo: Morte prevenida por Carta Santa (1 HP restaurado).",
+                color = pColor
+            })
+            if isTurn then
+                if FS4.Combat and FS4.Combat.isActive() then
+                    FS4.Combat.endCombat("Cancelado por Carta Santa", true)
+                end
+                if FS4.Stack and FS4.Stack.clearAll then
+                    FS4.Stack.clearAll(pColor)
+                end
+                Wait.time(function()
+                    FS4.TurnEngine.passTurn(pColor)
+                end, 0.45)
+            end
+            return false
+        end
+
         local ok = false
         if type(_orig_processarMorteIsaac) == "function" then
             ok = _orig_processarMorteIsaac(params)
@@ -140,6 +186,31 @@ do
                 reason = "Penalidade automatica: cartas viradas e -1c. Assistente de morte aberto para descartar 1 Loot, destruir 1 Item nao-eterno e encerrar turno.",
                 color = params.cor
             })
+            -- Coracao Negro: se o jogador protegido morrer neste turno, da 2 de dano nos demais!
+            if FS4.State and FS4.State.data and FS4.State.data.blackHeartMark
+               and FS4.State.data.blackHeartMark[params.cor] then
+                local caster = FS4.State.data.blackHeartMark[params.cor]
+                FS4.State.data.blackHeartMark[params.cor] = nil
+                local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+                for _, other in ipairs(players) do
+                    if other ~= params.cor and other ~= caster then
+                        if FS4.CardEngine and FS4.CardEngine.dealNonCombatDamageToPlayer then
+                            FS4.CardEngine.dealNonCombatDamageToPlayer(other, 2, "Coracao Negro")
+                        else
+                            local vc = FS4.TableAPI.getPlayerCounter(other, "Vida")
+                            if FS4.TableAPI.isValid(vc) then
+                                pcall(function() vc.call("FS4_causarDanoJogador", { dano = 2 }) end)
+                            end
+                        end
+                    end
+                end
+                FS4.Notifier.notify({
+                    category = "MORTE",
+                    title = "Coracao Negro disparou: 2 dano nos outros jogadores!",
+                    reason = "Motivo: " .. label .. " morreu no turno em que foi alvo de Coracao Negro.",
+                    color = caster
+                })
+            end
             if FS4.Combat and FS4.Combat.openDeathAssistant then
                 FS4.Combat.openDeathAssistant(params.cor)
             end

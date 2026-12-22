@@ -330,9 +330,18 @@ do
         return tonumber(counter.getVar("val")) or 0
     end
 
-    function TableAPI.changeCoins(playerColor, delta)
+    function TableAPI.changeCoins(playerColor, delta, skipPokerChip)
         delta = math.floor(tonumber(delta) or 0)
         if delta == 0 then return true end
+
+        -- Ficha de Poker: na 1a vez que ganhar moedas em cada turno, rola d6 (1-3: 1c, 4-6: dobro)
+        if delta > 0 and not skipPokerChip and FS4.State and FS4.State.data and FS4.State.data.started
+           and FS4.CardEngine and FS4.CardEngine.interceptFirstCoinGain then
+            if FS4.CardEngine.interceptFirstCoinGain(playerColor, delta) then
+                return true
+            end
+        end
+
         local counter = TableAPI.getPlayerCounter(playerColor, "Moedas")
         if not counter then return false end
 

@@ -61,6 +61,8 @@ def serialize_effect_lua(ef: dict) -> str:
                 f'max={int(r.get("max", 6))}',
                 f'kind="{lua_escape(r.get("kind", "reminder"))}"',
             ]
+            if r.get("target"):
+                rp.append(f'target="{lua_escape(r["target"])}"')
             if r.get("amount") is not None:
                 rp.append(f'amount={int(r["amount"])}')
             if r.get("desc"):
@@ -74,6 +76,8 @@ def serialize_effect_lua(ef: dict) -> str:
                 f'label="{lua_escape(ch.get("label", "Opcao"))}"',
                 f'kind="{lua_escape(ch.get("kind", "reminder"))}"',
             ]
+            if ch.get("target"):
+                cp.append(f'target="{lua_escape(ch["target"])}"')
             if ch.get("amount") is not None:
                 cp.append(f'amount={int(ch["amount"])}')
             if ch.get("desc"):
@@ -583,6 +587,23 @@ def main() -> int:
         dest = target_dir / OUTPUT_FILENAME
         shutil.copy2(out_path, dest)
         print(f"[COPIA OK] Copiado para o TTS: {dest}")
+
+        # Marca todas as cartas revisadas (sem notas pendentes) como PRONTO (enviadaTTS = True) no cards_db.json
+        if CARDS_DB_JSON_PATH.exists():
+            db = json.loads(CARDS_DB_JSON_PATH.read_text(encoding="utf-8"))
+            marked = 0
+            for entry in db.values():
+                if entry.get("revisada") and not (entry.get("notas") or "").strip():
+                    if not entry.get("enviadaTTS"):
+                        entry["enviadaTTS"] = True
+                        marked += 1
+            if marked > 0:
+                CARDS_DB_JSON_PATH.write_text(
+                    json.dumps(db, ensure_ascii=False, indent=2, sort_keys=True),
+                    encoding="utf-8",
+                )
+            total_ready = sum(1 for e in db.values() if e.get("enviadaTTS"))
+            print(f"[STATUS PRONTO] {total_ready} carta(s) marcadas como PRONTO (enviadas pro TTS).")
 
     return 0
 

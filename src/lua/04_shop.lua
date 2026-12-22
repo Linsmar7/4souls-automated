@@ -114,6 +114,12 @@ do
             end
         end
         local price = math.max(0, basePrice - discount)
+        local usedCreditCard = false
+        if FS4.State.data.freeShopBuyThisTurn and FS4.State.data.freeShopBuyThisTurn[playerColor] then
+            price = 0
+            usedCreditCard = true
+            table.insert(discSources, "Cartao de Credito (0c)")
+        end
         local coins = FS4.TableAPI.getCoins(playerColor)
         if coins < price then
             FS4.Notifier.warnPlayer(
@@ -134,6 +140,9 @@ do
         local playerLabel = FS4.Config.getPlayerLabel(playerColor)
 
         -- Debita moedas
+        if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
+            FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
+        end
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
         end
@@ -192,6 +201,12 @@ do
             end
         end
         local price = math.max(0, basePrice - discount)
+        local usedCreditCard = false
+        if FS4.State.data.freeShopBuyThisTurn and FS4.State.data.freeShopBuyThisTurn[playerColor] then
+            price = 0
+            usedCreditCard = true
+            table.insert(discSources, "Cartao de Credito (0c)")
+        end
         local coins = FS4.TableAPI.getCoins(playerColor)
         if coins < price then
             FS4.Notifier.warnPlayer(
@@ -205,6 +220,9 @@ do
         local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
         if not slotDest then return false end
 
+        if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
+            FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
+        end
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
         end

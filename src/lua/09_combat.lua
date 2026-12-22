@@ -354,7 +354,8 @@ do
         }
         FS4.State.data.phase = "COMBATE"
 
-        if FS4.State.data.activeColor == attackerColor and (FS4.State.data.attacksRemaining or 0) > 0 then
+        if FS4.State.data.activeColor == attackerColor and (FS4.State.data.attacksRemaining or 0) > 0
+           and not FS4.State.data.unlimitedTopDeckAttacksThisTurn then
             FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
         end
 
@@ -458,15 +459,17 @@ do
             FS4.State.data.nextAttackRollPenalty = 0
         end
 
+        local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[rollerColor])) or 0
+        local effectiveRollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local bonusNote = (#bonusSources > 0) and (" | Modificadores: " .. table.concat(bonusSources, ", ")) or ""
 
         FS4.Stack.push({
             type = "ROLAGEM",
             ownerColor = rollerColor,
-            title = "Ataque (" .. tostring(c.rollNeeded) .. "+)",
+            title = "Ataque (" .. tostring(effectiveRollNeeded) .. "+)",
             details = "Motivo: Rolagem de ataque de " .. FS4.Config.getPlayerLabel(rollerColor) ..
                       " contra " .. tostring(c.monsterName) ..
-                      " (d6 = " .. tostring(d6) .. ", precisa " .. tostring(c.rollNeeded) .. "+)" ..
+                      " (d6 = " .. tostring(d6) .. ", precisa " .. tostring(effectiveRollNeeded) .. "+)" ..
                       bonusNote .. ". Aplique +1/-1/Rerolar ou Pause para responder.",
             rollBase = d6,
             rollMod = passiveBonus,
@@ -493,7 +496,8 @@ do
 
         local attackerColor = c.attackerColor
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
-        local rollNeeded = tonumber(c.rollNeeded) or 4
+        local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[attackerColor])) or 0
+        local rollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
 
@@ -561,6 +565,11 @@ do
                 else
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
+            end
+
+            -- Triggers ao errar rolagem de ataque (ex: Tenia, Olho Rosa em rolagem 1!)
+            if FS4.CardEngine and FS4.CardEngine.onMissedAttackRoll then
+                FS4.CardEngine.onMissedAttackRoll(attackerColor, finalVal, c, monsterAtk > 0)
             end
         end
     end
@@ -648,21 +657,22 @@ do
 
     function Combat.payRewards(playerColor, rewards, sourceName)
         if not FS4.Config.isValidPlayerColor(playerColor) or type(rewards) ~= "table" then return end
+        local mult = math.max(1, tonumber(FS4.State.data.rewardMultiplierThisTurn) or 1)
         local parts = {}
 
-        local moedas = tonumber(rewards.moedas) or 0
+        local moedas = (tonumber(rewards.moedas) or 0) * mult
         if moedas > 0 then
             FS4.TableAPI.changeCoins(playerColor, moedas)
             table.insert(parts, "+" .. tostring(moedas) .. "c")
         end
 
-        local loots = tonumber(rewards.loots) or 0
+        local loots = (tonumber(rewards.loots) or 0) * mult
         if loots > 0 then
             FS4.TableAPI.drawLootToPlayer(playerColor, loots)
             table.insert(parts, "+" .. tostring(loots) .. " Loot")
         end
 
-        local tesouros = tonumber(rewards.tesouros) or 0
+        local tesouros = (tonumber(rewards.tesouros) or 0) * mult
         if tesouros > 0 then
             for i = 1, tesouros do
                 Wait.time(function()
@@ -710,6 +720,11 @@ do
     -- ------------------------------------------------------------------------
     function Combat.getDestroyableItems(playerColor)
         local list = {}
+        -- Algiz: todos os itens deste jogador sao eternos ate o fim do turno!
+        if FS4.State and FS4.State.data and FS4.State.data.eternalItemsThisTurn
+           and FS4.State.data.eternalItemsThisTurn[playerColor] then
+            return list
+        end
         if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return list end
         local seen = {}
         local pontos = PONTOS[playerColor]
@@ -847,6 +862,15 @@ do
 
         local target = pd.items[index]
         local card = getObjectFromGUID(target.guid)
+        -- Sacola do Almoco (e53888): na 1a vez que seria destruida, recebe 1 contador e +1 Vida em vez de destruir!
+        if FS4.CardEngine and FS4.CardEngine.tryInterceptDestroy and FS4.CardEngine.tryInterceptDestroy(target.guid, playerColor, target.name) then
+            pd.destroyedItem = true
+            pd.items = Combat.getDestroyableItems(playerColor)
+            if FS4.HUD and FS4.HUD.refreshDeathForColor then
+                FS4.HUD.refreshDeathForColor(playerColor)
+            end
+            return true
+        end
         if FS4.TableAPI.isValid(card) then
             FS4.TableAPI.discardCard(card, "TREASURE", false)
         end

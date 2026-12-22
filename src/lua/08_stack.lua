@@ -175,6 +175,7 @@ do
             eventKind = entry.eventKind,
             eventSlotId = entry.eventSlotId,
             rollTable = entry.rollTable,
+            pokerChipAmount = entry.pokerChipAmount,
             cardName = entry.cardName,
             effect = entry.effect,
             deductedLootPlay = entry.deductedLootPlay == true
@@ -232,6 +233,10 @@ do
                          " (resultado final = " .. tostring(finalVal) .. ").",
                 color = item.ownerColor
             })
+            -- Gancho de Ficha de Poker (1a vez que ganha moedas no turno: 1-3 -> 1c, 4-6 -> dobro)
+            if item.rollSource == "POKER_CHIP" and item.pokerChipAmount and FS4.CardEngine and FS4.CardEngine.resolvePokerChipRoll then
+                pcall(function() FS4.CardEngine.resolvePokerChipRoll(item.ownerColor, finalVal, item.pokerChipAmount) end)
+            end
             -- Gancho de Tabela de Dado d6 dinamica (configurada no Revisor HTML!)
             if item.rollSource == "CARD_ROLL" and type(item.rollTable) == "table" and FS4.CardEngine and FS4.CardEngine.resolveRollTable then
                 pcall(function() FS4.CardEngine.resolveRollTable(item.rollTable, finalVal, item.ownerColor, item.cardName or item.title) end)
@@ -636,6 +641,15 @@ do
         end
 
         recentDrops[guid] = now
+        local silenced = FS4.State.data.silencedExceptColor
+        if silenced and silenced ~= playerColor then
+            FS4.Notifier.warnPlayer(
+                playerColor,
+                "Silenciado ate o fim do turno!",
+                "Cartao de Saida da Cadeia impede outros jogadores de jogar cartas de loot neste turno."
+            )
+            return
+        end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
         local deducted = false
         if FS4.State.data.activeColor == playerColor and (FS4.State.data.lootPlaysRemaining or 0) > 0 then

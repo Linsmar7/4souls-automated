@@ -23,6 +23,16 @@ do
             attackRollsThisTurn = 0,
             nextAttackRollPenalty = 0,
             rollsByColorThisTurn = {},
+            blackHeartMark = {},
+            monsterRollModByColor = {},
+            rewardMultiplierThisTurn = 1,
+            coinGainCountThisTurn = {},
+            unlimitedTopDeckAttacksThisTurn = false,
+            silencedExceptColor = nil,
+            eternalItemsThisTurn = {},
+            holyCardPreventDeath = {},
+            freeShopBuyThisTurn = {},
+            cardCounters = {},
             shopSlotsCount = FS4.Config.DEFAULT_SHOP_SLOTS,
             monsterSlotsCount = FS4.Config.DEFAULT_MONSTER_SLOTS,
             shopPrice = FS4.Config.DEFAULT_SHOP_PRICE,
@@ -80,6 +90,16 @@ do
             attackRollsThisTurn = d.attackRollsThisTurn,
             nextAttackRollPenalty = d.nextAttackRollPenalty,
             rollsByColorThisTurn = d.rollsByColorThisTurn,
+            blackHeartMark = d.blackHeartMark,
+            monsterRollModByColor = d.monsterRollModByColor,
+            rewardMultiplierThisTurn = d.rewardMultiplierThisTurn,
+            coinGainCountThisTurn = d.coinGainCountThisTurn,
+            unlimitedTopDeckAttacksThisTurn = d.unlimitedTopDeckAttacksThisTurn,
+            silencedExceptColor = d.silencedExceptColor,
+            eternalItemsThisTurn = d.eternalItemsThisTurn,
+            holyCardPreventDeath = d.holyCardPreventDeath,
+            freeShopBuyThisTurn = d.freeShopBuyThisTurn,
+            cardCounters = d.cardCounters,
             shopSlotsCount = d.shopSlotsCount,
             monsterSlotsCount = d.monsterSlotsCount,
             shopPrice = d.shopPrice,
@@ -116,7 +136,7 @@ do
 
         local nullable = {
             activeColor = true, winnerColor = true, pendingReward = true,
-            pendingRoomChoice = true, pendingCurse = true
+            pendingRoomChoice = true, pendingCurse = true, silencedExceptColor = true
         }
         for k, v in pairs(saved) do
             if State.data[k] ~= nil or nullable[k] then
@@ -140,6 +160,14 @@ do
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         if type(State.data.rollsByColorThisTurn) ~= "table" then State.data.rollsByColorThisTurn = {} end
+        if type(State.data.blackHeartMark) ~= "table" then State.data.blackHeartMark = {} end
+        if type(State.data.monsterRollModByColor) ~= "table" then State.data.monsterRollModByColor = {} end
+        if type(State.data.coinGainCountThisTurn) ~= "table" then State.data.coinGainCountThisTurn = {} end
+        if type(State.data.eternalItemsThisTurn) ~= "table" then State.data.eternalItemsThisTurn = {} end
+        if type(State.data.holyCardPreventDeath) ~= "table" then State.data.holyCardPreventDeath = {} end
+        if type(State.data.freeShopBuyThisTurn) ~= "table" then State.data.freeShopBuyThisTurn = {} end
+        if type(State.data.cardCounters) ~= "table" then State.data.cardCounters = {} end
+        State.data.rewardMultiplierThisTurn = tonumber(State.data.rewardMultiplierThisTurn) or 1
         State.data.activePlayers = State.data.activePlayers or {}
     end
 
@@ -195,6 +223,15 @@ do
         State.data.attackRollsThisTurn = 0
         State.data.nextAttackRollPenalty = 0
         State.data.rollsByColorThisTurn = {}
+        State.data.blackHeartMark = {}
+        State.data.monsterRollModByColor = {}
+        State.data.rewardMultiplierThisTurn = 1
+        State.data.coinGainCountThisTurn = {}
+        State.data.unlimitedTopDeckAttacksThisTurn = false
+        State.data.silencedExceptColor = nil
+        State.data.eternalItemsThisTurn = {}
+        State.data.holyCardPreventDeath = {}
+        State.data.freeShopBuyThisTurn = {}
     end
 
     FS4.State = State

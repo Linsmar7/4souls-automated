@@ -62,6 +62,12 @@
   .card-row .sub { font-size: 11px; color: var(--muted); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #4a3f38; flex-shrink: 0; }
   .dot.ok { background: var(--green); }
+  .dot.ready { background: var(--blue); box-shadow: 0 0 6px rgba(66,153,225,.65); }
+  .ready-pill {
+    font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: rgba(66,153,225,.2); color: #63b3ed; border: 1px solid var(--blue);
+    margin-left: 5px; vertical-align: middle;
+  }
   .preview-col {
     border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column;
     align-items: center; gap: 10px; overflow-y: auto; background: #161311;
@@ -156,9 +162,11 @@
         <option value="Souls">Souls (Almas Bônus)</option>
       </select>
       <select id="fStatus">
-        <option value="">Todas (Revisadas e Pendentes)</option>
+        <option value="">Todas (Pendentes, Revisadas e Prontas)</option>
         <option value="pending">Somente Pendentes</option>
-        <option value="reviewed">Somente Revisadas ✓</option>
+        <option value="reviewed">Revisadas (aguardando TTS) ✓</option>
+        <option value="ready">PRONTO (enviadas pro TTS) ●</option>
+        <option value="noted">Com Notas Pendentes</option>
       </select>
     </div>
     <div class="card-list" id="cardList"></div>
@@ -284,6 +292,7 @@ const TRIGGERS = [
   ['onMonsterKilled', 'Ao Matar Monstro'],
   ['onCombatDamageTaken', 'Monstro: Ao Sofrer Dano de Combate'],
   ['onPlayerDeath', 'Ao Morrer'],
+  ['onOtherPlayerDeath', 'Quando Outro Jogador Morrer'],
   ['onRollNumber', 'Quando Qualquer Dado Resolver em N'],
   ['passive', 'Passivo Contínuo (Mesa / Sala)']
 ];
@@ -298,7 +307,14 @@ const ACTIONS = [
   ['addTempLife', 'Vida Temporária (+N)'],
   ['damageSelf', 'Causar Dano ao Dono (N)'],
   ['damageCombatMonster', 'Dano no Monstro em Combate (N)'],
+  ['damageAllMonsters', 'Dano em TODOS os Monstros (N)'],
   ['damageAllPlayers', 'Dano em TODOS os Jogadores (N)'],
+  ['forceDiscardLoot', 'Forçar Descarte de Loot (N)'],
+  ['discardHandAndDraw', 'Descartar Toda a Mão e Comprar Loots (N)'],
+  ['rerollItem', 'Rerolar 1 Item (destruir e trocar pelo topo)'],
+  ['doubleRewardsThisTurn', 'Dobrar Recompensas até o Fim do Turno'],
+  ['freeFirstShopBuyThisTurn', '1ª Compra na Loja Custa 0c neste Turno'],
+  ['preventNonCombatDamage', 'Passivo: Previne Dano Não-Combate (ex: Calo)'],
   ['cancelNextOnStack', 'Cancelar Próximo Item na Pilha'],
   ['rerollNextOnStack', 'Rerolar Rolagem na Pilha'],
   ['rechargeChosenItem', 'Recarregar 1 Item Escolhido (ex: Moeda Carregada / Bateria)'],
@@ -322,6 +338,7 @@ const TARGETS = [
   ['chooseMonsterOrPlayer', 'Escolher na hora: Monstro OU Jogador (ex: Bomba!)'],
   ['chooseMonster', 'Escolher na hora: Qualquer Monstro na mesa'],
   ['choosePlayer', 'Escolher na hora: Qualquer Jogador'],
+  ['chooseOtherPlayer', 'Escolher na hora: Outro Jogador (exceto você)'],
   ['activePlayer', 'Jogador Ativo'],
   ['allPlayers', 'Todos os Jogadores'],
   ['otherPlayers', 'Outros Jogadores'],
@@ -363,9 +380,10 @@ async function loadAll() {
 
 function updateProgress() {
   const rev = allCards.filter(c => c.data && c.data.revisada).length;
+  const ready = allCards.filter(c => c.data && c.data.enviadaTTS).length;
   const total = allCards.length || 1;
   document.getElementById('progBar').style.width = ((rev / total) * 100).toFixed(1) + '%';
-  document.getElementById('progText').textContent = `${rev} / ${allCards.length} revisadas`;
+  document.getElementById('progText').textContent = `${rev} / ${allCards.length} revisadas • ${ready} PRONTAS`;
 }
 
 function applyFilters() {
@@ -375,8 +393,10 @@ function applyFilters() {
 
   filtered = allCards.filter(c => {
     if (deck && c.sprite.deck !== deck) return false;
-    if (st === 'reviewed' && !(c.data && c.data.revisada)) return false;
+    if (st === 'ready' && !(c.data && c.data.enviadaTTS)) return false;
+    if (st === 'reviewed' && !(c.data && c.data.revisada && !c.data.enviadaTTS)) return false;
     if (st === 'pending' && (c.data && c.data.revisada)) return false;
+    if (st === 'noted' && !(c.data && (c.data.notas || '').trim())) return false;
     if (q) {
       const hay = `${c.guid} ${c.data.nome || ''} ${c.data.descricao || ''} ${c.sprite.deck || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -395,12 +415,14 @@ function renderList() {
     row.onclick = () => selectCard(c.guid);
     const effCount = (c.data.efeitos || []).length + (c.data.efeito ? 1 : 0);
     const effTag = effCount > 0 ? ` • ${effCount} ef.` : '';
+    const dotClass = c.data.enviadaTTS ? 'ready' : (c.data.revisada ? 'ok' : '');
+    const readyBadge = c.data.enviadaTTS ? '<span class="ready-pill">PRONTO</span>' : '';
     row.innerHTML = `
       <div>
-        <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong></div>
+        <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong>${readyBadge}</div>
         <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid}${effTag}</div>
       </div>
-      <span class="dot ${c.data.revisada ? 'ok' : ''}"></span>
+      <span class="dot ${dotClass}" title="${c.data.enviadaTTS ? 'PRONTO (enviada pro TTS)' : (c.data.revisada ? 'Revisada (aguardando enviar pro TTS)' : 'Pendente')}"></span>
     `;
     listEl.appendChild(row);
   }
@@ -681,6 +703,8 @@ function collectFormData(forceReviewed) {
   }
 
   existing.revisada = forceReviewed ? true : document.getElementById('edRevisada').checked;
+  // Ao editar/salvar manualmente, volta a aguardar envio pro TTS (bolinha verde) ate clicar em Compilar & Copiar pro TTS
+  delete existing.enviadaTTS;
   return existing;
 }
 
@@ -727,6 +751,11 @@ document.getElementById('btnBuild').onclick = async () => {
   const res = await fetch('/api/build', { method: 'POST' });
   const json = await res.json();
   out.textContent = json.output || json.error || 'Concluído.';
+  if (json.ok) {
+    const prevGuid = currentGuid;
+    await loadAll();
+    if (prevGuid) selectCard(prevGuid);
+  }
 };
 
 document.addEventListener('keydown', (e) => {
