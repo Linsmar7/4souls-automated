@@ -13,6 +13,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -233,10 +234,12 @@ Responda APENAS com um objeto JSON válido (sem markdown, sem explicação fora 
 }}
 
 Regras importantes:
+- FORMATACAO DE TEXTO: Mesmo que a fonte da carta esteja toda em MAIUSCULAS, escreva "nome" em Capitalizacao Normal PT-BR (ex: "Alma de Inveja", "Rei dos Mendingos", "III. A Imperatriz") e "descricao" em frase normal (maiuscula so no inicio de frases, ex: "Ganhe 1c. Cada vez que voce morrer..."). NUNCA devolva texto inteiro em CAPS LOCK!
 - Para MONSTROS: se a carta NAO tiver Vida/Rolagem/Ataque (ex: bau, armadilha, evento), use tipo="EVENTO_MONSTRO". Se for uma Maldicao ("Maldicao!" / "Curse"), use tipo="MALDICAO" e inclua "M_CURSE" em tags.
 - Para TESOUROS: borda dourada = subtipo "ATIVO" (tem seta de virar), borda prata = subtipo "PASSIVO", simbolo de moedas ($) = subtipo "PAGO".
 - Para PERSONAGENS/ITENS INICIAIS com simbolo de infinito (Eterno): inclua "Eternal" em tags.
-- Se um efeito for simples e direto (ex: "+1c no inicio do turno", "+1 ataque", "ganhe 2 loots"), coloque em "efeitos" E deixe "notas" vazio. Se for complexo/condicional/unico, coloque em "notas" a regra completa e pode deixar "efeitos" vazio [].
+- Se um efeito for simples e direto (ex: "+1c no inicio do turno", "+1 ataque", "ganhe 2 loots"), coloque em "efeitos" E deixe "notas" vazio "".
+- Se a carta tiver regra especifica/complexa que precise de automacao manual, preencha "notas" com EXATAMENTE o mesmo texto da "descricao" (copie a descricao identica para "notas").
 - NUNCA invente numeros que nao estao na carta. Se nao tiver certeza de um numero, deixe null."""
 
 
@@ -283,6 +286,78 @@ def call_ollama_review(guid: str, model: str) -> dict:
     return sanitize_ai_card(guid, parsed, deck_name)
 
 
+PT_LOWER_WORDS = {
+    "a", "as", "o", "os", "e", "ou", "de", "da", "do", "das", "dos",
+    "em", "no", "na", "nos", "nas", "por", "para", "pra", "com", "sem",
+    "ao", "aos", "à", "às", "um", "uma", "uns", "umas", "que", "se", "sob", "sobre",
+}
+KEEP_UPPER_TOKENS = {
+    "HP", "ATK", "AAA", "D4", "D6", "D8", "D10", "D12", "D20", "D100",
+    "PHD", "SMB", "TNT", "RNG", "XP",
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI",
+}
+
+
+def _is_mostly_upper(text: str) -> bool:
+    letters = [ch for ch in text if ch.isalpha()]
+    if len(letters) < 3:
+        return False
+    upper = sum(1 for ch in letters if ch.isupper())
+    return (upper / len(letters)) >= 0.70
+
+
+def normalize_pt_title(text: str) -> str:
+    text = text.strip()
+    if not text or not _is_mostly_upper(text):
+        return text
+    words = text.split()
+    out = []
+    for i, w in enumerate(words):
+        core = re.sub(r"^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$", "", w)
+        if core.upper() in KEEP_UPPER_TOKENS:
+            out.append(w.upper())
+        elif i > 0 and not words[i - 1].endswith(".") and core.lower() in PT_LOWER_WORDS:
+            out.append(w.lower())
+        else:
+            # Capitaliza primeira letra alfabetica preservando pontuacao inicial
+            chars = list(w.lower())
+            for idx, ch in enumerate(chars):
+                if ch.isalpha():
+                    chars[idx] = ch.upper()
+                    break
+            out.append("".join(chars))
+    return " ".join(out)
+
+
+def normalize_pt_sentence(text: str) -> str:
+    text = text.strip()
+    if not text or not _is_mostly_upper(text):
+        return text
+    low = text.lower()
+    # Capitaliza inicio de texto, inicio de linha e apos . ! ?
+    res = []
+    cap_next = True
+    for ch in low:
+        if cap_next and ch.isalpha():
+            res.append(ch.upper())
+            cap_next = False
+        else:
+            res.append(ch)
+            if ch in ".!?\n":
+                cap_next = True
+            elif not ch.isspace() and ch not in "-•:(\"'" and ch.isdigit():
+                # Ex: "1-2: ganhe" -> mantem cap_next apos ':' abaixo
+                pass
+            elif ch == ":":
+                cap_next = True
+    out = "".join(res)
+    # Restaura siglas comuns (HP, ATK, D6, etc.)
+    for tok in ("HP", "ATK", "D4", "D6", "D8", "D10", "D12", "D20", "D100", "TNT"):
+        out = re.sub(rf"\b{tok.lower()}\b", tok, out)
+    return out
+
+
 def _to_int_or_none(v):
     if v is None or v == "" or isinstance(v, bool):
         return None
@@ -296,7 +371,7 @@ def sanitize_ai_card(guid: str, parsed: dict, deck_name: str) -> dict:
     db = load_db()
     existing = dict(db.get(guid, {}))
 
-    nome = str(parsed.get("nome") or existing.get("nome") or "").strip()
+    nome = normalize_pt_title(str(parsed.get("nome") or existing.get("nome") or ""))
     tipo = str(parsed.get("tipo") or existing.get("tipo") or DECK_DEFAULT_TIPO.get(deck_name, "TESOURO")).upper().strip()
     if tipo not in VALID_TIPOS:
         tipo = DECK_DEFAULT_TIPO.get(deck_name, "TESOURO")
@@ -312,13 +387,14 @@ def sanitize_ai_card(guid: str, parsed: dict, deck_name: str) -> dict:
     else:
         existing.pop("subtipo", None)
 
-    desc = str(parsed.get("descricao") or "").strip()
+    desc = normalize_pt_sentence(str(parsed.get("descricao") or ""))
     if desc:
         existing["descricao"] = desc
 
     notas = str(parsed.get("notas") or "").strip()
     if notas:
-        existing["notas"] = notas
+        # Regra: se tiver notas de automacao, usa exatamente o texto da descricao!
+        existing["notas"] = desc if desc else normalize_pt_sentence(notas)
     else:
         existing.pop("notas", None)
 
