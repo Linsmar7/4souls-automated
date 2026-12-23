@@ -63,11 +63,29 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #4a3f38; flex-shrink: 0; }
   .dot.ok { background: var(--green); }
   .dot.ready { background: var(--blue); box-shadow: 0 0 6px rgba(66,153,225,.65); }
+  .dot.ai { background: #ed8936; box-shadow: 0 0 6px rgba(237,137,54,.7); }
   .ready-pill {
     font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
     background: rgba(66,153,225,.2); color: #63b3ed; border: 1px solid var(--blue);
     margin-left: 5px; vertical-align: middle;
   }
+  .ai-pill {
+    font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: rgba(237,137,54,.2); color: #fbd38d; border: 1px solid #ed8936;
+    margin-left: 5px; vertical-align: middle;
+  }
+  .ai-bar {
+    background: #1e1814; border-bottom: 1px solid var(--border);
+    padding: 6px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px;
+  }
+  .ai-bar select { padding: 4px 8px; font-size: 12px; max-width: 280px; }
+  .btn-orange { background: #ed8936; color: #16100b; border-color: #ed8936; }
+  .sel-bar {
+    padding: 6px 10px; border-bottom: 1px solid var(--border); background: #161210;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11px;
+  }
+  .row-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .row-chk { width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
   .preview-col {
     border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column;
     align-items: center; gap: 10px; overflow-y: auto; background: #161311;
@@ -150,6 +168,17 @@
   <button class="btn btn-purple" id="btnBuild">Compilar & Copiar pro TTS</button>
 </header>
 
+<div class="ai-bar">
+  <strong style="color:#fbd38d;">🤖 Ollama IA:</strong>
+  <span id="aiOnlineBadge" class="badge">Verificando Ollama...</span>
+  <select id="aiModelSelect"><option value="huihui_ai/qwen2.5-vl-abliterated:7b">huihui_ai/qwen2.5-vl-abliterated:7b</option></select>
+  <button class="btn btn-sm btn-orange" id="btnAiOne">🤖 IA: Esta Carta</button>
+  <button class="btn btn-sm btn-orange" id="btnAiBatch">🤖 IA: Rodar Lote (0)</button>
+  <button class="btn btn-sm btn-red" id="btnAiStop" style="display:none;">⏹ Parar Lote</button>
+  <button class="btn btn-sm" id="btnAiCheck">↻ Reconectar Ollama</button>
+  <span id="aiProgressText" class="badge" style="color:#fbd38d; margin-left:auto;"></span>
+</div>
+
 <main>
   <aside class="sidebar">
     <div class="filters">
@@ -166,6 +195,7 @@
       <select id="fStatus">
         <option value="">Todas (Pendentes, Revisadas e Prontas)</option>
         <option value="pending">Somente Pendentes (ocultar revisadas e prontas)</option>
+        <option value="ai">Revisadas por IA (laranja) 🤖</option>
         <option value="reviewed">Revisadas (aguardando TTS) ✓</option>
         <option value="ready">PRONTO (enviadas pro TTS) ●</option>
         <option value="noted">Com Notas Pendentes</option>
@@ -180,6 +210,12 @@
           <span>Ocultar Revisadas</span>
         </label>
       </div>
+    </div>
+    <div class="sel-bar">
+      <button class="btn btn-sm" id="btnSel20">☑ +20 Pend.</button>
+      <button class="btn btn-sm" id="btnSelAll">☑ Visíveis</button>
+      <button class="btn btn-sm" id="btnSelClear">✕ Limpar</button>
+      <span id="selCount" class="badge" style="margin-left:auto;">0 sel.</span>
     </div>
     <div class="card-list" id="cardList"></div>
   </aside>
@@ -441,6 +477,16 @@ let currentGuid = null;
 let currentEffects = [];
 let currentTags = new Set();
 let clipboardCardData = null;
+let selectedGuids = new Set();
+let batchPollTimer = null;
+let lastBatchDoneCount = -1;
+
+function updateSelectionUI() {
+  const n = selectedGuids.size;
+  document.getElementById('selCount').textContent = `${n} sel.`;
+  const btn = document.getElementById('btnAiBatch');
+  btn.textContent = n > 0 ? `🤖 IA: Rodar Lote (${n} sel.)` : `🤖 IA: Rodar Próx. 10 Pend.`;
+}
 
 function refreshCloneDropdown() {
   const sel = document.getElementById('selCloneFrom');
@@ -502,9 +548,10 @@ async function loadAll() {
 function updateProgress() {
   const rev = allCards.filter(c => c.data && c.data.revisada).length;
   const ready = allCards.filter(c => c.data && c.data.enviadaTTS).length;
+  const ai = allCards.filter(c => c.data && c.data.revisadoIA && !c.data.revisada && !c.data.enviadaTTS).length;
   const total = allCards.length || 1;
   document.getElementById('progBar').style.width = ((rev / total) * 100).toFixed(1) + '%';
-  document.getElementById('progText').textContent = `${rev} / ${allCards.length} revisadas • ${ready} PRONTAS`;
+  document.getElementById('progText').textContent = `${rev} / ${allCards.length} rev. • ${ready} PRONTAS` + (ai > 0 ? ` • ${ai} IA` : '');
 }
 
 function applyFilters() {
@@ -520,7 +567,8 @@ function applyFilters() {
     if (hideRev && c.data && c.data.revisada && !c.data.enviadaTTS) return false;
     if (st === 'ready' && !(c.data && c.data.enviadaTTS)) return false;
     if (st === 'reviewed' && !(c.data && c.data.revisada && !c.data.enviadaTTS)) return false;
-    if (st === 'pending' && (c.data && (c.data.revisada || c.data.enviadaTTS))) return false;
+    if (st === 'ai' && !(c.data && c.data.revisadoIA && !c.data.revisada && !c.data.enviadaTTS)) return false;
+    if (st === 'pending' && (c.data && (c.data.revisada || c.data.enviadaTTS || c.data.revisadoIA))) return false;
     if (st === 'noted' && !(c.data && (c.data.notas || '').trim())) return false;
     if (q) {
       const hay = `${c.guid} ${c.data.nome || ''} ${c.data.descricao || ''} ${c.sprite.deck || ''}`.toLowerCase();
@@ -540,18 +588,32 @@ function renderList() {
     row.onclick = () => selectCard(c.guid);
     const effCount = (c.data.efeitos || []).length + (c.data.efeito ? 1 : 0);
     const effTag = effCount > 0 ? ` • ${effCount} ef.` : '';
-    const dotClass = c.data.enviadaTTS ? 'ready' : (c.data.revisada ? 'ok' : '');
-    const readyBadge = c.data.enviadaTTS ? '<span class="ready-pill">PRONTO</span>' : '';
+    const isReady = !!c.data.enviadaTTS;
+    const isRev = !!c.data.revisada;
+    const isAI = !!c.data.revisadoIA && !isRev && !isReady;
+    const dotClass = isReady ? 'ready' : (isRev ? 'ok' : (isAI ? 'ai' : ''));
+    const pill = isReady ? '<span class="ready-pill">PRONTO</span>' : (isAI ? '<span class="ai-pill">IA</span>' : '');
+    const titleTip = isReady ? 'PRONTO (enviada pro TTS)' : (isRev ? 'Revisada (aguardando TTS)' : (isAI ? 'Revisada por IA (aguardando sua conferência)' : 'Pendente'));
+    const chkChecked = selectedGuids.has(c.guid) ? 'checked' : '';
     row.innerHTML = `
-      <div>
-        <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong>${readyBadge}</div>
-        <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid}${effTag}</div>
+      <div class="row-left">
+        <input type="checkbox" class="row-chk" ${chkChecked} onclick="event.stopPropagation(); toggleSelectGuid('${c.guid}', this.checked);" />
+        <div>
+          <div><strong>${escapeHtml(c.data.nome || '(Sem nome)')}</strong>${pill}</div>
+          <div class="sub">${escapeHtml(c.sprite.deck)} • #${c.guid}${effTag}</div>
+        </div>
       </div>
-      <span class="dot ${dotClass}" title="${c.data.enviadaTTS ? 'PRONTO (enviada pro TTS)' : (c.data.revisada ? 'Revisada (aguardando enviar pro TTS)' : 'Pendente')}"></span>
+      <span class="dot ${dotClass}" title="${titleTip}"></span>
     `;
     listEl.appendChild(row);
   }
 }
+
+window.toggleSelectGuid = (guid, checked) => {
+  if (checked) selectedGuids.add(guid);
+  else selectedGuids.delete(guid);
+  updateSelectionUI();
+};
 
 function selectCard(guid) {
   const item = allCards.find(c => c.guid === guid);
@@ -836,6 +898,9 @@ function collectFormData(forceReviewed) {
   }
 
   existing.revisada = forceReviewed ? true : document.getElementById('edRevisada').checked;
+  if (existing.revisada) {
+    delete existing.revisadoIA;
+  }
   // Ao editar/salvar manualmente, volta a aguardar envio pro TTS (bolinha verde) ate clicar em Compilar & Copiar pro TTS
   delete existing.enviadaTTS;
   return existing;
@@ -911,7 +976,150 @@ document.getElementById('btnBuild').onclick = async () => {
   out.textContent = json.output || json.error || 'Concluído.';
   if (json.ok) {
     const prevGuid = currentGuid;
-    await loadAll();
+    await document.getElementById('btnSel20').onclick = () => {
+  let added = 0;
+  for (const c of filtered) {
+    if (added >= 20) break;
+    if (!c.data.revisada && !c.data.enviadaTTS && !c.data.revisadoIA && !selectedGuids.has(c.guid)) {
+      selectedGuids.add(c.guid);
+      added++;
+    }
+  }
+  updateSelectionUI();
+  renderList();
+};
+document.getElementById('btnSelAll').onclick = () => {
+  for (const c of filtered) selectedGuids.add(c.guid);
+  updateSelectionUI();
+  renderList();
+};
+document.getElementById('btnSelClear').onclick = () => {
+  selectedGuids.clear();
+  updateSelectionUI();
+  renderList();
+};
+
+async function checkOllama() {
+  const badge = document.getElementById('aiOnlineBadge');
+  const sel = document.getElementById('aiModelSelect');
+  try {
+    const res = await fetch('/api/ollama/status');
+    const st = await res.json();
+    if (st.online) {
+      badge.textContent = '● Online';
+      badge.style.color = '#68d391';
+      if (Array.isArray(st.models) && st.models.length > 0) {
+        sel.innerHTML = st.models.map(m => `<option value="${escapeHtml(m)}" ${m === st.defaultModel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
+      }
+    } else {
+      badge.textContent = '● Offline (inicie ollama serve)';
+      badge.style.color = '#fc8181';
+    }
+  } catch (e) {
+    badge.textContent = '● Erro';
+    badge.style.color = '#fc8181';
+  }
+}
+
+document.getElementById('btnAiCheck').onclick = checkOllama;
+
+document.getElementById('btnAiOne').onclick = async () => {
+  if (!currentGuid) return;
+  const model = document.getElementById('aiModelSelect').value;
+  const prog = document.getElementById('aiProgressText');
+  prog.textContent = `🤖 Analisando carta #${currentGuid} com ${model}...`;
+  try {
+    const res = await fetch('/api/ai/review-one', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guid: currentGuid, model })
+    });
+    const json = await res.json();
+    if (json.ok && json.data) {
+      const item = allCards.find(c => c.guid === currentGuid);
+      if (item) item.data = json.data;
+      selectCard(currentGuid);
+      updateProgress();
+      prog.textContent = `✓ IA revisou "${json.data.nome || currentGuid}" (bolinha laranja)!`;
+    } else {
+      prog.textContent = `Erro IA: ${json.error || 'falha'}`;
+    }
+  } catch (e) {
+    prog.textContent = `Erro IA: ${e.message}`;
+  }
+};
+
+async function pollBatchStatus() {
+  try {
+    const res = await fetch('/api/ai/batch/status');
+    const st = await res.json();
+    const prog = document.getElementById('aiProgressText');
+    const stopBtn = document.getElementById('btnAiStop');
+    if (st.running) {
+      stopBtn.style.display = 'inline-block';
+      prog.textContent = `🤖 Lote IA: ${st.done}/${st.total} (${st.currentName || st.currentGuid || '...'})` + (st.errors && st.errors.length ? ` • ${st.errors.length} erro(s)` : '');
+      if (st.done !== lastBatchDoneCount) {
+        lastBatchDoneCount = st.done;
+        const prev = currentGuid;
+        await loadAll();
+        if (prev) selectCard(prev);
+      }
+    } else {
+      stopBtn.style.display = 'none';
+      if (batchPollTimer) {
+        clearInterval(batchPollTimer);
+        batchPollTimer = null;
+      }
+      if (st.total > 0) {
+        prog.textContent = `✓ Lote IA finalizado: ${st.done}/${st.total}` + (st.errors && st.errors.length ? ` (${st.errors.length} erro(s))` : ' — confira as bolinhas laranjas!');
+        const prev = currentGuid;
+        await loadAll();
+        if (prev) selectCard(prev);
+      }
+    }
+  } catch (e) {}
+}
+
+document.getElementById('btnAiBatch').onclick = async () => {
+  let guids = Array.from(selectedGuids);
+  if (guids.length === 0) {
+    guids = filtered
+      .filter(c => !c.data.revisada && !c.data.enviadaTTS && !c.data.revisadoIA)
+      .slice(0, 10)
+      .map(c => c.guid);
+  }
+  if (guids.length === 0) {
+    document.getElementById('aiProgressText').textContent = 'Nenhuma carta pendente no filtro atual.';
+    return;
+  }
+  const model = document.getElementById('aiModelSelect').value;
+  lastBatchDoneCount = -1;
+  const res = await fetch('/api/ai/batch/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guids, model })
+  });
+  const json = await res.json();
+  if (json.ok) {
+    selectedGuids.clear();
+    updateSelectionUI();
+    renderList();
+    if (!batchPollTimer) batchPollTimer = setInterval(pollBatchStatus, 1500);
+    pollBatchStatus();
+  } else {
+    document.getElementById('aiProgressText').textContent = 'Erro: ' + (json.error || '?');
+  }
+};
+
+document.getElementById('btnAiStop').onclick = async () => {
+  await fetch('/api/ai/batch/stop', { method: 'POST' });
+  document.getElementById('aiProgressText').textContent = '⏹ Parando após a carta atual...';
+};
+
+loadAll();
+updateSelectionUI();
+checkOllama();
+pollBatchStatus();
     if (prevGuid) selectCard(prevGuid);
   }
 };
@@ -925,7 +1133,150 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); document.getElementById('btnPasteCard').click(); }
 });
 
+document.getElementById('btnSel20').onclick = () => {
+  let added = 0;
+  for (const c of filtered) {
+    if (added >= 20) break;
+    if (!c.data.revisada && !c.data.enviadaTTS && !c.data.revisadoIA && !selectedGuids.has(c.guid)) {
+      selectedGuids.add(c.guid);
+      added++;
+    }
+  }
+  updateSelectionUI();
+  renderList();
+};
+document.getElementById('btnSelAll').onclick = () => {
+  for (const c of filtered) selectedGuids.add(c.guid);
+  updateSelectionUI();
+  renderList();
+};
+document.getElementById('btnSelClear').onclick = () => {
+  selectedGuids.clear();
+  updateSelectionUI();
+  renderList();
+};
+
+async function checkOllama() {
+  const badge = document.getElementById('aiOnlineBadge');
+  const sel = document.getElementById('aiModelSelect');
+  try {
+    const res = await fetch('/api/ollama/status');
+    const st = await res.json();
+    if (st.online) {
+      badge.textContent = '● Online';
+      badge.style.color = '#68d391';
+      if (Array.isArray(st.models) && st.models.length > 0) {
+        sel.innerHTML = st.models.map(m => `<option value="${escapeHtml(m)}" ${m === st.defaultModel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
+      }
+    } else {
+      badge.textContent = '● Offline (inicie ollama serve)';
+      badge.style.color = '#fc8181';
+    }
+  } catch (e) {
+    badge.textContent = '● Erro';
+    badge.style.color = '#fc8181';
+  }
+}
+
+document.getElementById('btnAiCheck').onclick = checkOllama;
+
+document.getElementById('btnAiOne').onclick = async () => {
+  if (!currentGuid) return;
+  const model = document.getElementById('aiModelSelect').value;
+  const prog = document.getElementById('aiProgressText');
+  prog.textContent = `🤖 Analisando carta #${currentGuid} com ${model}...`;
+  try {
+    const res = await fetch('/api/ai/review-one', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guid: currentGuid, model })
+    });
+    const json = await res.json();
+    if (json.ok && json.data) {
+      const item = allCards.find(c => c.guid === currentGuid);
+      if (item) item.data = json.data;
+      selectCard(currentGuid);
+      updateProgress();
+      prog.textContent = `✓ IA revisou "${json.data.nome || currentGuid}" (bolinha laranja)!`;
+    } else {
+      prog.textContent = `Erro IA: ${json.error || 'falha'}`;
+    }
+  } catch (e) {
+    prog.textContent = `Erro IA: ${e.message}`;
+  }
+};
+
+async function pollBatchStatus() {
+  try {
+    const res = await fetch('/api/ai/batch/status');
+    const st = await res.json();
+    const prog = document.getElementById('aiProgressText');
+    const stopBtn = document.getElementById('btnAiStop');
+    if (st.running) {
+      stopBtn.style.display = 'inline-block';
+      prog.textContent = `🤖 Lote IA: ${st.done}/${st.total} (${st.currentName || st.currentGuid || '...'})` + (st.errors && st.errors.length ? ` • ${st.errors.length} erro(s)` : '');
+      if (st.done !== lastBatchDoneCount) {
+        lastBatchDoneCount = st.done;
+        const prev = currentGuid;
+        await loadAll();
+        if (prev) selectCard(prev);
+      }
+    } else {
+      stopBtn.style.display = 'none';
+      if (batchPollTimer) {
+        clearInterval(batchPollTimer);
+        batchPollTimer = null;
+      }
+      if (st.total > 0) {
+        prog.textContent = `✓ Lote IA finalizado: ${st.done}/${st.total}` + (st.errors && st.errors.length ? ` (${st.errors.length} erro(s))` : ' — confira as bolinhas laranjas!');
+        const prev = currentGuid;
+        await loadAll();
+        if (prev) selectCard(prev);
+      }
+    }
+  } catch (e) {}
+}
+
+document.getElementById('btnAiBatch').onclick = async () => {
+  let guids = Array.from(selectedGuids);
+  if (guids.length === 0) {
+    guids = filtered
+      .filter(c => !c.data.revisada && !c.data.enviadaTTS && !c.data.revisadoIA)
+      .slice(0, 10)
+      .map(c => c.guid);
+  }
+  if (guids.length === 0) {
+    document.getElementById('aiProgressText').textContent = 'Nenhuma carta pendente no filtro atual.';
+    return;
+  }
+  const model = document.getElementById('aiModelSelect').value;
+  lastBatchDoneCount = -1;
+  const res = await fetch('/api/ai/batch/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guids, model })
+  });
+  const json = await res.json();
+  if (json.ok) {
+    selectedGuids.clear();
+    updateSelectionUI();
+    renderList();
+    if (!batchPollTimer) batchPollTimer = setInterval(pollBatchStatus, 1500);
+    pollBatchStatus();
+  } else {
+    document.getElementById('aiProgressText').textContent = 'Erro: ' + (json.error || '?');
+  }
+};
+
+document.getElementById('btnAiStop').onclick = async () => {
+  await fetch('/api/ai/batch/stop', { method: 'POST' });
+  document.getElementById('aiProgressText').textContent = '⏹ Parando após a carta atual...';
+};
+
 loadAll();
+updateSelectionUI();
+checkOllama();
+pollBatchStatus();
 </script>
 </body>
 </html>

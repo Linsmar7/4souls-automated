@@ -9,6 +9,9 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Cache local de sprite sheets para revisao por IA (Ollama)
+.cache/
+
 # Arquivos temporarios / editores
 .DS_Store
 Thumbs.db
