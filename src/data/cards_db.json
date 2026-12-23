@@ -76,24 +76,13 @@
     "tipo": "TESOURO"
   },
   "00df77": {
-    "descricao": "Você deve atacar no seu turno, se possível. (Quando isso entrar em jogo, dê isso para um jogador. Quando morrer, descarte isso.)",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Descarte a carta quando o jogador morrer",
-        "kind": "destroyChosenItem",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "descricao": "Você deve atacar no seu turno, se possível.",
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Maldição Luxúria de Sangue",
-    "notas": "Você deve atacar no seu turno, se possível. (Quando isso entrar em jogo, dê isso para um jogador. Quando morrer, descarte isso.)",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Você deve atacar no seu turno, se possível.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
       "M_CURSE"
     ],
@@ -220,31 +209,30 @@
     "tipo": "ITEM_INICIAL"
   },
   "021536": {
-    "almas": 1,
     "ataque": 2,
     "descricao": "Quando ele morrer, expanda os slots de monstros em 2.",
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Expande os slots de monstros em 2",
-        "kind": "extraLootPlay",
+        "desc": "+2 slots de monstros",
+        "kind": "expandMonsterSlots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Enxame",
-    "notas": "Quando ele morrer, expanda os slots de monstros em 2.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando ele morrer, expanda os slots de monstros em 2.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -280,24 +268,21 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cada jogador sofre 1 de dano",
-        "kind": "damageAllPlayers",
+        "desc": "Role d6 e ganhe Xc",
+        "kind": "rollGainCoins",
         "mode": "simple",
-        "target": "allPlayers",
-        "trigger": "onCombatDamageTaken"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Tumor Amaldiçoado",
-    "notas": "Cada vez que um jogador rolar 4. Cada jogador sofre 1 de dano",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que um jogador rolar 4. Cada jogador sofre 1 de dano\nRecompensa: Role-, ganhe Xc, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE",
       "M_CURSED"
     ],
     "tipo": "MONSTRO",
@@ -685,32 +670,25 @@
     "tipo": "TESOURO"
   },
   "08e85e": {
-    "descricao": "No final do seu turno, descarte x cartas de loot e perca xç, onde x é o número de almas que você possui.",
+    "descricao": "No final do seu turno, descarte X cartas de loot e perca Xc, onde X é o número de almas que você possui.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Perca 1ç",
+        "amountExpr": "soulCount",
+        "desc": "Maldicao do Vazio: perca Xc (X=almas)",
         "kind": "loseCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onPlayerDeath"
-      },
-      {
-        "amount": 1,
-        "desc": "Descarte 1 carta de loot",
-        "kind": "drawLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
+    "maldicaoAoMorrer": "manter",
     "nome": "Maldição do Vazio",
-    "notas": "No final do seu turno, descarte x cartas de loot e perca xç, onde x é o número de almas que você possui.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "No final do seu turno, descarte X cartas de loot e perca Xc, onde X é o número de almas que você possui.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_CURSE",
       "REQUIEM"
     ],
@@ -768,31 +746,18 @@
   "096f51": {
     "ataque": 2,
     "descricao": "Cada vez que isso causar dano de combate, isso causa 1 de dano para cada monstro.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Causa 1 de dano para cada monstro",
-        "kind": "damageAllMonsters",
-        "mode": "simple",
-        "target": "combatMonster",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Redondinho",
-    "notas": "Cada vez que isso causar dano de combate, isso causa 1 de dano para cada monstro.",
+    "notasImplementadas": "Cada vez que isso causar dano de combate, isso causa 1 de dano para cada monstro.",
     "recompensas": {
       "moedas": 6
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -962,28 +927,25 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Reduz a rolagem de ataque do jogador atacante em 1",
-        "kind": "damageSelf",
+        "desc": "Atacante -1 na proxima rolagem",
+        "kind": "attackerNextRollPenalty",
         "mode": "simple",
-        "target": "activePlayer",
+        "target": "self",
         "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Mordizita",
-    "notas": "Cada vez que isso sofre dano de combate, o jogador atacante recebe -1 em sua próxima rolagem de ataque neste turno.",
+    "notasImplementadas": "Cada vez que isso sofre dano de combate, o jogador atacante recebe -1 em sua próxima rolagem de ataque neste turno.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -1114,34 +1076,23 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "O jogador escolhido ganha 5 moedas.",
+        "desc": "Outro jogador ganha 5c",
         "kind": "gainCoins",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onPlayerDeath"
-      },
-      {
-        "amount": 1,
-        "desc": "Causa 1 dano ao jogador atacante se rolar 6.",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onAttackRoll"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Ossudo Encantado",
-    "notas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. Ele ganha 5c. Cada vez que o jogador atacante rolar uma jogada de ataque de 6, cause de 1 dano em um jogador.",
+    "notasImplementadas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. Ele ganha 5c. Cada vez que o jogador atacante rolar uma jogada de ataque de 6, cause de 1 dano em um jogador.",
     "recompensas": {
       "moedas": 5
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -1397,48 +1348,20 @@
     "tipo": "TESOURO"
   },
   "12a90b": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 1,
     "descricao": "Quando isso for sofrer dano, cada jogador vivo vota entre chicote ou recuar. Se o chicote vencer, evite o dano e cada jogador não ativo sofre 1 dano. Se recuar vencer ou houver empate, o jogador ativo ganha 1 loot.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1 loot",
-        "kind": "gainLoot",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Cada jogador não ativo sofre 1 dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "O jogador ativo ganha 1c",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "chooseActivePlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "O Açoite",
-    "notas": "Quando isso for sofrer dano, cada jogador vivo vota entre chicote ou recuar. Se o chicote vencer, evite o dano e cada jogador não ativo sofre 1 dano. Se recuar vencer ou houver empate, o jogador ativo ganha 1 loot.",
+    "notasImplementadas": "Quando isso for sofrer dano, cada jogador vivo vota entre chicote ou recuar. Se o chicote vencer, evite o dano e cada jogador não ativo sofre 1 dano. Se recuar vencer ou houver empate, o jogador ativo ganha 1 loot.",
     "recompensas": {
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
     ],
@@ -1877,29 +1800,20 @@
     "tipo": "TESOURO"
   },
   "1bbbee": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 2,
     "descricao": "Quando um ataque for declarado sobre isso, o jogador ativo escolhe outro jogador. Esse jogador deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer neste ataque. Se isso morrer neste turno, o outro jogador ganha +1 tesouro.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "O outro jogador ganha +1 tesouro",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Irmãs Vis",
-    "notas": "Quando um ataque for declarado sobre isso, o jogador ativo escolhe outro jogador. Esse jogador deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer neste ataque. Se isso morrer neste turno, o outro jogador ganha +1 tesouro.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando um ataque for declarado sobre isso, o jogador ativo escolhe outro jogador. Esse jogador deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer neste ataque. Se isso morrer neste turno, o outro jogador ganha +1 tesouro.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -2039,29 +1953,24 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Coloca as 5 primeiras cartas de loot de volta no deck",
-        "kind": "drawLoot",
+        "desc": "Olhe 5 do topo de loot",
+        "kind": "peekDeck4",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Gordo Espiador",
-    "notas": "Quando isso morrer, olhe as 5 primeiras cartas do deck de loot e coloque-as de volta em qualquer ordem.",
+    "notasImplementadas": "Quando isso morrer, olhe as 5 primeiras cartas do deck de loot e coloque-as de volta em qualquer ordem.",
     "recompensas": {
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
       "M_BASIC",
-      "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -2108,23 +2017,12 @@
   },
   "1eb7e5": {
     "descricao": "No final do seu turno, desative cada item que você possui e o seu personagem.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Cancela o próximo efeito em pilha",
-        "kind": "cancelNextOnStack",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Maldição do Impulso",
-    "notas": "No final do seu turno, desative cada item que você possui e o seu personagem.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "No final do seu turno, desative cada item que você possui e o seu personagem.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
       "M_CURSE"
     ],
@@ -2289,30 +2187,21 @@
     "tipo": "ITEM_INICIAL"
   },
   "2196fc": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 2,
     "descricao": "O jogador ativo deve atacar isso uma vez a cada turno, se possível",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "O jogador ativo ganha 1 tesouro",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onTurnStart"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Krampus",
-    "notas": "O jogador ativo deve atacar isso uma vez a cada turno, se possível",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "O jogador ativo deve atacar isso uma vez a cada turno, se possível",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -2351,26 +2240,14 @@
     "vida": 3
   },
   "22b47f": {
-    "descricao": "Cada jogador rola- 1-2: Eles pulam o seu proximo turno",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Pula o próximo turno",
-        "kind": "onMissedAttackRoll",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onTurnStart"
-      }
-    ],
+    "descricao": "Cada jogador rola-\n1-2: Eles pulam o seu proximo turno",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Transbordar!",
-    "notas": "Cada jogador rola- 1-2: Eles pulam o seu proximo turno",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada jogador rola-\n1-2: Eles pulam o seu proximo turno",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_BAD",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "EVENTO_MONSTRO"
@@ -2471,16 +2348,14 @@
   },
   "27049c": {
     "descricao": "Revele as cartas do topo do deck de monstros até revelar 2 cartas de chefe. Coloque-os em um ou mais slots de monstros que não estão sendo atacados e o restante em descarte. O jogador ativo deve fazer um ataque adicional em um deles neste turno.",
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Rushar o Chefe!",
-    "notas": "Revele as cartas do topo do deck de monstros até revelar 2 cartas de chefe. Coloque-os em um ou mais slots de monstros que não estão sendo atacados e o restante em descarte. O jogador ativo deve fazer um ataque adicional em um deles neste turno.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Revele as cartas do topo do deck de monstros até revelar 2 cartas de chefe. Coloque-os em um ou mais slots de monstros que não estão sendo atacados e o restante em descarte. O jogador ativo deve fazer um ataque adicional em um deles neste turno.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BAD",
-      "M_BOSS"
+      "M_BAD"
     ],
     "tipo": "EVENTO_MONSTRO"
   },
@@ -2511,32 +2386,27 @@
   "27b894": {
     "almas": 0,
     "ataque": 0,
-    "descricao": "Quando isso morrer, após ganhar as recompensas, escolha outro jogador. O jogador ganha 10¢",
+    "descricao": "Quando isso morrer, após ganhar as recompensas, escolha outro jogador. O jogador ganha 10c",
     "efeitos": [
       {
         "amount": 10,
-        "desc": "O jogador ganha 10¢",
+        "desc": "Outro jogador ganha 10c",
         "kind": "gainCoins",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Ganancioso Encantado",
-    "notas": "Quando isso morrer, após ganhar as recompensas, escolha outro jogador. O jogador ganha 10¢",
+    "notasImplementadas": "Quando isso morrer, após ganhar as recompensas, escolha outro jogador. O jogador ganha 10c",
     "recompensas": {
-      "moedas": 10
+      "moedas": 6
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 6,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -2776,27 +2646,25 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Rerolagem de 5 cartas de Monstros",
-        "kind": "rerollItem",
+        "desc": "Olhe 5 do topo de monstros",
+        "kind": "peekDeck4",
         "mode": "simple",
-        "target": "chooseMonsterOrPlayer",
-        "trigger": "onMonsterKilled"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "O Caído",
-    "notas": "Quando isso morrer, olhe as 5 cartas do topo do deck de Monstros e coloque-as de volta em qualquer ordem.",
+    "notasImplementadas": "Quando isso morrer, olhe as 5 cartas do topo do deck de Monstros e coloque-as de volta em qualquer ordem.",
     "recompensas": {
-      "almas": 1
+      "tesouros": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -2804,30 +2672,17 @@
   "2b6f3f": {
     "ataque": 1,
     "descricao": "Cada vez que um jogador rolar 3, cada monstro ganha -1 dado até o final do turno.",
-    "efeitos": [
-      {
-        "amount": -1,
-        "desc": "Reduz o rolado de todos os monstros em 1",
-        "kind": "damageAllMonsters",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onRoll"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Cérebro Sagrado",
-    "notas": "Cada vez que um jogador rolar 3, cada monstro ganha -1 dado até o final do turno.",
+    "notasImplementadas": "Cada vez que um jogador rolar 3, cada monstro ganha -1 dado até o final do turno.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -2835,31 +2690,21 @@
     "vida": 2
   },
   "2bea83": {
-    "almas": 4,
     "ataque": 1,
     "descricao": "Cada vez que isso causa dano de combate, o jogador atacante recebe +1 em sua próxima jogada de ataque neste turno.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Recebe +1 em sua próxima jogada de ataque neste turno",
-        "kind": "extraAttack",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Minhoca Redonda",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso causa dano de combate, o jogador atacante recebe +1 em sua próxima jogada de ataque neste turno.",
+    "recompensas": {
+      "moedas": 4
+    },
+    "revisada": true,
     "rolagem": 5,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 1
@@ -2918,25 +2763,23 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Descarte 2 carta de loot",
-        "kind": "drawLoot",
+        "desc": "Descarte 2 cartas de loot",
+        "kind": "forceDiscardLoot",
         "mode": "simple",
-        "target": "chooseMonster",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Traumatismo Craniano",
-    "notas": "Descarte 2 carta de loot",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Descarte 2 carta de loot",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BAD",
-      "M_CURSE"
+      "M_BAD"
     ],
-    "tipo": "MONSTRO"
+    "tipo": "EVENTO_MONSTRO"
   },
   "2d8495": {
     "ataque": 1,
@@ -2944,28 +2787,25 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cada jogador sofre 1 ponto de dano",
+        "desc": "Cada jogador sofre 1 dano",
         "kind": "damageAllPlayers",
         "mode": "simple",
-        "target": "allPlayers",
-        "trigger": "onMonsterKilled"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Mosquito",
-    "notas": "Quando ele morrer, cada jogador sofre 1 ponto de dano",
+    "notasImplementadas": "Quando ele morrer, cada jogador sofre 1 ponto de dano",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 1
@@ -3212,55 +3052,49 @@
     "tipo": "TESOURO"
   },
   "3217a3": {
-    "almas": 1,
-    "descricao": "Role-1-2: Previne os próximos 2 pontos de dano que você sofreria neste turno. Você pode atacar mais uma vez neste turno. 3-5: Ganhe 7c. 6: Isso se torna uma alma.",
+    "descricao": "Role-\n1-2: Previne os próximos 2 pontos de dano que você sofreria neste turno. Você pode atacar mais uma vez neste turno.\n3-5: Ganhe 7c.\n6: Isso se torna uma alma.",
     "efeitos": [
       {
-        "amount": 2,
-        "desc": "Previne 2 pontos de dano",
-        "kind": "preventDamage",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
-        "amount": 1,
-        "desc": "Permite ataque adicional",
-        "kind": "extraAttack",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
-        "amount": 7,
-        "desc": "Ganha 7 moedas",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
-        "amount": 1,
-        "desc": "Torna-se uma alma",
-        "kind": "almaBonus",
-        "mode": "simple",
-        "target": "self",
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 2,
+            "desc": "Bau Sagrado (1-2): previne 2 dano (+1 ataque)",
+            "kind": "preventDamage",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 7,
+            "desc": "Bau Sagrado (3-5): +7c",
+            "kind": "gainCoins",
+            "max": 5,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Bau Sagrado (6): vira Alma!",
+            "kind": "lostSoul",
+            "max": 6,
+            "min": 6,
+            "target": "self"
+          }
+        ],
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Baú Sagrado",
-    "notas": "Role-1-2: Previne os próximos 2 pontos de dano que você sofreria neste turno. Você pode atacar mais uma vez neste turno. 3-5: Ganhe 7c. 6: Isso se torna uma alma.",
-    "revisada": false,
-    "revisadoIA": true,
-    "subtipo": "PASSIVO",
+    "notasImplementadas": "Role-\n1-2: Previne os próximos 2 pontos de dano que você sofreria neste turno. Você pode atacar mais uma vez neste turno.\n3-5: Ganhe 7c.\n6: Isso se torna uma alma.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_CURSE",
       "M_GOOD"
     ],
-    "tipo": "LOOT"
+    "tipo": "EVENTO_MONSTRO"
   },
   "3280f2": {
     "descricao": "Toda vez que um monstro morrer, ponha um ponto nisto.\nRemova 1 ou mais pontos disto: Loot 1. Se 3 ou mais pontos foram removidos, dê um de dano a um monstro ao invés disso",
@@ -3951,26 +3785,17 @@
     "almas": 1,
     "ataque": 1,
     "descricao": "Quando o jogador ativo for ganhar essa alma, ele escolhe outro jogador. Aquele jogador ganha esta alma.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que voce morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Monstro Encantado",
-    "notas": "Quando o jogador ativo for ganhar essa alma, ele escolhe outro jogador. Aquele jogador ganha esta alma.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando o jogador ativo for ganhar essa alma, ele escolhe outro jogador. Aquele jogador ganha esta alma.",
+    "recompensas": {
+      "tesouros": 2
+    },
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -4104,31 +3929,18 @@
     "almas": 1,
     "ataque": 2,
     "descricao": "Isso só sofre dano de combate em jogadas de ataque de 2. Quando o jogador atacante fizer sua segunda jogada de ataque neste turno, após o dano de combate, cancele o ataque.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Cancela o ataque do jogador atacante se a segunda jogada de ataque for feita neste turno",
-        "kind": "cancelAttack",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Cocozinhos",
-    "notas": "Isso só sofre dano de combate em jogadas de ataque de 2. Quando o jogador atacante fizer sua segunda jogada de ataque neste turno, após o dano de combate, cancele o ataque.",
+    "notasImplementadas": "Isso só sofre dano de combate em jogadas de ataque de 2. Quando o jogador atacante fizer sua segunda jogada de ataque neste turno, após o dano de combate, cancele o ataque.",
     "recompensas": {
-      "almas": 1,
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 2,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -4163,30 +3975,18 @@
   "41445c": {
     "ataque": 1,
     "descricao": "O jogador atacante também causa dano de combate a isso em rolada de ataque de 1.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Causa dano de combate de 1 no ataque",
-        "kind": "damageCombatMonster",
-        "mode": "simple",
-        "target": "combatMonster",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Cavaleiro",
-    "notas": "O jogador atacante também causa dano de combate a isso em rolada de ataque de 1.",
+    "notasImplementadas": "O jogador atacante também causa dano de combate a isso em rolada de ataque de 1.",
     "recompensas": {
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 6,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BASIC",
-      "M_BOSS"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -4556,29 +4356,17 @@
   "45c819": {
     "ataque": 1,
     "descricao": "Isso sofre dano em rolagem sim e rolagem não",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Sofre dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Nulo",
-    "notas": "Isso sofre dano em rolagem sim e rolagem não",
+    "notasImplementadas": "Isso sofre dano em rolagem sim e rolagem não",
     "recompensas": {
       "moedas": 6
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -4803,22 +4591,28 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Causa 1 de dano a cada jogador não ativo",
+        "desc": "1 dano em cada jogador nao ativo",
         "kind": "dealDamage",
         "mode": "simple",
         "target": "otherPlayers",
         "trigger": "onCombatDamageTaken"
+      },
+      {
+        "amount": 1,
+        "desc": "Role d6 e ganhe Xc",
+        "kind": "rollGainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Cópia Amaldiçoada",
-    "notas": "Cada vez que isso sofrer dano, cause 1 de dano a cada jogador não ativo.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso sofrer dano, cause 1 de dano a cada jogador não ativo.\nRecompensa: Role-, ganhe Xc, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "M_CURSE",
       "M_CURSED",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
@@ -4845,30 +4639,16 @@
   "4b8ca1": {
     "ataque": 1,
     "descricao": "Cada vez que um monstro morrer, o jogador ativo pode atacar mais uma vez neste turno.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "O jogador ativo pode atacar mais uma vez neste turno",
-        "kind": "extraAttack",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Portal Sagrado",
+    "notasImplementadas": "Cada vez que um monstro morrer, o jogador ativo pode atacar mais uma vez neste turno.",
     "recompensas": {
       "moedas": 5
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -5025,22 +4805,20 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cancele todos os efeitos ativos",
-        "kind": "cancelAll",
+        "desc": "Armadilha!: termina turno e cancela Pilha",
+        "kind": "theFoolEndTurn",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnEnd"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Armadilha!",
-    "notas": "Termine o turno. Cancele tudo que não resolveu.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Termine o turno. Cancele tudo que não resolveu.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_BAD",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "EVENTO_MONSTRO"
@@ -5295,31 +5073,30 @@
     "tipo": "LOOT"
   },
   "501c75": {
-    "almas": 6,
     "ataque": 2,
     "descricao": "Cada vez que isso levar dano, cada jogador não-ativo sofre 1 ponto de dano",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cada jogador não-ativo sofre 1 ponto de dano",
-        "kind": "damageAllPlayers",
+        "desc": "1 dano em cada jogador nao ativo",
+        "kind": "dealDamage",
         "mode": "simple",
-        "target": "chooseOtherPlayer",
+        "target": "otherPlayers",
         "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Tumor",
-    "notas": "Cada vez que isso levar dano, cada jogador não-ativo sofre 1 ponto de dano",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso levar dano, cada jogador não-ativo sofre 1 ponto de dano",
+    "recompensas": {
+      "moedas": 6
+    },
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -5519,35 +5296,24 @@
   "54ac5a": {
     "almas": 0,
     "ataque": 2,
-    "descricao": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele rola e ganha xç. Cada vez que isso causar dano a um jogador, o jogador perde 2ç.",
+    "descricao": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele rola e ganha Xc, onde X é o resultado da rolagem.\nCada vez que isso causar dano a um jogador, o jogador perde 2c",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "O jogador escolhido ganha 1ç",
-        "kind": "gainCoins",
+        "desc": "Role d6 e ganhe Xc",
+        "kind": "rollGainCoins",
         "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onPlayerDeath"
-      },
-      {
-        "amount": 2,
-        "desc": "O jogador atingido perde 2ç",
-        "kind": "loseCoins",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Keeper Encantado",
-    "notas": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele rola e ganha xç. Cada vez que isso causar dano a um jogador, o jogador perde 2ç.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele rola e ganha Xc, onde X é o resultado da rolagem.\nCada vez que isso causar dano a um jogador, o jogador perde 2c\n\nRecompensa: Role-, ganhe Xc, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -5852,30 +5618,26 @@
     "tipo": "LOOT"
   },
   "599c7d": {
-    "almas": 1,
     "ataque": 1,
     "descricao": "Cada vez que um jogador rolar 3. Cada monstro cura 2",
     "efeitos": [
       {
-        "amount": 2,
-        "desc": "Cada monstro cura 2",
-        "kind": "healMonster",
+        "amount": 1,
+        "desc": "Role d6 e ganhe X loot",
+        "kind": "rollGainLoots",
         "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Globin Amaldiçoado",
-    "notas": "Cada vez que um jogador rolar 3. Cada monstro cura 2",
-    "revisada": false,
-    "revisadoIA": true,
-    "rolagem": 3,
+    "notasImplementadas": "Cada vez que um jogador rolar 3. Cada monstro cura 2\nRecompensa: Role-, ganhe X loot, onde X é o resultado da rolagem",
+    "revisada": true,
+    "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE",
       "M_CURSED"
     ],
     "tipo": "MONSTRO",
@@ -5998,41 +5760,21 @@
     "tipo": "LOOT"
   },
   "5abe2d": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 1,
-    "descricao": "Cada vez que isso causar dano, o jogador ativo rola- 1-3: cause 1 de dano ao jogador à sua direita. 4-6: cause 1 de dano ao jogador à sua esquerda",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Cause 1 damage to the player to the right",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Cause 1 damage to the player to the left",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "descricao": "Cada vez que isso causar dano, o jogador ativo rola-\n1-3: cause 1 de dano ao jogador à sua direita.\n4-6: cause 1 de dano ao jogador à sua esquerda",
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Monstro II",
-    "notas": "Cada vez que isso causar dano, o jogador ativo rola- 1-3: cause 1 de dano ao jogador à sua direita. 4-6: cause 1 de dano ao jogador à sua esquerda",
+    "notasImplementadas": "Cada vez que isso causar dano, o jogador ativo rola-\n1-3: cause 1 de dano ao jogador à sua direita.\n4-6: cause 1 de dano ao jogador à sua esquerda",
     "recompensas": {
       "tesouros": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
       "M_BOSS",
-      "M_CURSE",
       "ONLY_MULTIPLAYER"
     ],
     "tipo": "MONSTRO",
@@ -6124,31 +5866,18 @@
   "5d70ad": {
     "almas": 0,
     "ataque": 1,
-    "descricao": "Cada vez que um jogador declara um ataque, o jogador ativo rola- 1-2: Cause 1 de dano a esse jogador.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Cause 1 damage to the active player",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onMissedAttackRoll"
-      }
-    ],
+    "descricao": "Cada vez que um jogador declara um ataque, o jogador ativo rola-\n1-2: Cause 1 de dano a esse jogador.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Chicoteador",
-    "notas": "Cada vez que um jogador declara um ataque, o jogador ativo rola- 1-2: Cause 1 de dano a esse jogador.",
+    "notasImplementadas": "Cada vez que um jogador declara um ataque, o jogador ativo rola-\n1-2: Cause 1 de dano a esse jogador.",
     "recompensas": {
       "moedas": 5
     },
-    "revisada": false,
-    "revisadoIA": true,
-    "rolagem": 2,
+    "revisada": true,
+    "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -6160,95 +5889,99 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Expandir slots de monstro em 1",
-        "kind": "drawLoot",
+        "desc": "+1 slot de monstros",
+        "kind": "expandMonsterSlots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       },
       {
         "amount": 1,
-        "desc": "O jogador ativo deve fazer um ataque adicional",
+        "desc": "+1 ataque adicional",
         "kind": "extraAttack",
         "mode": "simple",
         "target": "activePlayer",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Gordo Dilacerado",
+    "notasImplementadas": "Quando isso morrer, expanda os slots de monstro em 1. O jogador ativo deve fazer um ataque adicional.",
     "recompensas": {
       "tesouros": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
     "vida": 5
   },
   "5f1a44": {
-    "descricao": "Escolha um jogador ou monstro, então role-1-4: você e aquele jogador ou monstro sofrem 2 de dano. 5-6: aquele jogador ou monstro sofrem 4 de dano.",
+    "descricao": "Escolha um jogador ou monstro, então role-\n1-4: você e aquele jogador ou monstro sofrem 2 de dano.\n5-6: aquele jogador ou monstro sofrem 4 de dano.",
     "efeitos": [
       {
-        "amount": 2,
-        "desc": "Sofre 2 de dano",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "chooseMonsterOrPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 4,
-        "desc": "Sofre 4 de dano",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "chooseMonsterOrPlayer",
-        "trigger": "onCombatDamageTaken"
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 2,
+            "desc": "Barril TNT (1-4): voce e alvo sofrem 2 dano",
+            "kind": "dealDamage",
+            "max": 4,
+            "min": 1,
+            "target": "chooseMonsterOrPlayer"
+          },
+          {
+            "amount": 4,
+            "desc": "Barril TNT (5-6): alvo sofre 4 dano",
+            "kind": "dealDamage",
+            "max": 6,
+            "min": 5,
+            "target": "chooseMonsterOrPlayer"
+          }
+        ],
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Barril TNT",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Escolha um jogador ou monstro, então role-\n1-4: você e aquele jogador ou monstro sofrem 2 de dano.\n5-6: aquele jogador ou monstro sofrem 4 de dano.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "M_CURSE",
       "M_GOOD",
       "REQUIEM"
     ],
     "tipo": "EVENTO_MONSTRO"
   },
   "5f8f00": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 1,
-    "descricao": "Cada vez que isso sofrer dano, ele perde -1d5 até o fim do turno",
+    "descricao": "Cada vez que isso sofrer dano, ele perde -1 de dado até o fim do turno",
     "efeitos": [
       {
-        "amount": 1,
-        "desc": "Perde 1d5",
-        "kind": "loseCoins",
+        "amount": -1,
+        "desc": "Brownie: -1 dado ate fim do turno",
+        "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
         "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Brownie",
-    "notas": "Cada vez que isso sofrer dano, ele perde -1d5 até o fim do turno",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso sofrer dano, ele perde -1 de dado até o fim do turno",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -6324,31 +6057,19 @@
   "610985": {
     "ataque": 1,
     "descricao": "Cada vez que o jogador atacante rolar 6 em uma jogada de ataque, o jogador recebe 1 de dano.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Recebe 1 de dano se rolar 6",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onAttackRoll"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Cérebro",
-    "notas": "Cada vez que o jogador atacante rolar 6 em uma jogada de ataque, o jogador recebe 1 de dano.",
+    "notasImplementadas": "Cada vez que o jogador atacante rolar 6 em uma jogada de ataque, o jogador recebe 1 de dano.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
-    "rolagem": 6,
+    "revisada": true,
+    "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -6551,38 +6272,28 @@
   "6459f8": {
     "almas": 0,
     "ataque": 1,
-    "descricao": "Quando isso morrer, depois de ganhar recompensas. Escolha outro jogador. Ele ganha 2 loots cada vez que isso causa dano a um jogador, o jogador descarta uma carta de loot.",
+    "descricao": "Quando isso morrer, depois de ganhar recompensas. Escolha outro jogador. Ele ganha 2 loots.\nCada vez que isso causa dano a um jogador, o jogador descarta uma carta de loot.",
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Escolha outro jogador. Ele ganha 2 loots.",
-        "kind": "gainLoots",
+        "desc": "Outro jogador ganha 2 loots",
+        "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
-      },
-      {
-        "amount": 1,
-        "desc": "O jogador descarta uma carta de loot.",
-        "kind": "loseLoot",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Gordo Encantado",
-    "notas": "Quando isso morrer, depois de ganhar recompensas. Escolha outro jogador. Ele ganha 2 loots cada vez que isso causa dano a um jogador, o jogador descarta uma carta de loot.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso morrer, depois de ganhar recompensas. Escolha outro jogador. Ele ganha 2 loots.\nCada vez que isso causa dano a um jogador, o jogador descarta uma carta de loot.",
+    "recompensas": {
+      "loots": 2
+    },
+    "revisada": true,
     "rolagem": 2,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -6684,78 +6395,57 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "657de3": {
-    "almas": 0,
+    "almas": 1,
     "ataque": 2,
-    "descricao": "Pois criaste as minhas entranhas; formaste-me no ventre de minha mãe.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que você morrer...",
-        "kind": "gainCoins",
+        "desc": "Role d6 e ganhe X loot",
+        "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Mama Gurdy",
-    "notas": "Pois criaste as minhas entranhas; formaste-me no ventre de minha mãe.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Recompensa: Role-, ganhe X loot, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
     "vida": 7
   },
   "65ccdb": {
-    "descricao": "Cada vez que um monstro morrer, descarte uma carta de loot e perca 1c. -MALDÍCÃO- (Quando isso entrar em jogo, dê isso a um jogador. Quando ele morrer, descarte isso.)",
+    "descricao": "Cada vez que um monstro morrer, descarte uma carta de loot e perca 1c.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Perca 1 moeda",
+        "desc": "Maldicao da Empatia: descarte 1 loot",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterKilled"
+      },
+      {
+        "amount": 1,
+        "desc": "Maldicao da Empatia: perca 1c",
         "kind": "loseCoins",
         "mode": "simple",
         "target": "self",
         "trigger": "onMonsterKilled"
-      },
-      {
-        "amount": -1,
-        "desc": "Descarte 1 carta de loot",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onMonsterKilled"
-      },
-      {
-        "amount": 1,
-        "desc": "Dê a carta ao jogador que morreu",
-        "kind": "destroyCard",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onOtherPlayerDeath"
-      },
-      {
-        "amount": 1,
-        "desc": "Descarte a carta quando o jogador que recebeu morrer",
-        "kind": "destroyCard",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onOtherPlayerDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Maldição da Empatia",
-    "notas": "Cada vez que um monstro morrer, descarte uma carta de loot e perca 1c. -MALDÍCÃO- (Quando isso entrar em jogo, dê isso a um jogador. Quando ele morrer, descarte isso.)",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que um monstro morrer, descarte uma carta de loot e perca 1c.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "M_BOSS",
       "M_CURSE",
       "REQUIEM"
     ],
@@ -7089,52 +6779,27 @@
     "tipo": "LOOT"
   },
   "6c5a93": {
+    "almas": 1,
     "ataque": 1,
-    "descricao": "Cada vez que isso sofrer dano o jogador ativo rola-1-2: Você sofre 1 de dano. 3-4: O jogador à sua esquerda sofre 1 de dano 5-6: O jogador à sua direita sofre 1 de dano ROLE- Ganhe xç +1",
+    "descricao": "Cada vez que isso sofrer dano o jogador ativo rola-\n1-2: Você sofre 1 de dano.\n3-4: O jogador à sua esquerda sofre 1 de dano\n5-6: O jogador à sua direita sofre 1 de dano ROLE- Ganhe Xc +1, onde X é o resultado da rolagem",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "O jogador ativo sofre 1 de dano",
-        "kind": "damageSelf",
+        "desc": "Role d6 e ganhe Xc",
+        "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "O jogador à esquerda sofre 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "O jogador à direita sofre 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Ameixa Bebê",
-    "notas": "Cada vez que isso sofrer dano o jogador ativo rola-1-2: Você sofre 1 de dano. 3-4: O jogador à sua esquerda sofre 1 de dano 5-6: O jogador à sua direita sofre 1 de dano ROLE- Ganhe xç +1",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso sofrer dano o jogador ativo rola-\n1-2: Você sofre 1 de dano.\n3-4: O jogador à sua esquerda sofre 1 de dano\n5-6: O jogador à sua direita sofre 1 de dano ROLE- Ganhe Xc +1, onde X é o resultado da rolagem\n\nRecompensa: Role-, ganhe Xc, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 2,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
     ],
@@ -7172,29 +6837,19 @@
     "vida": 3
   },
   "6cbb45": {
-    "almas": 1,
+    "almas": 0,
     "ataque": 1,
     "descricao": "Cada vez que um monstro morrer, expanda os slots de monstros em 1",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Expandir slots de monstros em 1",
-        "kind": "addMonsterSlots",
-        "mode": "simple",
-        "target": "allPlayers",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Mulligan Amaldiçoada",
-    "notas": "Cada vez que um monstro morrer, expanda os slots de monstros em 1",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que um monstro morrer, expanda os slots de monstros em 1",
+    "recompensas": {
+      "loots": 1
+    },
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_CURSED",
       "REQUIEM"
     ],
@@ -7208,31 +6863,32 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cada jogador não ativo descarta uma carta de loot",
-        "kind": "drawLoot",
+        "desc": "Cada jogador nao ativo descarta 1 loot",
+        "kind": "forceDiscardLoot",
         "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
+        "target": "otherPlayers",
+        "trigger": "onAttackDeclared"
       },
       {
-        "amount": 3,
-        "desc": "O jogador ativo mata até 3 outros jogadores",
-        "kind": "damageAllPlayers",
+        "amount": 1,
+        "desc": "Mate ate 3 outros jogadores",
+        "kind": "killPlayer",
         "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMonsterKilled"
+        "target": "chooseOtherPlayer",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Mega Múmia",
-    "notas": "Quando um ataque é declarado sobre isso, cada jogador não ativo descarta uma carta de loot. Quando isso morrer, o jogador ativo mata até 3 outros jogadores",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando um ataque é declarado sobre isso, cada jogador não ativo descarta uma carta de loot. Quando isso morrer, o jogador ativo mata até 3 outros jogadores",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -7241,81 +6897,69 @@
   "6d54bd": {
     "almas": 1,
     "ataque": 1,
-    "descricao": "Que força ele tem em seus lombos! Que poder nos músculos do seu ventre!",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que você morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "A Gaiola",
-    "notas": "Que força ele tem em seus lombos! Que poder nos músculos do seu ventre!",
     "recompensas": {
       "tesouros": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 6
   },
   "6d97a6": {
-    "descricao": "Escolha outro jogador. Role-1-2: Roube 5c dele. 3-4: Roube uma carta de loot aleatória dele. 5: Roube um item não eterno que ele possui. 6: Roube um alma que ele possui.",
+    "descricao": "Escolha outro jogador. Role-\n1-2: Roube 5c dele.\n3-4: Roube uma carta de loot aleatória dele.\n5: Roube um item não eterno que ele possui.\n6: Roube um alma que ele possui.",
     "efeitos": [
       {
-        "amount": 5,
-        "desc": "Roube 5c do jogador escolhido",
-        "kind": "stealCoins",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Roube uma carta de loot aleatória do jogador escolhido",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Roube um item não eterno que o jogador escolhido possui",
-        "kind": "stealItem",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Roube uma alma que o jogador escolhido possui",
-        "kind": "stealAlma",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 5,
+            "desc": "Traicao (1-2): roube 5c",
+            "kind": "stealCoins",
+            "max": 2,
+            "min": 1,
+            "target": "chooseOtherPlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Traicao (3-4): roube 1 loot",
+            "kind": "stealHandLoot",
+            "max": 4,
+            "min": 3,
+            "target": "chooseOtherPlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Traicao (5): roube 1 item nao-eterno",
+            "kind": "destroyChosenItem",
+            "max": 5,
+            "min": 5,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Traicao (6): roube 1 alma",
+            "kind": "judgementDestroySoul",
+            "max": 6,
+            "min": 6,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Traição!",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Escolha outro jogador. Role-\n1-2: Roube 5c dele.\n3-4: Roube uma carta de loot aleatória dele.\n5: Roube um item não eterno que ele possui.\n6: Roube um alma que ele possui.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_GOOD",
       "REQUIEM"
     ],
@@ -7362,39 +7006,39 @@
     "tipo": "TESOURO"
   },
   "6e0fcb": {
+    "almas": 1,
     "ataque": 1,
     "descricao": "Quando ele morrer, expanda os slots de monstros em 2. O jogador ativo pode atacar o deck de monstro mais uma vez",
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Expande os slots de monstros em 2",
-        "kind": "gainLoots",
+        "desc": "+2 slots de monstros",
+        "kind": "expandMonsterSlots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onPlayerDeath"
+        "trigger": "onMonsterDeath"
       },
       {
         "amount": 1,
-        "desc": "O jogador ativo pode atacar o deck de monstro mais uma vez",
+        "desc": "+1 ataque extra",
         "kind": "extraAttack",
         "mode": "simple",
         "target": "activePlayer",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Blastocisto",
+    "notasImplementadas": "Quando ele morrer, expanda os slots de monstros em 2. O jogador ativo pode atacar o deck de monstro mais uma vez",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 5
@@ -7528,21 +7172,12 @@
   },
   "6fd940": {
     "descricao": "Você não pode ganhar almas. Se isso for descartado, dê a outro jogador.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Dá 1 moeda ao outro jogador",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "otherPlayers",
-        "trigger": "onResolve"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
+    "maldicaoAoMorrer": "manter",
     "nome": "Maldição dos Sem Almas",
-    "notas": "Você não pode ganhar almas. Se isso for descartado, dê a outro jogador.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Você não pode ganhar almas. Se isso for descartado, dê a outro jogador.",
+    "revisada": true,
     "tags": [
       "M_CURSE",
       "REQUIEM"
@@ -7594,29 +7229,26 @@
   },
   "713bbd": {
     "ataque": 1,
-    "descricao": "Cada vez que o jogador atacante rolar uma jogada de ataque de 3, isso ganha +1 dado até o final do turno",
+    "descricao": "Cada vez que o jogador atacante rolar uma jogada de ataque de 3, esse monstro ganha +1 dado até o final do turno",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Aumenta o dado de ataque do jogador atacante em 1",
-        "kind": "addRoll",
+        "desc": "Role d6 e ganhe X loot",
+        "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onAttackRoll"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Diabrete",
-    "notas": "Cada vez que o jogador atacante rolar uma jogada de ataque de 3, isso ganha +1 dado até o final do turno",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que o jogador atacante rolar uma jogada de ataque de 3, esse monstro ganha +1 dado até o final do turno\nRecompensa: Role-, ganhe X loot, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -7863,38 +7495,21 @@
     "tipo": "SALA"
   },
   "75f5ab": {
-    "almas": 0,
+    "almas": 2,
     "ataque": 6,
-    "descricao": "Os jogadores podem ser atacados e têm +4d. No final de cada turno, se o jogador ativo for o único jogador vivo, ele ganha.",
-    "efeitos": [
-      {
-        "amount": 4,
-        "desc": "Ganhe 4 moedas quando atingido",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Ganhe 1 tesouro no final de cada turno",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onTurnEnd"
-      }
-    ],
+    "descricao": "Os jogadores podem ser atacados e têm +4 de dado. No final de cada turno, se o jogador ativo for o único jogador vivo, ele ganha.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Indomável",
-    "notas": "Os jogadores podem ser atacados e têm +4d. No final de cada turno, se o jogador ativo for o único jogador vivo, ele ganha.",
-    "revisada": false,
-    "revisadoIA": true,
+    "nome": "Mega Satan",
+    "notasImplementadas": "Os jogadores podem ser atacados e têm +4 de dado. No final de cada turno, se o jogador ativo for o único jogador vivo, ele ganha.\nEssa carta é indomável: significa que o monstro não pode ser coberto por outras cartas e cria um espaço extra na mesa assim que entra em jogo",
+    "recompensas": {
+      "tesouros": 2
+    },
+    "revisada": true,
     "rolagem": 6,
     "tags": [
-      "Eternal",
       "Indomitable",
       "M_BOSS",
-      "M_CURSE",
       "M_EPIC",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
@@ -8247,30 +7862,18 @@
   "7b3f82": {
     "almas": 1,
     "ataque": 1,
-    "descricao": "O jogador ativo pode atacar outros jogadores. Jogadores atacados têm +4d.",
-    "efeitos": [
-      {
-        "amount": 4,
-        "desc": "Jogadores atacados ganham 4d",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "descricao": "O jogador ativo pode atacar outros jogadores. Jogadores atacados têm +4 dado.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "A Sereia",
-    "notas": "O jogador ativo pode atacar outros jogadores. Jogadores atacados têm +4d.",
+    "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Jogadores atacados têm +4 dado.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -8393,35 +7996,20 @@
     "tipo": "SALA"
   },
   "7d6d63": {
+    "almas": 1,
     "ataque": 1,
     "descricao": "Quando isso for causar dano de combate ao jogador ativo, previna, e então cause 1 dano a um jogador escolhido aleatoriamente.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Previne o dano do ataque",
-        "kind": "preventDamage",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Causa dano a um jogador escolhido",
-        "kind": "damageOtherPlayer",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Hornfel",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso for causar dano de combate ao jogador ativo, previna, e então cause 1 dano a um jogador escolhido aleatoriamente.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -8431,37 +8019,16 @@
     "almas": 0,
     "ataque": 3,
     "descricao": "Quando um ataque for declarado sobre isso, coloque os outros monstros para descartar. Quando isso morrer, coloque uma carta chamada \"Os Cavaleiros\" em um slot de monstro que não está sendo atacado.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Coloca os outros monstros para descartar",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Coloca uma carta chamada \"Os Cavaleiros\" em um slot de monstro que não está sendo atacado",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Dogma",
-    "notas": "Quando um ataque for declarado sobre isso, coloque os outros monstros para descartar. Quando isso morrer, coloque uma carta chamada \"Os Cavaleiros\" em um slot de monstro que não está sendo atacado.",
+    "notasImplementadas": "Quando um ataque for declarado sobre isso, coloque os outros monstros para descartar. Quando isso morrer, coloque uma carta chamada \"Os Cavaleiros\" em um slot de monstro que não está sendo atacado.",
     "recompensas": {
       "tesouros": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_EPIC",
       "REQUIEM"
     ],
@@ -8526,36 +8093,38 @@
     "tipo": "ALMA_BONUS"
   },
   "7dda0b": {
+    "almas": 2,
     "ataque": 8,
-    "descricao": "Cada vez que isso sofrer dano, ele ganha +1d6 até o final do turno. Quando isso morrer, expanda os slots de monstro em 2.",
+    "descricao": "Cada vez que isso sofrer dano, ele ganha +1 de dado até o final do turno. Quando isso morrer, expanda os slots de monstro em 2.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ganhe 1d6",
-        "kind": "gainDice",
+        "desc": "Mamae!: +1 dado ate fim do turno",
+        "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
         "trigger": "onCombatDamageTaken"
       },
       {
         "amount": 2,
-        "desc": "Expanda os slots de monstro em 2",
-        "kind": "addMonsterSlots",
+        "desc": "+2 slots de monstros",
+        "kind": "expandMonsterSlots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Mamãe!",
-    "notas": "Cada vez que isso sofrer dano, ele ganha +1d6 até o final do turno. Quando isso morrer, expanda os slots de monstro em 2.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que isso sofrer dano, ele ganha +1 de dado até o final do turno. Quando isso morrer, expanda os slots de monstro em 2.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 1,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "M_EPIC",
       "REQUIEM"
     ],
@@ -8700,31 +8269,18 @@
     "almas": 0,
     "ataque": 1,
     "descricao": "Cada vez que um jogador rolar 6, ele pode olhar as 3 cartas do topo de um deck e colocá-las de volta em qualquer ordem.",
-    "efeitos": [
-      {
-        "amount": 3,
-        "desc": "Jogador pode olhar as 3 cartas do topo do deck e colocá-las de volta em qualquer ordem",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onRoll"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Ossudo Sagrado",
-    "notas": "Cada vez que um jogador rolar 6, ele pode olhar as 3 cartas do topo de um deck e colocá-las de volta em qualquer ordem.",
+    "notasImplementadas": "Cada vez que um jogador rolar 6, ele pode olhar as 3 cartas do topo de um deck e colocá-las de volta em qualquer ordem.",
     "recompensas": {
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
-    "rolagem": 6,
+    "revisada": true,
+    "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED"
     ],
     "tipo": "MONSTRO",
@@ -8747,41 +8303,37 @@
     "tipo": "TESOURO"
   },
   "80dfc3": {
-    "almas": 3,
     "ataque": 1,
     "descricao": "Quando ele morrer, expanda os slots de monstros em 2. O jogador ativo pode atacar mais uma vez neste turno.",
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Expande os slots de monstros em 2",
-        "kind": "drawLoot",
+        "desc": "+2 slots de monstros",
+        "kind": "expandMonsterSlots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       },
       {
         "amount": 1,
-        "desc": "O jogador ativo pode atacar mais uma vez neste turno",
+        "desc": "+1 ataque extra",
         "kind": "extraAttack",
         "mode": "simple",
         "target": "activePlayer",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Mulligan Sagrado",
     "recompensas": {
       "moedas": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED"
     ],
     "tipo": "MONSTRO",
@@ -8789,16 +8341,13 @@
   },
   "80e52a": {
     "descricao": "Os jogadores que possuem mais itens ou que estejam empatado, morrem. Coloque isso na sexta carta do topo do deck de Monstros.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Sombra da Mamãe!",
-    "notas": "Os jogadores que possuem mais itens ou que estejam empatado, morrem. Coloque isso na sexta carta do topo do deck de Monstros.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Os jogadores que possuem mais itens ou que estejam empatado, morrem. Coloque isso na sexta carta do topo do deck de Monstros.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_BAD",
-      "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "EVENTO_MONSTRO"
@@ -9043,32 +8592,17 @@
   "837058": {
     "almas": 0,
     "ataque": 1,
-    "descricao": "Esforcem-se para entrar pela porta estreita, porque eu digo a vocês que muitos tentarão entrar e não conseguirão.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que você morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Terminação Nervosa",
-    "notas": "Esforcem-se para entrar pela porta estreita, porque eu digo a vocês que muitos tentarão entrar e não conseguirão.",
     "recompensas": {
       "moedas": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 2,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -9341,25 +8875,23 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Escolha outro jogador e ele ganha 1 loot",
-        "kind": "gainLoot",
+        "desc": "Outro jogador ganha 1 loot",
+        "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Pernil Encantado",
-    "notas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. Ele ganha 1 loot.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. Ele ganha 1 loot.",
+    "recompensas": {
+      "loots": 1
+    },
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -9371,24 +8903,23 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Rerole qualquer número de itens que você possui.",
-        "kind": "rerollItems",
+        "desc": "Penteadeira: rerole itens seus",
+        "kind": "rerollItem",
         "mode": "simple",
         "target": "self",
-        "trigger": "onItemActivated"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Penteadeira",
-    "revisada": false,
-    "revisadoIA": true,
-    "subtipo": "TRINKET",
+    "notasImplementadas": "Rerole qualquer número de itens que você possui.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_GOOD",
       "REQUIEM"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "EVENTO_MONSTRO"
   },
   "885eb1": {
     "almas": 0,
@@ -9531,49 +9062,53 @@
     "vida": 4
   },
   "8aec20": {
+    "almas": 1,
     "ataque": 1,
-    "descricao": "Cada vez que o jogador ativo causar dano a isso, ele rola 1-2: ele recebem 1 de dano. 3-4: cada jogador recebe 1 de dano. 5-6: isso leva 1 de dano.",
+    "descricao": "Cada vez que o jogador ativo causar dano a isso, ele rola-\n1-2: ele recebem 1 de dano.\n3-4: cada jogador recebe 1 de dano.\n5-6: isso leva 1 de dano.",
     "efeitos": [
       {
-        "amount": 1,
-        "desc": "Recebe 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Cada jogador recebe 1 de dano",
-        "kind": "damageAllPlayers",
-        "mode": "simple",
-        "target": "allPlayers",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Recebe 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Dingle (1-2): 1 dano em voce",
+            "kind": "damageSelf",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Dingle (3-4): 1 dano em todos",
+            "kind": "damageAllPlayers",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Dingle (5-6): Dingle sofre 1 dano",
+            "kind": "damageCombatMonster",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
         "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Dingle",
-    "notas": "Cada vez que o jogador ativo causar dano a isso, ele rola 1-2: ele recebem 1 de dano. 3-4: cada jogador recebe 1 de dano. 5-6: isso leva 1 de dano.",
+    "notasImplementadas": "Cada vez que o jogador ativo causar dano a isso, ele rola-\n1-2: ele recebem 1 de dano.\n3-4: cada jogador recebe 1 de dano.\n5-6: isso leva 1 de dano.",
     "recompensas": {
-      "almas": 1,
       "moedas": 6
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -10148,33 +9683,20 @@
   },
   "933247": {
     "ataque": 1,
-    "descricao": "Cada vez que o jogador atacante rolar 1 em uma jogada de ataque, o monstro ganha +2🗡️ até o final do turno.",
-    "efeitos": [
-      {
-        "amount": 2,
-        "desc": "O monstro ganha +2🗡️",
-        "kind": "gainAttack",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onAttackRoll"
-      }
-    ],
+    "descricao": "Cada vez que o jogador atacante rolar 1 em uma jogada de ataque, o monstro ganha +2 de ataque até o final do turno.",
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Ossudo",
-    "notas": "Cada vez que o jogador atacante rolar 1 em uma jogada de ataque, o monstro ganha +2🗡️ até o final do turno.",
+    "notasImplementadas": "Cada vez que o jogador atacante rolar 1 em uma jogada de ataque, o monstro ganha +2 de ataque até o final do turno.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -10371,25 +9893,23 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Sofre 2 de dano",
+        "desc": "Sofra 2 de dano!",
         "kind": "damageSelf",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Bombas Troll",
-    "notas": "Sofra 2 de dano!",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Sofra 2 de dano!",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_BAD",
-      "M_CURSE",
       "REQUIEM"
     ],
-    "tipo": "MONSTRO"
+    "tipo": "EVENTO_MONSTRO"
   },
   "98b824": {
     "descricao": "Monstros têm +1 de dado no seu turno.\nCada vez que você causar dano de combate em um monstro, cause 1 de dano em outros monstros",
@@ -10589,29 +10109,18 @@
     "tipo": "TESOURO"
   },
   "9aa582": {
-    "almas": 2,
     "ataque": 3,
     "descricao": "Cada vez que um monstro morrer, isso causa 3 de dano a um jogador escolhido aleatoriamente.",
-    "efeitos": [
-      {
-        "amount": 3,
-        "desc": "Causa 3 de dano ao jogador escolhido",
-        "kind": "dealDamage",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Mulliboom Amaldiçoado",
-    "notas": "Cada vez que um monstro morrer, isso causa 3 de dano a um jogador escolhido aleatoriamente.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que um monstro morrer, isso causa 3 de dano a um jogador escolhido aleatoriamente.",
+    "recompensas": {
+      "moedas": 2
+    },
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_CURSED",
       "REQUIEM"
     ],
@@ -10857,37 +10366,17 @@
     "almas": 1,
     "ataque": 1,
     "descricao": "Após cada jogada de ataque que o jogador ativo faz contra isso, cada outro jogador, na ordem do turno, faz uma jogada de ataque contra isso. O jogador que matar isso ganha suas recompensas.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que voce morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 40,
-        "desc": "Ganhe 40c. O jogador que matar isso ganha suas recompensas.",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Ultra Greed",
-    "notas": "Após cada jogada de ataque que o jogador ativo faz contra isso, cada outro jogador, na ordem do turno, faz uma jogada de ataque contra isso. O jogador que matar isso ganha suas recompensas.",
+    "notasImplementadas": "Após cada jogada de ataque que o jogador ativo faz contra isso, cada outro jogador, na ordem do turno, faz uma jogada de ataque contra isso. O jogador que matar isso ganha suas recompensas.",
     "recompensas": {
       "moedas": 40
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 5,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "M_EPIC",
       "REQUIEM"
     ],
@@ -11142,28 +10631,13 @@
     "tipo": "LOOT"
   },
   "a0f6af": {
-    "descricao": "Escolha um jogador. Você deve fazer um ataque adicional contra eles. Eles têm +4 dado+ para acertar o monstro. Se esse jogador morrer neste turno, ele dá ao jogador ativo o item que ele destruiria para a pena de morte.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que o jogador ativo morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "descricao": "Escolha um jogador. Você deve fazer um ataque adicional contra eles. Eles têm +4 de dado.\nSe esse jogador morrer neste turno, ele dá ao jogador ativo o item que ele destruiria para a pena de morte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Luxúria de Sangue!",
-    "notas": "Escolha um jogador. Você deve fazer um ataque adicional contra eles. Eles têm +4 dado+ para acertar o monstro. Se esse jogador morrer neste turno, ele dá ao jogador ativo o item que ele destruiria para a pena de morte.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Escolha um jogador. Você deve fazer um ataque adicional contra eles. Eles têm +4 de dado.\nSe esse jogador morrer neste turno, ele dá ao jogador ativo o item que ele destruiria para a pena de morte.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_GOOD",
       "REQUIEM"
     ],
@@ -11351,33 +10825,20 @@
   },
   "a28f54": {
     "ataque": 1,
-    "descricao": "Quando isso morrer, depois de ganhar recompensas, o jogador ativo rola 1 ou 6: Coloque isso no topo do deck de monstros.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Coloca a carta no topo do deck de monstros",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "descricao": "Quando isso morrer, depois de ganhar recompensas, o jogador ativo rola-\n1 ou 6: Coloque isso no topo do deck de monstros.",
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Aranha Mumificada",
-    "notas": "Quando isso morrer, depois de ganhar recompensas, o jogador ativo rola 1 ou 6: Coloque isso no topo do deck de monstros.",
+    "notasImplementadas": "Quando isso morrer, depois de ganhar recompensas, o jogador ativo rola-\n1 ou 6: Coloque isso no topo do deck de monstros.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 2
@@ -11407,30 +10868,18 @@
     "tipo": "LOOT"
   },
   "a41518": {
-    "almas": 0,
+    "almas": 2,
     "ataque": 2,
     "descricao": "Quando um jogador ganhar essa alma, escolha um jogador que possui mais almas ou que esteja empatado. Esse jogador ganha.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1c. Cada vez que voce morrer...",
-        "kind": "gainCoins",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Coração da Mamãe",
-    "notas": "Quando um jogador ganhar essa alma, escolha um jogador que possui mais almas ou que esteja empatado. Esse jogador ganha.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando um jogador ganhar essa alma, escolha um jogador que possui mais almas ou que esteja empatado. Esse jogador ganha.",
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
       "M_BOSS",
-      "M_CURSE",
       "M_EPIC"
     ],
     "tipo": "MONSTRO",
@@ -11502,43 +10951,55 @@
     "tipo": "ALMA_BONUS"
   },
   "a48cce": {
-    "descricao": "Role-1-2: Sofra 1 de dano\n3-4: Sofra 1 de dano e loot 1\n5-6: Sofra 1 de dano e ganhe +1 tesouro",
+    "descricao": "Role-\n1-2: Sofra 1 de dano\n3-4: Sofra 1 de dano e loot 1\n5-6: Sofra 1 de dano e ganhe +1 tesouro",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Sofre 1 de dano",
+        "desc": "Bau Espinhoso: 1 dano",
         "kind": "damageSelf",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onResolve"
       },
       {
-        "amount": 1,
-        "desc": "Loot 1",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Ganhe +1 tesouro",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Bau Espinhoso (1-2): apenas o dano",
+            "kind": "reminder",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Bau Espinhoso (3-4): +1 Loot",
+            "kind": "drawLoot",
+            "max": 4,
+            "min": 3,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Bau Espinhoso (5-6): +1 Tesouro",
+            "kind": "gainTreasure",
+            "max": 6,
+            "min": 5,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Baú Espinhoso",
-    "notas": "Role-1-2: Sofra 1 de dano\n3-4: Sofra 1 de dano e loot 1\n5-6: Sofra 1 de dano e ganhe +1 tesouro",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Role-\n1-2: Sofra 1 de dano\n3-4: Sofra 1 de dano e loot 1\n5-6: Sofra 1 de dano e ganhe +1 tesouro",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BAD",
-      "M_CURSE"
+      "M_BAD"
     ],
     "tipo": "EVENTO_MONSTRO"
   },
@@ -11706,32 +11167,19 @@
     "tipo": "TESOURO"
   },
   "a720f4": {
+    "almas": 1,
     "ataque": 1,
-    "descricao": "Aqui o que ele confia é frágil. Aquilo em que se apoia é uma teia de aranha.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "A Viúva causa dano a si mesma",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Viúva",
-    "notas": "Aqui o que ele confia é frágil. Aquilo em que se apoia é uma teia de aranha.",
     "recompensas": {
       "loots": 2
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -11807,30 +11255,22 @@
     "descricao": "Cada vez que um monstro morrer, o jogador ativo pode ganhar 3c.",
     "efeitos": [
       {
-        "amount": 3,
-        "desc": "Ganhe 3 moedas",
-        "kind": "gainCoins",
+        "amount": 1,
+        "desc": "Role d6 e ganhe Xc",
+        "kind": "rollGainCoins",
         "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMonsterKilled"
+        "target": "self",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Ganancioso Sagrado",
-    "notas": "Cada vez que um monstro morrer, o jogador ativo pode ganhar 3c.",
-    "recompensas": {
-      "moedas": 3
-    },
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que um monstro morrer, o jogador ativo pode ganhar 3c.\nRecompensa: Role-, ganhe Xc, onde X é o resultado da rolagem",
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -12068,25 +11508,13 @@
     "tipo": "SALA"
   },
   "abc178": {
-    "descricao": "Monstros tem +1 no seu turno.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Resumo curto do efeito",
-        "kind": "destroyChosenItem",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "descricao": "Monstros tem +1 de ataque no seu turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Maldição da Caça",
-    "notas": "Monstros tem +1 no seu turno.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Monstros tem +1 de ataque no seu turno.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "M_BOSS",
       "M_CURSE",
       "REQUIEM"
     ],
@@ -12350,25 +11778,23 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Sofra 2 de dano",
+        "desc": "Sofra 2 de dano!",
         "kind": "damageSelf",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Bombas Troll!",
-    "notas": "Sofra 2 de dano!",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Sofra 2 de dano!",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BAD",
-      "M_CURSE"
+      "M_BAD"
     ],
-    "tipo": "MONSTRO"
+    "tipo": "EVENTO_MONSTRO"
   },
   "b00de2": {
     "descricao": "O máximo na sua mão é 2 (descarte até ter 2 cartas na sua mão no final de cada turno)",
@@ -12847,25 +12273,31 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ganhe 1 tesouro",
+        "desc": "Voce ganha +1 Tesouro",
+        "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      },
+      {
+        "amount": 1,
+        "desc": "Outro jogador ganha +1 Tesouro",
         "kind": "gainTreasure",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onOtherPlayerDeath"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Tesouro em Dobro",
-    "notas": "Escolha outro jogador. Você e aquele jogador ganham +1 tesouro.",
-    "revisada": false,
-    "revisadoIA": true,
-    "subtipo": "PAGO",
+    "notasImplementadas": "Escolha outro jogador. Você e aquele jogador ganham +1 tesouro.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "M_GOOD",
       "REQUIEM"
     ],
-    "tipo": "LOOT"
+    "tipo": "EVENTO_MONSTRO"
   },
   "b9a7e4": {
     "descricao": "Quando isso é destruído, se torna uma alma.",
@@ -13068,40 +12500,27 @@
   "bc3287": {
     "almas": 0,
     "ataque": 1,
-    "descricao": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele ganha 3 loots cada vez que o jogador atacante errar uma jogada de ataque, isso cura 1❤",
+    "descricao": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador, ele ganha 3 loots.\nCada vez que o jogador atacante errar uma jogada de ataque, isso cura 1 vida",
     "efeitos": [
       {
         "amount": 3,
-        "desc": "Outro jogador ganha 3 loot",
-        "kind": "gainLoots",
+        "desc": "Outro jogador ganha 3 loots",
+        "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
-      },
-      {
-        "amount": 1,
-        "desc": "Cura 1 coração",
-        "kind": "healPlayer",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMissedAttackRoll"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Globin Encantado",
-    "notas": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador. Ele ganha 3 loots cada vez que o jogador atacante errar uma jogada de ataque, isso cura 1❤",
+    "notasImplementadas": "Quando isso morrer, depois de ganhar recompensas, escolha outro jogador, ele ganha 3 loots.\nCada vez que o jogador atacante errar uma jogada de ataque, isso cura 1 vida",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -13229,27 +12648,18 @@
     "almas": 1,
     "ataque": 2,
     "descricao": "A primeira vez que isso for morrer, ele evita a morte. Cura 2 coração e ganha +1 dado e -1 ataque até o final do turno.",
-    "efeitos": [
-      {
-        "amount": 2,
-        "desc": "Cura 2 corações e ganha +1 dado e -1 ataque",
-        "kind": "gainLife | gainDices | loseAttack",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onPlayerDeath"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Cavaleiro Sem-Cabeça",
-    "notas": "A primeira vez que isso for morrer, ele evita a morte. Cura 2 coração e ganha +1 dado e -1 ataque até o final do turno.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "A primeira vez que isso for morrer, ele evita a morte. Cura 2 coração e ganha +1 dado e -1 ataque até o final do turno.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -13274,32 +12684,18 @@
     "vida": 2
   },
   "bebd38": {
-    "almas": 1,
     "ataque": 1,
     "descricao": "Quando um jogador rolar um dado, ele rolará 2 dados. O jogador à sua esquerda escolhe uma das jogadas como resultado.",
-    "efeitos": [
-      {
-        "amount": 2,
-        "desc": "Jogador rola 2 dados",
-        "kind": "rerollNextOnStack",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onRoll"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Assombração Amaldiçoada",
-    "notas": "Quando um jogador rolar um dado, ele rolará 2 dados. O jogador à sua esquerda escolhe uma das jogadas como resultado.",
+    "notasImplementadas": "Quando um jogador rolar um dado, ele rolará 2 dados. O jogador à sua esquerda escolhe uma das jogadas como resultado.",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_CURSED",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
@@ -13829,23 +13225,23 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "O jogador ganha 1 tesouro.",
+        "desc": "Outro jogador ganha 1 tesouro",
         "kind": "gainTreasure",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Morcegão Encantado",
-    "notas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. O jogador ganha 1 tesouro.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. O jogador ganha 1 tesouro.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -13853,26 +13249,38 @@
     "vida": 4
   },
   "c6f940": {
-    "descricao": "Role- 1-3: Olhe as 3 primeiras cartas do deck de monstros e coloque-as de volta em qualquer ordem. Você pode atacar mais uma vez neste turno. 4-6: Recebe 1 de dano.",
+    "descricao": "Role-\n1-3: Olhe as 3 primeiras cartas do deck de monstros e coloque-as de volta em qualquer ordem. Você pode atacar mais uma vez neste turno.\n4-6: Recebe 1 de dano.",
     "efeitos": [
       {
-        "amount": 1,
-        "desc": "Recebe 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Alcapao (1-3): olhe 3 monstros e +1 ataque",
+            "kind": "extraAttack",
+            "max": 3,
+            "min": 1,
+            "target": "activePlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Alcapao (4-6): 1 dano",
+            "kind": "damageSelf",
+            "max": 6,
+            "min": 4,
+            "target": "self"
+          }
+        ],
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Alçapão!",
-    "notas": "Role- 1-3: Olhe as 3 primeiras cartas do deck de monstros e coloque-as de volta em qualquer ordem. Você pode atacar mais uma vez neste turno. 4-6: Recebe 1 de dano.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Role-\n1-3: Olhe as 3 primeiras cartas do deck de monstros e coloque-as de volta em qualquer ordem. Você pode atacar mais uma vez neste turno.\n4-6: Recebe 1 de dano.",
+    "revisada": true,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_CURSE",
       "M_GOOD"
     ],
     "tipo": "EVENTO_MONSTRO"
@@ -13951,47 +13359,18 @@
   "c89dbb": {
     "almas": 1,
     "ataque": 1,
-    "descricao": "Cada vez que um jogador rolar!, ele ganha 1 loot. Quando isso morrer, procure no deck uma maldição e coloque em um slot de monstro que não esteja sendo atacado, depois embaralhe o deck de monstros.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Ganhe 1 loot",
-        "kind": "gainLoot",
-        "mode": "simple",
-        "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Coloque uma maldição em um slot de monstro",
-        "kind": "gainLoot",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onPlayerDeath"
-      },
-      {
-        "amount": 1,
-        "desc": "Embaralhe o deck de monstros",
-        "kind": "shuffleDeck",
-        "mode": "simple",
-        "target": "allPlayers",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "descricao": "Cada vez que um jogador rolar 1, ele ganha 1 loot. Quando isso morrer, procure no deck uma maldição e coloque em um slot de monstro que não esteja sendo atacado, depois embaralhe o deck de monstros.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "O Mestre da Chuva",
-    "notas": "Cada vez que um jogador rolar!, ele ganha 1 loot. Quando isso morrer, procure no deck uma maldição e coloque em um slot de monstro que não esteja sendo atacado, depois embaralhe o deck de monstros.",
+    "notasImplementadas": "Cada vez que um jogador rolar 1, ele ganha 1 loot. Quando isso morrer, procure no deck uma maldição e coloque em um slot de monstro que não esteja sendo atacado, depois embaralhe o deck de monstros.",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
-      "L_TRINKET",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -14362,29 +13741,17 @@
     "almas": 1,
     "ataque": 1,
     "descricao": "Quando isso morrer, cada jogador dá as cartas de sua mão ao jogador à sua esquerda.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Cada jogador dá as cartas de sua mão ao jogador à sua esquerda.",
-        "kind": "extraLootPlay",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Entupidor",
-    "notas": "Quando isso morrer, cada jogador dá as cartas de sua mão ao jogador à sua esquerda.",
+    "notasImplementadas": "Quando isso morrer, cada jogador dá as cartas de sua mão ao jogador à sua esquerda.",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BOSS",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -14852,32 +14219,17 @@
     "almas": 0,
     "ataque": 1,
     "descricao": "No final de cada turno, o jogador ativo loot 1.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "O jogador ativo recebe 1 loot no final de cada turno",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onTurnEnd"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Gorfado Psí Sagrado",
-    "notas": "No final de cada turno, o jogador ativo loot 1.",
+    "notasImplementadas": "No final de cada turno, o jogador ativo loot 1.",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -15046,31 +14398,35 @@
     "tipo": "PERSONAGEM"
   },
   "d5bfdb": {
+    "almas": 2,
     "ataque": 1,
     "descricao": "Cada vez que ele sofrer dano, o jogador ativo escolhe um jogador vivo. Isso causa 1 ponto de dano a esse jogador.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Causa 1 dano ao jogador escolhido",
-        "kind": "damageOtherPlayer",
+        "desc": "Isaac!: 1 dano em jogador escolhido",
+        "kind": "dealDamage",
         "mode": "simple",
         "target": "choosePlayer",
-        "trigger": "onTakeDamage"
+        "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Isaac!",
-    "notas": "Cada vez que ele sofrer dano, o jogador ativo escolhe um jogador vivo. Isso causa 1 ponto de dano a esse jogador.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que ele sofrer dano, o jogador ativo escolhe um jogador vivo. Isso causa 1 ponto de dano a esse jogador.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
+    "rolagem": 3,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_CURSE",
+      "M_BOSS",
       "M_EPIC",
       "ONLY_MULTIPLAYER"
     ],
-    "tipo": "PERSONAGEM",
+    "tipo": "MONSTRO",
     "vida": 7
   },
   "d656ed": {
@@ -15134,40 +14490,19 @@
   "d6a9a9": {
     "almas": 0,
     "ataque": 1,
-    "descricao": "Quando ele atingir 1 coração, o jogador ativo rola 1-4: isso sofre 1 de dano. 5-6: cura 2 corações. 3 loot",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Sofre 1 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 2,
-        "desc": "Cura 2 corações",
-        "kind": "healPlayer",
-        "mode": "simple",
-        "target": "chooseMonster",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "descricao": "Quando ele atingir 1 coração, o jogador ativo rola-\n1-4: isso sofre 1 de dano.\n5-6: cura 2 corações.",
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Globin",
-    "notas": "Quando ele atingir 1 coração, o jogador ativo rola 1-4: isso sofre 1 de dano. 5-6: cura 2 corações. 3 loot",
+    "notasImplementadas": "Quando ele atingir 1 coração, o jogador ativo rola-\n1-4: isso sofre 1 de dano.\n5-6: cura 2 corações.",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -15179,28 +14514,25 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Reduz dano de ataque do próximo turno",
-        "kind": "damageSelf",
+        "desc": "Proxima jogada de ataque tem -2",
+        "kind": "attackerNextRollPenalty",
         "mode": "simple",
         "target": "self",
         "trigger": "onCombatDamageTaken"
       }
     ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Multi-Cérebro",
-    "notas": "Cada vez que isso sofrer dano, a próxima jogada de ataque neste turno tem -2",
+    "notasImplementadas": "Cada vez que isso sofrer dano, a próxima jogada de ataque neste turno tem -2",
     "recompensas": {
-      "almas": 1,
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 3
@@ -15574,28 +14906,16 @@
   "dc87c4": {
     "ataque": 1,
     "descricao": "Cada vez que isso causar dano de combate ao jogador atacante, cause 1 de dano a cada outro jogador.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Causa 1 de dano a cada outro jogador",
-        "kind": "damageAllPlayers",
-        "mode": "simple",
-        "target": "otherPlayers",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Cogumelo",
     "recompensas": {
       "loots": 1
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 3,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
@@ -16096,35 +15416,18 @@
     "almas": 1,
     "ataque": 1,
     "descricao": "Cada vez que o jogador atacante rolar 2, você recebe 2 de dano. Cada vez que o jogador atacante rolar 6, cancele tudo que não foi resolvido e encerre o turno.",
-    "efeitos": [
-      {
-        "amount": 2,
-        "desc": "Recebe 2 de dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 1,
-        "desc": "Cancela e encerra o turno",
-        "kind": "cancelNextOnStack",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Steven",
-    "notas": "Cada vez que o jogador atacante rolar 2, você recebe 2 de dano. Cada vez que o jogador atacante rolar 6, cancele tudo que não foi resolvido e encerre o turno.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Cada vez que o jogador atacante rolar 2, você recebe 2 de dano. Cada vez que o jogador atacante rolar 6, cancele tudo que não foi resolvido e encerre o turno.",
+    "recompensas": {
+      "tesouros": 1
+    },
+    "revisada": true,
     "rolagem": 2,
     "tags": [
-      "Eternal",
       "GOLD_BOX",
-      "M_BOSS",
-      "M_CURSE"
+      "M_BOSS"
     ],
     "tipo": "MONSTRO",
     "vida": 4
@@ -16405,40 +15708,45 @@
     "descricao": "Role-\n1: Ganhe +2 Tesouro.\n2-3: Ganhe +1 Tesouro.\n4-6: Ganhe 2 Loot",
     "efeitos": [
       {
-        "amount": 2,
-        "desc": "Ganhe 2 Tesouro",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
-        "amount": 1,
-        "desc": "Ganhe 1 Tesouro",
-        "kind": "gainTreasure",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
-        "amount": 2,
-        "desc": "Ganhe 2 Loot",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "self",
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 2,
+            "desc": "Quarto do Anjo (1): +2 Tesouros",
+            "kind": "gainTreasure",
+            "max": 1,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Quarto do Anjo (2-3): +1 Tesouro",
+            "kind": "gainTreasure",
+            "max": 3,
+            "min": 2,
+            "target": "self"
+          },
+          {
+            "amount": 2,
+            "desc": "Quarto do Anjo (4-6): +2 Loot",
+            "kind": "drawLoot",
+            "max": 6,
+            "min": 4,
+            "target": "self"
+          }
+        ],
         "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Quarto do Anjo",
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
       "M_GOOD"
     ],
-    "tipo": "SALA"
+    "tipo": "EVENTO_MONSTRO"
   },
   "e99280": {
     "descricao": "Cada jogador vota em um item em jogo. Destrua o item com mais votos. Se houver empate, nada acontece.",
@@ -16492,30 +15800,17 @@
   "e9b551": {
     "ataque": 1,
     "descricao": "Cada vez que isso causa dano, o jogador ativo escolhe outro jogador. Aquele jogador sofre 1 de dano.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "O jogador ativo escolhe outro jogador e aquele jogador sofre 1 de dano.",
-        "kind": "damageOtherPlayer",
-        "mode": "simple",
-        "target": "chooseOtherPlayer",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Fantasma Vermelho",
-    "notas": "Cada vez que isso causa dano, o jogador ativo escolhe outro jogador. Aquele jogador sofre 1 de dano.",
+    "notasImplementadas": "Cada vez que isso causa dano, o jogador ativo escolhe outro jogador. Aquele jogador sofre 1 de dano.",
     "recompensas": {
       "loots": 3
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_BOSS",
-      "M_CURSE",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
     ],
@@ -16688,28 +15983,19 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Dano de 2",
+        "desc": "Bomba Troll de Ouro: 2 dano (4a do topo)",
         "kind": "dealDamage",
         "mode": "simple",
         "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
-      },
-      {
-        "amount": 4,
-        "desc": "Coloca na quarta carta do topo do deck de monstros",
-        "kind": "extraLootPlay",
-        "mode": "simple",
-        "target": "topOfDeck",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onResolve"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Bomba Troll de Ouro!",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Escolha um jogador. Ele recebe 2 de dano. Coloque isso na quarta carta do topo do deck de monstros.",
+    "revisada": true,
     "tags": [
-      "Eternal",
-      "M_CURSE",
       "M_GOOD",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
@@ -16990,27 +16276,24 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Cause 2 damage to a randomly chosen inactive player",
+        "desc": "2 dano em jogador nao ativo",
         "kind": "dealDamage",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterKilled"
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Milhoso",
-    "notas": "Quando isso morrer, cause 2 de dano a um jogador não ativo escolhido aleatoriamente.",
+    "notasImplementadas": "Quando isso morrer, cause 2 de dano a um jogador não ativo escolhido aleatoriamente.",
     "recompensas": {
       "moedas": 4
     },
-    "revisada": false,
-    "revisadoIA": true,
+    "revisada": true,
     "rolagem": 4,
     "tags": [
-      "Eternal",
       "M_BASIC",
-      "M_BOSS",
-      "M_CURSE",
       "ONLY_MULTIPLAYER",
       "REQUIEM"
     ],
@@ -17787,32 +17070,29 @@
     "tipo": "TESOURO"
   },
   "f9a269": {
-    "almas": 2,
     "ataque": 1,
     "descricao": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. O jogador recarrega um item que possui.",
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Recarrega um item que possui",
-        "kind": "rerollItem",
+        "desc": "Outro jogador recarrega 1 item",
+        "kind": "rechargeChosenItem",
         "mode": "simple",
-        "target": "activePlayer",
-        "trigger": "onMonsterKilled"
+        "target": "chooseOtherPlayer",
+        "trigger": "onMonsterDeath"
       }
     ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
     "nome": "Cocozinho Encantado",
-    "notas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. O jogador recarrega um item que possui.",
-    "revisada": false,
-    "revisadoIA": true,
+    "notasImplementadas": "Quando isso morrer, após ganhar recompensas, escolha outro jogador. O jogador recarrega um item que possui.",
+    "recompensas": {
+      "moedas": 2
+    },
+    "revisada": true,
     "rolagem": 4,
     "subtipo": "PASSIVO",
     "tags": [
-      "Eternal",
-      "Guppy",
-      "L_TRINKET",
-      "M_BOSS",
-      "M_CURSE",
       "M_HOLY_CHARMED",
       "REQUIEM"
     ],
@@ -18137,30 +17417,18 @@
   "fcce35": {
     "ataque": 2,
     "descricao": "Ele não sofre dano em jogadas de ataque de 6.",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Previne dano quando o ataque for de 6",
-        "kind": "preventDamage",
-        "mode": "simple",
-        "target": "combatMonster",
-        "trigger": "onCombatDamageTaken"
-      }
-    ],
+    "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Saltador Flamejante",
-    "notas": "Ele não sofre dano em jogadas de ataque de 6.",
+    "notasImplementadas": "Ele não sofre dano em jogadas de ataque de 6.",
     "recompensas": {
       "moedas": 4
     },
-    "revisada": false,
-    "revisadoIA": true,
-    "rolagem": 6,
+    "revisada": true,
+    "rolagem": 4,
     "tags": [
-      "Eternal",
       "FOUR_SOULS",
-      "M_BASIC",
-      "M_CURSE"
+      "M_BASIC"
     ],
     "tipo": "MONSTRO",
     "vida": 1

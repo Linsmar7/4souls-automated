@@ -542,25 +542,35 @@ do
         elseif mGuid == "123428" and curHP <= 1 then monsterRollMod = monsterRollMod + 2
         elseif mGuid == "01306f" and curHP <= 2 then monsterRollMod = monsterRollMod - 1 end
 
-        -- Triggers especiais de rolagem de ataque em monstros (Satan!, Mao da Mamae, Enxame de Moscas)
+        -- Triggers especiais de rolagem de ataque em monstros (Satan!, Mao da Mamae, Enxame de Moscas, Steven, Cerebro, Ossudo, Ossudo Encantado)
         if mGuid == "97f9c8" and finalVal == 6 then
             FS4.CardEngine.openTargetPicker(attackerColor, "Satan! (6) — Escolha Jogador p/ Morrer", { kind = "killPlayer" }, "choosePlayer")
-        elseif mGuid == "be93fc" and finalVal == 6 then
+        elseif (mGuid == "be93fc" or mGuid == "e40983") and finalVal == 6 then
             FS4.CardEngine.executeEffect({ kind = "theFoolEndTurn" }, attackerColor, c.monsterName)
             return
+        elseif mGuid == "e40983" and finalVal == 2 then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 2, c.monsterName)
+        elseif mGuid == "610985" and finalVal == 6 then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, c.monsterName)
         elseif mGuid == "d7ebe8" and finalVal == 5 then
             FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, c.monsterName)
+        elseif mGuid == "0e753c" and finalVal == 6 then
+            FS4.CardEngine.openTargetPicker(attackerColor, "Ossudo Encantado (6) — 1 Dano", { kind = "dealDamage", amount = 1 }, "choosePlayer")
+        elseif mGuid == "933247" and finalVal == 1 then
+            c.monsterAtk = (tonumber(c.monsterAtk) or 1) + 2
         end
 
         local rollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
 
-        -- Imunidades especificas de rolagem (Pin/Saltador em 6; Rainha da Carnica em 4 ou 5)
-        local immuneHit = ((mGuid == "ae9fce" or mGuid == "2f5aff") and finalVal == 6)
+        -- Imunidades e acertos especiais de rolagem
+        local immuneHit = ((mGuid == "ae9fce" or mGuid == "2f5aff" or mGuid == "fcce35") and finalVal == 6)
             or (mGuid == "c5df93" and (finalVal == 4 or finalVal == 5))
+            or (mGuid == "411ed6" and finalVal ~= 2)
+        local forcedHit = (mGuid == "41445c" and finalVal == 1)
 
-        if finalVal >= rollNeeded and not immuneHit then
+        if (finalVal >= rollNeeded or forcedHit) and not immuneHit then
             -- ACERTOU O MONSTRO!
             local playerAtk = math.max(1, FS4.TableAPI.getAttack(attackerColor))
             local tempAtk = (FS4.State.data.tempAttackBonusByColor and tonumber(FS4.State.data.tempAttackBonusByColor[attackerColor])) or 0
@@ -659,15 +669,24 @@ do
                 if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
                     FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
                 end
-                -- Efeitos do monstro ao causar dano de combate ao jogador (Escolex, O Inchado)
-                if mGuid == "f0baa7" and FS4.CardEngine then
+                -- Efeitos do monstro ao causar dano de combate ao jogador (Escolex, O Inchado, Cogumelo, Gordo Encantado, Keeper Encantado, Redondinho, Fantasma Vermelho, Minhoca Redonda)
+                if (mGuid == "f0baa7" or mGuid == "6459f8") and FS4.CardEngine then
                     FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = 1 }, attackerColor, c.monsterName)
-                elseif mGuid == "91d04a" and FS4.CardEngine then
+                elseif (mGuid == "91d04a" or mGuid == "dc87c4") and FS4.CardEngine then
                     for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
                         if pColor ~= attackerColor then
                             FS4.CardEngine.dealNonCombatDamageToPlayer(pColor, 1, c.monsterName)
                         end
                     end
+                elseif mGuid == "54ac5a" and FS4.CardEngine then
+                    FS4.CardEngine.executeEffect({ kind = "loseCoins", amount = 2 }, attackerColor, c.monsterName)
+                elseif mGuid == "096f51" and FS4.CardEngine then
+                    FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, attackerColor, c.monsterName)
+                elseif mGuid == "e9b551" and FS4.CardEngine then
+                    FS4.CardEngine.openTargetPicker(attackerColor, c.monsterName .. " — 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseOtherPlayer")
+                elseif mGuid == "2bea83" then
+                    FS4.State.data.tempRollBonusByColor = FS4.State.data.tempRollBonusByColor or {}
+                    FS4.State.data.tempRollBonusByColor[attackerColor] = (tonumber(FS4.State.data.tempRollBonusByColor[attackerColor]) or 0) + 1
                 end
             elseif rawMonsterAtk > 0 and monsterAtk == 0 then
                 FS4.Notifier.notify({
