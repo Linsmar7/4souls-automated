@@ -39,6 +39,23 @@ do
         ["1daf45"] = { rewardMultiplier = 2, desc = "Bencao do Saque: recompensas dobradas" },
         ["374660"] = { onRoll16Reroll = true, desc = "Bencao do Isaac: ao rolar 1 ou 6, pode rolar novamente" },
         ["6b1bc9"] = { onAttackPeek3 = true, desc = "Bencao do Olho Interior: ao declarar ataque, olhe 3 do topo de monstros" },
+        ["86a9ff"] = { onTurnStartChoice = {
+            title = "O Espelho — Pagar vida ate ficar com 1 HP?",
+            choices = {
+                { label = "Pagar vida ate 1 HP (+1 Tesouro/monstro)", kind = "mirrorPayTo1", amount = 1 },
+                { label = "Nao pagar vida", kind = "reminder", desc = "Optou por nao pagar vida no Espelho." }
+            }
+        }},
+        ["17b048"] = { socialGoals = true, desc = "Objetivos Sociais!: nao pode ser descartada ate completar 4 metas; ao completar, todos ganham +2 Tesouros" },
+        ["37ced0"] = { taxForGreat = true, desc = "Taxa para os Grandiosos: quem tiver mais almas paga 2c aos outros para atacar" },
+        ["57a51f"] = { max1ActAnd1Loot = true, desc = "Sombra da Fome: maximo 1 habilidade ativada e 1 loot por turno" },
+        ["8064c8"] = { heavyweightRecharge1 = true, desc = "Peso Pesado: jogadores com mais itens recarregam apenas 1 item" },
+        ["b38e58"] = { skipTurnOnSoul = true, desc = "Assombracao: cada vez que um jogador ganhar uma alma, pula o proximo turno" },
+        ["ca240a"] = { divineIntervention = true, desc = "Intervencao Divina: ao atacar o topo do deck de monstros, pode cancelar o ataque" },
+        ["6f4e00"] = { attackableGus = true, desc = "Gus: pode ser atacada; nao-ativos rolam 4-6 para atacar junto; recompensa +1 tesouro a todos e Gus vira Alma" },
+        ["acbda9"] = { battleRoyaleRoll = 3, desc = "Battle Royale!!!: pode atacar outros jogadores (+3 de dado)" },
+        ["f22bf0"] = { battleRoyaleRoll = 4, desc = "Battle Royale!!!: pode atacar outros jogadores (+4 de dado)" },
+        ["752abe"] = { battleRoyaleRoll = 5, desc = "Battle Royale!!!!!!: pode atacar outros jogadores (+5 de dado)" },
         ["8e720b"] = { onTurnStartChoice = {
             title = "Bencao do Eden — Rerolar 1 Item?",
             choices = {
@@ -197,6 +214,20 @@ do
     end
 
     function Rooms.discardAndReplace(clickedByColor, customReason, callback)
+        local curRule, curName = Rooms.getActiveRule()
+        if curRule and curRule.socialGoals then
+            local sg = FS4.State.data.socialGoals or {}
+            local done = tonumber(sg.completed) or 0
+            if done < 4 then
+                FS4.Notifier.warnPlayer(
+                    clickedByColor,
+                    "Objetivos Sociais! (" .. tostring(done) .. "/4)",
+                    "Esta sala nao pode ser descartada ate que 4 metas sejam concluidas!"
+                )
+                if callback then callback(nil) end
+                return
+            end
+        end
         local current = Rooms.getActiveRoomCard()
         local oldName = current and FS4.TableAPI.getCardDisplayName(current, "Sala") or nil
         if FS4.TableAPI.isValid(current) then
@@ -419,12 +450,59 @@ do
 
     function Rooms.onMonsterKilled(playerColor, monsterName)
         local rule, name = Rooms.getActiveRule()
+        -- O Espelho (86a9ff): se pagou vida ate 1 HP neste turno, ganha +1 Tesouro por monstro morto!
+        if FS4.State.data.mirrorBonusActive and FS4.State.data.activeColor then
+            FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 1 }, FS4.State.data.activeColor, "Sala: O Espelho")
+        end
+        -- Objetivos Sociais! (meta 2: mate 3 monstros)
+        Rooms.recordSocialGoal("kills", 1)
         if not rule then return end
         if rule.onMonsterKilled and FS4.CardEngine and FS4.CardEngine.runEffectDef then
             FS4.CardEngine.runEffectDef(rule.onMonsterKilled, playerColor, "Sala: " .. name)
         end
         if rule.onMonsterKilledRoll and FS4.CardEngine and FS4.CardEngine.runEffectDef then
             FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = rule.onMonsterKilledRoll }, playerColor, "Sala: " .. name)
+        end
+    end
+
+    function Rooms.onSoulGained(playerColor)
+        local rule, name = Rooms.getActiveRule()
+        if rule and rule.skipTurnOnSoul and FS4.Config.isValidPlayerColor(playerColor) then
+            FS4.State.data.skipNextTurn = FS4.State.data.skipNextTurn or {}
+            FS4.State.data.skipNextTurn[playerColor] = true
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = name .. ": " .. FS4.Config.getPlayerLabel(playerColor) .. " pula o proximo turno!",
+                reason = "Motivo: Assombracao — cada vez que um jogador ganha uma alma, ele pula o proximo turno.",
+                color = playerColor
+            })
+        end
+    end
+
+    function Rooms.recordSocialGoal(kind, delta)
+        local rule, name = Rooms.getActiveRule()
+        if not rule or not rule.socialGoals then return end
+        FS4.State.data.socialGoals = FS4.State.data.socialGoals or { loots = 0, kills = 0, buys = 0, sixes = 0, awarded = false, completed = 0 }
+        local sg = FS4.State.data.socialGoals
+        if sg.awarded then return end
+        sg[kind] = (tonumber(sg[kind]) or 0) + (tonumber(delta) or 1)
+        local done = 0
+        if (sg.loots or 0) >= 5 then done = done + 1 end
+        if (sg.kills or 0) >= 3 then done = done + 1 end
+        if (sg.buys or 0) >= 3 then done = done + 1 end
+        if (sg.sixes or 0) >= 3 then done = done + 1 end
+        sg.completed = done
+        if done >= 4 and not sg.awarded then
+            sg.awarded = true
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            for _, c in ipairs(players) do
+                FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 2 }, c, "Objetivos Sociais!")
+            end
+            FS4.Notifier.notify({
+                category = "TURNO",
+                title = "Objetivos Sociais! 4/4 — Todos ganham +2 Tesouros!",
+                reason = "Motivo: 4 metas concluidas! Cada jogador recebeu +2 Tesouros e a sala agora pode ser descartada."
+            })
         end
     end
 

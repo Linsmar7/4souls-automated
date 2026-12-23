@@ -125,6 +125,104 @@ do
             return true
         end
 
+        -- 4 Eventos de Monstro especiais (Transbordar!, Rushar o Chefe!, Sombra da Mamae!, Luxuria de Sangue!)
+        local evGuid = info and info.guid or nil
+        if evGuid == "22b47f" then -- Transbordar!
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local skipped = {}
+            FS4.State.data.skipNextTurn = FS4.State.data.skipNextTurn or {}
+            for _, c in ipairs(players) do
+                local d6 = math.random(1, 6)
+                if d6 <= 2 then
+                    FS4.State.data.skipNextTurn[c] = true
+                    table.insert(skipped, FS4.Config.getColorName(c) .. "(" .. tostring(d6) .. ")")
+                end
+            end
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = "Transbordar!: pulam proximo turno -> " .. (#skipped > 0 and table.concat(skipped, ", ") or "ninguem!"),
+                reason = "Motivo: Cada jogador rolou d6; quem tirou 1-2 pula o proximo turno automaticamente."
+            })
+            Combat.discardEventAndRefill(slotId, playerColor)
+            return true
+        elseif evGuid == "27049c" then -- Rushar o Chefe!
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+            local mdeck = FS4.TableAPI.getDeckObject("MONSTER")
+            local bossesFound = 0
+            if FS4.TableAPI.isValid(mdeck) and mdeck.tag == "Deck" then
+                for _, objInfo in ipairs(mdeck.getObjects()) do
+                    local mdb = FS4.CardsDB and FS4.CardsDB[objInfo.guid] or nil
+                    local isBoss = (type(MONSTROS) == "table" and MONSTROS[objInfo.guid] and (tonumber(MONSTROS[objInfo.guid].almas) or 0) >= 1)
+                    if isBoss and bossesFound < 2 then
+                        bossesFound = bossesFound + 1
+                        local targetSlot = FS4.Config.MONSTER_SLOTS[math.min(5, bossesFound)]
+                        if targetSlot then
+                            mdeck.takeObject({
+                                guid = objInfo.guid,
+                                position = { targetSlot.pos.x, targetSlot.pos.y + 0.8, targetSlot.pos.z },
+                                rotation = { 0, 180, 0 },
+                                smooth = true
+                            })
+                        end
+                    end
+                end
+            end
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = "Rushar o Chefe!: " .. tostring(bossesFound) .. " Chefe(s) revelados (+1 Ataque)!",
+                reason = "Motivo: 2 Chefes colocados nos slots de monstro; jogador ativo ganha +1 ataque obrigatorio.",
+                color = playerColor
+            })
+            Combat.discardEventAndRefill(slotId, playerColor)
+            return true
+        elseif evGuid == "80e52a" then -- Sombra da Mamae!
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local maxItems, counts = 0, {}
+            for _, c in ipairs(players) do
+                local n = 0
+                if type(PONTOS) == "table" and PONTOS[c] then
+                    for i = 2, 14 do
+                        local pt = PONTOS[c][i]
+                        if pt and FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35) then n = n + 1 end
+                    end
+                end
+                counts[c] = n
+                if n > maxItems then maxItems = n end
+            end
+            local victims = {}
+            for _, c in ipairs(players) do
+                if counts[c] == maxItems and maxItems > 0 then
+                    table.insert(victims, FS4.Config.getColorName(c))
+                    FS4.CardEngine.dealNonCombatDamageToPlayer(c, 99, "Sombra da Mamae!")
+                end
+            end
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = "Sombra da Mamae!: " .. (#victims > 0 and table.concat(victims, ", ") .. " morreu!" or "ninguem tinha itens!"),
+                reason = "Motivo: Jogadores com mais itens (" .. tostring(maxItems) .. ") morrem; carta volta ao deck de Monstros."
+            })
+            -- Devolve a carta ao deck de Monstros
+            local slotCfg = FS4.Config.MONSTER_SLOTS[slotId]
+            local evCard = slotCfg and FS4.TableAPI.getTopCardAt(slotCfg.pos, FS4.Config.SLOT_RADIUS) or nil
+            local mPos = FS4.Config.DECKS.MONSTER.pos
+            if FS4.TableAPI.isValid(evCard) then
+                evCard.setPositionSmooth({ mPos.x, mPos.y + 0.3, mPos.z }, false, false)
+                evCard.setRotationSmooth({ 0, 180, 180 }, false, false)
+            end
+            return true
+        elseif evGuid == "a0f6af" then -- Luxuria de Sangue!
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = "Luxuria de Sangue!: escolha um jogador para atacar (+4 de dado)!",
+                reason = "Motivo: Ataque adicional obrigatorio contra outro jogador; se morrer neste turno, voce rouba o item destruido.",
+                color = playerColor
+            })
+            FS4.CardEngine.openTargetPicker(playerColor, "Luxuria de Sangue! — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
+            Combat.discardEventAndRefill(slotId, playerColor)
+            return true
+        end
+
         -- Evento generico: empilha na Pilha e descarta o slot (repondo novo card)
         FS4.Stack.push({
             type = "EVENTO",

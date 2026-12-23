@@ -260,6 +260,19 @@ do
             return
         end
 
+        -- Sala Sombra da Fome (57a51f): maximo 1 habilidade ativada por turno!
+        if FS4.Rooms and FS4.Rooms.getActiveRule then
+            local rRule = FS4.Rooms.getActiveRule()
+            if rRule and rRule.max1ActAnd1Loot then
+                FS4.State.data.activationsByColorThisTurn = FS4.State.data.activationsByColorThisTurn or {}
+                if (FS4.State.data.activationsByColorThisTurn[ownerColor] or 0) >= 1 then
+                    FS4.Notifier.warnPlayer(clickerColor, "Sombra da Fome", "Jogadores nao podem ativar mais de 1 habilidade por turno!")
+                    return
+                end
+                FS4.State.data.activationsByColorThisTurn[ownerColor] = (FS4.State.data.activationsByColorThisTurn[ownerColor] or 0) + 1
+            end
+        end
+
         if isCardTapped(obj, ownerColor) then
             FS4.Notifier.warnPlayer(clickerColor, "Carta ja virada", "Esta carta ja foi ativada (recarrega no inicio do turno).")
             return

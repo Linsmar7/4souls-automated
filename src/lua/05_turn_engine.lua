@@ -243,17 +243,43 @@ do
             healedMonsters = FS4.TableAPI.healAllMonsters()
         end
 
-        -- 3. Checar limite de mao (> 10 cartas)
+        -- 3. Checar limite de mao (> 10 cartas, ou 2 se estiver com Maldicao das Maozinhas b00de2!)
+        local handLimit = FS4.Config.HAND_LIMIT
+        if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(endingColor, "b00de2") then
+            handLimit = 2
+        end
         local handCount = FS4.TableAPI.getHandCount(endingColor)
-        if handCount > FS4.Config.HAND_LIMIT then
-            local excess = handCount - FS4.Config.HAND_LIMIT
+        if handCount > handLimit then
+            local excess = handCount - handLimit
             FS4.Notifier.notify({
                 category = "AVISO",
                 title = "Limite de Mao Excedido — " .. FS4.Config.getPlayerLabel(endingColor),
                 reason = "Motivo: Voce terminou com " .. tostring(handCount) .. " cartas (limite " ..
-                         tostring(FS4.Config.HAND_LIMIT) .. "). Descarte " .. tostring(excess) .. " carta(s).",
+                         tostring(handLimit) .. "). Descarte " .. tostring(excess) .. " carta(s).",
                 color = endingColor
             })
+        end
+
+        -- Maldicao do Impulso (1eb7e5): no fim do turno, desativa todos os itens e o personagem!
+        if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(endingColor, "1eb7e5") then
+            if type(PONTOS) == "table" and PONTOS[endingColor] then
+                local rotY = (FS4.Config.COLOR_INFO[endingColor] and FS4.Config.COLOR_INFO[endingColor].rotY) or 180
+                for idx = 1, 14 do
+                    local pt = PONTOS[endingColor][idx]
+                    if pt then
+                        local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
+                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                            obj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
+                        end
+                    end
+                end
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Maldicao do Impulso: cartas desativadas (" .. FS4.Config.getColorName(endingColor) .. ")",
+                    reason = "Motivo: No final do turno, desative cada item que possui e seu personagem.",
+                    color = endingColor
+                })
+            end
         end
 
         return healedMonsters
@@ -275,8 +301,26 @@ do
         FS4.State.data.activeColor = newColor
         FS4.State.data.phase = "INICIO"
         FS4.State.data.monsterDiedThisTurn = false
+        FS4.State.data.mirrorBonusActive = false
+        FS4.State.data.activationsByColorThisTurn = {}
+        FS4.State.data.lootsPlayedByColorThisTurn = {}
         FS4.State.data.pendingRoomChoice = nil
         FS4.State.resetTurnCounters()
+
+        -- Checa se este jogador deve PULAR o turno (Sala Assombracao b38e58 ou Evento Transbordar! 22b47f)
+        if FS4.State.data.skipNextTurn and FS4.State.data.skipNextTurn[newColor] then
+            FS4.State.data.skipNextTurn[newColor] = nil
+            FS4.Notifier.notify({
+                category = "TURNO",
+                title = FS4.Config.getPlayerLabel(newColor) .. " PULOU O TURNO!",
+                reason = "Motivo: Efeito de Assombracao / Transbordar! — passando a vez automaticamente.",
+                color = newColor
+            })
+            Wait.time(function()
+                TurnEngine.passTurn(newColor)
+            end, 1.1)
+            return
+        end
 
         -- Garante que a cor esteja na lista de jogadores ativos
         local found = false

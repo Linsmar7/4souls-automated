@@ -382,6 +382,9 @@ do
             return counter.call("FS4_alterarMoedas", { delta = delta })
         end)
         if ok and res then
+            if delta > 0 and FS4.BonusSouls and FS4.BonusSouls.checkAll then
+                Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 0.25)
+            end
             return true
         end
         return false

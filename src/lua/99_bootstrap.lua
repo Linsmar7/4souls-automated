@@ -288,6 +288,9 @@ do
             if FS4.Rooms and FS4.Rooms.onPlayerDeath then
                 FS4.Rooms.onPlayerDeath(params.cor)
             end
+            if FS4.BonusSouls and FS4.BonusSouls.onPlayerDeath then
+                FS4.BonusSouls.onPlayerDeath(params.cor)
+            end
         end
         return ok
     end
@@ -301,6 +304,9 @@ do
         if type(params) == "table" and type(params.plano) == "table" and params.sucesso then
             FS4.State.data.monsterDiedThisTurn = true
             local plano = params.plano
+            if FS4.BonusSouls and FS4.BonusSouls.onMonsterKilled then
+                FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
+            end
             if plano.tipo == "alma" and plano.cor then
                 local label = FS4.Config.getPlayerLabel(plano.cor)
                 FS4.Notifier.notify({
@@ -309,8 +315,12 @@ do
                     reason = "Motivo: Monstro derrotado e carta de Alma movida automaticamente para a area do jogador.",
                     color = plano.cor
                 })
+                if FS4.Rooms and FS4.Rooms.onSoulGained then
+                    FS4.Rooms.onSoulGained(plano.cor)
+                end
                 Wait.time(function()
                     FS4.TableAPI.checkVictory(plano.cor)
+                    if FS4.BonusSouls and FS4.BonusSouls.checkAll then FS4.BonusSouls.checkAll(plano.cor) end
                     if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
                 end, 0.6)
             elseif plano.dogma then

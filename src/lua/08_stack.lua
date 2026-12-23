@@ -685,6 +685,21 @@ do
             )
             return
         end
+        -- Sala Sombra da Fome (57a51f): maximo 1 loot por turno por jogador!
+        if FS4.Rooms and FS4.Rooms.getActiveRule then
+            local rRule = FS4.Rooms.getActiveRule()
+            if rRule and rRule.max1ActAnd1Loot then
+                FS4.State.data.lootsPlayedByColorThisTurn = FS4.State.data.lootsPlayedByColorThisTurn or {}
+                if (FS4.State.data.lootsPlayedByColorThisTurn[playerColor] or 0) >= 1 then
+                    FS4.Notifier.warnPlayer(playerColor, "Sombra da Fome", "Jogadores nao podem jogar mais de 1 carta de Loot por turno!")
+                    return
+                end
+                FS4.State.data.lootsPlayedByColorThisTurn[playerColor] = (FS4.State.data.lootsPlayedByColorThisTurn[playerColor] or 0) + 1
+            end
+        end
+        if FS4.Rooms and FS4.Rooms.recordSocialGoal then
+            FS4.Rooms.recordSocialGoal("loots", 1)
+        end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
         local deducted = false
         if FS4.State.data.activeColor == playerColor then

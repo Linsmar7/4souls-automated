@@ -289,6 +289,18 @@ do
         return found
     end
 
+    -- Verifica se um jogador possui uma carta especifica pelo GUID na mesa (slots 1..14)
+    function CardEngine.hasBoardGuid(playerColor, targetGuid)
+        if not targetGuid then return false, nil end
+        local cards = CardEngine.scanPlayerBoard(playerColor)
+        for _, c in ipairs(cards) do
+            if c.guid == targetGuid then
+                return true, c
+            end
+        end
+        return false, nil
+    end
+
     -- Verifica se um jogador tem determinado efeito passivo/custom na mesa (slots 1..14)
     function CardEngine.hasBoardEffect(playerColor, kindName)
         local cards = CardEngine.scanPlayerBoard(playerColor)
@@ -658,6 +670,9 @@ do
 
         elseif kind == "gainTreasure" then
             FS4.Shop.gainTopDeck(ownerColor, "Motivo: Efeito automatico de " .. cardName .. ".")
+            if FS4.BonusSouls and FS4.BonusSouls.onTreasureGained then
+                FS4.BonusSouls.onTreasureGained(ownerColor)
+            end
             return true
 
         elseif kind == "preventDamage" then
@@ -2042,6 +2057,35 @@ do
                 reason = "Motivo: XIX. O Sol colocada no fundo do deck de Loot e turno extra agendado.",
                 color = ownerColor
             })
+            return true
+
+        elseif kind == "mirrorPayTo1" then
+            local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                pcall(function() vc.call("setValue", 1) end)
+            end
+            FS4.State.data.mirrorBonusActive = true
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = "O Espelho: " .. label .. " pagou vida ate 1 HP!",
+                reason = "Motivo: Cada vez que um monstro morrer neste turno, " .. label .. " ganhara +1 Tesouro!",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "setTopRoll" then
+            local top = FS4.Stack and FS4.Stack.peek() or nil
+            if top and top.type == "ROLAGEM" then
+                top.rollBase = math.min(6, math.max(1, tonumber(effect.amount) or 1))
+                top.rollMod = 0
+                if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+                FS4.Notifier.notify({
+                    category = "PILHA",
+                    title = cardName .. ": resultado da rolagem definido para " .. tostring(top.rollBase) .. "!",
+                    reason = "Motivo: Efeito de " .. cardName .. " escolheu " .. tostring(top.rollBase) .. " como resultado.",
+                    color = ownerColor
+                })
+            end
             return true
 
         elseif kind == "magicMarkerApply" then

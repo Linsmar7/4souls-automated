@@ -591,6 +591,169 @@ do
                 FS4.Notifier.notify({ category = "LOOT", title = "CAOS: Todos passaram a mao para a esquerda!", reason = "Motivo: Caos ativado por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
             end
         },
+
+        -- --------------------------------------------------------------------
+        -- 8 ITENS INICIAIS RESTANTES
+        -- --------------------------------------------------------------------
+        ["398bf0"] = { -- Rivalidade Entre Irmaos
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " — Escolha outro jogador", { kind = "reminder", desc = "Rivalidade Entre Irmaos: o jogador escolhido ataca junto no proximo ataque e tambem ganha as recompensas se o monstro morrer!" }, "chooseOtherPlayer")
+            end
+        },
+        ["3dcef8"] = { -- Anima Sola
+            active = true,
+            onActivate = function(ctx)
+                local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
+                if FS4.TableAPI.isValid(obj) then
+                    local rot = obj.getRotation()
+                    local wasFaceDown = (math.abs((rot.z or 0) - 180) < 45)
+                    obj.flip()
+                    if wasFaceDown then
+                        FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 1)
+                        FS4.Notifier.notify({ category = "LOOT", title = "Anima Sola virada pra cima: +1 Loot!", reason = "Motivo: Quando este lado e virado para cima, compre 1 loot.", color = ctx.ownerColor })
+                    else
+                        FS4.Notifier.notify({ category = "TRIGGER", title = "Anima Sola virada (outro lado ativo)", reason = "Motivo: Anima Sola ativada por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
+                    end
+                end
+            end
+        },
+        ["40d0f5"] = { -- Glitch
+            active = true,
+            onActivate = function(ctx)
+                local choices = {}
+                local maxS = math.min(5, math.max(2, FS4.State.data.shopSlotsCount or 2))
+                for i = 1, maxS do
+                    local sc = FS4.Shop and FS4.Shop.getCardInSlot(i) or nil
+                    if FS4.TableAPI.isValid(sc) then
+                        local sn = FS4.TableAPI.getCardDisplayName(sc, "Loja #" .. tostring(i))
+                        table.insert(choices, { label = "Copiar: " .. sn, kind = "reminder", desc = "Glitch copiou as habilidades de " .. sn .. "!" })
+                    end
+                end
+                if #choices == 0 then
+                    table.insert(choices, { label = "Nenhum item na loja", kind = "reminder", desc = "Sem itens na loja para Glitch copiar." })
+                end
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Glitch — Escolha 1 Item da Loja para copiar:", choices)
+            end
+        },
+        ["43d6b0"] = { -- Livro da Virtude
+            active = false,
+            paid = {
+                { label = "Trigger Dano", desc = "Ao causar dano de combate: role d6 (5-6: 1 dano)", costType = "free", fn = function(ctx)
+                    local d6 = math.random(1, 6)
+                    if d6 >= 5 then
+                        FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): 1 dano!", reason = "Motivo: Rolou 5-6 — escolha monstro ou jogador para causar 1 dano.", color = ctx.ownerColor })
+                        FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Livro da Virtude (5-6): 1 Dano", { kind = "damageAny", amount = 1 }, "chooseAny")
+                    else
+                        FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): sem dano extra", reason = "Motivo: Precisava de 5-6.", color = ctx.ownerColor })
+                    end
+                end }
+            }
+        },
+        ["5778db"] = { -- Rolagem Classica
+            active = true,
+            onActivate = function(ctx)
+                local top = FS4.Stack and FS4.Stack.peek() or nil
+                if not top or top.type ~= "ROLAGEM" then
+                    FS4.Notifier.warnPlayer(ctx.ownerColor, "Sem rolagem na Pilha", "Coloque ou aguarde uma rolagem de dado no topo da Pilha.")
+                    return
+                end
+                local r1, r2 = math.random(1, 6), math.random(1, 6)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Rolagem Classica — Outro jogador escolhe:", {
+                    { label = "Usar resultado " .. tostring(r1), kind = "setTopRoll", amount = r1 },
+                    { label = "Usar resultado " .. tostring(r2), kind = "setTopRoll", amount = r2 }
+                })
+            end
+        },
+        ["d20745"] = { -- Gello
+            active = true,
+            onActivate = function(ctx)
+                local healed = FS4.TableAPI.healAllMonsters()
+                if FS4.Combat and FS4.Combat.isActive() and FS4.State.data.activeColor ~= ctx.ownerColor then
+                    FS4.Combat.endCombat("Cancelado por Gello", true)
+                    FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+                end
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Gello — Dano em outro Monstro", { kind = "damageMonster", amount = math.max(1, healed) }, "chooseMonster")
+            end
+        },
+        ["df4482"] = { -- Incubo
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Incubo — Escolha um efeito:", {
+                    { label = "Roubar/trocar 1 Loot de outro jogador", kind = "stealRandomLoot", target = "chooseOtherPlayer", amount = 1 },
+                    { label = "+1 Loot (devolva 1 da mao ao topo)", kind = "drawLoot", amount = 1 }
+                })
+            end
+        },
+        ["f8399f"] = { -- A Maldicao
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "A Maldicao — Mover topo do Descarte ao topo do Deck:", {
+                    { label = "Descarte de Loots -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Loots no topo do deck." },
+                    { label = "Descarte de Tesouros -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Tesouros no topo do deck." },
+                    { label = "Descarte de Monstros -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Monstros no topo do deck." }
+                })
+            end
+        },
+
+        -- --------------------------------------------------------------------
+        -- SALAS INTERATIVAS (GUS + 3 BATTLE ROYALE)
+        -- --------------------------------------------------------------------
+        ["6f4e00"] = { -- Gus (Sala atacavel!)
+            paid = {
+                { label = "Atacar Gus", desc = "Cada nao-ativo rola 4-6 para atacar junto", costType = "free", fn = function(ctx)
+                    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+                    local joined = {}
+                    for _, c in ipairs(players) do
+                        if c ~= ctx.ownerColor then
+                            local d6 = math.random(1, 6)
+                            if d6 >= 4 then table.insert(joined, FS4.Config.getColorName(c) .. "(" .. tostring(d6) .. ")") end
+                        end
+                    end
+                    FS4.Notifier.notify({
+                        category = "MONSTRO",
+                        title = "Ataque em Gus! Aliados (4-6): " .. (#joined > 0 and table.concat(joined, ", ") or "nenhum"),
+                        reason = "Motivo: Gus atacado por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".",
+                        color = ctx.ownerColor
+                    })
+                end },
+                { label = "Matou Gus!", desc = "Todos +1 Tesouro e Gus vira Alma", costType = "free", fn = function(ctx)
+                    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+                    for _, c in ipairs(players) do
+                        FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 1 }, c, "Recompensa: Gus")
+                    end
+                    local rCard = FS4.Rooms and FS4.Rooms.getActiveRoomCard() or nil
+                    if FS4.TableAPI.isValid(rCard) and FS4.BonusSouls and FS4.BonusSouls.awardCard then
+                        FS4.BonusSouls.awardCard(rCard, ctx.ownerColor, "Derrotou Gus e ganhou Gus como Alma!")
+                    end
+                end }
+            }
+        },
+        ["acbda9"] = { -- Battle Royale!!! (+3)
+            paid = {{ label = "Atacar Jogador (+3)", desc = "Ataca outro jogador (precisa 3+)", costType = "free", fn = function(ctx)
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+3) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
+            end }}
+        },
+        ["f22bf0"] = { -- Battle Royale!!! (+4)
+            paid = {{ label = "Atacar Jogador (+4)", desc = "Ataca outro jogador (precisa 4+)", costType = "free", fn = function(ctx)
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+4) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
+            end }}
+        },
+        ["752abe"] = { -- Battle Royale!!!!!! (+5)
+            paid = {{ label = "Atacar Jogador (+5)", desc = "Ataca outro jogador (precisa 5+)", costType = "free", fn = function(ctx)
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+5) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
+            end }}
+        },
+
+        -- --------------------------------------------------------------------
+        -- 6 MALDICOES RESTANTES (registradas para auditoria e hooks de turno/combate)
+        -- --------------------------------------------------------------------
+        ["00df77"] = { curseRule = "mustAttack" },          -- Maldicao Luxuria de Sangue
+        ["1eb7e5"] = { curseRule = "tapAllOnTurnEnd" },     -- Maldicao do Impulso
+        ["6fd940"] = { curseRule = "noSouls" },             -- Maldicao dos Sem Almas
+        ["811653"] = { curseRule = "rechargeMax1" },        -- Maldicao da Fadiga
+        ["abc178"] = { curseRule = "monsterAtkPlus1" },     -- Maldicao da Caca
+        ["b00de2"] = { curseRule = "handLimit2" },          -- Maldicao das Maozinhas
     }
 
     Custom.turnCardIntoSoul = turnCardIntoSoul
