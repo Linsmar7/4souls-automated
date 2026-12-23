@@ -37,48 +37,78 @@ TESTLAB_OUTPUT_PATH = DIST_DIR / TESTLAB_FILENAME
 
 
 def build_testlab_xml_panel() -> str:
-    return """<!-- Painel Flutuante do Laboratorio de QA (apenas no save TestLab!) -->
+    return """<!-- Painel Completo do Diretor de Cenarios QA (apenas no save TestLab!) -->
 <Panel id="fs4_lab_panel"
        active="true"
-       color="#131A24F5"
-       outline="#4299E1E0"
+       color="#111822F7"
+       outline="#4299E1E8"
        outlineSize="2 -2"
        rectAlignment="UpperLeft"
-       offsetXY="14 -115"
-       width="315"
-       height="252"
+       offsetXY="14 -110"
+       width="400"
+       height="455"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
-    <VerticalLayout padding="8 8 6 6" spacing="5" childForceExpandHeight="false">
+    <VerticalLayout padding="10 10 8 8" spacing="6" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
+            <Text color="#63B3ED" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">DIRETOR DE CENARIOS QA — 4 BOTS</Text>
+            <Button class="fs4BtnDanger" preferredWidth="62" preferredHeight="22" fontSize="10" onClick="FS4_LAB_Stop">Parar</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="24" preferredHeight="22" onClick="FS4_LAB_Toggle">X</Button>
+        </HorizontalLayout>
+
+        <!-- Caixa de Narracao ao Vivo do Passo Atual -->
+        <Panel color="#1B2636F5" outline="#63B3ED90" outlineSize="1 -1" preferredHeight="54">
+            <VerticalLayout padding="6 6 4 4" spacing="2" childForceExpandHeight="false">
+                <Text id="fs4_lab_status_title" color="#F6E05E" fontSize="11" fontStyle="Bold" preferredHeight="18" alignment="MiddleLeft">Pronto — escolha um cenario abaixo</Text>
+                <Text id="fs4_lab_status_detail" color="#E2E8F0" fontSize="10" preferredHeight="26" alignment="UpperLeft">Os 4 bots executarao as acoes passo a passo na mesa.</Text>
+            </VerticalLayout>
+        </Panel>
+
+        <Text color="#90CDF4" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">CENARIOS REAIS AUTOMATIZADOS (CLIQUE PARA ASSISTIR):</Text>
+
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
+            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_C1">1. Combate + Passivos</Button>
+            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_C2">2. Guerra na Pilha</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
+            <Button class="fs4BtnDanger" fontSize="10" onClick="FS4_LAB_C3">3. Mortes &amp; Protecoes</Button>
+            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_C4">4. Botoes 3D &amp; Pagos</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_C5">5. Salas &amp; Triggers</Button>
+            <Button class="fs4BtnSuccess" fontSize="10" onClick="FS4_LAB_C6">6. Economia &amp; Poker</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_C7">7. Eventos &amp; Chefes</Button>
+            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_C8">8. Tarots (Sol/Caos)</Button>
+        </HorizontalLayout>
+
+        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
+            <Button class="fs4BtnSuccess" fontSize="11" onClick="FS4_LAB_RunAll">RODAR TODOS OS 8 CENARIOS EM SEQUENCIA</Button>
+        </HorizontalLayout>
+
+        <!-- Velocidade & Bots -->
         <HorizontalLayout preferredHeight="22" flexibleHeight="0" spacing="4" childForceExpandWidth="false">
-            <Text color="#63B3ED" fontSize="12" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">QA TESTLAB — BOTS &amp; DADO</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="24" preferredHeight="20" onClick="FS4_LAB_Toggle">X</Button>
+            <Text id="fs4_lab_speed_lbl" color="#CBD5E0" fontSize="10" flexibleWidth="1" alignment="MiddleLeft">Velocidade: Normal (1.8s)</Text>
+            <Button class="fs4BtnSubtle" preferredWidth="52" fontSize="9" onClick="FS4_LAB_SpdSlow">Lento</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="9" onClick="FS4_LAB_SpdNorm">Normal</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="9" onClick="FS4_LAB_SpdFast">Rapido</Button>
+            <Button class="fs4Btn" preferredWidth="58" fontSize="9" onClick="FS4_LAB_Bots">4 Bots</Button>
         </HorizontalLayout>
-        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button class="fs4BtnSuccess" fontSize="10" onClick="FS4_LAB_Bots">Ativar 4 Bots</Button>
-            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_RefreshBtns">Botoes 3D</Button>
+
+        <!-- Dado d6 forcado -->
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="3" childForceExpandWidth="false">
+            <Text id="fs4_lab_d6_lbl" color="#F6E05E" fontSize="10" preferredWidth="108" alignment="MiddleLeft">Dado: Normal</Text>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_1">1</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_2">2</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_3">3</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_4">4</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_5">5</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_6">6</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="40" fontSize="9" onClick="FS4_LAB_D6_0">Rnd</Button>
         </HorizontalLayout>
-        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button class="fs4BtnDanger" fontSize="10" onClick="FS4_LAB_BotDeath">Bot Verm Morre</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_BotDmg">Verm -1 HP</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_BotRoll6">Verm Rola 6</Button>
-        </HorizontalLayout>
-        <Text id="fs4_lab_d6_lbl" color="#F6E05E" fontSize="11" fontStyle="Bold" preferredHeight="18" alignment="MiddleLeft">Dado d6: Normal (1-6)</Text>
-        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="3" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_1">1</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_2">2</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_3">3</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_4">4</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_5">5</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_6">6</Button>
-            <Button class="fs4BtnSubtle" fontSize="9" onClick="FS4_LAB_D6_0">Rnd</Button>
-        </HorizontalLayout>
-        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_Give10c">+10c</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_Give3Loot">+3 Loot</Button>
-            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_DemoLoots">Demo Loots</Button>
-        </HorizontalLayout>
-        <Text color="#CBD5E0" fontSize="9" preferredHeight="44" alignment="UpperLeft">Chat: !dar &lt;nome/guid&gt; | !monstro &lt;nome&gt; | !sala &lt;nome&gt; | !d6 1..6 | !botmorte Red | !demo TESOURO | !lab</Text>
+
+        <Text color="#A0AEC0" fontSize="9" preferredHeight="24" alignment="MiddleLeft">Chat livre: !dar &lt;nome/guid&gt; | !monstro &lt;nome&gt; | !sala &lt;nome&gt; | !lab</Text>
     </VerticalLayout>
 </Panel>"""
 
