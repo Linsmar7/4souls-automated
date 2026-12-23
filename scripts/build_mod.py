@@ -442,6 +442,47 @@ def patch_vida_monstro_script(lua_src: str, patch_code: str) -> str:
     return normalized.rstrip() + "\n\n" + patch_code.strip() + "\n"
 
 
+def make_rulebook_prop() -> dict:
+    """Cria o objeto fisico 'Livro de Regras (Extended Rulebook)' na mesa do TTS (topo centro-direita)."""
+    return {
+        "GUID": "f40019",
+        "Name": "BlockSquare",
+        "Transform": {
+            "posX": 8.50,
+            "posY": 1.55,
+            "posZ": 20.40,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0,
+            "scaleX": 3.4,
+            "scaleY": 0.45,
+            "scaleZ": 4.2,
+        },
+        "Nickname": "Livro de Regras — Four Souls (Extended Rulebook)",
+        "Description": "Clique no botao 'LIVRO DE REGRAS' neste livro (ou digite !regras no chat) para ler o Extended Rulebook oficial em PT-BR.\nFonte oficial: https://foursouls.com/rules/extended-rulebook/",
+        "GMNotes": "",
+        "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
+        "ColorDiffuse": {"r": 0.42, "g": 0.12, "b": 0.10},
+        "LayoutGroupSortIndex": 0,
+        "Value": 0,
+        "Locked": True,
+        "Grid": False,
+        "Snap": False,
+        "IgnoreFoW": False,
+        "MeasureMovement": False,
+        "DragSelectable": False,
+        "Autoraise": False,
+        "Sticky": False,
+        "Tooltip": True,
+        "GridProjection": False,
+        "HideWhenFaceDown": False,
+        "Hands": False,
+        "LuaScript": "",
+        "LuaScriptState": "",
+        "XmlUI": "",
+    }
+
+
 def make_board_button_anchor(guid: str, nickname: str, x: float, y: float, z: float) -> dict:
     """Cria uma ancora ScriptingTrigger invisivel e travada para botoes 3D na mesa."""
     return {
@@ -617,6 +658,29 @@ def build(testlab: bool = False) -> Path:
         mod_data["ObjectStates"].append(make_board_button_anchor(guid, nick, x, y, z))
         existing_guids.add(guid)
         anchors_added += 1
+
+    # Injeta o objeto fisico Livro de Regras (Extended Rulebook) na mesa + aba no Notebook do TTS
+    if "f40019" not in existing_guids:
+        mod_data["ObjectStates"].append(make_rulebook_prop())
+        existing_guids.add("f40019")
+    tab_states = mod_data.get("TabStates") or {}
+    tab_states["fs4_rules"] = {
+        "title": "Extended Rulebook (PT-BR)",
+        "body": (
+            "THE BINDING OF ISAAC: FOUR SOULS — EXTENDED RULEBOOK (PT-BR)\n"
+            "Referencia oficial: https://foursouls.com/rules/extended-rulebook/\n\n"
+            "• Clique no LIVRO DE REGRAS fisico na mesa (topo centro) ou no botao 'Regras' no topo da tela para abrir o livro interativo com os 7 capitulos.\n"
+            "• Clique em 'Tutorial' no topo da tela (ou digite !tutorial) para jogar o Tutorial Solo interativo com 2 Bots!\n\n"
+            "ORDEM OFICIAL DO TURNO:\n"
+            "1. Start Phase: Recarga -> Triggers de Inicio -> Comprar 1 Loot.\n"
+            "2. Action Phase: 1 Loot (+1 Personagem), 1 Compra na Loja (10c), 1 Ataque, Itens Ativos/Pagos.\n"
+            "3. End Phase: Triggers de Fim -> Curar jogadores e monstros -> Limite de mao (10) -> Trocar/Manter Sala (se monstro morreu).\n"
+        ),
+        "color": "White",
+        "visibleColor": {"r": 1.0, "g": 1.0, "b": 1.0},
+        "id": 9,
+    }
+    mod_data["TabStates"] = tab_states
 
     # Injeta Nickname, Description e Tags reais nas 742 cartas a partir de src/data/cards_db.json
     cards_named = 0
