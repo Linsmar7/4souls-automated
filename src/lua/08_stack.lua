@@ -265,6 +265,15 @@ do
             if FS4.CardEngine and FS4.CardEngine.onAnyRollResolved then
                 pcall(function() FS4.CardEngine.onAnyRollResolved(item.ownerColor, finalVal) end)
             end
+            if FS4.TreasuresExtra and FS4.TreasuresExtra.onAnyRollResolved then
+                pcall(function() FS4.TreasuresExtra.onAnyRollResolved(item.ownerColor, finalVal, item.rollSource == "COMBATE") end)
+            end
+            if FS4.MonstersExtra and FS4.MonstersExtra.onAnyRollResolved then
+                pcall(function() FS4.MonstersExtra.onAnyRollResolved(item.ownerColor, finalVal) end)
+            end
+            if tonumber(finalVal) == 6 and FS4.Rooms and FS4.Rooms.recordSocialGoal then
+                pcall(function() FS4.Rooms.recordSocialGoal("sixes", 1) end)
+            end
         elseif type(item.effect) == "table" then
             local eff = item.effect
             local target = eff.targetColor or item.ownerColor

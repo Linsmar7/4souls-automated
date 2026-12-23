@@ -2073,6 +2073,75 @@ do
             })
             return true
 
+        elseif kind == "setRedCandleNum" then
+            FS4.State.data.redCandleNum = tonumber(effect.amount) or 1
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Vela Vermelha: numero " .. tostring(FS4.State.data.redCandleNum) .. " marcado!", reason = "Motivo: Cada vez que esse numero for rolado neste turno, cause 1 dano.", color = ownerColor })
+            return true
+
+        elseif kind == "setCrystalBallNum" then
+            FS4.State.data.crystalBallNum = tonumber(effect.amount) or 1
+            FS4.State.data.crystalBallOwner = ownerColor
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Bola de Cristal: apostou no " .. tostring(FS4.State.data.crystalBallNum) .. "!", reason = "Motivo: Se o proximo dado for " .. tostring(FS4.State.data.crystalBallNum) .. ", ganha +3 Loots!", color = ownerColor })
+            return true
+
+        elseif kind == "setDoubleLootColor" then
+            FS4.State.data.doubleLootColor = targetColor or ownerColor
+            FS4.Notifier.notify({ category = "LOOT", title = "Dois de Paus: saques dobrados para " .. FS4.Config.getColorName(FS4.State.data.doubleLootColor) .. "!", reason = "Motivo: Ate o fim do turno, saques de Loot sao dobrados.", color = ownerColor })
+            return true
+
+        elseif kind == "flushShop" then
+            local maxS = math.min(5, math.max(2, FS4.State.data.shopSlotsCount or 2))
+            for i = 1, maxS do
+                local sc = FS4.Shop and FS4.Shop.getCardInSlot(i) or nil
+                if FS4.TableAPI.isValid(sc) then FS4.TableAPI.discardCard(sc, "TREASURE", false) end
+            end
+            Wait.time(function() if FS4.Shop and FS4.Shop.refillEmptySlots then FS4.Shop.refillEmptySlots("Reposicao apos Descarga!", true) end end, 0.7)
+            return true
+
+        elseif kind == "crookedPennyTarget" then
+            local tgt = targetColor or ownerColor
+            local d6 = math.random(1, 6)
+            local cur = FS4.TableAPI.getCoins(tgt)
+            if d6 <= 3 then
+                FS4.TableAPI.changeCoins(tgt, cur)
+                FS4.Notifier.notify({ category = "LOJA", title = "Moeda Torta (" .. tostring(d6) .. "): dobrou moedas de " .. FS4.Config.getColorName(tgt) .. "!", reason = "Motivo: 1-3 dobra moedas.", color = tgt })
+            else
+                FS4.TableAPI.changeCoins(tgt, -cur)
+                FS4.Notifier.notify({ category = "LOJA", title = "Moeda Torta (" .. tostring(d6) .. "): " .. FS4.Config.getColorName(tgt) .. " perdeu todas as moedas!", reason = "Motivo: 4-6 perde todas as moedas.", color = tgt })
+            end
+            return true
+
+        elseif kind == "divorcePapers" then
+            local tgt = targetColor or ownerColor
+            local halfC = math.floor(FS4.TableAPI.getCoins(tgt) / 2)
+            if halfC > 0 then
+                FS4.TableAPI.changeCoins(tgt, -halfC)
+                FS4.TableAPI.changeCoins(ownerColor, halfC)
+            end
+            local hand = FS4.Combat and FS4.Combat.getHandLootCards(tgt) or {}
+            local halfL = math.floor(#hand / 2)
+            for i = 1, halfL do
+                local obj = getObjectFromGUID(hand[i].guid)
+                if FS4.TableAPI.isValid(obj) then pcall(function() obj.deal(1, ownerColor) end) end
+            end
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Papeis do Divorcio: " .. FS4.Config.getColorName(tgt) .. " deu " .. tostring(halfC) .. "c e " .. tostring(halfL) .. " Loot(s)!", reason = "Motivo: Metade das moedas, metade dos Loots e 1 item transferidos.", color = ownerColor })
+            return true
+
+        elseif kind == "stealSoulFromPlayer" then
+            local tgt = targetColor or ownerColor
+            if type(PONTOS) == "table" and PONTOS[tgt] then
+                for idx = 17, 20 do
+                    local pt = PONTOS[tgt][idx]
+                    local sc = pt and FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.2) or nil
+                    if FS4.TableAPI.isValid(sc) and FS4.BonusSouls and FS4.BonusSouls.awardCard then
+                        FS4.BonusSouls.awardCard(sc, ownerColor, "Alma roubada de " .. FS4.Config.getColorName(tgt) .. "!")
+                        return true
+                    end
+                end
+            end
+            FS4.Notifier.warnPlayer(ownerColor, "Sem Almas", FS4.Config.getColorName(tgt) .. " nao possui Almas para roubar.")
+            return true
+
         elseif kind == "setTopRoll" then
             local top = FS4.Stack and FS4.Stack.peek() or nil
             if top and top.type == "ROLAGEM" then

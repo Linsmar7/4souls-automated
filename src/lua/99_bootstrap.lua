@@ -291,6 +291,9 @@ do
             if FS4.BonusSouls and FS4.BonusSouls.onPlayerDeath then
                 FS4.BonusSouls.onPlayerDeath(params.cor)
             end
+            if FS4.TreasuresExtra and FS4.TreasuresExtra.onPlayerDeath then
+                FS4.TreasuresExtra.onPlayerDeath(params.cor)
+            end
         end
         return ok
     end
@@ -306,6 +309,9 @@ do
             local plano = params.plano
             if FS4.BonusSouls and FS4.BonusSouls.onMonsterKilled then
                 FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
+            end
+            if FS4.MonstersExtra and FS4.MonstersExtra.onMonsterKilled then
+                FS4.MonstersExtra.onMonsterKilled(plano.guid or params.guid, plano.cor or FS4.State.data.activeColor)
             end
             if plano.tipo == "alma" and plano.cor then
                 local label = FS4.Config.getPlayerLabel(plano.cor)

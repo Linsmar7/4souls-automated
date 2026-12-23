@@ -282,6 +282,13 @@ do
             end
         end
 
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnEnd then
+            FS4.TreasuresExtra.onTurnEnd(endingColor)
+        end
+        if FS4.MonstersExtra and FS4.MonstersExtra.onTurnEnd then
+            FS4.MonstersExtra.onTurnEnd(endingColor)
+        end
+
         return healedMonsters
     end
 
@@ -352,6 +359,9 @@ do
             end
             if FS4.Rooms and FS4.Rooms.onTurnStart then
                 FS4.Rooms.onTurnStart(newColor)
+            end
+            if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnStart then
+                FS4.TreasuresExtra.onTurnStart(newColor)
             end
 
             local function finalizeStart(drewCount)
