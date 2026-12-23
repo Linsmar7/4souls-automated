@@ -2389,6 +2389,92 @@ do
                 { label = "Atalho rapido: 1!", kind = "magicianApplyNum", amount = 1 }
             })
 
+        -- ====================================================================
+        -- ACOES DE PERSONAGENS, ITENS INICIAIS E SALAS (LOTE 4)
+        -- ====================================================================
+        elseif kind == "rechargeSelf" then
+            local card = effect.cardGuid and getObjectFromGUID(effect.cardGuid) or nil
+            if FS4.TableAPI.isValid(card) then
+                local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
+                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = cardName .. " recarregado (" .. label .. ")",
+                    reason = "Motivo: Efeito automatico de recarga de " .. cardName .. ".",
+                    color = ownerColor
+                })
+            end
+            return true
+
+        elseif kind == "discardShopSlot" then
+            local opts = {}
+            local maxS = math.min(4, math.max(1, FS4.State.data.shopSlotsCount or 2))
+            for i = 1, maxS do
+                local sc = FS4.Shop.getCardInSlot(i)
+                if FS4.TableAPI.isValid(sc) then
+                    table.insert(opts, {
+                        label = "Descartar Loja " .. tostring(i) .. ": " .. FS4.TableAPI.getCardDisplayName(sc, "Tesouro"),
+                        kind = "swapShopSlotId",
+                        slotId = i
+                    })
+                end
+            end
+            if #opts > 0 then
+                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Descartar Item da Loja", opts)
+            end
+            return true
+
+        elseif kind == "swapShopSlotId" then
+            local sId = tonumber(effect.slotId) or 1
+            return FS4.Shop.swapSlot(sId, ownerColor)
+
+        elseif kind == "cancelCombatAndExtraAttack" then
+            if FS4.Combat and FS4.Combat.isActive() then
+                local att = FS4.Combat.getCurrent().attackerColor or ownerColor
+                FS4.Combat.endCombat("Cancelado por " .. cardName, true)
+                if FS4.Stack and FS4.Stack.fizzleCombatRolls then
+                    FS4.Stack.fizzleCombatRolls("Ataque cancelado por " .. cardName)
+                end
+                FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+                FS4.Notifier.notify({
+                    category = "MONSTRO",
+                    title = cardName .. ": ataque cancelado (+1 ataque extra)!",
+                    reason = "Motivo: " .. FS4.Config.getPlayerLabel(att) .. " pode atacar novamente neste turno.",
+                    color = att
+                })
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+            return true
+
+        elseif kind == "woodenNickelRoll" then
+            local d6 = math.random(1, 6)
+            FS4.TableAPI.changeCoins(ownerColor, d6)
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = cardName .. " (" .. tostring(d6) .. "): +" .. tostring(d6) .. "c (" .. label .. ")",
+                reason = "Motivo: Moeda de Madeira rolou " .. tostring(d6) .. " e concedeu +" .. tostring(d6) .. "c.",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "discardHandAndDrawSame" then
+            local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
+            local n = #hand
+            for _, h in ipairs(hand) do
+                local obj = getObjectFromGUID(h.guid)
+                if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "LOOT", true) end
+            end
+            if n > 0 then
+                Wait.time(function() FS4.TableAPI.drawLootToPlayer(ownerColor, n) end, 0.35)
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": trocou " .. tostring(n) .. " carta(s) da mao",
+                reason = "Motivo: Vacuo descartou " .. tostring(n) .. " e comprou " .. tostring(n) .. " Loot.",
+                color = ownerColor
+            })
+            return true
+
         elseif kind == "reminder" then
             FS4.Notifier.notify({
                 category = "TRIGGER",
@@ -2748,7 +2834,7 @@ do
                                 title = c.name .. " (" .. hookLabel .. ")",
                                 details = "Motivo: " .. tostring(ef.desc or ("Trigger de " .. hookLabel)),
                                 cardGuid = c.guid,
-                                effect = { kind = ef.kind, amount = ef.amount or 1, desc = ef.desc, targetColor = playerColor }
+                                effect = { kind = ef.kind, amount = ef.amount or 1, desc = ef.desc, targetColor = playerColor, cardGuid = c.guid }
                             })
                         end
                     end

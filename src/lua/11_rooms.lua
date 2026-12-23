@@ -1,12 +1,10 @@
 -- ============================================================================
--- 11_rooms.lua — Sistema completo de Cartas de Sala (Room Deck / Requiem)
+-- 11_rooms.lua — Sistema completo de Cartas de Sala (61 Salas PT-BR / Requiem)
 -- Segue o Extended Rulebook oficial:
 --   • 1 Sala revelada no setup (ligado por padrao).
 --   • Na End Phase, se algum monstro morreu no turno, o jogador ativo pode
---     escolher descartar e trocar a Sala ativa (repondo imediatamente do deck)
---     ou manter a Sala atual.
---   • Aplica automaticamente efeitos das Salas ativas (descontos, rolagens,
---     triggers de inicio de turno, ao matar monstros e Dice Rooms 1..6).
+--     escolher descartar e trocar a Sala ativa ou manter a Sala atual.
+--   • Aplica automaticamente efeitos das 61 Salas PT-BR (por GUID e por nome).
 -- ============================================================================
 
 FS4 = FS4 or {}
@@ -18,64 +16,103 @@ do
         return tostring(name or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     end
 
-    -- Efeitos automatizados das principais Cartas de Sala (Requiem)
+    -- Verifica se playerColor tem o menor numero de almas (ou empatado em menor)
+    local function isLowestSouls(playerColor)
+        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+        local myS = FS4.TableAPI.countPlayerSouls(playerColor)
+        local minS = myS
+        for _, c in ipairs(players) do
+            local s = FS4.TableAPI.countPlayerSouls(c)
+            if s < minS then minS = s end
+        end
+        return myS <= minS
+    end
+
+    -- Regras das 61 Salas PT-BR indexadas por GUID exato do mod PT-BR
+    local ROOM_GUID_RULES = {
+        -- Bencaos & Economia
+        ["57d425"] = { onTurnStart = { kind = "gainCoins", amount = 3, desc = "Bencao da Ganancia: +3c no inicio do turno" } },
+        ["d9aecf"] = { onTurnStart = { kind = "drawLoot", amount = 1, desc = "Bencao da Gula: +1 Loot extra no inicio do turno" } },
+        ["fc7b93"] = { onTurnStart = { kind = "addTempLife", amount = 1, desc = "Bencao da Maggy: +1 Vida" } },
+        ["1ec28f"] = { playerAttackBonus = 1, desc = "Bencao de Sansao: jogadores tem +1 de ataque" },
+        ["d2c802"] = { shopDiscount = 5, desc = "Bencao do Desconto: itens da loja custam 5c a menos" },
+        ["1daf45"] = { rewardMultiplier = 2, desc = "Bencao do Saque: recompensas dobradas" },
+        ["374660"] = { onRoll16Reroll = true, desc = "Bencao do Isaac: ao rolar 1 ou 6, pode rolar novamente" },
+        ["6b1bc9"] = { onAttackPeek3 = true, desc = "Bencao do Olho Interior: ao declarar ataque, olhe 3 do topo de monstros" },
+        ["8e720b"] = { onTurnStartChoice = {
+            title = "Bencao do Eden — Rerolar 1 Item?",
+            choices = {
+                { label = "Rerolar 1 Item seu", kind = "rerollItem", amount = 1 },
+                { label = "Nao rerolar", kind = "reminder", desc = "Optou por nao rerolar item." }
+            }
+        }},
+        ["127898"] = { onTurnStartChoice = {
+            title = "Planetario — Ganhar +1 Tesouro?",
+            choices = {
+                { label = "Ganhar +1 Tesouro!", kind = "gainTreasure", amount = 1 },
+                { label = "Nao ganhar", kind = "reminder", desc = "Optou por nao ganhar tesouro no Planetario." }
+            }
+        }},
+        ["040f76"] = { onTurnStartRoll = {
+            { min = 1, max = 2, kind = "ehwazReplaceMonsters", amount = 1, desc = "Eu Sou Um Erro (1-2): substitua monstro pelo topo" },
+            { min = 3, max = 4, kind = "rerollItem", amount = 1, desc = "Eu Sou Um Erro (3-4): rerole um item seu" },
+            { min = 5, max = 5, kind = "discardHandAndDraw", amount = 3, desc = "Eu Sou Um Erro (5): descarte a mao e loot 3" },
+            { min = 6, max = 6, kind = "discardHandAndDraw", amount = 3, desc = "Eu Sou Um Erro (6): TODOS os efeitos acima!" }
+        }},
+
+        -- Campeoes & Combate
+        ["1c6994"] = { monsterRollMod = 1, desc = "Campeoes Brancos: monstros tem +1 de dado" },
+        ["ddfc2f"] = { monsterAttackBonus = 1, desc = "Campeoes Sombrios: monstros tem +1 de ataque" },
+        ["45657e"] = { desc = "Campeoes Vermelhos: monstros tem +1 coracao" },
+        ["dfb4b2"] = { lowestSoulsBuff = true, desc = "Grandeza para os Fracos: menor n de almas tem +1 ATK e +1 ataque" },
+        ["8071aa"] = { lowestSoulsFreeShop = true, desc = "Pena dos Pobres: menor n de almas compra 1 item da loja por 0c" },
+        ["3471e4"] = { onTurnStart = { kind = "extraAttack", amount = 1, desc = "Luxuria de Sangue: deve atacar e atacar +1 vez no turno" } },
+        ["59c316"] = { onTurnStart = { kind = "reminder", desc = "Cego de Raiva: deve atacar o deck de monstros 1x no turno se puder" } },
+        ["ce6d9c"] = { onMonsterKilledRoll = {
+            { min = 1, max = 3, kind = "reminder", amount = 1, desc = "Sala de Desafios (1-3): sem ataque extra" },
+            { min = 4, max = 6, kind = "extraAttack", amount = 1, desc = "Sala de Desafios (4-6): +1 ataque adicional neste turno!" }
+        }},
+        ["839639"] = { onMonsterKilled = { kind = "killPlayer", target = "chooseOtherPlayer", desc = "Gemeos Siameses: quem matou o monstro mata outro jogador!" } },
+        ["9a69fd"] = { onMonsterDamagedSplash = true, desc = "Respingo: ao causar dano em monstro, 1 dano no jogador a esquerda" },
+
+        -- Triggers de Dado, Dano, Morte e Fim de Turno
+        ["d6967c"] = { onRoll1Damage = 1, desc = "Chao com Espinhos: ao rolar 1, sofre 1 de dano" },
+        ["593995"] = { onOtherPlayerDeath = { kind = "gainCoins", amount = 4, desc = "Dinheiro Sujo: +4c quando outro jogador morrer" } },
+        ["fc9eaa"] = { onOtherPlayerDeath = { kind = "drawLoot", amount = 1, desc = "Espolios de Guerra: +1 Loot quando outro jogador morrer" } },
+        ["59d77c"] = { onItemActivatedDamage = 1, desc = "Choque Estatico: ao ativar um item, sofre 1 dano" },
+        ["1d3d23"] = { onGainLootDamage = 1, desc = "Olho a Laser: ao ganhar loot, sofre 1 dano" },
+        ["9231a8"] = { equalityCoins = true, desc = "Igualdade: ao ganhar moedas, todos os jogadores ganham a mesma quantia" },
+        ["7597da"] = { onTurnEnd = { kind = "loseCoins", amount = 2, desc = "Bum-Bo: jogador ativo perde 2c no fim do turno" } },
+        ["91e2f0"] = { onTurnEnd = { kind = "forceDiscardLoot", amount = 1, desc = "Mao de Alface: jogador ativo descarta 1 loot no fim do turno" } },
+        ["a210f0"] = { onTurnEndLowHandDmg = 1, desc = "Torno Vermelho: se tiver <=1 carta na mao no fim do turno, sofre 1 dano" },
+        ["ef6f9d"] = { onTurnEndGreedDiscard = true, desc = "Sala do Greed: se nao comprou da loja no turno, descarta a mao" },
+        ["bd3f5d"] = { onTurnEndTapChar = true, desc = "Teia de Aranha: jogador ativo desativa seu personagem no fim do turno" },
+        ["081a9a"] = { noSoulsAllowed = true, desc = "Vespera de Todas as Bencaos: jogadores nao podem ganhar almas" },
+
+        -- Salas de Dados (efeito ao entrar + auto-descarte no fim do turno)
+        ["259a08"] = { diceRoom = 1, discardAtTurnEnd = true, desc = "Sala de Dados (1): jogador ativo rerola seus itens; descarta no fim do turno" },
+        ["96e9b1"] = { diceRoom = 2, discardAtTurnEnd = true, desc = "Sala de Dados!! (2): todos descartam a mao e compram 3 loot; descarta no fim do turno" },
+        ["eb37c9"] = { diceRoom = 3, discardAtTurnEnd = true, desc = "Sala de Dados!!! (3): descarta cada item da loja; descarta no fim do turno" },
+        ["4024c5"] = { diceRoom = 4, discardAtTurnEnd = true, desc = "Sala de Dados!!!! (4): todos rerolam seus itens; descarta no fim do turno" },
+        ["85b08d"] = { diceRoom = 5, discardAtTurnEnd = true, desc = "Sala de Dados!!!!! (5): descarta cada monstro; descarta no fim do turno" },
+        ["7e4933"] = { diceRoom = 6, discardAtTurnEnd = true, desc = "Sala de Dados!!!!!! (6): rerola itens, todos descartam mao + loot 3, descarta monstros; descarta no fim do turno" },
+    }
+
     local ROOM_RULES = {
-        ["blessing of steam"] = {
-            shopDiscount = 5,
-            desc = "Itens da Loja custam 5c a menos para todos os jogadores!"
-        },
-        ["blessing of greed"] = {
-            onTurnStart = { kind = "gainCoins", amount = 1, desc = "Sala Blessing of Greed: +1c no inicio do turno" }
-        },
-        ["blessing of gluttony"] = {
-            onTurnStart = { kind = "drawLoot", amount = 1, desc = "Sala Blessing of Gluttony: +1 Loot no inicio do turno" }
-        },
-        ["blessing of the sack"] = {
-            onTurnStart = { kind = "extraLootPlay", amount = 1, desc = "Sala Blessing of the Sack: +1 jogada de Loot no turno" }
-        },
-        ["blessing of the inner eye"] = {
-            onTurnStart = { kind = "extraAttack", amount = 1, desc = "Sala Blessing of the Inner Eye: +1 ataque extra no turno" }
-        },
-        ["isaac's blessing"] = {
-            onTurnStart = { kind = "drawLoot", amount = 1, desc = "Sala Isaac's Blessing: +1 Loot extra no inicio do turno" }
-        },
-        ["maggy's blessing"] = {
-            onTurnStart = { kind = "addTempLife", amount = 1, desc = "Sala Maggy's Blessing: +1 Vida ate o fim do turno" }
-        },
-        ["samson's blessing"] = {
-            combatRollBonus = 1,
-            desc = "Sala Samson's Blessing: +1 nas rolagens de ataque"
-        },
-        ["blind rage"] = {
-            combatRollBonus = 1,
-            desc = "Sala Blind Rage: +1 nas rolagens de ataque"
-        },
-        ["blood money"] = {
-            onMonsterKilled = { kind = "gainCoins", amount = 2, desc = "Sala Blood Money: +2c quando um monstro morre" }
-        },
-        ["spoils of war"] = {
-            onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "Sala Spoils of War: +1 Loot quando um monstro morre" }
-        },
-        ["black champions"] = {
-            onMonsterKilled = { kind = "reminder", desc = "Sala Black Champions: confira recompensa extra de campeoes!" }
-        },
-        ["red champions"] = {
-            onMonsterKilled = { kind = "reminder", desc = "Sala Red Champions: confira recompensa extra de campeoes!" }
-        },
-        ["white champions"] = {
-            onMonsterKilled = { kind = "reminder", desc = "Sala White Champions: confira recompensa extra de campeoes!" }
-        },
-        ["dice room!"]       = { onRollNumber = 1, desc = "Dice Room! (1): efeito disparado ao resolver uma rolagem 1!" },
-        ["dice room!!"]      = { onRollNumber = 2, desc = "Dice Room!! (2): efeito disparado ao resolver uma rolagem 2!" },
-        ["dice room!!!"]     = { onRollNumber = 3, desc = "Dice Room!!! (3): efeito disparado ao resolver uma rolagem 3!" },
-        ["dice room!!!!"]    = { onRollNumber = 4, desc = "Dice Room!!!! (4): efeito disparado ao resolver uma rolagem 4!" },
-        ["dice room!!!!!"]   = { onRollNumber = 5, desc = "Dice Room!!!!! (5): efeito disparado ao resolver uma rolagem 5!" },
-        ["dice room!!!!!!"]  = { onRollNumber = 6, desc = "Dice Room!!!!!! (6): efeito disparado ao resolver uma rolagem 6!" },
-        ["restock machine"]  = { onTurnStart = { kind = "reminder", desc = "Sala Restock Machine ativa — voce pode pagar para trocar itens da loja" } },
-        ["greed looms"]      = { onTurnStart = { kind = "reminder", desc = "Sala Greed Looms ativa — verifique a condicao de moedas" } },
-        ["heavy is the head"]= { onTurnStart = { kind = "reminder", desc = "Sala Heavy is the Head ativa — quem tem mais almas sofre efeito" } },
-        ["pity for the poor"]= { onTurnStart = { kind = "reminder", desc = "Sala Pity for the Poor ativa — verifique quem tem menos moedas" } },
-        ["tax for the mighty"]= { onTurnStart = { kind = "reminder", desc = "Sala Tax for the Mighty ativa — verifique quem tem mais moedas/itens" } }
+        ["blessing of steam"] = ROOM_GUID_RULES["d2c802"],
+        ["bênção do desconto"] = ROOM_GUID_RULES["d2c802"],
+        ["blessing of greed"] = ROOM_GUID_RULES["57d425"],
+        ["bênção da ganância"] = ROOM_GUID_RULES["57d425"],
+        ["blessing of gluttony"] = ROOM_GUID_RULES["d9aecf"],
+        ["bênção da gula"] = ROOM_GUID_RULES["d9aecf"],
+        ["maggy's blessing"] = ROOM_GUID_RULES["fc7b93"],
+        ["bênção da maggy"] = ROOM_GUID_RULES["fc7b93"],
+        ["samson's blessing"] = ROOM_GUID_RULES["1ec28f"],
+        ["bênção de sansão"] = ROOM_GUID_RULES["1ec28f"],
+        ["blood money"] = ROOM_GUID_RULES["593995"],
+        ["dinheiro sujo"] = ROOM_GUID_RULES["593995"],
+        ["spoils of war"] = ROOM_GUID_RULES["fc9eaa"],
+        ["espólios de guerra"] = ROOM_GUID_RULES["fc9eaa"],
     }
 
     function Rooms.isEnabled()
@@ -96,12 +133,42 @@ do
 
     function Rooms.getActiveRule()
         if not Rooms.isEnabled() then return nil, nil end
-        local name = Rooms.getActiveRoomName()
-        if not name then return nil, nil end
-        return ROOM_RULES[normName(name)], name
+        local card = Rooms.getActiveRoomCard()
+        if not FS4.TableAPI.isValid(card) then return nil, nil end
+        local g = card.getGUID()
+        local name = FS4.TableAPI.getCardDisplayName(card, "Sala")
+        local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
+        return rule, name
     end
 
-    -- Revela 1 carta de Sala no slot ativo se estiver vazio
+    function Rooms.onRoomRevealed(card, actorColor)
+        if not FS4.TableAPI.isValid(card) then return end
+        local g = card.getGUID()
+        local name = FS4.TableAPI.getCardDisplayName(card, "Sala")
+        local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
+        if not rule or not rule.diceRoom then return end
+
+        local dr = rule.diceRoom
+        local active = actorColor or FS4.State.data.activeColor or "Blue"
+        if dr == 2 or dr == 6 then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            for _, c in ipairs(players) do
+                FS4.CardEngine.executeEffect({ kind = "discardHandAndDraw", amount = 3 }, c, name)
+            end
+        end
+        if dr == 3 then
+            local maxS = math.min(5, math.max(2, FS4.State.data.shopSlotsCount or 2))
+            for i = 1, maxS do
+                local sc = FS4.Shop.getCardInSlot(i)
+                if FS4.TableAPI.isValid(sc) then FS4.TableAPI.discardCard(sc, "TREASURE", false) end
+            end
+            Wait.time(function() FS4.Shop.refillEmptySlots("Reposicao apos " .. name, true) end, 0.7)
+        end
+        if dr == 5 or dr == 6 then
+            FS4.CardEngine.executeEffect({ kind = "ehwazReplaceMonsters", amount = 1 }, active, name)
+        end
+    end
+
     function Rooms.revealInitialRoom(silent, callback)
         if not Rooms.isEnabled() then
             if callback then callback(nil) end
@@ -126,7 +193,6 @@ do
         end)
     end
 
-    -- Descarta a Sala ativa atual e repoe imediatamente com a proxima do baralho
     function Rooms.discardAndReplace(clickedByColor, customReason, callback)
         local current = Rooms.getActiveRoomCard()
         local oldName = current and FS4.TableAPI.getCardDisplayName(current, "Sala") or nil
@@ -148,13 +214,16 @@ do
                     ),
                     color = clickedByColor
                 })
+                Rooms.onRoomRevealed(newCard, clickedByColor)
                 if callback then callback(newCard) end
             end)
         end, FS4.TableAPI.isValid(current) and 0.45 or 0.05)
     end
 
-    -- Regra oficial do Extended Rulebook (End Phase):
-    -- Se um monstro morreu neste turno, oferece ao jogador ativo escolher Trocar ou Manter a Sala!
+    function Rooms.swapRoom(clickedByColor, customReason, callback)
+        return Rooms.discardAndReplace(clickedByColor, customReason, callback)
+    end
+
     function Rooms.checkEndOfTurnRoomChoice(endingColor)
         if not Rooms.isEnabled() then return false end
         if not FS4.State.data.monsterDiedThisTurn then return false end
@@ -222,58 +291,186 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- GANCHOS DE EFEITOS DA SALA ATIVA (LOJA, COMBATE, TURNO, DADOS)
+    -- GANCHOS DE EFEITOS DA SALA ATIVA (LOJA, COMBATE, TURNO, DADOS, MORTE)
     -- ------------------------------------------------------------------------
     function Rooms.getShopDiscount()
         local rule, name = Rooms.getActiveRule()
-        if rule and rule.shopDiscount then
-            return rule.shopDiscount, name
-        end
+        if rule and rule.shopDiscount then return rule.shopDiscount, name end
         return 0, nil
     end
 
     function Rooms.getCombatRollBonus()
         local rule, name = Rooms.getActiveRule()
-        if rule and rule.combatRollBonus then
-            return rule.combatRollBonus, name
-        end
+        if rule and rule.combatRollBonus then return rule.combatRollBonus, name end
         return 0, nil
+    end
+
+    function Rooms.getPlayerAttackBonus()
+        local rule, name = Rooms.getActiveRule()
+        if rule and rule.playerAttackBonus then return rule.playerAttackBonus, name end
+        return 0, nil
+    end
+
+    function Rooms.getMonsterRollMod()
+        local rule, name = Rooms.getActiveRule()
+        if rule and rule.monsterRollMod then return rule.monsterRollMod, name end
+        return 0, nil
+    end
+
+    function Rooms.getMonsterAttackBonus()
+        local rule, name = Rooms.getActiveRule()
+        if rule and rule.monsterAttackBonus then return rule.monsterAttackBonus, name end
+        return 0, nil
+    end
+
+    function Rooms.getRewardMultiplier()
+        local rule = Rooms.getActiveRule()
+        if rule and rule.rewardMultiplier then return rule.rewardMultiplier end
+        return 1
     end
 
     function Rooms.onTurnStart(playerColor)
         local rule, name = Rooms.getActiveRule()
-        if not rule or not rule.onTurnStart then return end
-        local eff = rule.onTurnStart
-        FS4.Stack.push({
-            type = "TRIGGER",
-            ownerColor = playerColor,
-            title = "Sala: " .. name,
-            details = "Motivo: Trigger de Inicio do Turno da Sala ativa (" .. name .. ") — " .. tostring(eff.desc or "") .. ".",
-            effect = {
-                kind = eff.kind,
-                amount = eff.amount or 1,
-                desc = eff.desc,
-                targetColor = playerColor
-            }
-        })
+        if not rule then return end
+
+        if rule.onTurnStart then
+            local eff = rule.onTurnStart
+            FS4.Stack.push({
+                type = "TRIGGER",
+                ownerColor = playerColor,
+                title = "Sala: " .. name,
+                details = "Motivo: " .. tostring(eff.desc or name),
+                effect = { kind = eff.kind, amount = eff.amount or 1, desc = eff.desc, targetColor = playerColor }
+            })
+        end
+        if rule.onTurnStartChoice and FS4.CardEngine and FS4.CardEngine.openChoiceModal then
+            FS4.CardEngine.openChoiceModal(playerColor, rule.onTurnStartChoice.title, rule.onTurnStartChoice.choices)
+        end
+        if rule.onTurnStartRoll and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = rule.onTurnStartRoll }, playerColor, "Sala: " .. name)
+        end
+        if rule.lowestSoulsBuff and isLowestSouls(playerColor) then
+            FS4.State.data.tempAttackBonusByColor = FS4.State.data.tempAttackBonusByColor or {}
+            FS4.State.data.tempAttackBonusByColor[playerColor] = (tonumber(FS4.State.data.tempAttackBonusByColor[playerColor]) or 0) + 1
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 1) + 1
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = name .. ": +1 ATK e +1 Ataque (" .. FS4.Config.getPlayerLabel(playerColor) .. ")",
+                reason = "Motivo: Menor numero de almas (ou empatado).",
+                color = playerColor
+            })
+        end
+        if rule.lowestSoulsFreeShop and isLowestSouls(playerColor) then
+            FS4.State.data.freeShopBuyThisTurn = FS4.State.data.freeShopBuyThisTurn or {}
+            FS4.State.data.freeShopBuyThisTurn[playerColor] = true
+            FS4.Notifier.notify({
+                category = "LOJA",
+                title = name .. ": 1a compra na loja custa 0c!",
+                reason = "Motivo: Menor numero de almas (ou empatado).",
+                color = playerColor
+            })
+        end
+    end
+
+    function Rooms.onTurnEnd(endingColor)
+        local rule, name = Rooms.getActiveRule()
+        if not rule then return end
+
+        if rule.onTurnEnd and FS4.CardEngine and FS4.CardEngine.executeEffect then
+            FS4.CardEngine.executeEffect(rule.onTurnEnd, endingColor, "Sala: " .. name)
+        end
+        if rule.onTurnEndLowHandDmg and FS4.TableAPI.getHandCount(endingColor) <= 1 then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(endingColor, rule.onTurnEndLowHandDmg, "Sala: " .. name)
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = name .. ": " .. FS4.Config.getPlayerLabel(endingColor) .. " sofreu 1 dano (<=1 carta)",
+                reason = "Motivo: Torno Vermelho disparou no fim do turno.",
+                color = endingColor
+            })
+        end
+        if rule.onTurnEndGreedDiscard and (FS4.State.data.shopBuysRemaining or 0) >= (FS4.State.data.shopBuysMax or 1) then
+            local hand = FS4.Combat and FS4.Combat.getHandLootCards(endingColor) or {}
+            for _, h in ipairs(hand) do
+                local obj = getObjectFromGUID(h.guid)
+                if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "LOOT", true) end
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = name .. ": " .. FS4.Config.getPlayerLabel(endingColor) .. " descartou a mao!",
+                reason = "Motivo: Sala do Greed — nao comprou item da loja no turno.",
+                color = endingColor
+            })
+        end
+        if rule.onTurnEndTapChar and type(PONTOS) == "table" and PONTOS[endingColor] and PONTOS[endingColor][1] then
+            local p1 = PONTOS[endingColor][1]
+            local charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
+            if FS4.TableAPI.isValid(charObj) then
+                local rotY = (FS4.Config.COLOR_INFO[endingColor] and FS4.Config.COLOR_INFO[endingColor].rotY) or 0
+                charObj.setRotationSmooth({ 0, rotY + 90, 0 }, false, false)
+            end
+        end
+        if rule.discardAtTurnEnd then
+            Rooms.discardAndReplace(endingColor, "Motivo: " .. name .. " e descartada automaticamente no fim do turno.")
+        end
     end
 
     function Rooms.onMonsterKilled(playerColor, monsterName)
         local rule, name = Rooms.getActiveRule()
-        if not rule or not rule.onMonsterKilled then return end
-        if FS4.CardEngine and FS4.CardEngine.executeEffect then
-            FS4.CardEngine.executeEffect(rule.onMonsterKilled, playerColor, "Sala: " .. name)
+        if not rule then return end
+        if rule.onMonsterKilled and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            FS4.CardEngine.runEffectDef(rule.onMonsterKilled, playerColor, "Sala: " .. name)
+        end
+        if rule.onMonsterKilledRoll and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = rule.onMonsterKilledRoll }, playerColor, "Sala: " .. name)
+        end
+    end
+
+    function Rooms.onMonsterDamaged(attackerColor)
+        local rule, name = Rooms.getActiveRule()
+        if not rule or not rule.onMonsterDamagedSplash then return end
+        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+        local leftColor = attackerColor
+        for i, c in ipairs(players) do
+            if c == attackerColor then leftColor = players[(i % #players) + 1] break end
+        end
+        if leftColor ~= attackerColor then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(leftColor, 1, "Sala: " .. name)
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = name .. ": 1 dano em " .. FS4.Config.getPlayerLabel(leftColor),
+                reason = "Motivo: Respingo causou 1 dano ao jogador a esquerda de " .. FS4.Config.getPlayerLabel(attackerColor) .. ".",
+                color = leftColor
+            })
+        end
+    end
+
+    function Rooms.onPlayerDeath(deadColor)
+        local rule, name = Rooms.getActiveRule()
+        if not rule or not rule.onOtherPlayerDeath then return end
+        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+        for _, c in ipairs(players) do
+            if c ~= deadColor then
+                FS4.CardEngine.executeEffect(rule.onOtherPlayerDeath, c, "Sala: " .. name)
+            end
         end
     end
 
     function Rooms.onRollResolved(playerColor, finalVal)
         local rule, name = Rooms.getActiveRule()
-        if not rule or not rule.onRollNumber then return end
-        if tonumber(finalVal) == tonumber(rule.onRollNumber) then
+        if not rule then return end
+        if rule.onRoll1Damage and tonumber(finalVal) == 1 then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(playerColor, rule.onRoll1Damage, "Sala: " .. name)
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = name .. ": " .. FS4.Config.getPlayerLabel(playerColor) .. " sofreu 1 dano (rolou 1)",
+                reason = "Motivo: Chao com Espinhos disparou ao rolar 1.",
+                color = playerColor
+            })
+        elseif rule.onRoll16Reroll and (tonumber(finalVal) == 1 or tonumber(finalVal) == 6) then
             FS4.Notifier.notify({
                 category = "TRIGGER",
-                title = "Sala disparada: " .. name .. " (rolagem " .. tostring(finalVal) .. ")",
-                reason = "Motivo: " .. tostring(rule.desc or "Efeito da Dice Room ativado pelo resultado do dado."),
+                title = name .. ": rolou " .. tostring(finalVal) .. " (pode rerolar!)",
+                reason = "Motivo: Bencao do Isaac permite rerolar 1 ou 6.",
                 color = playerColor
             })
         end

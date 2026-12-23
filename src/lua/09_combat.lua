@@ -466,6 +466,10 @@ do
         end
 
         local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[rollerColor])) or 0
+        if FS4.Rooms and FS4.Rooms.getMonsterRollMod then
+            local rMod = FS4.Rooms.getMonsterRollMod()
+            if rMod and rMod ~= 0 then monsterRollMod = monsterRollMod + rMod end
+        end
         local effectiveRollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local bonusNote = (#bonusSources > 0) and (" | Modificadores: " .. table.concat(bonusSources, ", ")) or ""
 
@@ -503,6 +507,10 @@ do
         local attackerColor = c.attackerColor
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
         local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[attackerColor])) or 0
+        if FS4.Rooms and FS4.Rooms.getMonsterRollMod then
+            local rMod = FS4.Rooms.getMonsterRollMod()
+            if rMod and rMod ~= 0 then monsterRollMod = monsterRollMod + rMod end
+        end
         local rollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
@@ -511,6 +519,10 @@ do
             -- ACERTOU O MONSTRO!
             local playerAtk = math.max(1, FS4.TableAPI.getAttack(attackerColor))
             local tempAtk = (FS4.State.data.tempAttackBonusByColor and tonumber(FS4.State.data.tempAttackBonusByColor[attackerColor])) or 0
+            if FS4.Rooms and FS4.Rooms.getPlayerAttackBonus then
+                local rAtk = FS4.Rooms.getPlayerAttackBonus()
+                if rAtk and rAtk ~= 0 then tempAtk = tempAtk + rAtk end
+            end
             if tempAtk ~= 0 then
                 playerAtk = math.max(1, playerAtk + tempAtk)
             end
@@ -539,6 +551,9 @@ do
                              " (HP: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
                     color = attackerColor
                 })
+                if FS4.Rooms and FS4.Rooms.onMonsterDamaged then
+                    FS4.Rooms.onMonsterDamaged(attackerColor)
+                end
 
                 if res.morreu then
                     Combat.handleMonsterDefeated(c, res.guid, res.stats)
@@ -551,8 +566,15 @@ do
                 end
             end
         else
-            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando escudo de prevencao de dano!)
+            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando Peso Morto em 1, Campeoes Sombrios e Escudo!)
             local monsterAtk = math.max(0, tonumber(c.monsterAtk) or 1)
+            if FS4.Rooms and FS4.Rooms.getMonsterAttackBonus then
+                local rMAtk = FS4.Rooms.getMonsterAttackBonus()
+                if rMAtk and rMAtk > 0 then monsterAtk = monsterAtk + rMAtk end
+            end
+            if finalVal == 1 and FS4.CardEngine and FS4.CardEngine.hasBoardEffect and FS4.CardEngine.hasBoardEffect(attackerColor, "immuneCombatDamageRoll1") then
+                monsterAtk = 0
+            end
             local rawMonsterAtk = monsterAtk
             if monsterAtk > 0 and FS4.CardEngine and FS4.CardEngine.consumeDamagePrevention then
                 monsterAtk = FS4.CardEngine.consumeDamagePrevention(attackerColor, monsterAtk, tostring(c.monsterName))
@@ -683,6 +705,9 @@ do
     function Combat.payRewards(playerColor, rewards, sourceName)
         if not FS4.Config.isValidPlayerColor(playerColor) or type(rewards) ~= "table" then return end
         local mult = math.max(1, tonumber(FS4.State.data.rewardMultiplierThisTurn) or 1)
+        if FS4.Rooms and FS4.Rooms.getRewardMultiplier then
+            mult = mult * math.max(1, tonumber(FS4.Rooms.getRewardMultiplier()) or 1)
+        end
         local parts = {}
 
         local moedas = (tonumber(rewards.moedas) or 0) * mult

@@ -258,6 +258,9 @@ do
             if FS4.CardEngine and FS4.CardEngine.onPlayerDeath then
                 FS4.CardEngine.onPlayerDeath(params.cor)
             end
+            if FS4.Rooms and FS4.Rooms.onPlayerDeath then
+                FS4.Rooms.onPlayerDeath(params.cor)
+            end
         end
         return ok
     end

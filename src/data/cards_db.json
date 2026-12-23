@@ -140,10 +140,25 @@
     "vida": 4
   },
   "020e88": {
+    "descricao": "Cada vez que você morrer, depois de pagar penalidades, ganhe +1 tesouro",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao morrer, ganhe +1 tesouro",
+        "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onPlayerDeath"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Trapos de Lázaro",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -247,11 +262,30 @@
     "tipo": "LOOT"
   },
   "03ba73": {
-    "nome": "A Prostituta",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "A Prostituta",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "03f9eb": {
     "descricao": "Olhe para o topo de cada deck. Você pode colocar qualquer uma dessas cartas na parte de baixo do deck. Então ganhe 2 loot.",
@@ -278,11 +312,18 @@
     "tipo": "LOOT"
   },
   "040f76": {
+    "descricao": "No início de seu turno, role-\n1-2: descarte um monstro e o substitua pela carta do topo do deck de monstros\n3-4: role novamente um item que você possui\n5: descarte a sua mão e loot 3\n6: faça todos os itens acima",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "I Am Error",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Eu Sou Um Erro",
+    "notasImplementadas": "No início de seu turno, role-\n1-2: descarte um monstro e o substitua pela carta do topo do deck de monstros\n3-4: role novamente um item que você possui\n5: descarte a sua mão e loot 3\n6: faça todos os itens acima",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -299,16 +340,52 @@
     "tipo": "TESOURO"
   },
   "05415d": {
-    "nome": "O Selvagem",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Selvagem",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "058ac2": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Desertor",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -432,11 +509,17 @@
     "tipo": "LOOT"
   },
   "081a9a": {
+    "descricao": "Os jogadores não podem ganhar almas.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "All Hallows' Eve",
+    "nome": "Véspera de Todas as Bênçãos",
+    "notasImplementadas": "Os jogadores não podem ganhar almas.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -754,10 +837,16 @@
     "tipo": "LOOT"
   },
   "0c2bf7": {
+    "descricao": "Destrua um item que você possui. Se destruir, coloque um ponto nisso.\nVocê tem +1 de ataque para cada 2 pontos nisso.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Abismo",
+    "notasImplementadas": "Destrua um item que você possui. Se destruir, coloque um ponto nisso.\nVocê tem +1 de ataque para cada 2 pontos nisso.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -855,10 +944,16 @@
     "tipo": "TESOURO"
   },
   "110acb": {
-    "nome": "Fiscula",
+    "descricao": "Cada vez que você sofrer dano, coloque um ponto nisso.\nRemova 2 pontos: escolha um monstro para ter -1 de dado até o final do turno.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Fistula",
+    "notasImplementadas": "Cada vez que você sofrer dano, coloque um ponto nisso.\nRemova 2 pontos: escolha um monstro para ter -1 de dado até o final do turno.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -923,11 +1018,18 @@
     "vida": 4
   },
   "127898": {
+    "descricao": "No início do turno, o jogador ativo pode ganhar +1 tesouro.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Planetarium",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Planetário",
+    "notasImplementadas": "No início do turno, o jogador ativo pode ganhar +1 tesouro, o player escolhe se vai querer ganhar",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1002,11 +1104,19 @@
     "tipo": "LOOT"
   },
   "141ed4": {
+    "descricao": "Descarte uma carta de loot: Role. Se a carta descartada tiver \"Bomba\" em seu nome, role 3x em vez disso-\n1-4: Cause 1 dano a um monstro ou jogador.\n5-6: Sofra 1 de dano.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Bomb Bum",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Vagabundo Explosivo",
+    "notasImplementadas": "Descarte uma carta de loot: Role. Se a carta descartada tiver \"Bomba\" em seu nome, role 3x em vez disso-\n1-4: Cause 1 dano a um monstro ou jogador.\n5-6: Sofra 1 de dano.",
+    "revisada": true,
+    "rolagem": 1,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1194,11 +1304,18 @@
     "tipo": "TESOURO"
   },
   "17b048": {
+    "descricao": "Anote cada objetivo na medida que os jogadores os completam.\nEsta sala não pode ser descartada até que 4 metas sejam concluidas.\n1. Jogue 5 cartas de loot\n2. Mate 3 monstros\n3. Dê pelo menos 6c para outro jogador de uma só vez\n4. Compre 3 itens.\n5. Role um 6 três vezes.\nQuando 4 metas forem completadas, cada jogador ganha 2 tesouros.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Social Goals!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Objetivos Sociais!",
+    "notasImplementadas": "Anote cada objetivo na medida que os jogadores os completam.\nEsta sala não pode ser descartada até que 4 metas sejam concluidas.\n1. Jogue 5 cartas de loot\n2. Mate 3 monstros\n3. Dê pelo menos 6c para outro jogador de uma só vez\n4. Compre 3 itens.\n5. Role um 6 três vezes.\nQuando 4 metas forem completadas, cada jogador ganha 2 tesouros.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1219,10 +1336,26 @@
     "vida": 1
   },
   "181b3a": {
+    "descricao": "Veja as 5 primeiras cartas de um baralho. Coloque-os de volta em qualquer ordem.",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Veja as 5 do topo de um baralho",
+        "kind": "peekDeck4",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Mãos-Ágeis",
+    "notasImplementadas": "Veja as 5 primeiras cartas de um baralho. Coloque-os de volta em qualquer ordem.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -1281,11 +1414,19 @@
     "vida": 2
   },
   "1c6994": {
+    "descricao": "Monstros têm +1 de dado.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "White Champions",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Campeões Brancos",
+    "notasImplementadas": "Monstros têm +1 de dado.",
+    "revisada": true,
+    "rolagem": 1,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1326,11 +1467,18 @@
     "tipo": "LOOT"
   },
   "1d3d23": {
+    "descricao": "Cada vez que um jogador ganhar loot, ele sofre 1 de dano.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Laser Eye!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Olho à Laser!",
+    "notasImplementadas": "Cada vez que um jogador ganhar loot, ele sofre 1 de dano.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1362,11 +1510,18 @@
     "vida": 3
   },
   "1daf45": {
+    "descricao": "As recompensas são dobradas.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blessing of the Sack",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção do Saque",
+    "notasImplementadas": "As recompensas são dobradas.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1403,11 +1558,18 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "1ec28f": {
+    "descricao": "Jogadores têm +1 de ataque",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Samson's Blessing",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção de Sansão",
+    "notasImplementadas": "Jogadores têm +1 de ataque",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1436,11 +1598,18 @@
     "tipo": "LOOT"
   },
   "1ed9b0": {
+    "descricao": "Pague 2c: Coloque cada item da loja ou cada monstro que não está sendo atacado para descarte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Restock Machine",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Máquina de Reciclagem",
+    "notasImplementadas": "Pague 2c: Coloque cada item da loja ou cada monstro que não está sendo atacado para descarte.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -1488,10 +1657,43 @@
     "tipo": "LOOT"
   },
   "2136ad": {
+    "descricao": "Cada vez que um jogador rolar 6, ganhe 2c. Cada vez que um jogador morrer, loot 1",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "Quando alguem rolar 6, ganhe 2c",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "rollNumber": 6,
+        "target": "self",
+        "trigger": "onRollNumber"
+      },
+      {
+        "amount": 1,
+        "desc": "Quando alguem morrer, loot 1",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onPlayerDeath"
+      },
+      {
+        "amount": 1,
+        "desc": "Quando outro jogador morrer, loot 1",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onOtherPlayerDeath"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Artes Sombrias",
+    "notasImplementadas": "Cada vez que um jogador rolar 6, ganhe 2c. Cada vez que um jogador morrer, loot 1",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -1601,19 +1803,41 @@
     "tipo": "TESOURO"
   },
   "259a08": {
+    "descricao": "Quando isso entrar em jogo, o jogador ativo rola novamente cada item que possui. No final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados",
+    "notasImplementadas": "Quando isso entrar em jogo, o jogador ativo rola novamente cada item que possui. No final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "25bca0": {
+    "descricao": "Escolha um jogador. Role. Esse jogador ganha c igual ao resultado.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Role d6 e ganhe moedas igual ao resultado",
+        "kind": "woodenNickelRoll",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
     "nome": "Moeda de Madeira",
+    "notasImplementadas": "Escolha um jogador. Role. Esse jogador ganha c igual ao resultado.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -1762,10 +1986,33 @@
     "tipo": "TESOURO"
   },
   "2aa508": {
+    "descricao": "Ganhe 2 loot, depois descarte 1 carta de loot.",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "Ganhe 2 loot",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Descarte 1 loot",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Infestação",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -1964,9 +2211,26 @@
     "vida": 2
   },
   "2f5d56": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Enganador",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -2137,11 +2401,30 @@
     "tipo": "LOOT"
   },
   "3364b1": {
-    "nome": "O Esquecido",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Esquecido",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "33bd1b": {
     "exp": "BASE_GAME",
@@ -2169,13 +2452,24 @@
     "tipo": "TESOURO"
   },
   "3471e4": {
+    "almas": 1,
+    "ataque": 1,
+    "descricao": "O jogador ativo deve atacar a cada turno, se puder.\nNa primeira vez que o jogador ativo declarar um ataque, ele deve atacar mais uma vez neste turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blood Lust",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Luxúria de Sangue!",
+    "notasImplementadas": "O jogador ativo deve atacar a cada turno, se puder.\nNa primeira vez que o jogador ativo declarar um ataque, ele deve atacar mais uma vez neste turno.",
+    "revisada": true,
+    "rolagem": 1,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
-    "tipo": "SALA"
+    "tipo": "SALA",
+    "vida": 1
   },
   "34f5df": {
     "exp": "BASE_GAME",
@@ -2234,27 +2528,82 @@
     "tipo": "TESOURO"
   },
   "365fe6": {
-    "nome": "O Acorrentado",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Acorrentado",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "374660": {
+    "descricao": "Cada vez que um jogador fosse rolar 1 ou 6, ele pode rolar novamente",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Isaac's Blessing",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção do Isaac",
+    "notasImplementadas": "Cada vez que um jogador fosse rolar 1 ou 6, ele pode rolar novamente",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "37a273": {
-    "nome": "O Lamentável",
-    "tags": [
-      "Character"
+    "almas": 1,
+    "ataque": 1,
+    "descricao": "Ativo: Jogue uma carta de loot adicional neste turno.\nEnquanto você tiver 1 ou 2 almas, você ganha +1. Se você tiver 3 ou mais almas, você ganha +2 ao invés disso.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 jogada de loot no turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "+1 (ou +2 com 3+ almas)",
+        "kind": "combatRollBonus",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Lamentável",
+    "notasImplementadas": "Ativo: Jogue uma carta de loot adicional neste turno.\nPassivo: Enquanto você tiver 1 ou 2 almas, você ganha +1. Se você tiver 3 ou mais almas, você ganha +2 ao invés disso.",
+    "revisada": true,
+    "rolagem": 1,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 1
   },
   "37aa83": {
     "descricao": "Role 3 vezes!-\n1-2: Você ganha 1 de ataque até o fim do turno!\n3-4: Você ganha 1 de vida até o fim do turno!\n5-6: Sofra 1 de dano!",
@@ -2364,11 +2713,18 @@
     "tipo": "LOOT"
   },
   "37ced0": {
+    "descricao": "Quando qualquer jogador possuir uma alma, os jogadores que possuem mais almas ou que estejam empatados devem pagar para os outros jogadores 2c para atacar.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Tax for the Mighty",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Taxa para os Grandiosos",
+    "notasImplementadas": "Quando qualquer jogador possuir uma alma, os jogadores que possuem mais almas ou que estejam empatados devem pagar para os outros jogadores 2c para atacar.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -2461,10 +2817,16 @@
     "vida": 2
   },
   "398bf0": {
-    "nome": "Rivalidade entre Irmãos",
+    "descricao": "Escolha um jogador não ativo. Na próxima vez que o jogador ativo declarar um ataque neste turno, o jogador escolhido deve fazer uma jogada de ataque após cada jogada de ataque que o jogador ativo fizer. Se esse monstro morrer neste ataque, o jogador escolhido também ganha as recompensas.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Rivalidade Entre Irmãos",
+    "notasImplementadas": "Escolha um jogador não ativo. Na próxima vez que o jogador ativo declarar um ataque neste turno, o jogador escolhido deve fazer uma jogada de ataque após cada jogada de ataque que o jogador ativo fizer. Se esse monstro morrer neste ataque, o jogador escolhido também ganha as recompensas.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -2544,10 +2906,16 @@
     "vida": 4
   },
   "3dcef8": {
+    "descricao": "Vire este item. Quando este lado é virado para cima, compre 1 loot.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Anima Sola",
+    "notasImplementadas": "Vire este item. Quando este lado é virado para cima, compre 1 loot.\nEssa carta virada (o verso dela) tem o \"O Renascido\" que é 1 personagem com 2 de vida, 3 de dado, 2 de ataque e 2 de loot de recompensa com a seguinte descrição:\n\"Esse item pode ser atacado. Quando isso atingir 0 de vida, o jogador atacando isso ganha sua recompensa, e então vire este item. O jogador pode atacar mais uma vez neste turno.\"",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -2612,19 +2980,32 @@
     "tipo": "LOOT"
   },
   "4024c5": {
+    "descricao": "Quando isso entrar em jogo, cada jogador rola novamente cada um de seus itens. No final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados!!!!",
+    "notasImplementadas": "Quando isso entrar em jogo, cada jogador rola novamente cada um de seus itens. No final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "40d0f5": {
+    "descricao": "Quando seu turno começar, escolha um item da loja, este item (glitch) ganha suas habilidades até o final do turno.\nNo fim do seu turno, escolha um item da loja, este item (glitch) ganha suas habilidades até o início de seu próximo turno, recarregue isto.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Glitch",
+    "notasImplementadas": "Quando seu turno começar, escolha um item da loja, este item (glitch) ganha suas habilidades até o final do turno.\nNo fim do seu turno, escolha um item da loja, este item (glitch) ganha suas habilidades até o início de seu próximo turno, recarregue isto.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -2658,11 +3039,30 @@
     "vida": 2
   },
   "413aa4": {
-    "nome": "Lázaro",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Lázaro",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "41445c": {
     "almas": 0,
@@ -2803,11 +3203,30 @@
     "tipo": "TESOURO"
   },
   "431af3": {
-    "nome": "Sansão",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sansão",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "4346c2": {
     "almas": 1,
@@ -2827,10 +3246,16 @@
     "vida": 3
   },
   "43d6b0": {
+    "descricao": "Toda vez que você causar dano de combate, role-\n5-6: cause 1 de dano a um monstro ou jogador.\nToda vez que você matar um monstro, escolha outro jogador. Vocês ganham 1 loot",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Livro da Virtude",
+    "notasImplementadas": "Toda vez que você causar dano de combate, role-\n5-6: cause 1 de dano a um monstro ou jogador.\nToda vez que você matar um monstro, escolha outro jogador. Vocês ganham 1 loot",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -2903,11 +3328,18 @@
     "tipo": "TESOURO"
   },
   "45657e": {
+    "descricao": "Monstros têm +1 coração.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Red Champions",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Campeões Vermelhos",
+    "notasImplementadas": "Monstros têm +1 coração.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -2951,8 +3383,14 @@
     "tipo": "TESOURO"
   },
   "46aebd": {
+    "almas": 1,
+    "descricao": "Cada vez que um jogador ganhar um tesouro, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul of Pride",
+    "nome": "Alma do Orgulho",
+    "notasImplementadas": "Cada vez que um jogador ganhar um tesouro, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
       "BonusSoul",
       "REQUIEM"
@@ -2994,9 +3432,26 @@
     "tipo": "TESOURO"
   },
   "47bf66": {
+    "descricao": "Ativo: Jogue uma carta de loot adicional neste turno\nAo iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Eden",
+    "notasImplementadas": "Ativo: Jogue uma carta de loot adicional neste turno\nO que acontece apenas ao iniciar o jogo e nunca mais: Ao iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -3047,11 +3502,30 @@
     "tipo": "LOOT"
   },
   "49c4ff": {
-    "nome": "Bebê Azul",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bebê Azul",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "49fe22": {
     "almas": 0,
@@ -3107,10 +3581,34 @@
     "tipo": "TESOURO"
   },
   "4bc7d9": {
+    "descricao": "Escolha um jogador ou monstro. Previna o próximo dano que ele tomaria este turno.\nPassivo: No final do seu turno, recarregue-o novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Previna o proximo 1 dano",
+        "kind": "preventDamage",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Coração Mordido",
+    "notasImplementadas": "Escolha um jogador ou monstro. Previna o próximo dano que ele tomaria este turno.\nPassivo: No final do seu turno, recarregue-o novamente",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -3284,10 +3782,44 @@
     "vida": 3
   },
   "4fa78a": {
+    "descricao": "Escolha um:\n- Descarte toda a sua mão. E então saque igual ao número de cartas descartadas\n- Coloque um monstro que não está sendo atacado ou um item da loja para descarte",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "Vacuo: trocou a mao",
+            "kind": "discardHandAndDrawSame",
+            "label": "Descartar mao e comprar igual",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Vacuo: descartou carta",
+            "kind": "discardMonsterOrRoom",
+            "label": "Descartar monstro ou sala",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Vacuo: descartou da loja",
+            "kind": "discardShopSlot",
+            "label": "Descartar item da loja",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
     "nome": "Vácuo",
+    "notasImplementadas": "Escolha um:\n- Descarte toda a sua mão. E então saque igual ao número de cartas descartadas\n- Coloque um monstro que não está sendo atacado ou um item da loja para descarte",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -3411,18 +3943,42 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "53e163": {
+    "descricao": "Ativo: Jogue uma carta de loot adicional neste turno\nAo iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Eden",
+    "notasImplementadas": "Ativo: Jogue uma carta de loot adicional neste turno\nO que acontece apenas ao iniciar o jogo e nunca mais: Ao iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
   "5449ef": {
+    "descricao": "Descarte uma carta de loot: Role. Se a carta descartada tiver \"Chave\" em seu nome, role 3x em vez disso-\n5-6: Ganhe +1 tesouro.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Key Master",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Chave Mestre",
+    "notasImplementadas": "Descarte uma carta de loot: Role. Se a carta descartada tiver \"Chave\" em seu nome, role 3x em vez disso-\n5-6: Ganhe +1 tesouro.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -3552,19 +4108,32 @@
     "tipo": "LOOT"
   },
   "5778db": {
+    "descricao": "Escolha uma rolagem. O controlador re-rola, mas rola 2 dados ao invés. Ele escolhe outro jogador, esse jogador escolhe uma das rolagens como resultado.\nNo final de seu turno, recarregue isto.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Rolagem Clássica",
+    "notasImplementadas": "Escolha uma rolagem. O controlador re-rola, mas rola 2 dados ao invés. Ele escolhe outro jogador, esse jogador escolhe uma das rolagens como resultado.\nNo final de seu turno, recarregue isto.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
   "57a51f": {
+    "descricao": "Os jogadores não podem ativar mais de uma habilidade a cada turno. Os jogadores não podem jogar mais de uma carta de loot a cada turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Shadow of Famine",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sombra da Fome",
+    "notasImplementadas": "Os jogadores não podem ativar mais de uma habilidade a cada turno. Os jogadores não podem jogar mais de uma carta de loot a cada turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -3578,11 +4147,27 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "57d425": {
+    "descricao": "No início de cada turno, o jogador ativo ganha 3c.",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "Ganhe 3 moedas no início do turno",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "activePlayer",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blessing of Greed",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção da Ganância",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -3603,8 +4188,15 @@
     "vida": 1
   },
   "586c41": {
+    "almas": 1,
+    "descricao": "Na primeira vez que um jogador pegar sua 3ª alma, o jogador ativo escolhe um jogador que possui o menor número de almas ou que esteja empatado. Aquele jogador ganha esta alma.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul of Envy",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Alma de Inveja",
+    "notasImplementadas": "Na primeira vez que um jogador pegar sua 3ª alma, o jogador ativo escolhe um jogador que possui o menor número de almas ou que esteja empatado. Aquele jogador ganha esta alma.",
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
       "BonusSoul",
       "REQUIEM"
@@ -3625,11 +4217,18 @@
     "vida": 3
   },
   "593995": {
+    "descricao": "Cada vez que um jogador morrer, cada outro jogador ganha 4c.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blood Money",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Dinheiro Sujo",
+    "notasImplementadas": "Cada vez que um jogador morrer, cada outro jogador ganha 4c.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -3673,28 +4272,78 @@
     "vida": 3
   },
   "59c316": {
+    "descricao": "O jogador ativo deve atacar o deck de monstros uma vez a cada turno, se puder.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blind Rage",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Cego de Raiva",
+    "notasImplementadas": "O jogador ativo deve atacar o deck de monstros uma vez a cada turno, se puder.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "M_CURSE",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "59d77c": {
+    "descricao": "Cada vez que um jogador ativar um item, ele sofre 1 dano.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Static Shock",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Choque Estático",
+    "notasImplementadas": "Cada vez que um jogador ativar um item, ele sofre 1 dano.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "5a80ae": {
+    "descricao": "Cada vez que você sofrer dano, escolha um:\n- Ganhe 2c\n- Loot 1, então discarte uma carta de loot\n- Ganhe +2 de ataque até o fim do turno",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 2,
+            "desc": "Gimpy: +2c",
+            "kind": "gainCoins",
+            "label": "Ganhe 2c",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Gimpy: +1 Loot (descarte 1)",
+            "kind": "drawLoot",
+            "label": "Loot 1 (depois descarta 1)",
+            "target": "self"
+          },
+          {
+            "amount": 2,
+            "desc": "Gimpy: +2 ATK no turno",
+            "kind": "tempAttackBonus",
+            "label": "+2 ATK ate o fim do turno",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onTakeDamage"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Gimpy",
+    "notasImplementadas": "Cada vez que você sofrer dano, escolha um:\n- Ganhe 2c\n- Loot 1, então discarte uma carta de loot\n- Ganhe +2 de ataque até o fim do turno",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -3936,10 +4585,16 @@
     "tipo": "TESOURO"
   },
   "6436b0": {
+    "descricao": "Coloque um ponto nisso.\nRemova 1 ponto: Adicione +1 a uma rolagem de dado.\nRemova 2 pontos: Cause 1 dano a um monstro ou jogador.\nRemova 5 pontos: Perde todas as habilidades e isso vira uma alma.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Osso",
+    "notasImplementadas": "Coloque um ponto nisso.\nRemova 1 ponto: Adicione +1 a uma rolagem de dado.\nRemova 2 pontos: Cause 1 dano a um monstro ou jogador.\nRemova 5 pontos: Perde todas as habilidades e isso vira uma alma.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -3994,7 +4649,21 @@
     "tipo": "LOOT"
   },
   "64ccca": {
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogar uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Keeper",
+    "revisada": true,
     "tags": [
       "Character"
     ],
@@ -4095,19 +4764,32 @@
     "tipo": "LOOT"
   },
   "67f876": {
+    "descricao": "Pague 1 coração: Ganhe 3c",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blood Donation",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Doação de Sangue",
+    "notasImplementadas": "Pague 1 coração: Ganhe 3c",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "682df3": {
+    "descricao": "No início do seu turno, adicione um ponto no contador. Você tem +1 coração para cada ponto. No final do seu turno, se tiver 3 ou mais pontos, remova todos eles e loot 3.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Hipercoagulação",
+    "notasImplementadas": "No início do seu turno, adicione um ponto no contador. Você tem +1 coração para cada ponto. No final do seu turno, se tiver 3 ou mais pontos, remova todos eles e loot 3.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -4196,11 +4878,18 @@
     "tipo": "TESOURO"
   },
   "6b1bc9": {
+    "descricao": "Cada vez que um jogador declarar um ataque, antes de escolher o que atacar, ele pode olhar as 3 primeiras cartas do deck de monstros e colocá-las de volta em qualquer ordem.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blessing of the Inner Eye",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção do Olho Interior",
+    "notasImplementadas": "Cada vez que um jogador declarar um ataque, antes de escolher o que atacar, ele pode olhar as 3 primeiras cartas do deck de monstros e colocá-las de volta em qualquer ordem.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -4401,11 +5090,30 @@
     "vida": 5
   },
   "6e60b6": {
-    "nome": "Cain",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno.\nQuando o jogo começar, você vai primeiro",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Cain",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno.\nQuando o jogo começar, você vai primeiro",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "6e6b31": {
     "exp": "BASE_GAME",
@@ -4457,13 +5165,22 @@
     "vida": 2
   },
   "6f4e00": {
+    "ataque": 1,
+    "descricao": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro e quem matou também ganha 1 alma (a própria carta)",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
+    "maldicaoAoMorrer": "manter",
     "nome": "Gus",
+    "notasImplementadas": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro e quem matou também ganha 1 alma (a própria carta)",
+    "revisada": true,
+    "rolagem": 3,
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
-    "tipo": "SALA"
+    "tipo": "SALA",
+    "vida": 9
   },
   "6f8f7e": {
     "almas": 1,
@@ -4694,11 +5411,18 @@
     "tipo": "LOOT"
   },
   "752abe": {
+    "descricao": "O jogador ativo pode atacar outros jogadores. Eles têm +5 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Battle Royale!!!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Battle Royale!!!!!!",
+    "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Eles têm +5 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -4715,11 +5439,27 @@
     "tipo": "TESOURO"
   },
   "7597da": {
+    "descricao": "No final do turno, o jogador ativo perde 2c.",
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "O jogador ativo perde 2 moedas no final do turno.",
+        "kind": "loseCoins",
+        "mode": "simple",
+        "target": "activePlayer",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Bum-Bo is Loose!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bum-Bo",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -4822,11 +5562,30 @@
     "tipo": "TESOURO"
   },
   "783629": {
-    "nome": "Lilith",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Lilith",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "7853da": {
     "almas": 1,
@@ -4904,10 +5663,26 @@
     "tipo": "TESOURO"
   },
   "792bca": {
+    "descricao": "Ganhe +1 tesouro. A próxima vez que seu turno acabar, destrua um item que você possui",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 tesouro (destrua 1 item no fim do turno)",
+        "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Lemegeton",
+    "notasImplementadas": "Ganhe +1 tesouro. A próxima vez que seu turno acabar, destrua um item que você possui",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -4923,9 +5698,26 @@
     "tipo": "TESOURO"
   },
   "79c546": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "A Destemida",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -5075,18 +5867,41 @@
     "tipo": "LOOT"
   },
   "7c0fce": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Benigno",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
       "Character"
     ],
     "tipo": "PERSONAGEM"
   },
   "7d2509": {
+    "descricao": "Descarte uma carta de loot: Role-\n3: Ganhe 4c\n4-5: Ganhe 7c\n6: Ganhe +1 tesouro e 1 loot.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Eternal Chest",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Baú Eterno",
+    "notasImplementadas": "Descarte uma carta de loot: Role-\n3: Ganhe 4c\n4-5: Ganhe 7c\n6: Ganhe +1 tesouro e 1 loot.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -5159,11 +5974,20 @@
     "tipo": "LOOT"
   },
   "7dc856": {
+    "almas": 1,
+    "descricao": "O primeiro jogador a ter 10 ou mais cartas de loot em sua mão ganha uma alma",
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Soul of Gluttony",
+    "nome": "Alma da Gula",
+    "notasImplementadas": "O primeiro jogador a ter 10 ou mais cartas de loot em sua mão ganha uma alma",
+    "recompensas": {
+      "almas": 1
+    },
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
-      "BonusSoul",
-      "BASE_GAME"
+      "BASE_GAME",
+      "BonusSoul"
     ],
     "tipo": "ALMA_BONUS"
   },
@@ -5185,11 +6009,18 @@
     "vida": 8
   },
   "7e4933": {
+    "descricao": "Quando isso entrar em jogo, role novamente cada item em jogo. Cada jogador descarta sua mão e ganhe 3 loot. Coloque cada monstro para descarte. No final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!!!!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados!!!!!!",
+    "notasImplementadas": "Quando isso entrar em jogo, role novamente cada item em jogo. Cada jogador descarta sua mão e ganhe 3 loot. Coloque cada monstro para descarte. No final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -5228,20 +6059,35 @@
     "tipo": "LOOT"
   },
   "8064c8": {
+    "descricao": "Os jogadores que possuem mais itens ou que estejam empatados podem recarregar apenas um item durante a etapa de recarga.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Heavy is the Head",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Peso Pesado",
+    "notasImplementadas": "Os jogadores que possuem mais itens ou que estejam empatados podem recarregar apenas um item durante a etapa de recarga.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "8071aa": {
+    "descricao": "Os jogadores que possuem o menor número de almas ou que estejam empatados podem comprar um item da loja por 0c no seu turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Pity for the Poor",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Pena dos Pobres",
+    "notasImplementadas": "Os jogadores que possuem o menor número de almas ou que estejam empatados podem comprar um item da loja por 0c no seu turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "M_CURSE",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -5401,10 +6247,34 @@
     "tipo": "LOOT"
   },
   "815fce": {
-    "nome": "Barganha do Keeper",
+    "descricao": "Os outros jogadores podem escolher se ganham 1c.\nGanhe 1c, então ganhe 1c para cada jogador que escolheu ganhar.\nPassivo: Itens da loja custam 3c a menos",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "Itens da loja custam 3c a menos",
+        "kind": "shopDiscount",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      },
+      {
+        "amount": 2,
+        "desc": "Barganha de Keeper (+1c + 1c por jogador que aceitar)",
+        "kind": "gainCoins",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Barganha de Keeper",
+    "notasImplementadas": "Os outros jogadores podem escolher se ganham 1c.\nGanhe 1c, então ganhe 1c para cada jogador que escolheu ganhar.\nPassivo: Itens da loja custam 3c a menos",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -5530,11 +6400,18 @@
     "tipo": "TESOURO"
   },
   "839639": {
+    "descricao": "Cada vez que um monstro morrer, o jogador que o matou o monstro mata outro jogador.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Conjoined Twin",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Gêmeos Siameses",
+    "notasImplementadas": "Cada vez que um monstro morrer, o jogador que o matou o monstro mata outro jogador.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -5578,19 +6455,76 @@
     "tipo": "TESOURO"
   },
   "852559": {
+    "descricao": "Destrua um item. Se esse item era de um jogador, este jogador pode roubar um item da loja.\nPassivo: No final do seu turno, role-4-6: recarregue isso.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Destrua 1 item; dono rouba da loja",
+        "kind": "destroyItemAndGainShop",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "mode": "rollTable",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Dado Marcador (1-3): nao recarregou",
+            "kind": "reminder",
+            "max": 3,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Dado Marcador (4-6): recarregou!",
+            "kind": "rechargeSelf",
+            "max": 6,
+            "min": 4,
+            "target": "self"
+          }
+        ],
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Dado Marcador",
+    "notasImplementadas": "Destrua um item. Se esse item era de um jogador, este jogador pode roubar um item da loja.\nPassivo: No final do seu turno, role-4-6: recarregue isso.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
   "852b12": {
-    "nome": "Guppy",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Guppy",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "853f2c": {
     "almas": 0,
@@ -5632,11 +6566,18 @@
     "tipo": "LOOT"
   },
   "85b08d": {
+    "descricao": "Quando isso entrar em jogo, coloque cada monstro para descarte no final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!!!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados!!!!!!",
+    "notasImplementadas": "Quando isso entrar em jogo, coloque cada monstro para descarte no final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -5652,19 +6593,32 @@
     "tipo": "TESOURO"
   },
   "86a9ff": {
+    "descricao": "No início do turno, o jogador ativo pode pagar vida até ter 1 de vida sobrando. Se fizer, cada vez que um monstro morrer neste turno, ganhe +1 tesouro.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "The Mirror",
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Espelho",
+    "notasImplementadas": "No início do turno, o jogador ativo pode pagar vida até ter 1 de vida sobrando. Se fizer, cada vez que um monstro morrer neste turno, ganhe +1 tesouro.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "86c5d3": {
+    "descricao": "Descarte uma carta de loot: Adicione um ponto no contador.\nRemova 4 pontos: Ganhe +1 tesouro.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Saco de Artesanato",
+    "notasImplementadas": "Descarte uma carta de loot: Adicione um ponto no contador.\nRemova 4 pontos: Ganhe +1 tesouro.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -5888,11 +6842,28 @@
     "vida": 3
   },
   "8b9c0c": {
-    "nome": "O Avarento",
-    "tags": [
-      "Character"
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 jogada de loot",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Avarento",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
   },
   "8cb65c": {
     "descricao": "Role-\n1-2: dê 1 de dano a um jogador\n3-4: dê 1 de dano a um monstro\n5-6: sofra 1 de dano",
@@ -5954,17 +6925,61 @@
     "tipo": "TESOURO"
   },
   "8cef47": {
-    "nome": "Jacó e Esaú",
-    "tags": [
-      "Character"
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 jogada de loot",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Jacó e Esaú",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "recompensas": {
+      "loots": 1
+    },
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "ITEM_INICIAL"
   },
   "8d4f7f": {
+    "descricao": "Adicione ou subtraia 1 de uma rolagem.\nPassivo: No final do seu turno, recarregue-o novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ou -1 em uma rolagem",
+        "kind": "magicMarker",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Bíblia Satânica",
+    "notasImplementadas": "Adicione ou subtraia 1 de uma rolagem.\nPassivo: No final do seu turno, recarregue-o novamente",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -5993,11 +7008,18 @@
     "tipo": "LOOT"
   },
   "8e720b": {
+    "descricao": "No início do turno, o jogador ativo pode rolar novamente um item que possui.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Eden's Blessing",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção do Éden",
+    "notasImplementadas": "No início do turno, o jogador ativo pode rolar novamente um item que possui.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -6026,7 +7048,21 @@
     "tipo": "TESOURO"
   },
   "8f51cf": {
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "pode jogar uma carta de loot adicional",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Apollyon",
+    "revisada": true,
     "tags": [
       "Character"
     ],
@@ -6115,20 +7151,43 @@
     "vida": 4
   },
   "91e2f0": {
+    "descricao": "No final de cada turno, o jogador ativo descarta uma carta de loot.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "O jogador ativo descarta uma carta de loot no final de cada turno.",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "activePlayer",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Butter Fingers",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Mão de Alface",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "9231a8": {
+    "descricao": "Se o jogador ganhar qualquer quantia de c., em vez disso, cada jogador ganha essa quantia de c.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Equality",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Igualdade",
+    "notasImplementadas": "Se o jogador ganhar qualquer quantia de c., em vez disso, cada jogador ganha essa quantia de c.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -6294,11 +7353,18 @@
     "vida": 3
   },
   "96e9b1": {
+    "descricao": "Quando isso entrar em jogo, cada jogador descarta sua mão e ganha 3 loot. No final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados!!",
+    "notasImplementadas": "Quando isso entrar em jogo, cada jogador descarta sua mão e ganha 3 loot. No final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -6454,11 +7520,18 @@
     "tipo": "LOOT"
   },
   "9a69fd": {
+    "descricao": "Cada vez que um jogador causar dano em um monstro, cause 1 de dano ao jogador à sua esquerda.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Splash Damage",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Respingo",
+    "notasImplementadas": "Cada vez que um jogador causar dano em um monstro, cause 1 de dano ao jogador à sua esquerda.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -6588,11 +7661,30 @@
     "tipo": "TESOURO"
   },
   "9c0335": {
-    "nome": "Bum-bo",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bum-Bo",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "9c0403": {
     "descricao": "Escolha um jogador para prevenir o próximo 2 de dano que sofreria",
@@ -6644,7 +7736,21 @@
     "tipo": "LOOT"
   },
   "9c692e": {
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogar uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Azazel",
+    "revisada": true,
     "tags": [
       "Character"
     ],
@@ -6726,9 +7832,27 @@
     "tipo": "LOOT"
   },
   "9de36f": {
+    "almas": 0,
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Bethany",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -6870,11 +7994,30 @@
     "tipo": "TESOURO"
   },
   "a1c815": {
-    "nome": "Eden",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Ativo: Jogue uma carta de loot adicional neste turno.\nPassivo que acontece uma vez: Ao iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Eden",
+    "notasImplementadas": "Ativo: Jogue uma carta de loot adicional neste turno.\nPassivo que acontece uma vez: Ao iniciar o jogo, olhe para as 3 primeiras cartas do deck do tesouro e escolha uma. Torna-se seu item inicial e ganha eterno. Coloque o resto no fundo do deck.",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "a1c887": {
     "descricao": "Escolha um-\n- Sofra 1 de dano e ganhe 4c.\n- Sofra 2 de dano e ganhe 8c.",
@@ -6925,18 +8068,54 @@
     "tipo": "TESOURO"
   },
   "a210f0": {
+    "descricao": "No final do turno, se o jogador ativo tiver 1 ou menos cartas de loot na mão, ele sofre 1 dano.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Red Vise",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Torno Vermelho",
+    "notasImplementadas": "No final do turno, se o jogador ativo tiver 1 ou menos cartas de loot na mão, ele sofre 1 dano.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "a26af7": {
+    "descricao": "Escolha um:\n- Jogue uma carta de loot adicional neste turno\n- Coloque um item da loja para descarte",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "+1 jogada de loot no turno",
+            "kind": "extraLootPlay",
+            "label": "+1 Jogada de Loot",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Descarta 1 item da loja",
+            "kind": "discardShopSlot",
+            "label": "Descartar 1 Item da Loja",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Instável",
+    "notasImplementadas": "Escolha um:\n- Jogue uma carta de loot adicional neste turno\n- Coloque um item da loja para descarte",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -7041,11 +8220,20 @@
     "tipo": "TESOURO"
   },
   "a47b4a": {
+    "almas": 1,
+    "descricao": "O primeiro jogador a ter 25¢ ou mais ganha uma alma",
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Soul of Greed",
+    "nome": "Alma da Ganância",
+    "notasImplementadas": "O primeiro jogador a ter 25¢ ou mais ganha uma alma",
+    "recompensas": {
+      "almas": 1
+    },
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
-      "BonusSoul",
-      "BASE_GAME"
+      "BASE_GAME",
+      "BonusSoul"
     ],
     "tipo": "ALMA_BONUS"
   },
@@ -7406,11 +8594,18 @@
     "tipo": "TESOURO"
   },
   "ab57ca": {
+    "descricao": "Pague 3c: Role-\n3-4: Ganhe 2c.\n5: Ganhe 2 loot.\n6: Ganha +1 tesouro. Coloque isso no descarte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Beggar",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Mendigo",
+    "notasImplementadas": "Pague 3c: Role-\n3-4: Ganhe 2c.\n5: Ganhe 2 loot.\n6: Ganha +1 tesouro. Coloque isso no descarte.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -7424,19 +8619,65 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "ac3925": {
+    "descricao": "Ativo: Jogue uma carta de loot adicional neste turno.\nPassivo: No final do seu turno, loot 1 e descarte uma carta de loot. Cade vez que você matar um monstro, loot 1.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 jogada de loot",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Fim do turno: loot 1",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      },
+      {
+        "amount": 1,
+        "desc": "Fim do turno: descarte 1 loot",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      },
+      {
+        "amount": 1,
+        "desc": "Ao matar monstro: loot 1",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterKilled"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Lâmina Cerimonial",
+    "notasImplementadas": "Ativo: Jogue uma carta de loot adicional neste turno.\nPassivo: No final do seu turno, loot 1 e descarte uma carta de loot. Cade vez que você matar um monstro, loot 1.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
   "acbda9": {
+    "descricao": "O jogador ativo pode atacar outros jogadores. Eles têm +3 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
+    "maldicaoAoMorrer": "manter",
     "nome": "Battle Royale!!!",
+    "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Eles têm +3 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -7453,10 +8694,16 @@
     "tipo": "TESOURO"
   },
   "acd5b0": {
+    "descricao": "Pague 3c: Jogue uma carta de loot adicional neste turno. Pague 4c: Ganhe 1 loot. Pague 6c: Cause 1 de dano a um monstro ou jogador.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Saco-de-Lixo",
+    "notasImplementadas": "Pague 3c: Jogue uma carta de loot adicional neste turno. Pague 4c: Ganhe 1 loot. Pague 6c: Cause 1 de dano a um monstro ou jogador.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -7632,11 +8879,18 @@
     "tipo": "TESOURO"
   },
   "b38e58": {
+    "descricao": "Cada vez que um jogador ganhar uma alma, ele pula o próximo turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Haunted!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Assombração",
+    "notasImplementadas": "Cada vez que um jogador ganhar uma alma, ele pula o próximo turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -7768,8 +9022,14 @@
     "tipo": "LOOT"
   },
   "b80341": {
+    "almas": 1,
+    "descricao": "Na primeira vez que um jogador tiver 4 itens, o jogador ativo escolhe o jogador que possui o menor número de itens ou que esteja empatado. Aquele jogador ganha esta alma.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul of Sloth",
+    "nome": "Alma da Preguiça",
+    "notasImplementadas": "Na primeira vez que um jogador tiver 4 itens, o jogador ativo escolhe o jogador que possui o menor número de itens ou que esteja empatado. Aquele jogador ganha esta alma.",
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
       "BonusSoul",
       "REQUIEM"
@@ -7850,11 +9110,20 @@
     "tipo": "LOOT"
   },
   "b93ee4": {
+    "almas": 1,
+    "descricao": "Pague 1 coração: Role-\n1-2: Ganhe 2 loot\n3-5: Ganhe 1 loot\n6: Sofra 1 de dano",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Devil Beggar",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Mendigo Sombrio",
+    "notasImplementadas": "Pague 1 coração: Role-\n1-2: Ganhe 2 loot\n3-5: Ganhe 1 loot\n6: Sofra 1 de dano",
+    "revisada": true,
+    "rolagem": 1,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -7903,9 +9172,26 @@
     "tipo": "TESOURO"
   },
   "b9fe1b": {
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Enigma",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -7969,10 +9255,16 @@
     "tipo": "TESOURO"
   },
   "bbd0de": {
-    "nome": "Ibus",
+    "descricao": "Descarte uma carta de loot: escolha um -\n- Cancela seu ataque a um monstro.\n- Ganhe 3c.\n- Descarte 2 cartas de loot: cancela a habilidade <ativar> ou <pagar> de um item ou de um loot que esta sendo jogado.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Ibs",
+    "notasImplementadas": "Descarte uma carta de loot: escolha um -\n- Cancela seu ataque a um monstro.\n- Ganhe 3c.\n- Descarte 2 cartas de loot: cancela a habilidade <ativar> ou <pagar> de um item ou de um loot que esta sendo jogado.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -8004,11 +9296,18 @@
     "vida": 4
   },
   "bd3f5d": {
+    "descricao": "No final do turno, o jogador ativo desativa seu personagem.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Spider Webs",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Teia de Aranha",
+    "notasImplementadas": "No final do turno, o jogador ativo desativa seu personagem.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -8141,17 +9440,60 @@
     "tipo": "TESOURO"
   },
   "c0233e": {
-    "nome": "Isaac",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Isaac",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "c03bce": {
+    "descricao": "Escolha um jogador ou monstro. Eles ganham +1 ataque até o fim do turno.\nPassivo: No final do seu turno, recarregue-o novamente.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ataque ate o fim do turno",
+        "kind": "tempAttackBonus",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Sede de Sangue",
+    "notasImplementadas": "Escolha um jogador ou monstro. Eles ganham +1 ataque até o fim do turno.\nPassivo: No final do seu turno, recarregue-o novamente.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -8213,11 +9555,18 @@
     "tipo": "TESOURO"
   },
   "c33df6": {
+    "descricao": "Pague 3c: Role-\n2: Ganhe 1c\n3: Ganhe 2c\n4: Ganhe 5c\n5: Ganhe 7c\n6: Ganhe 15c. Coloque isso no descarte",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Slot Machine",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Caça-Níqueis",
+    "notasImplementadas": "Pague 3c: Role-\n2: Ganhe 1c\n3: Ganhe 2c\n4: Ganhe 5c\n5: Ganhe 7c\n6: Ganhe 15c. Coloque isso no descarte",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -8328,10 +9677,53 @@
     "tipo": "TESOURO"
   },
   "c5b8ac": {
+    "descricao": "Escolha um-\n- Roube 1c de outro jogador.\n- Olhe para a carta do topo de um baralho.\n- Descarte uma carta de loot, e então pegue 1 loot.\nPassivo: Cada vez que você sofrer dano, recarregue-a novamente.",
+    "efeitos": [
+      {
+        "choices": [
+          {
+            "amount": 1,
+            "desc": "Solitario: roubou 1c",
+            "kind": "stealCoins",
+            "label": "Roubar 1c de outro jogador",
+            "target": "chooseOtherPlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Solitario: olhar topo",
+            "kind": "peekDeck4",
+            "label": "Olhar topo de um baralho",
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Solitario: descarte 1 e compre 1",
+            "kind": "forceDiscardLoot",
+            "label": "Descartar 1 e +1 Loot",
+            "target": "self"
+          }
+        ],
+        "mode": "choice",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue ao sofrer dano",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTakeDamage"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Solitário",
+    "notasImplementadas": "Escolha um-\n- Roube 1c de outro jogador.\n- Olhe para a carta do topo de um baralho.\n- Descarte uma carta de loot, e então pegue 1 loot.\nPassivo: Cada vez que você sofrer dano, recarregue-a novamente.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -8562,11 +9954,16 @@
     "tipo": "LOOT"
   },
   "ca240a": {
+    "descricao": "Cada vez que o jogador ativo ataca o topo do deck de monstros, após colocá-lo em um slot de monstro, ele pode cancelar seu ataque.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Angelic Intervention",
+    "nome": "Intervenção Divina",
+    "notasImplementadas": "Cada vez que o jogador ativo ataca o topo do deck de monstros, após colocá-lo em um slot de monstro, ele pode cancelar seu ataque.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -8745,11 +10142,30 @@
     "tipo": "LOOT"
   },
   "cd2808": {
-    "nome": "Puta da Babilônia",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Puta da Babilônia",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "cd2a64": {
     "descricao": "Ganhe 5c",
@@ -8804,11 +10220,18 @@
     "tipo": "TESOURO"
   },
   "ce6d9c": {
+    "descricao": "Cada vez que um monstro morrer, o jogador ativo rola-\n4-6: Faça um ataque adicional neste turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Challenge Room",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Desafios",
+    "notasImplementadas": "Cada vez que um monstro morrer, o jogador ativo rola-\n4-6: Faça um ataque adicional neste turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -8860,9 +10283,26 @@
     "tipo": "LOOT"
   },
   "cf30fa": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Vazio",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
@@ -8919,10 +10359,16 @@
     "vida": 2
   },
   "d20745": {
+    "descricao": "Escolha um monstro que está sendo atacado. Cure esse monstro totalmente, então dê dano igual ao número de corações desta forma para um outro monstro. Se não for seu turno, cancele o ataque e o jogador ativo pode atacar mais uma vez nesse turno.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Gello",
+    "notasImplementadas": "Escolha um monstro que está sendo atacado. Cure esse monstro totalmente, então dê dano igual ao número de corações desta forma para um outro monstro. Se não for seu turno, cancele o ataque e o jogador ativo pode atacar mais uma vez nesse turno.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -8950,11 +10396,27 @@
     "tipo": "LOOT"
   },
   "d2c802": {
+    "descricao": "Os itens da loja que o jogador ativo compra custam 5c a menos.",
+    "efeitos": [
+      {
+        "amount": 5,
+        "desc": "Reduz o custo de itens na loja em 5c",
+        "kind": "shopDiscount",
+        "mode": "simple",
+        "target": "activePlayer",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blessing of Steam",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção do Desconto",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9242,14 +10704,48 @@
     "tipo": "LOOT"
   },
   "d53914": {
+    "almas": 0,
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Isaac do Flash",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Character"
+      "Character",
+      "Eternal"
     ],
     "tipo": "PERSONAGEM"
   },
   "d58c36": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Quebrado",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
       "Character"
     ],
@@ -9286,11 +10782,28 @@
     "tipo": "TESOURO"
   },
   "d6967c": {
+    "descricao": "Cada vez que um jogador rolar 1, ele sofre 1 de dano.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "O jogador sofre 1 de dano.",
+        "kind": "damageSelf",
+        "mode": "simple",
+        "rollNumber": 1,
+        "target": "self",
+        "trigger": "onRollNumber"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Floor Spikes",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Chão com Espinhos",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9533,19 +11046,41 @@
     "vida": 3
   },
   "d9aecf": {
+    "descricao": "O jogador ativo ganha +1 loot durante sua etapa de loot.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 de loot na etapa de loot",
+        "kind": "drawLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ],
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Blessing of Gluttony",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção da Gula",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "da4c4a": {
+    "descricao": "Ativo: Coloque um ponto nisso.\nRemova um ponto: escolha um monstro. Seu ataque se torna 1.\nRemova 2 pontos: cause 1 de dano em até 2 monstros ou jogadores.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Hemoptise",
+    "notasImplementadas": "Ativo: Coloque um ponto nisso.\nRemova um ponto: escolha um monstro. Seu ataque se torna 1.\nRemova 2 pontos: cause 1 de dano em até 2 monstros ou jogadores.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -9620,8 +11155,14 @@
     "tipo": "LOOT"
   },
   "dc8111": {
+    "almas": 1,
+    "descricao": "Cada vez que um jogador morrer, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul of Wrath",
+    "nome": "Alma da Ira",
+    "notasImplementadas": "Cada vez que um jogador morrer, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
       "BonusSoul",
       "REQUIEM"
@@ -9695,11 +11236,18 @@
     "vida": 2
   },
   "ddfc2f": {
+    "descricao": "Monstros têm +1 de ataque",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Black Champions",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Campeões Sombrios",
+    "notasImplementadas": "Monstros têm +1 de ataque",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9790,19 +11338,35 @@
     "tipo": "LOOT"
   },
   "df4482": {
-    "nome": "Íncubo",
+    "descricao": "Escolha um -\n- Olhe a mão de um jogador. Você pode trocar uma carta da sua mão com uma carta dele.\n- Ganhe 1 loot e, em seguida, coloque uma carta da sua mão no topo do baralho de loot",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Incubo",
+    "notasImplementadas": "Escolha um -\n- Olhe a mão de um jogador. Você pode trocar uma carta da sua mão com uma carta dele.\n- Ganhe 1 loot e, em seguida, coloque uma carta da sua mão no topo do baralho de loot",
+    "recompensas": {
+      "loots": 1
+    },
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
   "dfb4b2": {
+    "descricao": "Os jogadores que possuem o menor número de almas ou que estejam empatados têm +1 de ataque e podem atacar mais uma vez em seu turno.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Might for the Meek",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Grandeza para os Fracos",
+    "notasImplementadas": "Os jogadores que possuem o menor número de almas ou que estejam empatados têm +1 de ataque e podem atacar mais uma vez em seu turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9842,11 +11406,18 @@
     "tipo": "TESOURO"
   },
   "e19fc7": {
+    "descricao": "Pague 3c: Role-\n3: Ganhe 1c.\n4: Loot 1\n5: Ganhe 5c.\n6: Ganhe +1 Tesouro. Coloque isso no descarte",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Shell Game",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Jogo da Concha",
+    "notasImplementadas": "Pague 3c: Role-\n3: Ganhe 1c.\n4: Loot 1\n5: Ganhe 5c.\n6: Ganhe +1 Tesouro. Coloque isso no descarte",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9899,19 +11470,58 @@
     "tipo": "TESOURO"
   },
   "e3aec6": {
+    "descricao": "Passivo: Você não toma dano de combate em rolagens de 1.\nAtivo: Cancele a habilidade de resposta de um monstro ou item não-eterno.\nPassivo: No fim de seu turno, recarregue isto.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Nao toma dano de combate em rolagens de 1",
+        "kind": "immuneCombatDamageRoll1",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      },
+      {
+        "amount": 1,
+        "desc": "Cancela habilidade na Pilha",
+        "kind": "cancelNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Peso Morto",
+    "notasImplementadas": "Passivo: Você não toma dano de combate em rolagens de 1.\nAtivo: Cancele a habilidade de resposta de um monstro ou item não-eterno.\nPassivo: No fim de seu turno, recarregue isto.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
   "e3d4ba": {
+    "descricao": "Pague 3c: Role-\n3: 1 loot.\n4: 2 loot.\n5: Ganhe 3 loot.\n6: Loot 6. Coloque isso no descarte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Fortune Teller",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Cartomante",
+    "notasImplementadas": "Pague 3c: Role-\n3: 1 loot.\n4: 2 loot.\n5: Ganhe 3 loot.\n6: Loot 6. Coloque isso no descarte.",
+    "revisada": true,
+    "subtipo": "PAGO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -9981,18 +11591,46 @@
     "tipo": "TESOURO"
   },
   "e56509": {
-    "nome": "Maggy",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Maggy",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "e5e8e2": {
+    "almas": 1,
+    "descricao": "O primeiro jogador a ter 2 ou mais itens do Guppy ganha uma alma",
+    "enviadaTTS": true,
     "exp": "BASE_GAME",
-    "nome": "Soul of Guppy",
+    "nome": "Alma do Guppy",
+    "notasImplementadas": "O primeiro jogador a ter 2 ou mais itens do Guppy ganha uma alma",
+    "recompensas": {
+      "almas": 1
+    },
+    "revisada": true,
+    "subtipo": "ALMA",
     "tags": [
-      "BonusSoul",
-      "BASE_GAME"
+      "BASE_GAME",
+      "BonusSoul"
     ],
     "tipo": "ALMA_BONUS"
   },
@@ -10077,11 +11715,30 @@
     "tipo": "TESOURO"
   },
   "e80d3d": {
-    "nome": "Judas",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Judas",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "e88e25": {
     "exp": "FOUR_SOULS",
@@ -10127,10 +11784,34 @@
     "tipo": "TESOURO"
   },
   "e99d5a": {
+    "descricao": "Toda vez que você morrer, escolha um jogador, esse jogador morre. Você não perde dinheiro ou descarta loot quando paga a penalidade de morte.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao morrer, escolha um jogador para morrer",
+        "kind": "killPlayer",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onPlayerDeath"
+      },
+      {
+        "amount": 1,
+        "desc": "Nao perde dinheiro ou descarta loot ao morrer",
+        "kind": "greedProtection",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Almas Ligadas",
+    "notasImplementadas": "Toda vez que você morrer, escolha um jogador, esse jogador morre. Você não perde dinheiro ou descarta loot quando paga a penalidade de morte.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -10164,17 +11845,51 @@
     "tipo": "TESOURO"
   },
   "ea78cb": {
-    "nome": "Eve",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Eve",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "eaca10": {
+    "descricao": "Cancela um ataque. Aquela jogador pode atacar mais uma vez neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cancela ataque e da +1 ataque extra",
+        "kind": "cancelCombatAndExtraAttack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
     "nome": "Senhor das Profundezas",
+    "notasImplementadas": "Cancela um ataque. Aquela jogador pode atacar mais uma vez neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -10204,11 +11919,18 @@
     "tipo": "LOOT"
   },
   "eb37c9": {
+    "descricao": "Quando isso entrar em jogo, descarte cada item da loja. No final do turno, descarte isso.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Dice Room!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala de Dados!!!",
+    "notasImplementadas": "Quando isso entrar em jogo, descarte cada item da loja. No final do turno, descarte isso.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -10256,10 +11978,33 @@
     "tipo": "EVENTO_MONSTRO"
   },
   "ee1a69": {
+    "descricao": "Escolha um jogador. Quando esse morrer, previna a morte. E então, cancele tudo o que não resolveu e encerre o turno desse jogador. No final do seu turno, recarregue isso.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Previna a proxima morte do alvo",
+        "kind": "holyCardProtect",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
     "nome": "Manto Sagrado",
+    "notasImplementadas": "Escolha um jogador. Quando esse morrer, previna a morte. E então, cancele tudo o que não resolveu e encerre o turno desse jogador. No final do seu turno, recarregue isso.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -10287,19 +12032,59 @@
     "tipo": "LOOT"
   },
   "eea5f7": {
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Coagulado",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
       "Character"
     ],
     "tipo": "PERSONAGEM"
   },
   "eeeffc": {
-    "nome": "Berserk",
-    "tags": [
-      "Item",
-      "Eternal"
+    "descricao": "Você pode atacar mais uma vez no seu turno. Cada vez que você matar um monstro, ganhe +1 de vida até o final do turno.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 ataque extra no seu turno",
+        "kind": "extraAttack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      },
+      {
+        "amount": 1,
+        "desc": "+1 Vida ate o fim do turno ao matar monstro",
+        "kind": "addTempLife",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterKilled"
+      }
     ],
-    "tipo": "ITEM_INICIAL"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Berserk",
+    "notasImplementadas": "Você pode atacar mais uma vez no seu turno. Cada vez que você matar um monstro, ganhe +1 de vida até o final do turno.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
+    "tags": [
+      "Eternal",
+      "Item"
+    ],
+    "tipo": "PERSONAGEM"
   },
   "ef14bd": {
     "descricao": "Ganhe 1c",
@@ -10348,11 +12133,18 @@
     "tipo": "LOOT"
   },
   "ef6f9d": {
+    "descricao": "No final do turno, se o jogador ativo não comprou um item da loja, o jogador descarta a mão.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Greed Looms",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sala do Greed",
+    "notasImplementadas": "No final do turno, se o jogador ativo não comprou um item da loja, o jogador descarta a mão.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -10410,11 +12202,30 @@
     "tipo": "TESOURO"
   },
   "f07fcb": {
-    "nome": "Dark Judas",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "Dark Judas",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "f0b63e": {
     "almas": 0,
@@ -10525,29 +12336,64 @@
     "tipo": "TESOURO"
   },
   "f20590": {
+    "almas": 1,
+    "descricao": "Cada vez que um jogador matar um monstro, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Soul of Lust",
+    "nome": "Alma de Luxúria",
+    "notasImplementadas": "Cada vez que um jogador matar um monstro, coloque um ponto nisso. Quando o 6º ponto for colocado nisso, o jogador ativo ganha essa alma.",
+    "revisada": true,
     "tags": [
       "BonusSoul",
+      "Eternal",
+      "Guppy",
+      "L_TRINKET",
+      "M_BOSS",
+      "M_CURSE",
       "REQUIEM"
     ],
     "tipo": "ALMA_BONUS"
   },
   "f22bf0": {
+    "descricao": "O jogador ativo pode atacar outros jogadores. Eles têm +4 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Battle Royale!!!!",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Battle Royale!!!",
+    "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Eles têm +4 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "f2b34b": {
-    "nome": "O Sujo",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "nome": "O Sujo",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. Isso pode ser feito na vez de qualquer jogador em resposta a qualquer ação.",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "f2b378": {
     "descricao": "Role-\n1-3: Dê isto para o jogador à sua esquerda\n4-6: Ganhe 5c",
@@ -10611,10 +12457,26 @@
     "tipo": "LOOT"
   },
   "f37e11": {
+    "descricao": "Toda vez que você morrer, vire seu personagem. Então descarte sua mão e compre 3 loot.",
+    "efeitos": [
+      {
+        "amount": 3,
+        "desc": "Ao morrer, descarte a mao e compre 3 loot",
+        "kind": "discardHandAndDraw",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onPlayerDeath"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "Vire",
+    "notasImplementadas": "Toda vez que você morrer, vire seu personagem. Então descarte sua mão e compre 3 loot.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -10960,10 +12822,16 @@
     "tipo": "TESOURO"
   },
   "f8399f": {
+    "descricao": "Passivo: No início do seu turno, coloque a carta do topo de um deck para descarte.\nAtivo: Coloque a carta do topo de qualquer descarte no topo.",
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "A Maldição",
+    "notasImplementadas": "Passivo: No início do seu turno, coloque a carta do topo de um deck para descarte.\nAtivo: Coloque a carta do topo de qualquer descarte no topo.",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -10991,11 +12859,30 @@
     "tipo": "LOOT"
   },
   "f94a54": {
-    "nome": "A Fanática",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "A Fanática",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "f9787b": {
     "exp": "BASE_GAME",
@@ -11087,11 +12974,18 @@
     "tipo": "LOOT"
   },
   "fb5660": {
+    "descricao": "Quando um jogador morrer, antes de pagar as penalidades, ele deve destruir um item que possui.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Shadow of War",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Sombra da Guerra",
+    "notasImplementadas": "Quando um jogador morrer, antes de pagar as penalidades, ele deve destruir um item que possui.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
@@ -11130,17 +13024,66 @@
     "tipo": "TESOURO"
   },
   "fbf08b": {
+    "descricao": "Jogue uma carta de loot adicional neste turno. No final do seu turno, recarregue até 1 personagem.",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 jogada de loot no turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue seu personagem no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O Perdido",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno. No final do seu turno, recarregue até 1 personagem.",
+    "revisada": true,
     "tags": [
-      "Character"
+      "Character",
+      "Eternal",
+      "M_CURSE"
     ],
     "tipo": "PERSONAGEM"
   },
   "fc0b0f": {
+    "descricao": "Ativo: Escolha um dado lançado. Então role ele novamente\nPassivo: no final do seu turno, recarregue-o novamente",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Rerole um dado na Pilha",
+        "kind": "rerollNextOnStack",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ],
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
     "nome": "O D6",
+    "notasImplementadas": "Ativo: Escolha um dado lançado. Então role ele novamente\nPassivo: no final do seu turno, recarregue-o novamente",
+    "revisada": true,
+    "subtipo": "ATIVO",
     "tags": [
-      "Item",
-      "Eternal"
+      "Eternal",
+      "Item"
     ],
     "tipo": "ITEM_INICIAL"
   },
@@ -11162,27 +13105,60 @@
     "vida": 4
   },
   "fc7b93": {
+    "descricao": "Os jogadores têm +1 de vida.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Maggy's Blessing",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Bênção da Maggy",
+    "notasImplementadas": "Os jogadores têm +1 de vida.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },
   "fc81f6": {
-    "nome": "O Colecionador",
-    "tags": [
-      "Character"
+    "ataque": 1,
+    "descricao": "Jogue uma carta de loot adicional neste turno",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Jogue uma carta de loot adicional neste turno",
+        "kind": "extraLootPlay",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      }
     ],
-    "tipo": "PERSONAGEM"
+    "enviadaTTS": true,
+    "maldicaoAoMorrer": "manter",
+    "nome": "O Colecionador",
+    "notasImplementadas": "Jogue uma carta de loot adicional neste turno",
+    "revisada": true,
+    "subtipo": "ATIVO",
+    "tags": [
+      "Character",
+      "Eternal"
+    ],
+    "tipo": "PERSONAGEM",
+    "vida": 2
   },
   "fc9eaa": {
+    "descricao": "Cada vez que um jogador morrer, os outros jogadores ganha 1 loot.",
+    "enviadaTTS": true,
     "exp": "REQUIEM",
-    "nome": "Spoils of War",
+    "maldicaoAoMorrer": "manter",
+    "nome": "Espólios de Guerra",
+    "notasImplementadas": "Cada vez que um jogador morrer, os outros jogadores ganha 1 loot.",
+    "revisada": true,
+    "subtipo": "PASSIVO",
     "tags": [
-      "Room",
-      "REQUIEM"
+      "Eternal",
+      "REQUIEM",
+      "Room"
     ],
     "tipo": "SALA"
   },

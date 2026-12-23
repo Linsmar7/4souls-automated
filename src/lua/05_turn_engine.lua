@@ -223,10 +223,13 @@ do
         lastEndedTurnKey = key
         FS4.State.data.phase = "FIM"
 
-        -- 1. Triggers manuais + triggers automaticos de cartas na mesa no fim do turno
+        -- 1. Triggers manuais + triggers automaticos de cartas na mesa + Sala ativa no fim do turno
         runTriggers("onTurnEnd", endingColor)
         if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
             FS4.CardEngine.triggerBoardHook("onTurnEnd", endingColor)
+        end
+        if FS4.Rooms and FS4.Rooms.onTurnEnd then
+            FS4.Rooms.onTurnEnd(endingColor)
         end
 
         -- 2. Curar todos os monstros danificados
