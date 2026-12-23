@@ -400,13 +400,20 @@ def sanitize_ai_card(guid: str, parsed: dict, deck_name: str) -> dict:
 
     for k in ("vida", "rolagem", "ataque", "almas"):
         val = _to_int_or_none(parsed.get(k))
-        if val is not None and val >= 0:
+        # Personagens nao usam rolagem; cartas que nao sao Monstro/Personagem nao usam vida/ataque/rolagem
+        if k == "rolagem" and tipo != "MONSTRO":
+            existing.pop(k, None)
+        elif k in ("vida", "ataque") and tipo not in ("MONSTRO", "PERSONAGEM"):
+            existing.pop(k, None)
+        elif k == "almas" and tipo not in ("MONSTRO", "ALMA_BONUS", "LOOT"):
+            existing.pop(k, None)
+        elif val is not None and val >= 0:
             existing[k] = val
         else:
             existing.pop(k, None)
 
     rew_in = parsed.get("recompensas")
-    if isinstance(rew_in, dict):
+    if tipo == "MONSTRO" and isinstance(rew_in, dict):
         rew = {}
         for rk in ("moedas", "loots", "tesouros", "almas"):
             rv = _to_int_or_none(rew_in.get(rk))
@@ -416,6 +423,8 @@ def sanitize_ai_card(guid: str, parsed: dict, deck_name: str) -> dict:
             existing["recompensas"] = rew
         else:
             existing.pop("recompensas", None)
+    else:
+        existing.pop("recompensas", None)
 
     # Preserva tags estruturais existentes e adiciona tags validas sugeridas pela IA
     tags = set(existing.get("tags") or [])
@@ -550,6 +559,62 @@ class ReviewerHandler(BaseHTTPRequestHandler):
                 db[guid] = card_data
                 save_db(db)
                 self._send_json({"ok": True, "guid": guid})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, 500)
+            return
+
+        if parsed.path == "/api/cards/bulk":
+            try:
+                body = json.loads(raw.decode("utf-8"))
+                guids = body.get("guids") or []
+                patch = body.get("patch") or {}
+                if not isinstance(guids, list) or not guids or not isinstance(patch, dict):
+                    self._send_json({"ok": False, "error": "Payload invalido"}, 400)
+                    return
+                db = load_db()
+                updated = 0
+                for g in guids:
+                    entry = dict(db.get(g, {"nome": "", "tipo": "OUTRO", "tags": []}))
+                    if patch.get("tipo"):
+                        entry["tipo"] = patch["tipo"]
+                    if patch.get("subtipo") is not None and patch.get("subtipo") != "__KEEP__":
+                        if patch["subtipo"]:
+                            entry["subtipo"] = patch["subtipo"]
+                        else:
+                            entry.pop("subtipo", None)
+                    if patch.get("maldicaoAoMorrer") is not None and patch.get("maldicaoAoMorrer") != "__KEEP__":
+                        if patch["maldicaoAoMorrer"]:
+                            entry["maldicaoAoMorrer"] = patch["maldicaoAoMorrer"]
+                        else:
+                            entry.pop("maldicaoAoMorrer", None)
+                    if isinstance(patch.get("addTags"), list) and patch["addTags"]:
+                        entry["tags"] = sorted(set(entry.get("tags") or []) | set(patch["addTags"]))
+                    if isinstance(patch.get("removeTags"), list) and patch["removeTags"]:
+                        entry["tags"] = sorted(set(entry.get("tags") or []) - set(patch["removeTags"]))
+                    if patch.get("descricao"):
+                        entry["descricao"] = patch["descricao"]
+                    if patch.get("clearNotas"):
+                        entry.pop("notas", None)
+                    elif patch.get("copyDescToNotas"):
+                        if entry.get("descricao"):
+                            entry["notas"] = entry["descricao"]
+                    elif patch.get("notas"):
+                        entry["notas"] = patch["notas"]
+                    if patch.get("clearMonsterFields"):
+                        entry.pop("recompensas", None)
+                        entry.pop("rolagem", None)
+                    if patch.get("addEffect") and isinstance(patch["addEffect"], dict):
+                        effs = list(entry.get("efeitos") or [])
+                        effs.append(patch["addEffect"])
+                        entry["efeitos"] = effs
+                    if patch.get("markReviewed"):
+                        entry["revisada"] = True
+                        entry.pop("revisadoIA", None)
+                    entry.pop("enviadaTTS", None)
+                    db[g] = entry
+                    updated += 1
+                save_db(db)
+                self._send_json({"ok": True, "updated": updated})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, 500)
             return

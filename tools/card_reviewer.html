@@ -86,6 +86,18 @@
   }
   .row-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .row-chk { width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 999;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 10px;
+    width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.8);
+  }
+  .modal-box h2 { margin: 0; font-size: 15px; color: var(--accent); }
   .preview-col {
     border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column;
     align-items: center; gap: 10px; overflow-y: auto; background: #161311;
@@ -215,6 +227,7 @@
       <button class="btn btn-sm" id="btnSel20">☑ +20 Pend.</button>
       <button class="btn btn-sm" id="btnSelAll">☑ Visíveis</button>
       <button class="btn btn-sm" id="btnSelClear">✕ Limpar</button>
+      <button class="btn btn-sm btn-primary" id="btnBulkEdit" disabled>✏️ Editar (0)</button>
       <span id="selCount" class="badge" style="margin-left:auto;">0 sel.</span>
     </div>
     <div class="card-list" id="cardList"></div>
@@ -338,6 +351,81 @@
     <pre id="buildOut"></pre>
   </section>
 </main>
+
+<!-- Modal de Edição em Lote (Bulk Edit) -->
+<div class="modal-backdrop" id="bulkModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <h2 id="bulkTitle">✏️ Edição em Lote (0 cartas selecionadas)</h2>
+      <button class="btn btn-sm btn-red" id="btnBulkClose">✕</button>
+    </div>
+    <div class="hint">Apenas os campos que você preencher ou marcar abaixo serão aplicados em todas as cartas selecionadas. Campos em branco não alteram nada!</div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn btn-sm btn-blue" id="btnBulkPresetChar">⚡ Preset: Personagem Padrão (Eterno + Loot Extra)</button>
+      <button class="btn btn-sm" id="btnBulkPresetClear">Limpar Formulário</button>
+    </div>
+    <div class="grid2">
+      <label>Tipo (opcional)
+        <select id="bkTipo">
+          <option value="">(Manter atual)</option>
+          <option value="PERSONAGEM">PERSONAGEM</option>
+          <option value="ITEM_INICIAL">ITEM_INICIAL</option>
+          <option value="LOOT">LOOT</option>
+          <option value="MONSTRO">MONSTRO</option>
+          <option value="EVENTO_MONSTRO">EVENTO_MONSTRO</option>
+          <option value="MALDICAO">MALDICAO</option>
+          <option value="TESOURO">TESOURO</option>
+          <option value="SALA">SALA</option>
+          <option value="ALMA_BONUS">ALMA_BONUS</option>
+        </select>
+      </label>
+      <label>Maldição ao Morrer (opcional)
+        <select id="bkMaldicao">
+          <option value="__KEEP__">(Manter atual)</option>
+          <option value="">Padrão (descartar ao morrer)</option>
+          <option value="manter">Manter na mesa ao morrer</option>
+          <option value="passar">Passar / efeito especial</option>
+        </select>
+      </label>
+    </div>
+    <div>
+      <div class="hint" style="margin-bottom:4px; font-weight:600;">Adicionar Tags em todas as selecionadas (não remove tags existentes):</div>
+      <div class="tag-chips" id="bkTagChips"></div>
+    </div>
+    <label>Descrição PT-BR (deixe em branco para manter a de cada carta)
+      <textarea id="bkDesc" style="min-height:52px;" placeholder="Ex: Jogue uma carta de loot adicional neste turno"></textarea>
+    </label>
+    <label>Notas de Automação (opcional)
+      <textarea id="bkNotas" style="min-height:44px;" placeholder="Deixe vazio para manter, ou use os checkboxes abaixo..."></textarea>
+    </label>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <label class="checkbox-row" style="font-size:12px;">
+        <input type="checkbox" id="bkCopyDescNotas" />
+        <span>Copiar a Descrição de cada carta para Notas de Automação</span>
+      </label>
+      <label class="checkbox-row" style="font-size:12px;">
+        <input type="checkbox" id="bkClearNotas" />
+        <span>Limpar Notas de Automação das selecionadas</span>
+      </label>
+      <label class="checkbox-row" style="font-size:12px;">
+        <input type="checkbox" id="bkClearMonster" />
+        <span>Limpar Recompensas e Rolagem (útil para Personagens preenchidos pela IA)</span>
+      </label>
+      <label class="checkbox-row" style="font-size:12px;">
+        <input type="checkbox" id="bkAddCharLootEff" />
+        <span>Adicionar efeito automático: Ao Ativar ↷ → +1 Jogada de Loot no Turno</span>
+      </label>
+      <label class="checkbox-row" style="font-size:12px; color:#68d391; font-weight:600;">
+        <input type="checkbox" id="bkMarkReviewed" />
+        <span>Marcar todas as selecionadas como Revisadas ✓ (bolinha verde)</span>
+      </label>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px; border-top:1px solid var(--border);">
+      <button class="btn" id="btnBulkCancel">Cancelar</button>
+      <button class="btn btn-green" id="btnBulkApply">Aplicar e Salvar em Lote</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const TRIGGERS = [
@@ -478,6 +566,7 @@ let currentEffects = [];
 let currentTags = new Set();
 let clipboardCardData = null;
 let selectedGuids = new Set();
+let bulkAddTags = new Set();
 let batchPollTimer = null;
 let lastBatchDoneCount = -1;
 
@@ -486,6 +575,42 @@ function updateSelectionUI() {
   document.getElementById('selCount').textContent = `${n} sel.`;
   const btn = document.getElementById('btnAiBatch');
   btn.textContent = n > 0 ? `🤖 IA: Rodar Lote (${n} sel.)` : `🤖 IA: Rodar Próx. 10 Pend.`;
+  const bkBtn = document.getElementById('btnBulkEdit');
+  if (bkBtn) {
+    bkBtn.disabled = (n === 0);
+    bkBtn.textContent = `✏️ Editar (${n})`;
+  }
+}
+
+function renderBulkTags() {
+  const wrap = document.getElementById('bkTagChips');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  for (const [tag, label] of FRIENDLY_TAGS) {
+    const el = document.createElement('span');
+    el.className = 'tag-chip' + (bulkAddTags.has(tag) ? ' on' : '');
+    el.textContent = (bulkAddTags.has(tag) ? '✓ ' : '+ ') + label;
+    el.onclick = () => {
+      if (bulkAddTags.has(tag)) bulkAddTags.delete(tag);
+      else bulkAddTags.add(tag);
+      renderBulkTags();
+    };
+    wrap.appendChild(el);
+  }
+}
+
+function resetBulkForm() {
+  document.getElementById('bkTipo').value = '';
+  document.getElementById('bkMaldicao').value = '__KEEP__';
+  document.getElementById('bkDesc').value = '';
+  document.getElementById('bkNotas').value = '';
+  document.getElementById('bkCopyDescNotas').checked = false;
+  document.getElementById('bkClearNotas').checked = false;
+  document.getElementById('bkClearMonster').checked = false;
+  document.getElementById('bkAddCharLootEff').checked = false;
+  document.getElementById('bkMarkReviewed').checked = false;
+  bulkAddTags.clear();
+  renderBulkTags();
 }
 
 function refreshCloneDropdown() {
@@ -1122,6 +1247,69 @@ document.getElementById('btnAiBatch').onclick = async () => {
     pollBatchStatus();
   } else {
     document.getElementById('aiProgressText').textContent = 'Erro: ' + (json.error || '?');
+  }
+};
+
+document.getElementById('btnBulkEdit').onclick = () => {
+  if (selectedGuids.size === 0) return;
+  resetBulkForm();
+  document.getElementById('bulkTitle').textContent = `✏️ Edição em Lote (${selectedGuids.size} carta(s) selecionada(s))`;
+  document.getElementById('bulkModal').classList.add('open');
+};
+document.getElementById('btnBulkClose').onclick = () => document.getElementById('bulkModal').classList.remove('open');
+document.getElementById('btnBulkCancel').onclick = () => document.getElementById('bulkModal').classList.remove('open');
+document.getElementById('btnBulkPresetClear').onclick = resetBulkForm;
+document.getElementById('btnBulkPresetChar').onclick = () => {
+  resetBulkForm();
+  document.getElementById('bkTipo').value = 'PERSONAGEM';
+  document.getElementById('bkMaldicao').value = 'manter';
+  bulkAddTags.add('Eternal');
+  renderBulkTags();
+  document.getElementById('bkDesc').value = 'Jogue uma carta de loot adicional neste turno';
+  document.getElementById('bkCopyDescNotas').checked = true;
+  document.getElementById('bkClearMonster').checked = true;
+  document.getElementById('bkAddCharLootEff').checked = true;
+};
+document.getElementById('btnBulkApply').onclick = async () => {
+  const guids = Array.from(selectedGuids);
+  if (guids.length === 0) return;
+  const patch = {
+    tipo: document.getElementById('bkTipo').value,
+    maldicaoAoMorrer: document.getElementById('bkMaldicao').value,
+    addTags: Array.from(bulkAddTags),
+    descricao: document.getElementById('bkDesc').value.trim(),
+    notas: document.getElementById('bkNotas').value.trim(),
+    copyDescToNotas: document.getElementById('bkCopyDescNotas').checked,
+    clearNotas: document.getElementById('bkClearNotas').checked,
+    clearMonsterFields: document.getElementById('bkClearMonster').checked,
+    markReviewed: document.getElementById('bkMarkReviewed').checked
+  };
+  if (document.getElementById('bkAddCharLootEff').checked) {
+    patch.addEffect = {
+      mode: 'simple',
+      trigger: 'onActivate',
+      kind: 'extraLootPlay',
+      target: 'self',
+      amount: 1,
+      desc: 'Jogue uma carta de loot adicional neste turno'
+    };
+  }
+  const res = await fetch('/api/cards/bulk', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guids, patch })
+  });
+  const json = await res.json();
+  if (json.ok) {
+    document.getElementById('bulkModal').classList.remove('open');
+    selectedGuids.clear();
+    updateSelectionUI();
+    const prev = currentGuid;
+    await loadAll();
+    if (prev) selectCard(prev);
+    document.getElementById('statusMsg').textContent = `✓ Edição em lote aplicada em ${json.updated} carta(s)!`;
+  } else {
+    alert('Erro na edição em lote: ' + (json.error || '?'));
   }
 };
 
