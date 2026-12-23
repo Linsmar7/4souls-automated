@@ -259,7 +259,8 @@ do
 
         local seenGuids = {}
         local pontos = PONTOS[playerColor]
-        for idx = 1, 14 do
+        -- Escaneia slots 1..14 (mesa) + 15..16 (maldicoes/pilulas) para disparar triggers de Maldicoes!
+        for idx = 1, 16 do
             local pt = pontos[idx]
             if pt then
                 local pos = { x = pt[1], y = pt[2], z = pt[3] }
@@ -2660,6 +2661,110 @@ do
                 if FS4.CustomCards.getCounters(effect.cardGuid) >= 12 then
                     FS4.CustomCards.turnCardIntoSoul(effect.cardGuid, ownerColor, cardName)
                 end
+            end
+            return true
+
+        -- ====================================================================
+        -- ACOES DE MONSTROS, EVENTOS E MALDICOES (LOTE 7)
+        -- ====================================================================
+        elseif kind == "expandShopSlots" then
+            local cur = tonumber(FS4.State.data.shopSlotsCount) or FS4.Config.DEFAULT_SHOP_SLOTS
+            FS4.State.data.shopSlotsCount = math.min(5, cur + amount)
+            FS4.Shop.refillEmptySlots("Slots da loja expandidos por " .. cardName, false)
+            return true
+
+        elseif kind == "expandMonsterSlots" then
+            local cur = tonumber(FS4.State.data.monsterSlotsCount) or FS4.Config.DEFAULT_MONSTER_SLOTS
+            FS4.State.data.monsterSlotsCount = math.min(5, cur + amount)
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = cardName .. ": Slots de Monstros expandidos para " .. tostring(FS4.State.data.monsterSlotsCount) .. "!",
+                reason = "Motivo: Efeito automatico de " .. cardName .. ".",
+                color = ownerColor
+            })
+            if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
+                FS4.BoardButtons.refreshMonsterAttackButtons()
+            end
+            return true
+
+        elseif kind == "rollGainCoins" then
+            local d6 = math.random(1, 6)
+            FS4.TableAPI.changeCoins(ownerColor, d6)
+            FS4.Notifier.notify({
+                category = "LOJA",
+                title = cardName .. " (Recomp. d6=" .. tostring(d6) .. "): +" .. tostring(d6) .. "c!",
+                reason = "Motivo: Recompensa variavel de " .. cardName .. " para " .. label .. ".",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "rollGainLoots" then
+            local d6 = math.random(1, 6)
+            FS4.TableAPI.drawLootToPlayer(ownerColor, d6)
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. " (Recomp. d6=" .. tostring(d6) .. "): +" .. tostring(d6) .. " Loot!",
+                reason = "Motivo: Recompensa variavel de " .. cardName .. " para " .. label .. ".",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "greedWipeRichest" then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local maxC = -1
+            for _, c in ipairs(players) do
+                local v = FS4.TableAPI.getCoins(c)
+                if v > maxC then maxC = v end
+            end
+            local opts = {}
+            for _, c in ipairs(players) do
+                if FS4.TableAPI.getCoins(c) == maxC and #opts < 4 then
+                    table.insert(opts, { label = FS4.Config.getColorName(c) .. " (" .. tostring(maxC) .. "c -> 0c)", kind = "wipeCoinsOfColor", targetColor = c })
+                end
+            end
+            if #opts == 1 then
+                return CardEngine.executeEffect(opts[1], ownerColor, cardName)
+            elseif #opts > 1 then
+                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Zerar Moedas do Mais Rico", opts)
+            end
+            return true
+
+        elseif kind == "wipeCoinsOfColor" then
+            local tc = effect.targetColor or ownerColor
+            local cur = FS4.TableAPI.getCoins(tc)
+            if cur > 0 then FS4.TableAPI.changeCoins(tc, -cur) end
+            FS4.Notifier.notify({
+                category = "LOJA",
+                title = cardName .. ": " .. FS4.Config.getPlayerLabel(tc) .. " perdeu todas as " .. tostring(cur) .. "c!",
+                reason = "Motivo: Evento Ganancia zerou as moedas do jogador mais rico.",
+                color = tc
+            })
+            return true
+
+        elseif kind == "discardAllHand" then
+            local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
+            for _, h in ipairs(hand) do
+                local obj = getObjectFromGUID(h.guid)
+                if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "LOOT", true) end
+            end
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = cardName .. ": " .. label .. " descartou toda a mao (" .. tostring(#hand) .. ")!",
+                reason = "Motivo: Efeito automatico de " .. cardName .. ".",
+                color = ownerColor
+            })
+            return true
+
+        elseif kind == "monsterTempAtkPlus" then
+            if FS4.Combat and FS4.Combat.isActive() then
+                local c = FS4.Combat.getCurrent()
+                c.monsterAtk = (tonumber(c.monsterAtk) or 1) + amount
+                FS4.Notifier.notify({
+                    category = "MONSTRO",
+                    title = cardName .. ": +" .. tostring(amount) .. " ATK (agora " .. tostring(c.monsterAtk) .. ")!",
+                    reason = "Motivo: Efeito ao sofrer dano de " .. cardName .. ".",
+                    color = ownerColor
+                })
             end
             return true
 

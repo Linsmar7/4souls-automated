@@ -83,6 +83,21 @@ do
 
         local lower = tostring(cardName or ""):lower()
         local db = info and info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
+
+        -- Se o Evento tem efeitos cadastrados no Revisor HTML (cards_db.json), executa TODOS!
+        if db and type(db.efeitos) == "table" and #db.efeitos > 0 and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            local ran = false
+            for _, ef in ipairs(db.efeitos) do
+                if ef.trigger == "onResolve" then
+                    if FS4.CardEngine.runEffectDef(ef, playerColor, cardName) then ran = true end
+                end
+            end
+            if ran then
+                Combat.discardEventAndRefill(slotId, playerColor)
+                return true
+            end
+        end
+
         local effKind = (db and type(db.efeito) == "table" and db.efeito.kind) or nil
 
         if not effKind then
@@ -373,6 +388,15 @@ do
         })
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        -- Triggers ao declarar ataque no monstro (ex: Orgulho: escolhe jogador para descartar 2 loots)
+        local mDb = info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
+        if mDb and type(mDb.efeitos) == "table" and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            for _, ef in ipairs(mDb.efeitos) do
+                if ef.trigger == "onAttackDeclared" then
+                    FS4.CardEngine.runEffectDef(ef, attackerColor, monsterName)
+                end
+            end
+        end
         return true
     end
 
@@ -506,16 +530,37 @@ do
 
         local attackerColor = c.attackerColor
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
+        local mGuid = c.monsterGuid
         local monsterRollMod = (FS4.State.data.monsterRollModByColor and tonumber(FS4.State.data.monsterRollModByColor[attackerColor])) or 0
         if FS4.Rooms and FS4.Rooms.getMonsterRollMod then
             local rMod = FS4.Rooms.getMonsterRollMod()
             if rMod and rMod ~= 0 then monsterRollMod = monsterRollMod + rMod end
         end
+        -- Modificadores de dado por HP do monstro (Larry Jr., Mascara da Infamia, Tripinhas)
+        local curHP = tonumber(c.monsterHP) or 2
+        if mGuid == "de2275" and curHP <= 2 then monsterRollMod = monsterRollMod + 1
+        elseif mGuid == "123428" and curHP <= 1 then monsterRollMod = monsterRollMod + 2
+        elseif mGuid == "01306f" and curHP <= 2 then monsterRollMod = monsterRollMod - 1 end
+
+        -- Triggers especiais de rolagem de ataque em monstros (Satan!, Mao da Mamae, Enxame de Moscas)
+        if mGuid == "97f9c8" and finalVal == 6 then
+            FS4.CardEngine.openTargetPicker(attackerColor, "Satan! (6) — Escolha Jogador p/ Morrer", { kind = "killPlayer" }, "choosePlayer")
+        elseif mGuid == "be93fc" and finalVal == 6 then
+            FS4.CardEngine.executeEffect({ kind = "theFoolEndTurn" }, attackerColor, c.monsterName)
+            return
+        elseif mGuid == "d7ebe8" and finalVal == 5 then
+            FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, c.monsterName)
+        end
+
         local rollNeeded = math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + monsterRollMod))
         local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
 
-        if finalVal >= rollNeeded then
+        -- Imunidades especificas de rolagem (Pin/Saltador em 6; Rainha da Carnica em 4 ou 5)
+        local immuneHit = ((mGuid == "ae9fce" or mGuid == "2f5aff") and finalVal == 6)
+            or (mGuid == "c5df93" and (finalVal == 4 or finalVal == 5))
+
+        if finalVal >= rollNeeded and not immuneHit then
             -- ACERTOU O MONSTRO!
             local playerAtk = math.max(1, FS4.TableAPI.getAttack(attackerColor))
             local tempAtk = (FS4.State.data.tempAttackBonusByColor and tonumber(FS4.State.data.tempAttackBonusByColor[attackerColor])) or 0
@@ -565,9 +610,19 @@ do
                     if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
                 end
             end
+        elseif immuneHit then
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = tostring(c.monsterName) .. " IMUNE na rolagem " .. tostring(finalVal) .. "!",
+                reason = "Motivo: Habilidade passiva de " .. tostring(c.monsterName) .. " impede dano nesta rolagem.",
+                color = attackerColor
+            })
         else
-            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando Peso Morto em 1, Campeoes Sombrios e Escudo!)
+            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando Peso Morto em 1, Campeoes Sombrios, Monstros especiais e Escudo!)
             local monsterAtk = math.max(0, tonumber(c.monsterAtk) or 1)
+            if (mGuid == "8b5bcc" or mGuid == "cca464") and curHP <= 1 then monsterAtk = monsterAtk + 1 end
+            if (mGuid == "a546cc" or mGuid == "e6f216") and finalVal == 1 then monsterAtk = monsterAtk * 2 end
+            if mGuid == "bf2184" and finalVal == 2 then monsterAtk = monsterAtk + 1 end
             if FS4.Rooms and FS4.Rooms.getMonsterAttackBonus then
                 local rMAtk = FS4.Rooms.getMonsterAttackBonus()
                 if rMAtk and rMAtk > 0 then monsterAtk = monsterAtk + rMAtk end
@@ -603,6 +658,16 @@ do
                 end
                 if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
                     FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
+                end
+                -- Efeitos do monstro ao causar dano de combate ao jogador (Escolex, O Inchado)
+                if mGuid == "f0baa7" and FS4.CardEngine then
+                    FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = 1 }, attackerColor, c.monsterName)
+                elseif mGuid == "91d04a" and FS4.CardEngine then
+                    for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
+                        if pColor ~= attackerColor then
+                            FS4.CardEngine.dealNonCombatDamageToPlayer(pColor, 1, c.monsterName)
+                        end
+                    end
                 end
             elseif rawMonsterAtk > 0 and monsterAtk == 0 then
                 FS4.Notifier.notify({
@@ -669,6 +734,14 @@ do
 
         if FS4.CardEngine and FS4.CardEngine.onMonsterKilled then
             FS4.CardEngine.onMonsterKilled(attackerColor, monsterName)
+        end
+        -- Efeitos proprios do monstro ao morrer (onMonsterDeath em cards_db.json!)
+        if dbEntry and type(dbEntry.efeitos) == "table" and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+            for _, ef in ipairs(dbEntry.efeitos) do
+                if ef.trigger == "onMonsterDeath" then
+                    FS4.CardEngine.runEffectDef(ef, attackerColor, monsterName)
+                end
+            end
         end
         if FS4.Rooms and FS4.Rooms.onMonsterKilled then
             FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
