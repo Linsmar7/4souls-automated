@@ -368,6 +368,229 @@ do
                 })
             end
         },
+
+        -- === TESOUROS LOTE 6 (161 CARTAS — TODOS OS PAGOS, CONTADORES E EXOTICOS) ===
+        ["31526c"] = { -- Athame
+            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Outro jogador descarta 2 loots", effect = { kind = "forceDiscardLoot", target = "chooseOtherPlayer", amount = 2 } }}
+        },
+        ["9ab78a"] = { -- Caca-Niqueis Portatil
+            paid = {{ label = "$ 3c (d6)", costType = "coins", cost = 3, desc = "Caca-Niqueis Portatil", rollTable = {
+                { min = 1, max = 2, kind = "drawLoot", amount = 1, desc = "+1 Loot" },
+                { min = 3, max = 4, kind = "gainCoins", amount = 4, desc = "+4c" },
+                { min = 5, max = 6, kind = "reminder", amount = 1, desc = "Nada" }
+            }}}
+        },
+        ["08b397"] = { -- Chave do Papai
+            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Topo de monstros -> espaco livre", effect = { kind = "placeTopMonsterNonCombat", amount = 1 } }}
+        },
+        ["c90829"] = { -- Contrato de Baixo
+            paid = {{ label = "Dest.2 (Roub)", costType = "coins", cost = 0, desc = "Destrua 2 itens seus para roubar 1 item", effect = { kind = "theDevilSwap", amount = 1 } }}
+        },
+        ["76af4d"] = { -- Fezes
+            hasCounters = true,
+            paid = {{ label = "-1 Pt (Prev)", costType = "counters", cost = 1, desc = "Previne proximo 1 dano", effect = { kind = "preventDamage", amount = 1 } }}
+        },
+        ["53083c"] = { -- Fundidora
+            paid = {{ label = "Desc (+3c)", costType = "discardLoot", cost = 1, desc = "Ganhe 3c", effect = { kind = "gainCoins", amount = 3 } }}
+        },
+        ["e7b89d"] = { -- Lamina Dourada
+            paid = {{ label = "$ 5c (1d)", costType = "coins", cost = 5, desc = "1 dano em alvo", effect = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1 } }}
+        },
+        ["b740cd"] = { -- Maquina de Doacao
+            paid = {{ label = "Dar Item (+8c)", costType = "coins", cost = 0, desc = "De 1 item seu a outro jogador e ganhe 8c", effect = { kind = "gainCoins", amount = 8 } }}
+        },
+        ["fbc3d2"] = { -- O Pote
+            paid = {{ label = "$ 4c (Prev)", costType = "coins", cost = 4, desc = "Previne 1 dano", effect = { kind = "preventDamage", target = "choosePlayer", amount = 1 } }}
+        },
+        ["990df1"] = { -- Pague para Jogar
+            paid = {{ label = "$ 10c (Roub)", costType = "coins", cost = 10, desc = "Roube 1 item nao-eterno de um jogador", handler = function(ctx)
+                local stealOpts = {}
+                for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
+                    if pColor ~= ctx.ownerColor then
+                        local items = FS4.Combat and FS4.Combat.getDestroyableItems(pColor) or {}
+                        for _, it in ipairs(items) do
+                            if #stealOpts < 4 then
+                                table.insert(stealOpts, { label = "Roubar: " .. it.name .. " (" .. FS4.Config.getColorName(pColor) .. ")", kind = "devilStealCardGuid", targetGuid = it.guid, victimColor = pColor })
+                            end
+                        end
+                    end
+                end
+                if #stealOpts > 0 then FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Roubar Item", stealOpts) end
+            end }}
+        },
+        ["79271b"] = { -- Sucubo
+            paid = {{ label = "$ 3c (+2Loot)", costType = "coins", cost = 3, desc = "+2 jogadas de Loot no turno", effect = { kind = "extraLootPlay", amount = 2 } }}
+        },
+        ["7f53f8"] = { -- Vagabundo Eletrico
+            paid = {{ label = "$ 4c (Rec)", costType = "coins", cost = 4, desc = "Recarregue 1 item", effect = { kind = "rechargeChosenItem", amount = 1 } }}
+        },
+        ["9a9e5e"] = { -- Tecnologia X
+            hasCounters = true, active = true,
+            onActivate = function(ctx) Custom.addCounters(ctx.guid, 1, ctx.name, ctx.ownerColor) end,
+            paid = {{ label = "-3 Pts (Matar)", costType = "counters", cost = 3, desc = "Mate 1 jogador ou monstro", effect = { kind = "killMonster", target = "chooseMonsterOrPlayer", amount = 99 } }}
+        },
+        ["79568f"] = { -- Gato Morto
+            hasCounters = true,
+            paid = {{ label = "-1 Pt (-1d)", costType = "counters", cost = 1, desc = "Previne 1 dano", effect = { kind = "preventDamage", amount = 1 } }}
+        },
+        ["44c24e"] = { hasCounters = true }, -- Gravidez Demoniaca
+        ["63add9"] = { hasCounters = true }, -- Ultra Garoto de Carne
+        ["c35204"] = { hasCounters = true }, -- Bum-Bo!
+        ["4733e7"] = { -- Caixa de Pandora
+            active = true,
+            onActivate = function(ctx)
+                local card = getObjectFromGUID(ctx.guid)
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+                local d6 = math.random(1, 6)
+                if d6 == 1 then FS4.TableAPI.changeCoins(ctx.ownerColor, 1)
+                elseif d6 == 2 then FS4.TableAPI.changeCoins(ctx.ownerColor, 6)
+                elseif d6 == 3 then FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " (3: Matar Monstro)", { kind = "killMonster", amount = 99 }, "chooseMonster")
+                elseif d6 == 4 then FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 3)
+                elseif d6 == 5 then FS4.TableAPI.changeCoins(ctx.ownerColor, 9)
+                else turnCardIntoSoul(ctx.guid, ctx.ownerColor, ctx.name) end
+                FS4.Notifier.notify({ category = "LOJA", title = ctx.name .. " rolou " .. tostring(d6) .. "!", reason = "Motivo: Caixa de Pandora destruida e resolvida.", color = ctx.ownerColor })
+            end
+        },
+        ["b1b42e"] = { -- Caixa!
+            active = true,
+            onActivate = function(ctx)
+                local card = getObjectFromGUID(ctx.guid)
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+                FS4.State.data.lootPlaysRemaining = 99
+                FS4.Notifier.notify({ category = "LOOT", title = ctx.name .. ": jogadas de Loot ILIMITADAS neste turno!", reason = "Motivo: Caixa! destruida.", color = ctx.ownerColor })
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+        },
+        ["04f370"] = { -- Carta do Caos
+            active = true,
+            onActivate = function(ctx)
+                local card = getObjectFromGUID(ctx.guid)
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Escolha:", {
+                    { label = "Matar 1 Monstro", kind = "killMonster", target = "chooseMonster", amount = 99 },
+                    { label = "Matar 1 Jogador", kind = "killPlayer", target = "choosePlayer", amount = 1 },
+                    { label = "Destruir 1 Item", kind = "destroyChosenItem", target = "self", amount = 1 },
+                    { label = "Destruir 1 Alma", kind = "judgementDestroySoul", target = "self", amount = 1 }
+                })
+            end
+        },
+        ["3de8db"] = { -- Me Esquecam Agora
+            active = true,
+            onActivate = function(ctx)
+                local card = getObjectFromGUID(ctx.guid)
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+                local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+                for _, c in ipairs(players) do
+                    FS4.CardEngine.executeEffect({ kind = "destroySoulOfPlayer", targetColor = c }, c, ctx.name)
+                end
+            end
+        },
+        ["7d7afa"] = { -- Plano C
+            active = true,
+            onActivate = function(ctx)
+                local card = getObjectFromGUID(ctx.guid)
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " — Matar 1 Monstro", { kind = "killMonster", amount = 99 }, "chooseMonster")
+                FS4.Notifier.notify({ category = "MORTE", title = "PLANO C ATIVO: no fim do turno TODOS morrem!", reason = "Motivo: Plano C destruido por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
+            end
+        },
+        ["e213e5"] = { -- Divindade
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Mudar Dado:", {
+                    { label = "Mudar dado para 6", kind = "magicianApplyNum", amount = 6 },
+                    { label = "Mudar dado para 1", kind = "magicianApplyNum", amount = 1 }
+                })
+            end
+        },
+        ["bb7df3"] = { -- Libra
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.executeEffect({ kind = "magicianApplyNum", amount = 3 }, ctx.ownerColor, ctx.name)
+            end
+        },
+        ["849bae"] = { -- 20/20
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Bonus na Rolagem:", {
+                    { label = "+2 na rolagem da Pilha", kind = "magicMarkerApply", amount = 2 },
+                    { label = "+1 na rolagem da Pilha", kind = "magicMarkerApply", amount = 1 }
+                })
+            end
+        },
+        ["42e9ed"] = { -- Pe da Sorte
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Bonus na Rolagem:", {
+                    { label = "+2 na rolagem da Pilha", kind = "magicMarkerApply", amount = 2 },
+                    { label = "+1 na rolagem da Pilha", kind = "magicMarkerApply", amount = 1 }
+                })
+            end
+        },
+        ["46407e"] = { -- Dobrador de Colher
+            active = true,
+            onActivate = function(ctx) FS4.CardEngine.executeEffect({ kind = "magicMarkerApply", amount = 1 }, ctx.ownerColor, ctx.name) end
+        },
+        ["00bc3d"] = { -- Mini Cogumelo
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Subtrair da Rolagem:", {
+                    { label = "-2 na rolagem da Pilha", kind = "magicMarkerApply", amount = -2 },
+                    { label = "-1 na rolagem da Pilha", kind = "magicMarkerApply", amount = -1 }
+                })
+            end
+        },
+        ["8cbf66"] = { -- A Biblia
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.openChoiceModal(ctx.ownerColor, ctx.name .. " — Escolha:", {
+                    { label = "Destruir 1 Maldicao", kind = "destroyCurse", amount = 1 },
+                    { label = "Cancelar seu Ataque", kind = "cancelCombatAndExtraAttack", amount = 1 },
+                    { label = "Matar Mamae!/Coracao/Ele Vive", kind = "killMonster", target = "chooseMonster", amount = 99 }
+                })
+            end
+        },
+        ["ea787b"] = { -- Descascador de Batata
+            active = true,
+            onActivate = function(ctx)
+                for _, dk in ipairs({ "LOOT", "TREASURE", "MONSTER", "ROOM" }) do
+                    local deck = FS4.TableAPI.getDeckObject(dk)
+                    if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then
+                        local cfg = FS4.Config.DECKS[dk]
+                        if cfg and cfg.discardPos then
+                            deck.takeObject({ position = { cfg.discardPos.x, cfg.discardPos.y + 1.2, cfg.discardPos.z }, rotation = { 0, 180, 0 }, smooth = true })
+                        end
+                    end
+                end
+                FS4.Notifier.notify({ category = "TRIGGER", title = ctx.name .. ": topo de cada deck descartado!", reason = "Motivo: Descascador de Batata.", color = ctx.ownerColor })
+            end
+        },
+        ["e2eef2"] = { -- Pata do Guppy
+            active = true,
+            onActivate = function(ctx)
+                FS4.CardEngine.dealNonCombatDamageToPlayer(ctx.ownerColor, 1, ctx.name)
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " — Prevenir 2 Dano", { kind = "preventDamage", amount = 2 }, "choosePlayer")
+            end
+        },
+        ["41089d"] = { -- Caos
+            active = true,
+            onActivate = function(ctx)
+                local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+                if #players < 2 then return end
+                local hands = {}
+                for i, c in ipairs(players) do
+                    hands[i] = FS4.Combat and FS4.Combat.getHandLootCards(c) or {}
+                end
+                for i, _ in ipairs(players) do
+                    local dest = players[(i % #players) + 1]
+                    for _, h in ipairs(hands[i]) do
+                        local obj = getObjectFromGUID(h.guid)
+                        if FS4.TableAPI.isValid(obj) then pcall(function() obj.deal(1, dest) end) end
+                    end
+                end
+                FS4.Notifier.notify({ category = "LOOT", title = "CAOS: Todos passaram a mao para a esquerda!", reason = "Motivo: Caos ativado por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
+            end
+        },
     }
 
     Custom.turnCardIntoSoul = turnCardIntoSoul

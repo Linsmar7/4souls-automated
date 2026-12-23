@@ -2618,6 +2618,51 @@ do
             end
             return true
 
+        elseif kind == "edenBlessingEnd" then
+            if FS4.TableAPI.getCoins(ownerColor) == 0 then
+                FS4.TableAPI.changeCoins(ownerColor, 6)
+                FS4.Notifier.notify({ category = "LOJA", title = cardName .. ": +6c (0 moedas)!", reason = "Motivo: Bencao do Eden disparou no fim do turno.", color = ownerColor })
+            end
+            return true
+
+        elseif kind == "polaroidEnd" then
+            if FS4.TableAPI.getHandCount(ownerColor) == 0 then
+                FS4.TableAPI.drawLootToPlayer(ownerColor, 2)
+                FS4.Notifier.notify({ category = "LOOT", title = cardName .. ": +2 Loot (mao vazia)!", reason = "Motivo: Polaroid disparou no fim do turno.", color = ownerColor })
+            end
+            return true
+
+        elseif kind == "starterDeckEnd" then
+            if FS4.TableAPI.getHandCount(ownerColor) >= 8 then
+                FS4.TableAPI.drawLootToPlayer(ownerColor, 2)
+                FS4.Notifier.notify({ category = "LOOT", title = cardName .. ": +2 Loot (8+ cartas)!", reason = "Motivo: Deck Inicial disparou no fim do turno.", color = ownerColor })
+            end
+            return true
+
+        elseif kind == "theChestSoul" then
+            if effect.cardGuid and FS4.CustomCards then
+                FS4.CustomCards.turnCardIntoSoul(effect.cardGuid, ownerColor, cardName)
+            end
+            return true
+
+        elseif kind == "cambionTick" then
+            if effect.cardGuid and FS4.CustomCards then
+                local pts = FS4.CustomCards.addCounters(effect.cardGuid, 1, cardName, ownerColor)
+                if pts >= 6 then
+                    FS4.CustomCards.setCounters(effect.cardGuid, 0)
+                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: 6o ponto em Gravidez Demoniaca (+1 Tesouro).")
+                end
+            end
+            return true
+
+        elseif kind == "ultraMeatBoyCheck" then
+            if effect.cardGuid and FS4.CustomCards then
+                if FS4.CustomCards.getCounters(effect.cardGuid) >= 12 then
+                    FS4.CustomCards.turnCardIntoSoul(effect.cardGuid, ownerColor, cardName)
+                end
+            end
+            return true
+
         elseif kind == "reminder" then
             FS4.Notifier.notify({
                 category = "TRIGGER",

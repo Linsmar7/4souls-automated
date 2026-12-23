@@ -153,6 +153,53 @@ do
             return false
         end
 
+        -- Vida Extra (a81066): no seu turno, destroi a si mesma e evita a morte com vida cheia!
+        if type(params) == "table" and params.cor and FS4.State and FS4.State.data
+           and FS4.State.data.activeColor == params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
+            local has1Up, upCard = FS4.CardEngine.hasBoardEffect(params.cor, "oneUpRevive")
+            if has1Up and upCard then
+                local pColor = params.cor
+                if FS4.TableAPI.isValid(upCard.obj) then FS4.TableAPI.discardCard(upCard.obj, "TREASURE", false) end
+                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
+                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2) end) end
+                if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Vida Extra", true) end
+                FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Vida Extra salvou " .. FS4.Config.getPlayerLabel(pColor) .. " (+1 Ataque)!",
+                    reason = "Motivo: Vida Extra destruida — vida cheia restaurada, ataque cancelado e +1 ataque extra.",
+                    color = pColor
+                })
+                return false
+            end
+        end
+
+        -- Colar do Guppy (de9ea1): ao morrer, rola d6 -> em 1-3 previne a morte!
+        if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
+           and FS4.CardEngine.hasBoardEffect(params.cor, "guppyCollar") then
+            local pColor = params.cor
+            local d6 = math.random(1, 6)
+            local label = FS4.Config.getPlayerLabel(pColor)
+            if d6 <= 3 then
+                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
+                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 1) end) end
+                local isTurn = (FS4.State.data.activeColor == pColor)
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = "Colar do Guppy (" .. tostring(d6) .. "): evitou a morte de " .. label .. "!",
+                    reason = isTurn and "Motivo: Rolou " .. tostring(d6) .. " (1-3) — morte prevenida, pilha cancelada e turno encerrado."
+                             or "Motivo: Rolou " .. tostring(d6) .. " (1-3) — morte prevenida (1 HP restaurado).",
+                    color = pColor
+                })
+                if isTurn then
+                    if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Colar do Guppy", true) end
+                    if FS4.Stack and FS4.Stack.clearAll then FS4.Stack.clearAll(pColor) end
+                    Wait.time(function() FS4.TurnEngine.passTurn(pColor) end, 0.45)
+                end
+                return false
+            end
+        end
+
         -- Ankh Quebrado: ao morrer, rola d6 -> em 6 previne a morte (e encerra turno se for sua vez)!
         if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
            and FS4.CardEngine.hasBoardEffect(params.cor, "brokenAnkh") then
