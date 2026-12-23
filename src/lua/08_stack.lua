@@ -491,7 +491,7 @@ do
         return item
     end
 
-    -- Remove um item especifico da Pilha pelo slot visual (1 = topo .. 8) sem disparar efeito
+    -- Remove um item especifico da Pilha pelo slot visual (1 = topo .. 8) SEM desfazer nem devolver cartas
     function Stack.removeByVisualSlot(visualSlot, clickedByColor)
         local items = Stack.getItems()
         local count = #items
@@ -500,21 +500,12 @@ do
 
         Stack.cancelAutoResolve(true)
         local item = table.remove(items, itemIdx)
-        if item.cardGuid and item.type == "LOOT" then
-            returnCardToHand(item.cardGuid, item.ownerColor)
-        end
-        if item.deductedLootPlay then
-            FS4.State.data.lootPlaysRemaining = math.min(
-                FS4.State.data.lootPlaysMax or 1,
-                (FS4.State.data.lootPlaysRemaining or 0) + 1
-            )
-        end
 
         local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
         FS4.Notifier.notify({
             category = "AVISO",
             title = "Removido da Pilha: " .. Stack.formatItemLabel(item),
-            reason = "Motivo: Removido manualmente por " .. who .. " sem resolver efeito."
+            reason = "Motivo: Removido manualmente da Pilha por " .. who .. " (nenhuma carta foi devolvida ou desfeita)."
         })
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
@@ -696,8 +687,8 @@ do
         end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
         local deducted = false
-        if FS4.State.data.activeColor == playerColor and (FS4.State.data.lootPlaysRemaining or 0) > 0 then
-            FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining - 1
+        if FS4.State.data.activeColor == playerColor then
+            FS4.State.data.lootPlaysRemaining = (FS4.State.data.lootPlaysRemaining or 0) - 1
             deducted = true
         end
 

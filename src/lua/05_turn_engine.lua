@@ -131,6 +131,11 @@ do
     -- SETUP INICIAL DA PARTIDA
     -- ------------------------------------------------------------------------
     function TurnEngine.startGame(triggeredByColor)
+        -- Apenas o dono da sala (Host) pode iniciar a partida
+        if triggeredByColor and Player[triggeredByColor] and not Player[triggeredByColor].host then
+            FS4.Notifier.warnPlayer(triggeredByColor, "Apenas o Host", "Somente o dono da sala (Host) pode iniciar a partida.")
+            return
+        end
         if startingLock then return end
         startingLock = true
         Wait.time(function() startingLock = false end, 2.5)

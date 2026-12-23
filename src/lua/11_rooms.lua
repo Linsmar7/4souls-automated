@@ -77,6 +77,7 @@ do
 
         -- Triggers de Dado, Dano, Morte e Fim de Turno
         ["d6967c"] = { onRoll1Damage = 1, desc = "Chao com Espinhos: ao rolar 1, sofre 1 de dano" },
+        ["fb5660"] = { onPlayerDeathDestroyItem = true, desc = "Sombra da Guerra: ao morrer, antes de pagar as penalidades, deve destruir 1 item que possui" },
         ["593995"] = { onOtherPlayerDeath = { kind = "gainCoins", amount = 4, desc = "Dinheiro Sujo: +4c quando outro jogador morrer" } },
         ["fc9eaa"] = { onOtherPlayerDeath = { kind = "drawLoot", amount = 1, desc = "Espolios de Guerra: +1 Loot quando outro jogador morrer" } },
         ["59d77c"] = { onItemActivatedDamage = 1, desc = "Choque Estatico: ao ativar um item, sofre 1 dano" },
@@ -113,6 +114,8 @@ do
         ["dinheiro sujo"] = ROOM_GUID_RULES["593995"],
         ["spoils of war"] = ROOM_GUID_RULES["fc9eaa"],
         ["espólios de guerra"] = ROOM_GUID_RULES["fc9eaa"],
+        ["shadow of war"] = ROOM_GUID_RULES["fb5660"],
+        ["sombra da guerra"] = ROOM_GUID_RULES["fb5660"],
     }
 
     function Rooms.isEnabled()
@@ -446,11 +449,24 @@ do
 
     function Rooms.onPlayerDeath(deadColor)
         local rule, name = Rooms.getActiveRule()
-        if not rule or not rule.onOtherPlayerDeath then return end
-        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-        for _, c in ipairs(players) do
-            if c ~= deadColor then
-                FS4.CardEngine.executeEffect(rule.onOtherPlayerDeath, c, "Sala: " .. name)
+        if not rule then return end
+        if rule.onPlayerDeathDestroyItem then
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = name .. ": " .. FS4.Config.getPlayerLabel(deadColor) .. " deve destruir 1 item!",
+                reason = "Motivo (Sombra da Guerra): Antes de pagar as penalidades de morte, destrua 1 item que voce possui (alem da penalidade normal).",
+                color = deadColor
+            })
+            if FS4.CardEngine and FS4.CardEngine.executeEffect then
+                FS4.CardEngine.executeEffect({ kind = "destroyItem", target = "self", amount = 1 }, deadColor, "Sala: " .. name)
+            end
+        end
+        if rule.onOtherPlayerDeath then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            for _, c in ipairs(players) do
+                if c ~= deadColor then
+                    FS4.CardEngine.executeEffect(rule.onOtherPlayerDeath, c, "Sala: " .. name)
+                end
             end
         end
     end

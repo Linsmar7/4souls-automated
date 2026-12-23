@@ -67,7 +67,7 @@ do
             local roomNote = (d.roomsEnabled and d.monsterDiedThisTurn) and "  •  Sala: Pode trocar!" or ""
             setVal(
                 "fs4_counters_text",
-                "Loot " .. tostring(d.lootPlaysRemaining) .. "/" .. tostring(d.lootPlaysMax) ..
+                "Loot " .. tostring(math.max(0, tonumber(d.lootPlaysRemaining) or 0)) .. "/" .. tostring(d.lootPlaysMax) ..
                 "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) .. roomNote
             )
             setAttr("fs4_btn_start", "active", "false")

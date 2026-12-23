@@ -14,12 +14,12 @@ do
     }
 
     Config.COLOR_INFO = {
-        Red    = { nome = "Vermelho", hex = "#E03A3E", rgb = { 0.88, 0.23, 0.24 }, rotY = 0 },
-        Blue   = { nome = "Azul",     hex = "#3B9EFF", rgb = { 0.23, 0.62, 1.00 }, rotY = 0 },
-        Green  = { nome = "Verde",    hex = "#3CCF4E", rgb = { 0.24, 0.81, 0.31 }, rotY = 180 },
-        Yellow = { nome = "Amarelo",  hex = "#F4D03F", rgb = { 0.96, 0.82, 0.25 }, rotY = 180 },
-        Teal   = { nome = "Ciano",    hex = "#2EC4B6", rgb = { 0.18, 0.77, 0.71 }, rotY = 90 },
-        Orange = { nome = "Laranja",  hex = "#F58231", rgb = { 0.96, 0.51, 0.19 }, rotY = 270 }
+        Red    = { nome = "Vermelho", hex = "#E03A3E", rgb = { 0.88, 0.23, 0.24 }, rotY = 180 },
+        Blue   = { nome = "Azul",     hex = "#3B9EFF", rgb = { 0.23, 0.62, 1.00 }, rotY = 180 },
+        Green  = { nome = "Verde",    hex = "#3CCF4E", rgb = { 0.24, 0.81, 0.31 }, rotY = 0 },
+        Yellow = { nome = "Amarelo",  hex = "#F4D03F", rgb = { 0.96, 0.82, 0.25 }, rotY = 0 },
+        Teal   = { nome = "Ciano",    hex = "#2EC4B6", rgb = { 0.18, 0.77, 0.71 }, rotY = 270 },
+        Orange = { nome = "Laranja",  hex = "#F58231", rgb = { 0.96, 0.51, 0.19 }, rotY = 90 }
     }
 
     -- Posicoes exatas baseadas nos SnapPoints do mod PT-BR 3832076756
