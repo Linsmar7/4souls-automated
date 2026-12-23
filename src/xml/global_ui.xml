@@ -17,7 +17,7 @@
        class="fs4DarkPanel"
        rectAlignment="UpperCenter"
        offsetXY="0 -56"
-       width="975"
+       width="840"
        height="38"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
@@ -45,8 +45,6 @@
             <Text id="fs4_btn_autodraw_txt" fontSize="10" color="#E6DDD3" raycastTarget="false">AutoLoot: ON</Text>
         </Button>
         <Button id="fs4_btn_log" class="fs4Btn" preferredWidth="44" onClick="FS4_UI_ToggleLog">Log</Button>
-        <Button id="fs4_btn_tut" class="fs4BtnSuccess" preferredWidth="64" onClick="FS4_UI_StartTutorial">Tutorial</Button>
-        <Button id="fs4_btn_rules" class="fs4BtnStack" preferredWidth="58" onClick="FS4_UI_ToggleRules">Regras</Button>
     </HorizontalLayout>
 </Panel>
 
@@ -428,72 +426,6 @@ para empilhar. Soltar no Descarte apenas descarta.</Text>
                 <Text id="fs4_score_stats_6" color="#EDE4DA" flexibleWidth="1" fontSize="11" alignment="MiddleRight">-</Text>
             </HorizontalLayout>
         </Panel>
-    </VerticalLayout>
-</Panel>
-
-<!-- ====================================================================== -->
-<!-- LIVRO DE REGRAS OFICIAL (EXTENDED RULEBOOK PT-BR) — INDIVIDUAL         -->
-<!-- ====================================================================== -->
-<Panel id="fs4_rules_panel"
-       active="false"
-       color="#171210F8"
-       outline="#D4A24CE8"
-       outlineSize="2 -2"
-       rectAlignment="MiddleCenter"
-       offsetXY="0 0"
-       width="660"
-       height="430"
-       allowDragging="true"
-       returnToOriginalPositionWhenReleased="false">
-    <VerticalLayout padding="12 12 10 10" spacing="7" childForceExpandHeight="false">
-        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
-            <Text id="fs4_rules_title" color="#F4C542" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">LIVRO DE REGRAS — EXTENDED RULEBOOK</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="28" preferredHeight="24" onClick="FS4_UI_CloseRules">X</Button>
-        </HorizontalLayout>
-        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap1">1. Setup</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap2">2. Turno</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap3">3. Pilha</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap4">4. Combate</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap5">5. Morte</Button>
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_UI_RuleChap6">6. Itens</Button>
-            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_UI_RuleChap7">7. Mod</Button>
-        </HorizontalLayout>
-        <Panel color="#0E0B0AE8" outline="#4A3B31C0" outlineSize="1 -1" flexibleHeight="1">
-            <VerticalScrollView verticalScrollbarVisibility="AutoHideAndExpandViewport" horizontal="false">
-                <Text id="fs4_rules_body" color="#F2EAE2" fontSize="12" alignment="UpperLeft" padding="10 10 8 8">Selecione um capitulo acima.</Text>
-            </VerticalScrollView>
-        </Panel>
-    </VerticalLayout>
-</Panel>
-
-<!-- ====================================================================== -->
-<!-- MODO TUTORIAL SOLO INTERATIVO (VOCE + 2 BOTS: VERMELHO E VERDE)        -->
-<!-- ====================================================================== -->
-<Panel id="fs4_tut_panel"
-       active="false"
-       color="#121C18F7"
-       outline="#38A169E8"
-       outlineSize="2 -2"
-       rectAlignment="UpperLeft"
-       offsetXY="14 -110"
-       width="430"
-       height="310"
-       allowDragging="true"
-       returnToOriginalPositionWhenReleased="false">
-    <VerticalLayout padding="12 12 10 10" spacing="7" childForceExpandHeight="false">
-        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
-            <Text id="fs4_tut_title" color="#68D391" fontSize="12" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">TUTORIAL SOLO FOUR SOULS</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="26" preferredHeight="22" onClick="FS4_UI_CloseTutorial">X</Button>
-        </HorizontalLayout>
-        <Panel color="#0B120FE8" outline="#2F855AC0" outlineSize="1 -1" flexibleHeight="1">
-            <Text id="fs4_tut_body" color="#EDF2F7" fontSize="11" alignment="UpperLeft" padding="8 8 6 6">Carregando tutorial...</Text>
-        </Panel>
-        <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="6" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="11" onClick="FS4_UI_TutPrev">&lt; Anterior</Button>
-            <Button class="fs4BtnPrimary" fontSize="11" onClick="FS4_UI_TutDemo">Demonstrar Passo</Button>
-            <Button class="fs4BtnSuccess" fontSize="11" onClick="FS4_UI_TutNext">Proximo &gt;</Button>
-        </HorizontalLayout>
     </VerticalLayout>
 </Panel>
 

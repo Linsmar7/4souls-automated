@@ -443,40 +443,46 @@ def patch_vida_monstro_script(lua_src: str, patch_code: str) -> str:
 
 
 def make_rulebook_prop() -> dict:
-    """Cria o objeto fisico 'Livro de Regras (Extended Rulebook)' na mesa do TTS (topo centro-direita)."""
+    """Cria o objeto nativo Custom_PDF do Extended Rulebook oficial na mesa do TTS (com < > e tela cheia)."""
     return {
         "GUID": "f40019",
-        "Name": "BlockSquare",
+        "Name": "Custom_PDF",
         "Transform": {
-            "posX": 8.50,
-            "posY": 1.55,
+            "posX": 11.20,
+            "posY": 1.60,
             "posZ": 20.40,
             "rotX": 0.0,
-            "rotY": 0.0,
+            "rotY": 180.0,
             "rotZ": 0.0,
-            "scaleX": 3.4,
-            "scaleY": 0.45,
+            "scaleX": 4.2,
+            "scaleY": 1.0,
             "scaleZ": 4.2,
         },
-        "Nickname": "Livro de Regras — Four Souls (Extended Rulebook)",
-        "Description": "Clique no botao 'LIVRO DE REGRAS' neste livro (ou digite !regras no chat) para ler o Extended Rulebook oficial em PT-BR.\nFonte oficial: https://foursouls.com/rules/extended-rulebook/",
+        "Nickname": "Four Souls — Extended Rulebook (Official)",
+        "Description": "Extended Rulebook oficial (https://foursouls.com/rules/extended-rulebook/). Use < > nas bordas para virar paginas ou o icone no canto superior esquerdo para abrir em tela cheia.",
         "GMNotes": "",
         "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
-        "ColorDiffuse": {"r": 0.42, "g": 0.12, "b": 0.10},
+        "ColorDiffuse": {"r": 1.0, "g": 1.0, "b": 1.0},
         "LayoutGroupSortIndex": 0,
         "Value": 0,
         "Locked": True,
-        "Grid": False,
-        "Snap": False,
+        "Grid": True,
+        "Snap": True,
         "IgnoreFoW": False,
         "MeasureMovement": False,
-        "DragSelectable": False,
-        "Autoraise": False,
-        "Sticky": False,
+        "DragSelectable": True,
+        "Autoraise": True,
+        "Sticky": True,
         "Tooltip": True,
         "GridProjection": False,
         "HideWhenFaceDown": False,
         "Hands": False,
+        "CustomPDF": {
+            "PDFUrl": "https://raw.githubusercontent.com/Linsmar7/4souls-automated/main/assets/FourSouls_Extended_Rulebook.pdf",
+            "PDFPassword": "",
+            "PDFPage": 0,
+            "PDFPageOffset": 0,
+        },
         "LuaScript": "",
         "LuaScriptState": "",
         "XmlUI": "",
@@ -659,28 +665,10 @@ def build(testlab: bool = False) -> Path:
         existing_guids.add(guid)
         anchors_added += 1
 
-    # Injeta o objeto fisico Livro de Regras (Extended Rulebook) na mesa + aba no Notebook do TTS
+    # Injeta o objeto nativo Custom_PDF (Extended Rulebook oficial) na mesa!
     if "f40019" not in existing_guids:
         mod_data["ObjectStates"].append(make_rulebook_prop())
         existing_guids.add("f40019")
-    tab_states = mod_data.get("TabStates") or {}
-    tab_states["9"] = {
-        "title": "Extended Rulebook (PT-BR)",
-        "body": (
-            "THE BINDING OF ISAAC: FOUR SOULS — EXTENDED RULEBOOK (PT-BR)\n"
-            "Referencia oficial: https://foursouls.com/rules/extended-rulebook/\n\n"
-            "• Clique no LIVRO DE REGRAS fisico na mesa (topo centro) ou no botao 'Regras' no topo da tela para abrir o livro interativo com os 7 capitulos.\n"
-            "• Clique em 'Tutorial' no topo da tela (ou digite !tutorial) para jogar o Tutorial Solo interativo com 2 Bots!\n\n"
-            "ORDEM OFICIAL DO TURNO:\n"
-            "1. Start Phase: Recarga -> Triggers de Inicio -> Comprar 1 Loot.\n"
-            "2. Action Phase: 1 Loot (+1 Personagem), 1 Compra na Loja (10c), 1 Ataque, Itens Ativos/Pagos.\n"
-            "3. End Phase: Triggers de Fim -> Curar jogadores e monstros -> Limite de mao (10) -> Trocar/Manter Sala (se monstro morreu).\n"
-        ),
-        "color": "White",
-        "visibleColor": {"r": 1.0, "g": 1.0, "b": 1.0},
-        "id": 9,
-    }
-    mod_data["TabStates"] = tab_states
 
     # Injeta Nickname, Description e Tags reais nas 742 cartas a partir de src/data/cards_db.json
     cards_named = 0
