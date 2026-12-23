@@ -664,7 +664,7 @@ def build(testlab: bool = False) -> Path:
         mod_data["ObjectStates"].append(make_rulebook_prop())
         existing_guids.add("f40019")
     tab_states = mod_data.get("TabStates") or {}
-    tab_states["fs4_rules"] = {
+    tab_states["9"] = {
         "title": "Extended Rulebook (PT-BR)",
         "body": (
             "THE BINDING OF ISAAC: FOUR SOULS — EXTENDED RULEBOOK (PT-BR)\n"
