@@ -1199,9 +1199,11 @@ async function pollBatchStatus() {
       prog.textContent = `🤖 Lote IA: ${st.done}/${st.total} (${st.currentName || st.currentGuid || '...'})` + (st.errors && st.errors.length ? ` • ${st.errors.length} erro(s)` : '');
       if (st.done !== lastBatchDoneCount) {
         lastBatchDoneCount = st.done;
-        const prev = currentGuid;
         await loadAll();
-        if (prev) selectCard(prev);
+        // Atualiza a lista e progresso sem recarregar o formulario que o usuario esta editando!
+        if (st.lastDoneGuid && st.lastDoneGuid === currentGuid) {
+          selectCard(currentGuid);
+        }
       }
     } else {
       stopBtn.style.display = 'none';
@@ -1211,9 +1213,7 @@ async function pollBatchStatus() {
       }
       if (st.total > 0) {
         prog.textContent = `✓ Lote IA finalizado: ${st.done}/${st.total}` + (st.errors && st.errors.length ? ` (${st.errors.length} erro(s))` : ' — confira as bolinhas laranjas!');
-        const prev = currentGuid;
         await loadAll();
-        if (prev) selectCard(prev);
       }
     }
   } catch (e) {}
