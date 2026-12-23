@@ -2073,6 +2073,20 @@ do
             })
             return true
 
+        elseif kind == "extraMandatoryAttack" then
+            FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + amount
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + amount
+            FS4.State.data.mandatoryAttacksRemaining = (FS4.State.data.mandatoryAttacksRemaining or 0) + amount
+            FS4.State.data.mandatoryAttackReason = tostring(effect.desc or cardName)
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = cardName .. ": +" .. tostring(amount) .. " ataque OBRIGATORIO!",
+                reason = "Motivo: " .. tostring(effect.desc or cardName) .. " — voce deve atacar antes de encerrar o turno.",
+                color = ownerColor
+            })
+            if FS4.HUD and FS4.HUD.refreshTopBar then FS4.HUD.refreshTopBar() end
+            return true
+
         elseif kind == "setRedCandleNum" then
             FS4.State.data.redCandleNum = tonumber(effect.amount) or 1
             FS4.Notifier.notify({ category = "TRIGGER", title = "Vela Vermelha: numero " .. tostring(FS4.State.data.redCandleNum) .. " marcado!", reason = "Motivo: Cada vez que esse numero for rolado neste turno, cause 1 dano.", color = ownerColor })

@@ -12,6 +12,15 @@ do
     local CHAR_BAG_GUID = "1fc4e0"
     local edenDraftByColor = {}
     local EDEN_SLOTS = { 2, 4, 6 }
+    -- Controle do Draft Simultaneo de Inicio de Partida (timer de 3 minutos = 180s)
+    local gameDraft = {
+        active = false,
+        token = 0,
+        remainingSec = 0,
+        players = {},
+        ready = {},
+        onComplete = nil
+    }
     -- Slots da mesa do jogador usados para exibir as 3 opcoes lado a lado:
     -- { slotPersonagem, slotItemInicialLogoAcima }
     local PREVIEW_SLOTS = {
@@ -140,7 +149,137 @@ do
             reason = "Motivo: Item Inicial Eterno do Eden posicionado no Slot 2; os outros 2 Tesouros voltaram ao baralho.",
             color = playerColor
         })
+        CharDraft.markPlayerReadyInGameDraft(playerColor)
         return true
+    end
+
+    -- ========================================================================
+    -- DRAFT SIMULTANEO DE INICIO DE PARTIDA (3 MINUTOS PARA TODOS ESCOLHEREM!)
+    -- ========================================================================
+    function CharDraft.isGameDraftActive()
+        return gameDraft.active == true
+    end
+
+    function CharDraft.getGameDraftStatusText()
+        if not gameDraft.active then return "" end
+        local done = 0
+        for _, c in ipairs(gameDraft.players) do
+            if gameDraft.ready[c] then done = done + 1 end
+        end
+        local secs = math.max(0, math.floor(gameDraft.remainingSec or 0))
+        local mm = math.floor(secs / 60)
+        local ss = secs % 60
+        return string.format("Tempo: %d:%02d  •  Prontos: %d/%d  (Veja as 3 cartas na mesa com ALT)", mm, ss, done, #gameDraft.players)
+    end
+
+    local function checkAllReadyAndFinish()
+        if not gameDraft.active then return end
+        for _, c in ipairs(gameDraft.players) do
+            if not gameDraft.ready[c] then return end
+        end
+        local cb = gameDraft.onComplete
+        gameDraft.active = false
+        gameDraft.token = gameDraft.token + 1
+        gameDraft.onComplete = nil
+        if FS4.HUD and FS4.HUD.refreshTopBar then FS4.HUD.refreshTopBar() end
+        if type(cb) == "function" then
+            Wait.time(cb, 0.8)
+        end
+    end
+
+    function CharDraft.markPlayerReadyInGameDraft(playerColor)
+        if not gameDraft.active then return end
+        gameDraft.ready[playerColor] = true
+        if FS4.HUD and FS4.HUD.refreshTopBar then FS4.HUD.refreshTopBar() end
+        checkAllReadyAndFinish()
+    end
+
+    local function autoPickRemainingOnTimeout()
+        if not gameDraft.active then return end
+        FS4.Notifier.notify({
+            category = "AVISO",
+            title = "Tempo esgotado (3:00)! Escolhendo aleatoriamente...",
+            reason = "Motivo: Os jogadores que nao escolheram receberam Personagem (e Tesouro do Eden) aleatorios."
+        })
+        local anyEdenPending = false
+        for _, c in ipairs(gameDraft.players) do
+            if not gameDraft.ready[c] then
+                local ed = edenDraftByColor[c]
+                if type(ed) == "table" and #ed > 0 then
+                    CharDraft.pickEdenTreasure(c, math.random(1, #ed))
+                else
+                    local dr = FS4.State.data.pendingDrafts and FS4.State.data.pendingDrafts[c]
+                    if dr and dr.options and #dr.options > 0 then
+                        local rIdx = math.random(1, #dr.options)
+                        local pickedOpt = dr.options[rIdx]
+                        CharDraft.pickOption(c, rIdx)
+                        if pickedOpt and pickedOpt.isEden then
+                            anyEdenPending = true
+                        end
+                    else
+                        gameDraft.ready[c] = true
+                    end
+                end
+            end
+        end
+        if anyEdenPending then
+            -- Aguarda as 3 cartas do Eden aparecerem na mesa e escolhe 1 aleatoriamente
+            Wait.time(function()
+                for _, c in ipairs(gameDraft.players) do
+                    local ed = edenDraftByColor[c]
+                    if type(ed) == "table" and #ed > 0 then
+                        CharDraft.pickEdenTreasure(c, math.random(1, #ed))
+                    else
+                        gameDraft.ready[c] = true
+                    end
+                end
+                checkAllReadyAndFinish()
+            end, 1.8)
+        else
+            checkAllReadyAndFinish()
+        end
+    end
+
+    function CharDraft.startGameDraft(playersList, onCompleteCallback)
+        if type(playersList) ~= "table" or #playersList == 0 then
+            if type(onCompleteCallback) == "function" then onCompleteCallback() end
+            return
+        end
+        gameDraft.token = gameDraft.token + 1
+        local myToken = gameDraft.token
+        gameDraft.active = true
+        gameDraft.remainingSec = 180
+        gameDraft.players = playersList
+        gameDraft.ready = {}
+        gameDraft.onComplete = onCompleteCallback
+
+        -- Abre o draft visual de 3 personagens para TODOS os jogadores (com pequeno atraso entre cores)
+        for i, c in ipairs(playersList) do
+            Wait.time(function()
+                if gameDraft.token ~= myToken or not gameDraft.active then return end
+                CharDraft.openDraft(c)
+            end, (i - 1) * 0.40)
+        end
+
+        FS4.Notifier.notify({
+            category = "SISTEMA",
+            title = "ESCOLHA DE PERSONAGENS (3:00) — " .. tostring(#playersList) .. " jogador(es)!",
+            reason = "Motivo: Cada jogador recebeu 3 Personagens visuais na mesa. A partida inicia assim que todos escolherem (ou ao fim dos 3 minutos)."
+        })
+        if FS4.HUD and FS4.HUD.refreshTopBar then FS4.HUD.refreshTopBar() end
+
+        -- Loop de contagem regressiva de 1 em 1 segundo
+        local function tick()
+            if gameDraft.token ~= myToken or not gameDraft.active then return end
+            gameDraft.remainingSec = (gameDraft.remainingSec or 0) - 1
+            if FS4.HUD and FS4.HUD.refreshTopBar then FS4.HUD.refreshTopBar() end
+            if gameDraft.remainingSec <= 0 then
+                autoPickRemainingOnTimeout()
+            else
+                Wait.time(tick, 1.0)
+            end
+        end
+        Wait.time(tick, 1.0)
     end
 
     -- Devolve cartas de um draft anterior do jogador para a bolsa de Personagens (exceto o escolhido)
@@ -416,6 +555,10 @@ do
             reason = "Motivo: Escolhido entre 3 opcoes visuais (Item inicial: " .. tostring(chosen.item) .. "). Os outros 2 voltaram para a bolsa.",
             color = playerColor
         })
+        -- Se NAO for Eden, ja marca como pronto no draft de inicio de partida (Eden so fica pronto apos escolher o Tesouro!)
+        if not chosen.isEden then
+            CharDraft.markPlayerReadyInGameDraft(playerColor)
+        end
         return true
     end
 

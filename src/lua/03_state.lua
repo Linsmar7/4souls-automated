@@ -20,6 +20,9 @@ do
             shopBuysMax = 1,
             attacksRemaining = 1,
             attacksMax = 1,
+            attacksDeclaredThisTurn = 0,
+            mandatoryAttacksRemaining = 0,
+            mandatoryAttackReason = nil,
             attackRollsThisTurn = 0,
             nextAttackRollPenalty = 0,
             rollsByColorThisTurn = {},
@@ -240,6 +243,9 @@ do
         State.data.shopBuysRemaining = 1
         State.data.attacksMax = 1
         State.data.attacksRemaining = 1
+        State.data.attacksDeclaredThisTurn = 0
+        State.data.mandatoryAttacksRemaining = 0
+        State.data.mandatoryAttackReason = nil
         State.data.attackRollsThisTurn = 0
         State.data.nextAttackRollPenalty = 0
         State.data.rollsByColorThisTurn = {}

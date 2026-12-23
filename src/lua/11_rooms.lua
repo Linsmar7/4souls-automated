@@ -33,7 +33,7 @@ do
         -- Bencaos & Economia
         ["57d425"] = { onTurnStart = { kind = "gainCoins", amount = 3, desc = "Bencao da Ganancia: +3c no inicio do turno" } },
         ["d9aecf"] = { onTurnStart = { kind = "drawLoot", amount = 1, desc = "Bencao da Gula: +1 Loot extra no inicio do turno" } },
-        ["fc7b93"] = { onTurnStart = { kind = "addTempLife", amount = 1, desc = "Bencao da Maggy: +1 Vida" } },
+        ["fc7b93"] = { passiveLifeBonus = 1, desc = "Bencao da Maggy: todos os jogadores tem +1 de vida (passivo)" },
         ["1ec28f"] = { playerAttackBonus = 1, desc = "Bencao de Sansao: jogadores tem +1 de ataque" },
         ["d2c802"] = { shopDiscount = 5, desc = "Bencao do Desconto: itens da loja custam 5c a menos" },
         ["1daf45"] = { rewardMultiplier = 2, desc = "Bencao do Saque: recompensas dobradas" },
@@ -83,11 +83,11 @@ do
         ["45657e"] = { desc = "Campeoes Vermelhos: monstros tem +1 coracao" },
         ["dfb4b2"] = { lowestSoulsBuff = true, desc = "Grandeza para os Fracos: menor n de almas tem +1 ATK e +1 ataque" },
         ["8071aa"] = { lowestSoulsFreeShop = true, desc = "Pena dos Pobres: menor n de almas compra 1 item da loja por 0c" },
-        ["3471e4"] = { onTurnStart = { kind = "extraAttack", amount = 1, desc = "Luxuria de Sangue: deve atacar e atacar +1 vez no turno" } },
-        ["59c316"] = { onTurnStart = { kind = "reminder", desc = "Cego de Raiva: deve atacar o deck de monstros 1x no turno se puder" } },
+        ["3471e4"] = { mustAttackAndExtra = true, desc = "Luxuria de Sangue: deve atacar e ganha +1 ataque adicional no turno" },
+        ["59c316"] = { mustAttackDeck = true, desc = "Cego de Raiva: deve atacar o deck de monstros 1x no turno se puder" },
         ["ce6d9c"] = { onMonsterKilledRoll = {
             { min = 1, max = 3, kind = "reminder", amount = 1, desc = "Sala de Desafios (1-3): sem ataque extra" },
-            { min = 4, max = 6, kind = "extraAttack", amount = 1, desc = "Sala de Desafios (4-6): +1 ataque adicional neste turno!" }
+            { min = 4, max = 6, kind = "extraMandatoryAttack", amount = 1, desc = "Sala de Desafios (4-6): DEVE fazer +1 ataque adicional neste turno!" }
         }},
         ["839639"] = { onMonsterKilled = { kind = "killPlayer", target = "chooseOtherPlayer", desc = "Gemeos Siameses: quem matou o monstro mata outro jogador!" } },
         ["9a69fd"] = { onMonsterDamagedSplash = true, desc = "Respingo: ao causar dano em monstro, 1 dano no jogador a esquerda" },
@@ -161,12 +161,34 @@ do
         return rule, name
     end
 
+    -- Aplica bonus passivo de vida (ex: Bencao da Maggy: +1 HP direto, sem Pilha!)
+    function Rooms.applyPassiveLifeBonus()
+        local rule = Rooms.getActiveRule()
+        if not rule or not rule.passiveLifeBonus then return end
+        local bonus = tonumber(rule.passiveLifeBonus) or 1
+        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+        for _, c in ipairs(players) do
+            local vc = FS4.TableAPI.getPlayerCounter(c, "Vida")
+            if FS4.TableAPI.isValid(vc) then
+                local cur = tonumber(vc.getVar("val")) or 2
+                local targetHp = 2 + bonus
+                if cur < targetHp then
+                    pcall(function() vc.call("setValue", targetHp) end)
+                end
+            end
+        end
+    end
+
     function Rooms.onRoomRevealed(card, actorColor)
         if not FS4.TableAPI.isValid(card) then return end
         local g = card.getGUID()
         local name = FS4.TableAPI.getCardDisplayName(card, "Sala")
         local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
-        if not rule or not rule.diceRoom then return end
+        if not rule then return end
+        if rule.passiveLifeBonus then
+            Rooms.applyPassiveLifeBonus()
+        end
+        if not rule.diceRoom then return end
 
         local dr = rule.diceRoom
         local active = actorColor or FS4.State.data.activeColor or "Blue"
@@ -366,6 +388,21 @@ do
     function Rooms.onTurnStart(playerColor)
         local rule, name = Rooms.getActiveRule()
         if not rule then return end
+
+        -- Passivos continuos (aplicam direto, SEM empilhar na Pilha!)
+        if rule.passiveLifeBonus then
+            Rooms.applyPassiveLifeBonus()
+        end
+        if rule.mustAttackDeck then
+            FS4.State.data.mandatoryAttacksRemaining = math.max(FS4.State.data.mandatoryAttacksRemaining or 0, 1)
+            FS4.State.data.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar o deck de monstros neste turno!"
+        end
+        if rule.mustAttackAndExtra then
+            FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + 1
+            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 1) + 1
+            FS4.State.data.mandatoryAttacksRemaining = math.max(FS4.State.data.mandatoryAttacksRemaining or 0, 1)
+            FS4.State.data.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar neste turno (+1 ataque)!"
+        end
 
         if rule.onTurnStart then
             local eff = rule.onTurnStart

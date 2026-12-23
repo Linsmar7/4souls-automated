@@ -51,10 +51,31 @@ do
     function HUD.refreshTopBar()
         local d = FS4.State.data
 
-        if not d.started then
+        -- Mostra AutoLoot SOMENTE para o dono da sala (Host)
+        local hostVis = {}
+        for _, p in ipairs(Player.getPlayers()) do
+            if p.host and p.color and p.color ~= "" then
+                table.insert(hostVis, p.color)
+            end
+        end
+        if #hostVis > 0 then
+            setAttr("fs4_btn_autodraw", "visibility", table.concat(hostVis, "|"))
+            setAttr("fs4_btn_autodraw", "active", "true")
+        else
+            setAttr("fs4_btn_autodraw", "active", "false")
+        end
+
+        if FS4.CharDraft and FS4.CharDraft.isGameDraftActive and FS4.CharDraft.isGameDraftActive() then
+            local statusText = FS4.CharDraft.getGameDraftStatusText()
+            setAttr("fs4_turn_badge", "color", "#C084FC")
+            setVal("fs4_turn_title", "ESCOLHA DE PERSONAGENS")
+            setVal("fs4_counters_text", statusText)
+            setAttr("fs4_btn_start", "active", "false")
+            setAttr("fs4_btn_endturn", "active", "false")
+        elseif not d.started then
             setAttr("fs4_turn_badge", "color", "#6E5A48")
             setVal("fs4_turn_title", "FOUR SOULS PT-BR  •  PRONTO")
-            setVal("fs4_counters_text", "Use '3 Pers.' para escolher e 'Iniciar Partida'")
+            setVal("fs4_counters_text", "Host: clique em 'Iniciar Partida' (sorteia 3 personagens)")
             setAttr("fs4_btn_start", "active", "true")
             setAttr("fs4_btn_endturn", "active", "false")
         else
@@ -64,11 +85,15 @@ do
 
             setAttr("fs4_turn_badge", "color", hex)
             setVal("fs4_turn_title", "T#" .. tostring(d.turnNumber) .. " • " .. string.upper(playerLabel))
-            local roomNote = (d.roomsEnabled and d.monsterDiedThisTurn) and "  •  Sala: Pode trocar!" or ""
+            local roomNote = (d.roomsEnabled and d.monsterDiedThisTurn) and "  •  Sala!" or ""
+            local atkRem = math.max(0, tonumber(d.attacksRemaining) or 0)
+            local atkMax = math.max(1, tonumber(d.attacksMax) or 1)
+            local mandNote = ((tonumber(d.mandatoryAttacksRemaining) or 0) > 0) and " (Obrig.!)" or ""
             setVal(
                 "fs4_counters_text",
                 "Loot " .. tostring(math.max(0, tonumber(d.lootPlaysRemaining) or 0)) .. "/" .. tostring(d.lootPlaysMax) ..
-                "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) .. roomNote
+                "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) ..
+                "  •  Ataque " .. tostring(atkRem) .. "/" .. tostring(atkMax) .. mandNote .. roomNote
             )
             setAttr("fs4_btn_start", "active", "false")
             setAttr("fs4_btn_endturn", "active", "true")
@@ -490,6 +515,10 @@ function FS4_UI_ClearLog(player)
 end
 
 function FS4_UI_ToggleAutoDraw(player)
+    if player and not player.host then
+        FS4.Notifier.warnPlayer(player.color, "Apenas o Host", "Somente o dono da sala pode alterar AutoLoot.")
+        return
+    end
     FS4.State.data.autoDrawOnTurnStart = not FS4.State.data.autoDrawOnTurnStart
     local status = FS4.State.data.autoDrawOnTurnStart and "ATIVADO" or "DESATIVADO"
     FS4.Notifier.notify({

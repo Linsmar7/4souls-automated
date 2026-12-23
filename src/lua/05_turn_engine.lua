@@ -150,69 +150,136 @@ do
         end
 
         FS4.State.reset()
-        FS4.State.data.started = true
+        FS4.State.data.started = false
         FS4.State.data.activePlayers = seated
         FS4.State.data.phase = "PREPARACAO"
         FS4.State.data.turnNumber = 0
         lastEndedTurnKey = nil
         lastStartedTurnKey = nil
 
-        -- 1. Embaralha baralhos principais
+        -- 1. Embaralha baralhos principais ANTES do draft (para o Eden puxar Tesouros embaralhados!)
         FS4.TableAPI.shuffleMainDecks()
 
-        -- 2. Distribui 3 moedas e 3 Loots para cada jogador ativo
-        for i, color in ipairs(seated) do
-            local delay = (i - 1) * 0.35
+        -- 2. Se houver CharDraft, abre o draft visual de 3 personagens para TODOS (timer 3 min)
+        -- e so inicia o Turno #1 quando todos escolherem (ou o timer de 3 min acabar)!
+        local function finishSetup()
+            FS4.State.data.started = true
+            -- Distribui 3 moedas e 3 Loots para cada jogador ativo
+            for i, color in ipairs(seated) do
+                local delay = (i - 1) * 0.35
+                Wait.time(function()
+                    local curCoins = FS4.TableAPI.getCoins(color)
+                    local diff = FS4.Config.STARTING_COINS - curCoins
+                    if diff > 0 then
+                        FS4.TableAPI.changeCoins(color, diff)
+                    end
+                    FS4.TableAPI.drawLootToPlayer(color, FS4.Config.STARTING_LOOT, nil, true)
+                end, delay)
+            end
+
+            -- Revela 2 itens na Loja, 2 Monstros, 3 Almas Bonus e 1 Sala (se Salas ON)
+            FS4.Shop.refillEmptySlots("Setup inicial da loja", true)
+            TurnEngine.fillInitialMonsters(FS4.State.data.monsterSlotsCount)
+            TurnEngine.fillBonusSouls()
+            if FS4.Rooms and FS4.Rooms.revealInitialRoom then
+                FS4.Rooms.revealInitialRoom(true)
+            end
+
+            local names = {}
+            for _, c in ipairs(seated) do
+                table.insert(names, FS4.Config.getColorName(c))
+            end
+
+            FS4.Notifier.notify({
+                category = "SISTEMA",
+                title = "PARTIDA INICIADA (" .. tostring(#seated) .. " jogador(es))",
+                reason = "Baralhos embaralhados, " .. tostring(FS4.Config.STARTING_COINS) .. "c e " ..
+                         tostring(FS4.Config.STARTING_LOOT) .. " Loots para [" .. table.concat(names, ", ") ..
+                         "], 2 Tesouros na Loja e 2 Monstros revelados." ..
+                         (isSoloFallback and " (Modo Teste: Azul/Vermelho)" or "")
+            })
+
+            -- Ativa o sistema de turnos do TTS apos distribuir as cartas iniciais
+            local startDelay = (#seated * 0.35) + 1.2
             Wait.time(function()
-                local curCoins = FS4.TableAPI.getCoins(color)
-                local diff = FS4.Config.STARTING_COINS - curCoins
-                if diff > 0 then
-                    FS4.TableAPI.changeCoins(color, diff)
+                Turns.type = 2
+                Turns.order = seated
+                Turns.pass_turns = true
+                Turns.turn_color = seated[1]
+                Turns.enable = true
+
+                Wait.time(function()
+                    if FS4.State.data.turnNumber == 0 then
+                        TurnEngine.onTurnStart(seated[1], nil)
+                    end
+                end, 0.5)
+            end, startDelay)
+
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        end
+
+        if FS4.CharDraft and FS4.CharDraft.startGameDraft then
+            FS4.CharDraft.startGameDraft(seated, finishSetup)
+        else
+            finishSetup()
+        end
+    end
+
+    -- Recarrega explicitamente TODAS as cartas do jogador para sua rotacao correta (rotY de COLOR_INFO)!
+    function TurnEngine.rechargePlayerCards(playerColor)
+        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return 0 end
+        local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
+        local noCharRecharge = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "2da260")
+        local maxOneItem = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "811653")
+        local rechargedItems = 0
+        local count = 0
+
+        for idx = 1, 14 do
+            local pt = PONTOS[playerColor][idx]
+            if pt then
+                local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.40)
+                if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                    local isChar = (idx == 1)
+                    if isChar and noCharRecharge then
+                        -- Mamae Assombrada: personagem nao recarrega
+                    elseif (not isChar) and maxOneItem and rechargedItems >= 1 then
+                        -- Maldicao da Fadiga: maximo 1 item recarregado
+                    else
+                        obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                        count = count + 1
+                        if not isChar then rechargedItems = rechargedItems + 1 end
+                    end
                 end
-                FS4.TableAPI.drawLootToPlayer(color, FS4.Config.STARTING_LOOT, nil, true)
-            end, delay)
+            end
+        end
+        return count
+    end
+
+    -- Verifica se o jogador esta impedido de encerrar o turno por ataque obrigatorio!
+    function TurnEngine.checkMandatoryAttackBlock(color)
+        if not FS4.Config.isValidPlayerColor(color) then return false, nil end
+        -- Se o jogador morreu neste turno (vida <= 0), morte encerra o turno normalmente
+        if FS4.TableAPI.getLife(color) <= 0 then return false, nil end
+
+        if (tonumber(FS4.State.data.mandatoryAttacksRemaining) or 0) > 0 then
+            local reason = FS4.State.data.mandatoryAttackReason or "Voce ainda tem 1 ataque OBRIGATORIO para fazer neste turno!"
+            return true, reason
         end
 
-        -- 3. Revela 2 itens na Loja, 2 Monstros, 3 Almas Bonus e 1 Sala (se Salas ON)
-        FS4.Shop.refillEmptySlots("Setup inicial da loja", true)
-        TurnEngine.fillInitialMonsters(FS4.State.data.monsterSlotsCount)
-        TurnEngine.fillBonusSouls()
-        if FS4.Rooms and FS4.Rooms.revealInitialRoom then
-            FS4.Rooms.revealInitialRoom(true)
-        end
-
-        local names = {}
-        for _, c in ipairs(seated) do
-            table.insert(names, FS4.Config.getColorName(c))
-        end
-
-        FS4.Notifier.notify({
-            category = "SISTEMA",
-            title = "PARTIDA INICIADA (" .. tostring(#seated) .. " jogador(es))",
-            reason = "Baralhos embaralhados, " .. tostring(FS4.Config.STARTING_COINS) .. "c e " ..
-                     tostring(FS4.Config.STARTING_LOOT) .. " Loots para [" .. table.concat(names, ", ") ..
-                     "], 2 Tesouros na Loja e 2 Monstros revelados." ..
-                     (isSoloFallback and " (Modo Teste: Azul/Vermelho)" or "")
-        })
-
-        -- 4. Ativa o sistema de turnos do TTS apos distribuir as cartas iniciais
-        local startDelay = (#seated * 0.35) + 1.2
-        Wait.time(function()
-            Turns.type = 2
-            Turns.order = seated
-            Turns.pass_turns = true
-            Turns.turn_color = seated[1]
-            Turns.enable = true
-
-            -- Caso o TTS nao dispare onPlayerTurn em modo solo sem jogador sentado, iniciamos manualmente
-            Wait.time(function()
-                if FS4.State.data.turnNumber == 0 then
-                    TurnEngine.onTurnStart(seated[1], nil)
+        if (tonumber(FS4.State.data.attacksDeclaredThisTurn) or 0) == 0 then
+            -- Maldicao Luxuria de Sangue (00df77)
+            if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, "00df77") then
+                return true, "Maldicao Luxuria de Sangue: voce DEVE atacar neste turno antes de passar a vez!"
+            end
+            -- Krampus (2196fc) ativo na mesa
+            for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
+                local mc = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+                if FS4.TableAPI.isValid(mc) and mc.getGUID() == "2196fc" then
+                    return true, "Krampus esta na mesa: voce DEVE atacar Krampus neste turno!"
                 end
-            end, 0.5)
-        end, startDelay)
-
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+        end
+        return false, nil
     end
 
     -- ------------------------------------------------------------------------
@@ -339,10 +406,15 @@ do
         end
 
         -- Ordem oficial do Extended Rulebook (Start Phase):
-        -- 1) Recharge Step (executado pelo script base PT-BR no frame 5)
+        -- 1) Recharge Step (recarrega explicitamente todas as cartas do jogador para rotY correto!)
         -- 2) Start-of-Turn Triggers (manuais + cartas na mesa + Sala ativa)
         -- 3) Loot Step (+1 Loot para o jogador ativo)
         Wait.frames(function()
+            TurnEngine.rechargePlayerCards(newColor)
+            Wait.time(function()
+                if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
+            end, 0.45)
+
             local reasons = {}
             table.insert(reasons, "cartas recarregadas")
             if previousColor then
@@ -461,11 +533,20 @@ do
         end, 5)
     end
 
-    function TurnEngine.passTurn(clickedByColor)
+    function TurnEngine.passTurn(clickedByColor, forceIgnoreMandatory)
         local current = FS4.State.data.activeColor or (Turns.enable and Turns.turn_color) or clickedByColor
         if not FS4.Config.isValidPlayerColor(current) then
             FS4.Notifier.warnPlayer(clickedByColor, "Partida nao iniciada", "Clique em 'Iniciar Partida' primeiro.")
             return
+        end
+
+        -- Bloqueia fim de turno se houver ataque obrigatorio pendente (Cego de Raiva, Sala de Desafios 4-6, Luxuria de Sangue, Krampus)
+        if not forceIgnoreMandatory then
+            local blocked, blockReason = TurnEngine.checkMandatoryAttackBlock(current)
+            if blocked then
+                FS4.Notifier.warnPlayer(clickedByColor or current, "Ataque Obrigatorio!", blockReason)
+                return
+            end
         end
 
         -- Regra oficial de Salas na End Phase: se um monstro morreu neste turno, oferece Trocar/Manter Sala
@@ -539,12 +620,42 @@ do
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
-    -- Hook chamado pelo wrapper de onPlayerTurn no bootstrap
+    -- Hook chamado pelo wrapper de onPlayerTurn no bootstrap (botao nativo End Turn do TTS!)
+    local bouncingTurn = false
     function TurnEngine.handleTTSPlayerTurn(player, previous_player)
         if not player or not FS4.Config.isValidPlayerColor(player.color) then return end
-        local prevColor = previous_player and previous_player.color or FS4.State.data.activeColor
+        if bouncingTurn then
+            bouncingTurn = false
+            return
+        end
+
+        local prevColor = (previous_player and FS4.Config.isValidPlayerColor(previous_player.color) and previous_player.color)
+            or FS4.State.data.activeColor
+
+        if FS4.State.data.started and FS4.State.data.turnNumber > 0 and prevColor then
+            -- 1) Bloqueia End Turn nativo do TTS se houver ataque obrigatorio pendente!
+            local blocked, blockReason = TurnEngine.checkMandatoryAttackBlock(prevColor)
+            if blocked then
+                FS4.Notifier.warnPlayer(prevColor, "Ataque Obrigatorio!", blockReason)
+                if Turns.enable and prevColor ~= player.color then
+                    bouncingTurn = true
+                    Turns.turn_color = prevColor
+                end
+                return
+            end
+
+            -- 2) Se um monstro morreu neste turno e Salas ON, abre modal de Trocar/Manter Sala antes de passar!
+            if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(prevColor) then
+                if Turns.enable and prevColor ~= player.color then
+                    bouncingTurn = true
+                    Turns.turn_color = prevColor
+                end
+                return
+            end
+        end
+
         local healedMonsters = 0
-        if prevColor and prevColor ~= player.color then
+        if prevColor and FS4.State.data.turnNumber > 0 then
             healedMonsters = TurnEngine.runEndOfTurn(prevColor)
         end
         TurnEngine.onTurnStart(player.color, prevColor, healedMonsters)

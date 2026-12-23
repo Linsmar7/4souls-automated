@@ -467,9 +467,20 @@ do
         }
         FS4.State.data.phase = "COMBATE"
 
-        if FS4.State.data.activeColor == attackerColor and (FS4.State.data.attacksRemaining or 0) > 0
-           and not FS4.State.data.unlimitedTopDeckAttacksThisTurn then
-            FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
+        if FS4.State.data.activeColor == attackerColor then
+            FS4.State.data.attacksDeclaredThisTurn = (FS4.State.data.attacksDeclaredThisTurn or 0) + 1
+            if (FS4.State.data.mandatoryAttacksRemaining or 0) > 0 then
+                FS4.State.data.mandatoryAttacksRemaining = FS4.State.data.mandatoryAttacksRemaining - 1
+            end
+            if (FS4.State.data.attacksRemaining or 0) > 0 and not FS4.State.data.unlimitedTopDeckAttacksThisTurn then
+                FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
+            end
+        end
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.onDeclareAttack then
+            FS4.TreasuresExtra.onDeclareAttack(attackerColor)
+        end
+        if FS4.MonstersExtra and FS4.MonstersExtra.onDeclareAttack and info and info.guid then
+            FS4.MonstersExtra.onDeclareAttack(info.guid, attackerColor)
         end
 
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
