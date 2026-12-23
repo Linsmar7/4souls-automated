@@ -522,6 +522,33 @@ do
         return item
     end
 
+    -- Move um item na Pilha para cima ("up" -> mais perto do TOPO) ou para baixo ("down" -> mais perto da BASE)
+    function Stack.moveByVisualSlot(visualSlot, direction, clickedByColor)
+        local items = Stack.getItems()
+        local count = #items
+        local itemIdx = count - (visualSlot - 1)
+        if itemIdx < 1 or itemIdx > count then return false end
+
+        local targetIdx = (direction == "up") and (itemIdx + 1) or (itemIdx - 1)
+        if targetIdx < 1 or targetIdx > count then return false end
+
+        Stack.cancelAutoResolve(true)
+        local moved = items[itemIdx]
+        items[itemIdx], items[targetIdx] = items[targetIdx], items[itemIdx]
+
+        local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
+        local dirLabel = (direction == "up") and "subiu para #" or "desceu para #"
+        FS4.Notifier.notify({
+            category = "PILHA",
+            title = "Pilha reordenada: " .. tostring(moved.title or "Acao") .. " " .. dirLabel .. tostring(targetIdx),
+            reason = "Motivo: Ordem da Pilha ajustada manualmente por " .. who .. ".",
+            color = clickedByColor or moved.ownerColor
+        })
+
+        if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+        return true
+    end
+
     -- Limpa toda a Pilha sem resolver (para corrigir acidentes)
     function Stack.clearAll(clickedByColor)
         Stack.cancelAutoResolve(true)
@@ -624,8 +651,8 @@ do
         })
     end
 
-    -- Detecta quando um jogador solta uma carta na ZONA DE JOGAR NA PILHA (abaixo do Descarte de Loots).
-    -- Soltar direto no Descarte de Loots (1.71, 0.00) agora e DESCARTE PURO e NAO entra na Pilha!
+    -- Detecta quando um jogador solta uma carta de Loot no campo de Descarte de Loots (1.71, 0.00)
+    -- ou na zona logo abaixo (1.71, -2.95) e empilha automaticamente na Pilha!
     function Stack.onCardDropped(playerColor, obj)
         if not FS4.State.data.autoStackDrops then return end
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
@@ -637,16 +664,23 @@ do
             or (type(MONSTROS) == "table" and MONSTROS[guid]) then
             return
         end
+        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        if db and db.tipo and db.tipo ~= "LOOT" then
+            return
+        end
 
         local now = Time.time or 0
         if recentDrops[guid] and (now - recentDrops[guid]) < 1.2 then
             return
         end
 
-        -- Zona dedicada "Jogar na Pilha": (1.71, -2.95), separada do Descarte de Loots (1.71, 0.00)!
+        -- Aceita soltar diretamente no Descarte de Loots (1.71, 0.00) ou na zona de Jogar (1.71, -2.95)
         local dropPos = obj.getPosition()
+        local discardPos = (FS4.Config.DECKS and FS4.Config.DECKS.LOOT and FS4.Config.DECKS.LOOT.discardPos) or { x = 1.71, z = 0.00 }
         local playZonePos = { x = 1.71, z = -2.95 }
-        if FS4.TableAPI.distXZ(dropPos, playZonePos) > 1.85 then
+        local inDiscard = FS4.TableAPI.distXZ(dropPos, discardPos) <= 2.15
+        local inPlayZone = FS4.TableAPI.distXZ(dropPos, playZonePos) <= 1.85
+        if not inDiscard and not inPlayZone then
             return
         end
 
@@ -672,7 +706,7 @@ do
             ownerColor = playerColor,
             title = cardName,
             details = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) ..
-                      " jogou " .. cardName .. " na Zona da Pilha (ira pro descarte ao resolver).",
+                      " jogou " .. cardName .. " no campo de Loot.",
             cardGuid = guid,
             deductedLootPlay = deducted
         })

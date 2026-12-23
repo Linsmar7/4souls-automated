@@ -54,7 +54,7 @@ do
             FS4.Notifier.notify({
                 category = "SISTEMA",
                 title = "Four Souls Automated PT-BR " .. FS4.Config.VERSION,
-                reason = "HUD, Pilha, Salas e Botoes 3D nas cartas prontos! Clique em 'Ativar' nas cartas da mesa ou botao direito nos Loots na mao."
+                reason = "HUD, Pilha, Salas e Botoes 3D nas cartas prontos! Solte Loots no campo de Descarte de Loots para empilhar."
             })
         end, 15)
     end

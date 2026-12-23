@@ -117,6 +117,8 @@ do
                 local prefix = (slotIdx == 1) and ("TOPO #" .. tostring(itemIdx)) or ("#" .. tostring(itemIdx))
                 setVal("fs4_stack_tag_" .. tostring(slotIdx), prefix .. " " .. tostring(item.type or ""))
                 setVal("fs4_stack_txt_" .. tostring(slotIdx), FS4.Stack.formatItemLabel(item))
+                setAttr("fs4_stack_up_" .. tostring(slotIdx), "active", (itemIdx < count) and "true" or "false")
+                setAttr("fs4_stack_dn_" .. tostring(slotIdx), "active", (itemIdx > 1) and "true" or "false")
             else
                 setAttr(slotId, "active", "false")
             end
@@ -514,6 +516,20 @@ function FS4_UI_StackRemoveSlot(player, _, id)
     local slotIdx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
     if slotIdx then
         FS4.Stack.removeByVisualSlot(slotIdx, player and player.color or nil)
+    end
+end
+
+function FS4_UI_StackMoveUpSlot(player, _, id)
+    local slotIdx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
+    if slotIdx then
+        FS4.Stack.moveByVisualSlot(slotIdx, "up", player and player.color or nil)
+    end
+end
+
+function FS4_UI_StackMoveDownSlot(player, _, id)
+    local slotIdx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
+    if slotIdx then
+        FS4.Stack.moveByVisualSlot(slotIdx, "down", player and player.color or nil)
     end
 end
 

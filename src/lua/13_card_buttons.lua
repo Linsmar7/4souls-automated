@@ -229,13 +229,7 @@ do
                     end
                 end
             end
-            -- Anexa menu de clique direito nos Loots na mao de cada jogador
-            local ok, hand = pcall(function() return Player[pColor].getHandObjects() end)
-            if ok and type(hand) == "table" then
-                for _, obj in ipairs(hand) do
-                    CardButtons.attachLootContextMenu(obj)
-                end
-            end
+            -- Loots agora sao jogados soltando diretamente no campo de Descarte de Loots na mesa!
         end
         -- Atualiza Sala ativa (para Salas Pagas!)
         if FS4.Rooms and FS4.Rooms.getActiveRoomCard then

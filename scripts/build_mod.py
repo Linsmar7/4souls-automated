@@ -442,21 +442,62 @@ def patch_vida_monstro_script(lua_src: str, patch_code: str) -> str:
     return normalized.rstrip() + "\n\n" + patch_code.strip() + "\n"
 
 
+def make_rulebook_side_table() -> dict:
+    """Cria uma mesinha lateral de madeira fora das areas dos 6 jogadores para apoiar o Livro de Regras."""
+    return {
+        "GUID": "f40020",
+        "Name": "BlockSquare",
+        "Transform": {
+            "posX": 44.0,
+            "posY": 0.70,
+            "posZ": 22.0,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0,
+            "scaleX": 11.5,
+            "scaleY": 1.4,
+            "scaleZ": 14.0,
+        },
+        "Nickname": "Mesa do Livro de Regras",
+        "Description": "Mesinha lateral exclusiva para o Extended Rulebook (nao atrapalha nenhum jogador).",
+        "GMNotes": "FS4_RULEBOOK_TABLE",
+        "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
+        "ColorDiffuse": {"r": 0.22, "g": 0.14, "b": 0.10},
+        "LayoutGroupSortIndex": 0,
+        "Value": 0,
+        "Locked": True,
+        "Grid": False,
+        "Snap": False,
+        "IgnoreFoW": False,
+        "MeasureMovement": False,
+        "DragSelectable": False,
+        "Autoraise": False,
+        "Sticky": False,
+        "Tooltip": True,
+        "GridProjection": False,
+        "HideWhenFaceDown": False,
+        "Hands": False,
+        "LuaScript": "",
+        "LuaScriptState": "",
+        "XmlUI": "",
+    }
+
+
 def make_rulebook_prop() -> dict:
-    """Cria o objeto nativo Custom_PDF do Extended Rulebook oficial na mesa do TTS (com < > e tela cheia)."""
+    """Cria o objeto nativo Custom_PDF do Extended Rulebook oficial na mesinha lateral do TTS (com < > e tela cheia)."""
     return {
         "GUID": "f40019",
         "Name": "Custom_PDF",
         "Transform": {
-            "posX": 11.20,
-            "posY": 1.60,
-            "posZ": 20.40,
+            "posX": 44.0,
+            "posY": 1.50,
+            "posZ": 22.0,
             "rotX": 0.0,
             "rotY": 180.0,
             "rotZ": 0.0,
-            "scaleX": 4.2,
+            "scaleX": 4.6,
             "scaleY": 1.0,
-            "scaleZ": 4.2,
+            "scaleZ": 4.6,
         },
         "Nickname": "Four Souls — Extended Rulebook (Official)",
         "Description": "Extended Rulebook oficial (https://foursouls.com/rules/extended-rulebook/). Use < > nas bordas para virar paginas ou o icone no canto superior esquerdo para abrir em tela cheia.",
@@ -665,7 +706,10 @@ def build(testlab: bool = False) -> Path:
         existing_guids.add(guid)
         anchors_added += 1
 
-    # Injeta o objeto nativo Custom_PDF (Extended Rulebook oficial) na mesa!
+    # Injeta a mesinha lateral e o objeto nativo Custom_PDF (Extended Rulebook oficial) fora das areas dos jogadores!
+    if "f40020" not in existing_guids:
+        mod_data["ObjectStates"].append(make_rulebook_side_table())
+        existing_guids.add("f40020")
     if "f40019" not in existing_guids:
         mod_data["ObjectStates"].append(make_rulebook_prop())
         existing_guids.add("f40019")

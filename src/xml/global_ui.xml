@@ -113,7 +113,7 @@
        class="fs4DarkPanel"
        rectAlignment="MiddleLeft"
        offsetXY="12 0"
-       width="386"
+       width="436"
        height="448"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
@@ -149,77 +149,93 @@
                   fontSize="12"
                   preferredHeight="90"
                   alignment="MiddleCenter">Pilha vazia.
-Solte um Loot na zona 'Jogar' (abaixo do descarte)
-para empilhar. Soltar no Descarte apenas descarta.</Text>
+Solte um Loot no campo de Descarte de Loots na mesa
+para empilhar. Use ▲/▼ para reordenar ou X para remover.</Text>
 
             <Panel id="fs4_stack_slot_1" active="false" color="#261D2EE8" outline="#C084FCE0" outlineSize="1 -1" preferredHeight="32">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_1" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_1" color="#F4C542" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">TOPO #1</Text>
                     <Text id="fs4_stack_txt_1" color="#FFFFFF" fontSize="11" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_1" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_1" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_1" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_2" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_2" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_2" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#2</Text>
                     <Text id="fs4_stack_txt_2" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_2" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_2" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_2" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_3" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_3" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_3" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#3</Text>
                     <Text id="fs4_stack_txt_3" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_3" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_3" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_3" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_4" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_4" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_4" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#4</Text>
                     <Text id="fs4_stack_txt_4" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_4" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_4" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_4" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_5" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_5" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_5" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#5</Text>
                     <Text id="fs4_stack_txt_5" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_5" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_5" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_5" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_6" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_6" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_6" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#6</Text>
                     <Text id="fs4_stack_txt_6" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_6" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_6" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_6" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_7" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_7" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_7" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#7</Text>
                     <Text id="fs4_stack_txt_7" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_7" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_7" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_7" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
 
             <Panel id="fs4_stack_slot_8" active="false" color="#1D1816E8" outline="#4A3B31C0" outlineSize="1 -1" preferredHeight="30">
-                <HorizontalLayout padding="0 4 0 0" spacing="5" childForceExpandWidth="false">
+                <HorizontalLayout padding="0 4 0 0" spacing="4" childForceExpandWidth="false">
                     <Panel id="fs4_stack_bar_8" preferredWidth="6" color="#3B9EFF" />
                     <Text id="fs4_stack_tag_8" color="#C4B8AC" fontSize="10" fontStyle="Bold" preferredWidth="74" alignment="MiddleLeft">#8</Text>
                     <Text id="fs4_stack_txt_8" color="#E8DFD5" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">-</Text>
+                    <Button id="fs4_stack_up_8" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveUpSlot">▲</Button>
+                    <Button id="fs4_stack_dn_8" active="false" class="fs4BtnSubtle" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackMoveDownSlot">▼</Button>
                     <Button id="fs4_stack_rm_8" class="fs4BtnDanger" preferredWidth="22" fontSize="10" onClick="FS4_UI_StackRemoveSlot">X</Button>
                 </HorizontalLayout>
             </Panel>
