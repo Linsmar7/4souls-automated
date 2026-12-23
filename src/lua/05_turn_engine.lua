@@ -321,6 +321,7 @@ do
 
                 FS4.State.data.phase = "ACAO"
                 if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+                if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
             end
 
             -- Passo 3: Loot Step (Loot 1)

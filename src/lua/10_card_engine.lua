@@ -2475,6 +2475,149 @@ do
             })
             return true
 
+        -- ====================================================================
+        -- RESOLUCAO UNIFICADA DE BOTOES 3D (ATIVAR ↷ / PAGAR $) + TESOUROS LOTE 5
+        -- ====================================================================
+        elseif kind == "resolveCardActivation" then
+            local g = effect.cardGuid
+            local db = g and FS4.CardsDB and FS4.CardsDB[g] or nil
+            local cdef = g and FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[g] or nil
+            local cObj = g and getObjectFromGUID(g) or nil
+            local cName = (db and db.nome and db.nome ~= "") and db.nome or (FS4.TableAPI.isValid(cObj) and FS4.TableAPI.getCardDisplayName(cObj, "Item") or cardName)
+
+            if cdef and type(cdef.onActivate) == "function" then
+                cdef.onActivate({ guid = g, obj = cObj, ownerColor = ownerColor, name = cName })
+                return true
+            end
+
+            local ran = false
+            if db and type(db.efeitos) == "table" then
+                for _, ef in ipairs(db.efeitos) do
+                    if ef.trigger == "onActivate" then
+                        local efCopy = {}
+                        for k, v in pairs(ef) do efCopy[k] = v end
+                        efCopy.cardGuid = g
+                        if CardEngine.runEffectDef(efCopy, ownerColor, cName) then ran = true end
+                    end
+                end
+            end
+            if not ran and ((type(PERSONAGENS) == "table" and PERSONAGENS[g]) or (db and db.tipo == "PERSONAGEM")) then
+                return CardEngine.activateCharacter(ownerColor, cObj)
+            end
+            if not ran then
+                FS4.Notifier.notify({
+                    category = "TRIGGER",
+                    title = cName .. " ativada (" .. label .. ")",
+                    reason = "Motivo: Habilidade ativada resolvida da Pilha.",
+                    color = ownerColor
+                })
+            end
+            return true
+
+        elseif kind == "resolvePaidAbility" then
+            local g = effect.cardGuid
+            local idx = tonumber(effect.payIndex) or 1
+            local cdef = g and FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[g] or nil
+            local pDef = cdef and cdef.paid and cdef.paid[idx] or nil
+            if not pDef then return false end
+            local db = g and FS4.CardsDB and FS4.CardsDB[g] or nil
+            local cName = (db and db.nome and db.nome ~= "") and db.nome or cardName
+            if type(pDef.handler) == "function" then
+                pDef.handler({ guid = g, ownerColor = ownerColor, name = cName })
+                return true
+            elseif type(pDef.rollTable) == "table" then
+                return CardEngine.runEffectDef({ mode = "rollTable", rollTable = pDef.rollTable }, ownerColor, cName)
+            elseif type(pDef.effect) == "table" then
+                local eCopy = {}
+                for k, v in pairs(pDef.effect) do eCopy[k] = v end
+                eCopy.cardGuid = g
+                return CardEngine.runEffectDef(eCopy, ownerColor, cName)
+            end
+            return true
+
+        elseif kind == "transferCardGuidToPlayer" then
+            local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
+            local dest = effect.destColor
+            if FS4.TableAPI.isValid(card) and FS4.Config.isValidPlayerColor(dest) then
+                local slotDest = FS4.TableAPI.findFreeItemSlot(dest)
+                if slotDest then
+                    card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
+                    card.setRotationSmooth(slotDest.rot, false, false)
+                    FS4.Notifier.notify({
+                        category = "TRIGGER",
+                        title = cardName .. " entregue para " .. FS4.Config.getPlayerLabel(dest),
+                        reason = "Motivo: Carta transferida para a mesa de " .. FS4.Config.getPlayerLabel(dest) .. ".",
+                        color = dest
+                    })
+                    Wait.time(function()
+                        if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
+                    end, 0.7)
+                end
+            end
+            return true
+
+        elseif kind == "addCounterSelf" then
+            if effect.cardGuid and FS4.CustomCards then
+                FS4.CustomCards.addCounters(effect.cardGuid, amount, cardName, ownerColor)
+            end
+            return true
+
+        elseif kind == "alabasterBoxTick" then
+            if effect.cardGuid and FS4.CustomCards then
+                local pts = FS4.CustomCards.addCounters(effect.cardGuid, 1, cardName, ownerColor)
+                if pts == 2 then
+                    FS4.TableAPI.changeCoins(ownerColor, 10)
+                    FS4.Notifier.notify({ category = "LOJA", title = cardName .. " (2 pts): +10c!", reason = "Motivo: 2o ponto na Caixa do Alabastro.", color = ownerColor })
+                elseif pts == 4 then
+                    FS4.TableAPI.drawLootToPlayer(ownerColor, 4)
+                    FS4.Notifier.notify({ category = "LOOT", title = cardName .. " (4 pts): +4 Loot!", reason = "Motivo: 4o ponto na Caixa do Alabastro.", color = ownerColor })
+                elseif pts == 6 then
+                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: 6o ponto na Caixa do Alabastro (+2 Tesouros).")
+                    Wait.time(function() FS4.Shop.gainTopDeck(ownerColor, "Motivo: 2o tesouro da Caixa do Alabastro.") end, 0.5)
+                end
+            end
+            return true
+
+        elseif kind == "chocolateMilkTick" then
+            if effect.cardGuid and FS4.CustomCards then
+                local pts = FS4.CustomCards.addCounters(effect.cardGuid, 1, cardName, ownerColor)
+                if pts >= 3 then
+                    FS4.CustomCards.setCounters(effect.cardGuid, 0)
+                    CardEngine.openTargetPicker(ownerColor, cardName .. " (3 pts -> 1 dano)", { kind = "dealDamage", amount = 1, desc = "Achocolatado: 3 pts removidos -> 1 dano" }, "chooseMonsterOrPlayer")
+                end
+            end
+            return true
+
+        elseif kind == "cursedSoulTick" then
+            if effect.cardGuid and FS4.CustomCards then
+                CardEngine.dealNonCombatDamageToPlayer(ownerColor, 1, cardName)
+                local pts = FS4.CustomCards.addCounters(effect.cardGuid, 1, cardName, ownerColor)
+                if pts >= 6 then
+                    FS4.CustomCards.turnCardIntoSoul(effect.cardGuid, ownerColor, cardName)
+                end
+            end
+            return true
+
+        elseif kind == "consolationPrize" then
+            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
+            local myS = FS4.TableAPI.countPlayerSouls(ownerColor)
+            local maxS = myS
+            for _, c in ipairs(players) do
+                local s = FS4.TableAPI.countPlayerSouls(c)
+                if s > maxS then maxS = s end
+            end
+            local diff = math.max(0, maxS - myS)
+            if diff > 0 then
+                FS4.TableAPI.drawLootToPlayer(ownerColor, diff)
+                FS4.Notifier.notify({
+                    category = "LOOT",
+                    title = cardName .. ": +" .. tostring(diff) .. " Loot (" .. label .. ")",
+                    reason = "Motivo: Diferenca de almas para o lider (" .. tostring(maxS) .. " - " .. tostring(myS) .. ").",
+                    color = ownerColor
+                })
+            end
+            return true
+
         elseif kind == "reminder" then
             FS4.Notifier.notify({
                 category = "TRIGGER",

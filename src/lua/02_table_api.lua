@@ -215,6 +215,9 @@ do
                 if drawn < count then
                     Wait.time(drawNext, 0.22)
                 else
+                    Wait.time(function()
+                        if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
+                    end, 0.45)
                     if callback then callback(drawn) end
                 end
             end)
