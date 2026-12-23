@@ -58,6 +58,9 @@ do
     function CardButtons.refreshCard(obj, ownerColor)
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
         local guid = obj.getGUID()
+        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
+            return
+        end
         local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
         local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
 
@@ -268,6 +271,9 @@ do
         Wait.time(function() CardButtons.refreshCard(obj, ownerColor) end, 0.35)
 
         local guid = obj.getGUID()
+        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
+            return
+        end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Item")
 
         -- Sala Choque Estatico (59d77c): ao ativar item, sofre 1 dano
@@ -300,6 +306,9 @@ do
     function CardButtons.handlePayClick(obj, clickerColor, payIndex)
         if not FS4.TableAPI.isValid(obj) then return end
         local guid = obj.getGUID()
+        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
+            return
+        end
         local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
         if not cdef or not cdef.paid or not cdef.paid[payIndex] then return end
 

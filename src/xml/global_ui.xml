@@ -255,7 +255,7 @@ para empilhar. Use ▲/▼ para reordenar ou X para remover.</Text>
                 <Text id="fs4_stack_autodrop_txt" fontSize="10" color="#D6CCC2" raycastTarget="false">Loot: ON</Text>
             </Button>
             <Button class="fs4BtnSubtle" onClick="FS4_UI_CycleAutoCombatRoll">
-                <Text id="fs4_stack_autocombat_txt" fontSize="10" color="#F4C542" raycastTarget="false">Auto-Dado: 2.5s</Text>
+                <Text id="fs4_stack_autocombat_txt" fontSize="10" color="#F4C542" raycastTarget="false">Auto-Dado: OFF</Text>
             </Button>
         </HorizontalLayout>
     </VerticalLayout>

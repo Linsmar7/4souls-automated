@@ -62,7 +62,7 @@ do
             winnerColor = nil,
             autoStackDice = true,
             autoStackDrops = true,
-            combatRollAutoSec = 2.5,
+            combatRollAutoSec = 0,
             stackSeq = 0,
             stack = {},
             combat = { active = false },

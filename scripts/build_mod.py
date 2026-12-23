@@ -269,15 +269,15 @@ def build_per_color_xml_panels() -> str:
        color="#181322F6"
        outline="#C084FCE0"
        outlineSize="2 -2"
-       rectAlignment="MiddleCenter"
-       offsetXY="0 0"
-       width="460"
-       height="218"
+       rectAlignment="UpperCenter"
+       offsetXY="0 -98"
+       width="360"
+       height="186"
        allowDragging="true"
        returnToOriginalPositionWhenReleased="false">
     <VerticalLayout padding="12 12 10 10" spacing="7" childForceExpandHeight="false">
         <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
-            <Text color="#E0A8FF" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA SEU PERSONAGEM (3 OPCOES)</Text>
+            <Text color="#E0A8FF" fontSize="12" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA 1 DOS 3 NA MESA (USE ALT)</Text>
             <Button id="fs4_draft_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_DraftClose">X</Button>
         </HorizontalLayout>
         <Button id="fs4_draft_opt_{c}_1" class="fs4BtnStack" preferredHeight="36" onClick="FS4_UI_DraftPick">
@@ -448,15 +448,15 @@ def make_rulebook_side_table() -> dict:
         "GUID": "f40020",
         "Name": "BlockSquare",
         "Transform": {
-            "posX": 44.0,
+            "posX": 45.0,
             "posY": 0.70,
-            "posZ": 22.0,
+            "posZ": 34.0,
             "rotX": 0.0,
             "rotY": 0.0,
             "rotZ": 0.0,
-            "scaleX": 11.5,
+            "scaleX": 12.0,
             "scaleY": 1.4,
-            "scaleZ": 14.0,
+            "scaleZ": 14.5,
         },
         "Nickname": "Mesa do Livro de Regras",
         "Description": "Mesinha lateral exclusiva para o Extended Rulebook (nao atrapalha nenhum jogador).",
@@ -489,9 +489,9 @@ def make_rulebook_prop() -> dict:
         "GUID": "f40019",
         "Name": "Custom_PDF",
         "Transform": {
-            "posX": 44.0,
+            "posX": 45.0,
             "posY": 1.50,
-            "posZ": 22.0,
+            "posZ": 34.0,
             "rotX": 0.0,
             "rotY": 180.0,
             "rotZ": 0.0,
