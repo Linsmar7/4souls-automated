@@ -31,6 +31,56 @@ PLAYER_COLORS = ("Red", "Blue", "Green", "Yellow", "Teal", "Orange")
 DIST_DIR = ROOT / "dist"
 OUTPUT_FILENAME = "TS_Save_FourSouls_Automated.json"
 OUTPUT_PATH = DIST_DIR / OUTPUT_FILENAME
+TESTLAB_LUA_PATH = ROOT / "src" / "testlab" / "14_testlab.lua"
+TESTLAB_FILENAME = "TS_Save_FourSouls_TestLab.json"
+TESTLAB_OUTPUT_PATH = DIST_DIR / TESTLAB_FILENAME
+
+
+def build_testlab_xml_panel() -> str:
+    return """<!-- Painel Flutuante do Laboratorio de QA (apenas no save TestLab!) -->
+<Panel id="fs4_lab_panel"
+       active="true"
+       color="#131A24F5"
+       outline="#4299E1E0"
+       outlineSize="2 -2"
+       rectAlignment="UpperLeft"
+       offsetXY="14 -115"
+       width="315"
+       height="252"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="8 8 6 6" spacing="5" childForceExpandHeight="false">
+        <HorizontalLayout preferredHeight="22" flexibleHeight="0" spacing="4" childForceExpandWidth="false">
+            <Text color="#63B3ED" fontSize="12" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">QA TESTLAB — BOTS &amp; DADO</Text>
+            <Button class="fs4BtnSubtle" preferredWidth="24" preferredHeight="20" onClick="FS4_LAB_Toggle">X</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="26" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Button class="fs4BtnSuccess" fontSize="10" onClick="FS4_LAB_Bots">Ativar 4 Bots</Button>
+            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_RefreshBtns">Botoes 3D</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Button class="fs4BtnDanger" fontSize="10" onClick="FS4_LAB_BotDeath">Bot Verm Morre</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_BotDmg">Verm -1 HP</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_BotRoll6">Verm Rola 6</Button>
+        </HorizontalLayout>
+        <Text id="fs4_lab_d6_lbl" color="#F6E05E" fontSize="11" fontStyle="Bold" preferredHeight="18" alignment="MiddleLeft">Dado d6: Normal (1-6)</Text>
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="3" childForceExpandWidth="true">
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_1">1</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_2">2</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_3">3</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_4">4</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_5">5</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_D6_6">6</Button>
+            <Button class="fs4BtnSubtle" fontSize="9" onClick="FS4_LAB_D6_0">Rnd</Button>
+        </HorizontalLayout>
+        <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_Give10c">+10c</Button>
+            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_Give3Loot">+3 Loot</Button>
+            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_DemoLoots">Demo Loots</Button>
+        </HorizontalLayout>
+        <Text color="#CBD5E0" fontSize="9" preferredHeight="44" alignment="UpperLeft">Chat: !dar &lt;nome/guid&gt; | !monstro &lt;nome&gt; | !sala &lt;nome&gt; | !d6 1..6 | !botmorte Red | !demo TESOURO | !lab</Text>
+    </VerticalLayout>
+</Panel>"""
 
 
 def lua_escape(s: str) -> str:
@@ -442,7 +492,7 @@ def detect_tts_saves_dir() -> Path | None:
     return None
 
 
-def build() -> Path:
+def build(testlab: bool = False) -> Path:
     if not BASE_MOD_PATH.exists():
         raise FileNotFoundError(f"Mod base nao encontrado: {BASE_MOD_PATH}")
 
@@ -455,12 +505,16 @@ def build() -> Path:
     # Carrega, expande paineis individuais por cor e valida XML UI
     xml_raw = SRC_XML_PATH.read_text(encoding="utf-8").strip()
     xml_text = xml_raw.replace("<!-- __FS4_PER_COLOR_PANELS__ -->", build_per_color_xml_panels())
+    if testlab:
+        xml_text = xml_text + "\n\n" + build_testlab_xml_panel()
     validate_xml(xml_text)
 
     # Carrega modulos Lua em ordem alfabetica
     lua_files = sorted(glob.glob(str(SRC_LUA_DIR / "*.lua")))
     if not lua_files:
         raise RuntimeError(f"Nenhum modulo Lua encontrado em {SRC_LUA_DIR}")
+    if testlab and TESTLAB_LUA_PATH.exists():
+        lua_files.append(str(TESTLAB_LUA_PATH))
 
     chunks = [
         mod_data.get("LuaScript", "").replace("\r\n", "\n").rstrip(),
@@ -476,8 +530,12 @@ def build() -> Path:
 
     mod_data["LuaScript"] = "\n".join(chunks)
     mod_data["XmlUI"] = xml_text
-    mod_data["SaveName"] = "The Binding of Isaac: Four Souls | PT-BR Automated (WIP)"
-    mod_data["GameMode"] = "Four Souls PT-BR | Automated (WIP)"
+    if testlab:
+        mod_data["SaveName"] = "The Binding of Isaac: Four Souls | PT-BR TESTLAB (Bots & QA)"
+        mod_data["GameMode"] = "Four Souls PT-BR | QA TestLab"
+    else:
+        mod_data["SaveName"] = "The Binding of Isaac: Four Souls | PT-BR Automated (WIP)"
+        mod_data["GameMode"] = "Four Souls PT-BR | Automated (WIP)"
 
     # Aplica patches nos objetos contadores
     moedas_patch = PATCH_MOEDAS_PATH.read_text(encoding="utf-8")
@@ -553,11 +611,12 @@ def build() -> Path:
         for o in mod_data.get("ObjectStates", []):
             enrich_cards(o)
 
+    target_out = TESTLAB_OUTPUT_PATH if testlab else OUTPUT_PATH
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
+    with open(target_out, "w", encoding="utf-8") as f:
         json.dump(mod_data, f, ensure_ascii=False, indent=2)
 
-    print(f"[BUILD OK] Gerado: {OUTPUT_PATH}")
+    print(f"[BUILD OK] Gerado: {target_out}")
     print(f"  - Modulos Lua agrupados: {len(lua_files)}")
     print(f"  - Global Lua total: {len(mod_data['LuaScript']):,} chars")
     print(f"  - Global XmlUI total: {len(mod_data['XmlUI']):,} chars (XML valido)")
@@ -567,17 +626,19 @@ def build() -> Path:
     print(f"  - Contadores Vida do Monstro atualizados: {monstros_patched}")
     print(f"  - Lancadores de Dados conectados a Pilha: {lancadores_patched} (+ {rolagem_patched} Rolagem do Monstro)")
     print(f"  - Ancoras de botoes 3D injetadas na mesa: {anchors_added}")
-    return OUTPUT_PATH
+    return target_out
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build Four Souls PT-BR Automated mod for TTS")
     parser.add_argument("--copy-to-tts", action="store_true", help="Copia o save gerado direto para a pasta Saves do TTS")
     parser.add_argument("--copy-only", action="store_true", help="Apenas copia o save ja compilado em dist/ para a pasta Saves do TTS")
+    parser.add_argument("--testlab", action="store_true", help="Compila o save de Laboratorio QA (com Bots e Dado Forcado)")
     parser.add_argument("--tts-saves", type=str, default=None, help="Caminho explicito da pasta Saves do TTS")
     args = parser.parse_args()
 
-    out_path = OUTPUT_PATH if args.copy_only else build()
+    out_filename = TESTLAB_FILENAME if args.testlab else OUTPUT_FILENAME
+    out_path = (TESTLAB_OUTPUT_PATH if args.testlab else OUTPUT_PATH) if args.copy_only else build(testlab=args.testlab)
 
     if args.copy_to_tts or args.copy_only or args.tts_saves:
         target_dir = Path(args.tts_saves) if args.tts_saves else detect_tts_saves_dir()
@@ -586,7 +647,7 @@ def main() -> int:
             print("        Informe manualmente com: python scripts/build_mod.py --tts-saves \"CAMINHO\"", file=sys.stderr)
             return 2
 
-        dest = target_dir / OUTPUT_FILENAME
+        dest = target_dir / out_filename
         shutil.copy2(out_path, dest)
         print(f"[COPIA OK] Copiado para o TTS: {dest}")
 
