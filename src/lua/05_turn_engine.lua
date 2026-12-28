@@ -253,7 +253,9 @@ do
                 local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.40)
                 if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
                     local isChar = (idx == 1)
-                    if isChar and noCharRecharge then
+                    if FS4.CardEngine.ruleGuid(obj.getGUID()) == "07e928" then
+                        -- Bateria de Carro: so as habilidades dela a recarregam
+                    elseif isChar and noCharRecharge then
                         -- Mamae Assombrada: personagem nao recarrega
                     elseif skip[obj.getGUID()] then
                         -- Espera a escolha do jogador

@@ -548,12 +548,10 @@ do
     end
 
     -- TableAPI.drawLootToPlayer pergunta antes de cada carta. true = ela veio do descarte
-    function Asks.drawFromDiscard(color)
-        local d = D()
-        if (tonumber(d.compost) or 0) <= 0 then return false end
+    -- A carta de cima do descarte de loot vai para a mao. false = descarte vazio
+    function Asks.takeTopDiscard(color)
         local pile = FS4.TableAPI.getDiscardObject("LOOT")
-        if not FS4.TableAPI.isValid(pile) then return false end -- descarte vazio: continua esperando
-        d.compost = d.compost - 1
+        if not FS4.TableAPI.isValid(pile) then return false end
         if pile.tag == "Card" then
             pile.deal(1, color)
         else
@@ -562,6 +560,14 @@ do
                 if FS4.TableAPI.isValid(card) then card.deal(1, color) end
             end })
         end
+        return true
+    end
+
+    function Asks.drawFromDiscard(color)
+        local d = D()
+        if (tonumber(d.compost) or 0) <= 0 then return false end
+        if not Asks.takeTopDiscard(color) then return false end -- descarte vazio: continua esperando
+        d.compost = d.compost - 1
         say("LOOT", "Adubo: " .. label(color) .. " pegou o topo do descarte de loot", "O loot viria do baralho.", color)
         return true
     end

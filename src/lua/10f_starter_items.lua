@@ -125,11 +125,13 @@ do
 
     -- Devolve nil se o efeito e dano comum
     function Starter.applyToMonster(eff, target, color, cardName)
-        if eff.kind ~= "preventNextDamage" and eff.kind ~= "tempAttackBonus" and eff.kind ~= "setMonsterAttack" then return nil end
+        if eff.kind ~= "preventDamage" and eff.kind ~= "preventNextDamage" and eff.kind ~= "tempAttackBonus" and eff.kind ~= "setMonsterAttack" then return nil end
         local _, info = FS4.Combat.classifyMonsterSlot(target.slotId)
         if not info or not info.guid then return false end
         local d, n = D(), tonumber(eff.amount) or 1
-        if eff.kind == "preventNextDamage" then
+        if eff.kind == "preventDamage" then
+            FS4.Treasures.shieldMonster(info.guid, n, target.rawName, color, cardName)
+        elseif eff.kind == "preventNextDamage" then
             d.preventNextMonster[info.guid] = (d.preventNextMonster[info.guid] or 0) + 1
             say("TRIGGER", cardName .. ": o proximo dano em " .. target.rawName .. " sera prevenido", "O dano inteiro, uma vez, neste turno.", color)
         elseif eff.kind == "tempAttackBonus" then

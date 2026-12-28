@@ -930,6 +930,10 @@ do
         if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
             local info = Combat.getMonsterInfo(hit.slotId)
             if info and info.guid and FS4.StarterItems.preventsNext("preventNextMonster", info.guid, getMonsterDisplayName(info), hit.amount, hit.source or FS4.Config.getPlayerLabel(hit.color)) then return { prevented = true } end
+            if info and info.guid then
+                hit.amount = FS4.Treasures.monsterDamage(info.guid, hit.amount, getMonsterDisplayName(info))
+                if hit.amount <= 0 then return { prevented = true } end
+            end
         end
         local res = damageTarget(hit.itemGuid and Combat.getCurrent() or { slotId = hit.slotId, attackerColor = hit.color }, hit.amount)
         if not res then return nil end

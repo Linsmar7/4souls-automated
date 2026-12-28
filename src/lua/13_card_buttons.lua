@@ -470,6 +470,7 @@ do
 
         -- 1) Valida e cobra o custo
         if costType == "coins" then
+            cost = FS4.Treasures.activationCost(ownerColor, cost, isItem(guid))
             local cur = FS4.TableAPI.getCoins(ownerColor)
             if cur < cost then
                 FS4.Notifier.warnPlayer(ownerColor, "Moedas insuficientes", "Precisa de " .. tostring(cost) .. "c (voce tem " .. tostring(cur) .. "c).")
