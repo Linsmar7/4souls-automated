@@ -213,6 +213,7 @@ function MESA.nova(opcoes)
         if d.dentro then c.ContainedObjects = d.dentro end
         return c
     end
+    local saindo = {} -- carta que acabou de sair da mao: { cor, ate }
     local function sairDaMao(o)
         if not o._d.mao then return end
         for i, x in ipairs(maos[o._d.mao]) do if x == o then table.remove(maos[o._d.mao], i) break end end
@@ -273,6 +274,8 @@ function MESA.nova(opcoes)
     function mover(o, p, suave)
         local d = o._d
         if d.morto then return end
+        -- O TTS ainda lista a carta na mao no instante em que ela sai: some no quadro seguinte
+        if d.mao then saindo[o] = { cor = d.mao, ate = M.agora } end
         sairDaMao(o)
         d.pos = o.getPosition() -- um movimento novo parte de onde a carta esta, no meio do anterior
         d.vez = (d.vez or 0) + 1
@@ -513,7 +516,11 @@ function MESA.nova(opcoes)
         maos[c] = {}
         M.Player[c] = {
             color = c, seated = sentados[c] == true, host = c == cores[1], admin = c == cores[1], steam_name = "Bot " .. c, steam_id = c, promoted = false,
-            getHandObjects = function() local t = {} for i, o in ipairs(maos[c]) do t[i] = o end return t end,
+            getHandObjects = function() local t = {} for i, o in ipairs(maos[c]) do t[i] = o end
+                for o, s in pairs(saindo) do
+                    if s.ate < M.agora or o._d.morto or o._d.mao then saindo[o] = nil elseif s.cor == c then t[#t + 1] = o end
+                end
+                return t end,
             getHandTransform = function() local m = M.posMao[c] return { position = vetor(m), rotation = vetor({ 0, 0, 0 }), scale = vetor({ 1, 1, 1 }) } end,
             broadcast = function(m) M.avisos[#M.avisos + 1] = m end, print = function() end, lookAt = function() end, pingTable = function() end
         }

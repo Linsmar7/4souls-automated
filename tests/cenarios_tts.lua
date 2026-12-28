@@ -887,8 +887,11 @@ local CENARIOS = {
             local o = guardar(g) o.setLock(false) o.deal(1, "Blue") esperar(2)
             eq(#mao("Blue"), i, "preparo: na mao")
             S.lootPlaysRemaining = 0
+            -- Como o jogador: segura no ar, fora da mao, e solta. O TTS ainda conta a carta na mao no instante em que ela
+            -- sai; e esperar com ela ja no descarte nao serve, porque ela entra no monte
             o = getObjectFromGUID(g)
-            o.setPosition(lugar) onObjectDrop("Blue", o) esperar(3)
+            o.setLock(true) o.setPosition({ lugar[1], 6, lugar[3] }) esperar(0.5)
+            o.setLock(false) o.setPosition(lugar) onObjectDrop("Blue", o) esperar(3)
             eq(#mao("Blue"), i, "cartas na mao") eq(FS4.Stack.count(), 0, "Pilha")
         end
         S.lootPlaysRemaining = 1

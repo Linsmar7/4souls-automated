@@ -125,7 +125,7 @@ local function entrega(M, g, de, c) efeito(M, de, { kind = "transferCardGuidToPl
 local function naMao(M, g, c) for _, o in ipairs(M.Player[c].getHandObjects()) do if o.getGUID() == g then return true end end return false end
 local function poeNaMao(M, g, c) M.trazer(g, { 60, 2, 60 }) M.passar(0.5) M.obj(g).deal(1, c) M.passar(1) eq(naMao(M, g, c), true, "preparo da mao") end
 -- O jogador arrasta a carta da mao e solta
-local function solta(M, g, c, p) local o = M.obj(g) o.setPosition(p) M.soltou(c, o) M.passar(2.5) end
+local function solta(M, g, c, p) local o = M.obj(g) o.setLock(true) o.setPosition({ p[1], 6, p[3] }) M.passar(0.5) o.setLock(false) o.setPosition(p) M.soltou(c, o) M.passar(2.5) end
 local function descarteLoot(M) local p = M.G.FS4.Config.DECKS.LOOT.discardPos return { p.x, 2.2, p.z } end
 local function livre(M, c, i) local p = M.G.PONTOS[c][i] return { p[1], 1.9, p[3] } end
 local function jogadas(M, c) if c == D(M).activeColor then return D(M).lootPlaysRemaining or 0 end return D(M).extraLootPlays[c] or 0 end

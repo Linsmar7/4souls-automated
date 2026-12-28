@@ -74,7 +74,14 @@ def achar(dado, chave):
 
 
 def lua(codigo: str):
-    return achar(tts("lua", "run", "--stdin", entrada=codigo), "value")
+    """Roda no jogo. O TTS as vezes recusa com not_ready, sem rodar nada, com a mesa funcionando: tenta de novo."""
+    for tentativa in range(10):
+        try:
+            return achar(tts("lua", "run", "--stdin", entrada=codigo), "value")
+        except NaoRodou as e:
+            if "not_ready" not in str(e) or tentativa == 9:
+                raise
+        time.sleep(1)
 
 
 def esperar_mesa(antes: str | None) -> None:

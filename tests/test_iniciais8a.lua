@@ -225,7 +225,7 @@ end)
 T("Loots: soltar mais uma carta sem jogada sobrando volta para a mao, e a conta nao fica em -1", function(M)
     nMao(M, "Blue", 2)
     local h = M.Player.Blue.getHandObjects()
-    for i = 1, 2 do local p = M.G.FS4.Config.DECKS.LOOT.discardPos local g = h[i].getGUID() h[i].setPosition({ p.x + 0.8 * i, 2, p.z }) M.G.FS4.Stack.onCardDropped("Blue", h[i]) M.passar(0.5) end
+    for i = 1, 2 do local p = M.G.FS4.Config.DECKS.LOOT.discardPos local g = h[i].getGUID() h[i].setLock(true) h[i].setPosition({ p.x, 6, p.z }) M.passar(0.5) h[i].setLock(false) h[i].setPosition({ p.x + 0.8 * i, 2, p.z }) M.G.FS4.Stack.onCardDropped("Blue", h[i]) M.passar(0.5) end
     eq(D(M).lootPlaysRemaining, 0, "conta") eq(pilha(M), 1, "so a primeira entrou na Pilha") M.passar(2) eq(mao(M, "Blue"), 1, "a segunda voltou para a mao")
 end)
 
@@ -596,7 +596,7 @@ end)
 
 T("Clique duplo: girar, pagar e responder duas vezes vale uma", function(M, FS4)
     local I = "bbd0de" item(M, "Blue", I, 2) item(M, "Red", "815fce", 2) nMao(M, "Blue", 3) for _, c in ipairs({ "Blue", "Red" }) do daMoedas(M, c, 0) end
-    paga(M, "Blue", I, 1) paga(M, "Blue", I, 1) FS4.CardEngine.pickChoice("Blue", 1) FS4.CardEngine.pickChoice("Blue", 1) M.passar(1)
+    paga(M, "Blue", I, 1) paga(M, "Blue", I, 1) FS4.CardEngine.pickChoice("Blue", 1) M.passar(0.1) FS4.CardEngine.pickChoice("Blue", 1) M.passar(1)
     eq(mao(M, "Blue"), 2, "um descarte") eq(pilha(M), 1, "uma habilidade") resolve(M) eq(moedas(M, "Blue"), 3, "3c")
     if escolha(M) then FS4.CardEngine.closeChoice("Blue") end
     gira(M, "Red", "815fce") gira(M, "Red", "815fce") eq(pilha(M), 1, "Barganha uma vez") resolve(M)
