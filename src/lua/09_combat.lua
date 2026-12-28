@@ -45,6 +45,16 @@ do
         return "Monstro (Slot " .. tostring(info.slotId or "?") .. ")"
     end
 
+    -- O tipo no banco decide: "Bau Amaldicoado", "Olho Amaldicoado" e "Maldicao da Torre" nao sao Maldicoes.
+    -- Nome e etiqueta so valem para cartas fora do banco
+    function Combat.isCurse(guid, name, card)
+        local db = guid and FS4.CardsDB and FS4.CardsDB[guid] or nil
+        if db then return db.tipo == "MALDICAO" end
+        local lower = tostring(name or ""):lower()
+        return lower:find("curse", 1, true) ~= nil or lower:find("maldi", 1, true) ~= nil
+            or (FS4.TableAPI.isValid(card) and card.hasTag("M_CURSE"))
+    end
+
     -- Classifica a carta em um slot de Monstro: "MONSTRO" | "MALDICAO" | "EVENTO" | "VAZIO"
     function Combat.classifyMonsterSlot(slotId)
         local info = Combat.getMonsterInfo(slotId)
@@ -60,15 +70,8 @@ do
             info = { ocupado = true, slotId = slotId, guid = guid, vida = 0 }
         end
         local name = getMonsterDisplayName(info)
-        local db = info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
 
-        -- O nome so decide para cartas fora do banco: "Bau Amaldicoado" e "Gaper Amaldicoado" nao sao Maldicoes
-        local isCurse = db and db.tipo == "MALDICAO"
-        if not db then
-            local lowerName = tostring(name or ""):lower()
-            isCurse = lowerName:find("curse", 1, true) ~= nil or lowerName:find("maldi", 1, true) ~= nil
-        end
-        if isCurse then
+        if Combat.isCurse(info.guid, name) then
             return "MALDICAO", info, name
         end
 
@@ -283,14 +286,21 @@ do
 
     -- Repoe um slot aberto que ficou vazio. O baralho pode estar ocupado (alguem olhando cartas): confere de novo na hora
     local refilling = {} -- slots com uma carta a caminho: um segundo pedido nao tira outra
-    function Combat.refillSlot(slotId)
+    function Combat.refillSlot(slotId, notice)
         local slot = FS4.Config.MONSTER_SLOTS[slotId]
         if not slot or slotId > activeSlotCount() then return end
         FS4.TableAPI.ensureDeckAvailable("MONSTER", function(deck)
-            if not FS4.TableAPI.isValid(deck) or FS4.State.data.bossRushOpen or refilling[slotId] then return end
+            if not FS4.TableAPI.isValid(deck) or FS4.State.data.bossRushOpen or FS4.MonstersExtra.isSearching() or refilling[slotId] then return end
             if FS4.TableAPI.isValid(FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)) then return end
             refilling[slotId] = true
-            FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
+            FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(newCard)
+                if notice and FS4.TableAPI.isValid(newCard) then
+                    FS4.Notifier.notify({
+                        category = "MONSTRO",
+                        title = "Nova carta no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(newCard, "Monstro"),
+                        reason = notice
+                    })
+                end
                 Wait.time(function()
                     refilling[slotId] = nil
                     if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
@@ -318,8 +328,35 @@ do
         return true
     end
 
-    -- Nome do monstro que ainda precisa ser atacado; nil se nenhum deles continua em jogo
+    -- Ataque adicional que so vale contra o topo do baralho (Gaper)
+    function Combat.requireDeckAttack(color, cardName)
+        local d = FS4.State.data
+        if d.phase == "FIM" or not FS4.Config.isValidPlayerColor(color) then return end
+        d.attacksMax = (tonumber(d.attacksMax) or 1) + 1
+        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + 1
+        d.mustAttackDeck = (tonumber(d.mustAttackDeck) or 0) + 1
+        FS4.Notifier.notify({
+            category = "MONSTRO",
+            title = cardName .. " (6): +1 ataque OBRIGATORIO no baralho!",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " deve atacar o topo do baralho de monstros antes de encerrar o turno.",
+            color = color
+        })
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+    end
+
+    -- So resta o ataque devido ao baralho: ele nao pode ser gasto em outro alvo
+    local function owesDeckAttack(color)
+        local d = FS4.State.data
+        local owed = tonumber(d.mustAttackDeck) or 0
+        if owed == 0 or color ~= d.activeColor or (tonumber(d.attacksRemaining) or 0) > owed
+           or d.unlimitedTopDeckAttacksThisTurn or FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return false end
+        FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque adicional do Gaper so vale contra o baralho de monstros.")
+        return true
+    end
+
+    -- Nome do alvo que ainda precisa ser atacado (true no 2o valor = baralho); nil se nenhum continua em jogo
     function Combat.getRequiredTarget()
+        if (tonumber(FS4.State.data.mustAttackDeck) or 0) > 0 then return "o topo do baralho de Monstros", true end
         for _, guid in ipairs(FS4.State.data.mustAttackGuids or {}) do
             for i = 1, 5 do
                 local kind, info, name = Combat.classifyMonsterSlot(i)
@@ -536,7 +573,7 @@ do
         local mod = (tonumber((d.monsterRollModByColor or {})[color]) or 0)
             + (guid and tonumber((d.monsterRollModByGuid or {})[guid]) or 0)
             + (tonumber(d.monsterRollModAll) or 0)
-        mod = mod + FS4.MonstersExtra.getOtherMonstersRollMod(guid)
+        mod = mod + FS4.MonstersExtra.getMonstersRollMod(guid)
         if FS4.Rooms and FS4.Rooms.getMonsterRollMod then mod = mod + (tonumber((FS4.Rooms.getMonsterRollMod())) or 0) end
         return mod
     end
@@ -583,7 +620,7 @@ do
         if FS4.Rooms and FS4.Rooms.getMonsterAttackBonus then
             atk = atk + math.max(0, tonumber((FS4.Rooms.getMonsterAttackBonus())) or 0)
         end
-        return atk + FS4.TreasuresExtra.getMonsterAttackBonus()
+        return atk + FS4.TreasuresExtra.getMonsterAttackBonus() + FS4.MonstersExtra.getMonstersAtkMod(guid)
     end
 
     -- Dado e ataque do alvo como a luta vai usar (barra de combate)
@@ -627,6 +664,7 @@ do
         end
         if warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
+        if owesDeckAttack(attackerColor) then return false end
 
         local hp = math.max(0, (tonumber(db.vida) or 1) - (tonumber((FS4.State.data.itemDamage or {})[guid]) or 0))
         FS4.State.data.combat = {
@@ -743,7 +781,9 @@ do
                 FS4.HUD.refreshAll()
             end
         elseif res.morreu then
-            Combat.handleMonsterDefeated(c, res.guid, res.stats)
+            if Combat.handleMonsterDefeated(c, res.guid, res.stats) ~= false then
+                FS4.MonstersExtra.onKilledByAttackRoll(res.guid, k.roll)
+            end
         else
             -- Dispara efeitos do monstro ao sofrer dano de combate (ex: Mordizita / Parabite: -1 na proxima rolagem!)
             if FS4.CardEngine and FS4.CardEngine.onMonsterCombatDamaged then
@@ -858,6 +898,7 @@ do
         if topDeckTurn and topDeckTurn ~= FS4.State.data.turnNumber then return false end
         if warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
+        if not topDeckTurn and owesDeckAttack(attackerColor) then return false end
         if FS4.MonstersExtra and not FS4.MonstersExtra.canBeAttacked(info.guid) then
             -- Livro de regras: revelado por um ataque ao topo, ele fica no slot e o ataque (ja declarado) e cancelado
             if topDeckTurn then
@@ -974,6 +1015,9 @@ do
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
         FS4.TableAPI.drawTopToPosition("MONSTER", targetSlot.pos, { 0, 180, 0 }, function(card)
             if not FS4.TableAPI.isValid(card) then return end
+            -- Atacar o baralho cumpre a obrigacao, seja qual for a carta revelada
+            local owed = tonumber(FS4.State.data.mustAttackDeck) or 0
+            if owed > 0 and FS4.State.data.turnNumber == turn then FS4.State.data.mustAttackDeck = owed - 1 end
 
             FS4.Notifier.notify({
                 category = "MONSTRO",
@@ -1282,6 +1326,9 @@ do
         local monsterName = combatData.monsterName or ("Monstro (Slot " .. tostring(slotId) .. ")")
         local slot = FS4.Config.MONSTER_SLOTS[slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
+        -- Livro de regras: recompensa e alma sao do jogador ativo, nao importa quem matou (Ultra Greed diz o contrario)
+        local winner = not FS4.MonstersExtra.killerGetsRewards(monsterGuid or combatData.monsterGuid)
+            and FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) and FS4.State.data.activeColor or attackerColor
 
         if (monsterGuid or combatData.monsterGuid) == HEADLESS_GUID then
             local d = FS4.State.data
@@ -1316,7 +1363,7 @@ do
         if FS4.TableAPI.isValid(counter) then
             Wait.time(function()
                 if FS4.TableAPI.isValid(counter) then
-                    pcall(function() counter.call("FS4_derrotarMonstro", { atacante = attackerColor }) end)
+                    pcall(function() counter.call("FS4_derrotarMonstro", { atacante = winner }) end)
                 end
             end, 0.35)
         end
@@ -1327,13 +1374,13 @@ do
             or (dbEntry.recompensas.loots or 0) > 0
             or (dbEntry.recompensas.tesouros or 0) > 0
         ) then
-            Combat.payRewards(attackerColor, dbEntry.recompensas, monsterName)
+            Combat.payRewards(winner, dbEntry.recompensas, monsterName)
             -- Fecha o painel de um monstro anterior que ja foi coletado e ficou aberto
             local old = FS4.State.data.pendingReward
             if type(old) == "table" and old.claimed then FS4.State.data.pendingReward = nil end
         else
             FS4.State.data.pendingReward = {
-                playerColor = attackerColor,
+                playerColor = winner,
                 monsterName = monsterName,
                 slotId = slotId
             }
@@ -1360,30 +1407,7 @@ do
             FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
         end
 
-        Wait.time(function()
-            local s = FS4.Config.MONSTER_SLOTS[slotId]
-            if not s then return end
-            local activeMonsterSlots = FS4.State.data.monsterSlotsCount or FS4.Config.DEFAULT_MONSTER_SLOTS
-            if slotId <= activeMonsterSlots then
-                local stillThere = FS4.TableAPI.getTopCardAt(s.pos, FS4.Config.SLOT_RADIUS)
-                if not FS4.TableAPI.isValid(stillThere) then
-                    FS4.TableAPI.drawTopToPosition("MONSTER", s.pos, { 0, 180, 0 }, function(newCard)
-                        if FS4.TableAPI.isValid(newCard) then
-                            FS4.Notifier.notify({
-                                category = "MONSTRO",
-                                title = "Nova carta no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(newCard, "Monstro"),
-                                reason = "Motivo: Reposicao automatica apos derrota do monstro anterior."
-                            })
-                            Wait.time(function()
-                                if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
-                                    FS4.BoardButtons.refreshMonsterAttackButtons()
-                                end
-                            end, 0.5)
-                        end
-                    end)
-                end
-            end
-        end, 2.2)
+        Wait.time(function() Combat.refillSlot(slotId, "Motivo: Reposicao automatica apos derrota do monstro anterior.") end, 2.2)
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
@@ -1523,13 +1547,7 @@ do
                         seen[g] = true
                         local db = FS4.CardsDB and FS4.CardsDB[g] or nil
                         local name = FS4.TableAPI.getCardDisplayName(obj, "")
-                        local lower = name:lower()
-                        local isCurse = (db and db.tipo == "MALDICAO")
-                            or obj.hasTag("M_CURSE")
-                            or lower:find("curse", 1, true) ~= nil
-                            or lower:find("maldi", 1, true) ~= nil
-
-                        if isCurse then
+                        if Combat.isCurse(g, name, obj) then
                             local behavior = db and db.maldicaoAoMorrer or ""
                             if behavior == "manter" then
                                 FS4.Notifier.notify({

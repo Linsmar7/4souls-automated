@@ -297,6 +297,48 @@ local CENARIOS = {
         eq(FS4.TableAPI.getLife("Blue"), 1, "vida")
         FS4.Combat.endCombat("teste", true) FS4.Stack.clearAll("Blue") tirar("33bd1b") tirar("b080e7")
     end },
+    -- Etapa 3: animacao da morte, procura no baralho, descarte e almas podem agir diferente da mesa simulada
+    { "Espreitador: O Inchado sai do baralho para o slot escolhido", function()
+        porMonstro(1, "2269e1") vidaMonstro(1, 1)
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(6) esperar(6)
+        eq(S.pendingChoices.Blue ~= nil, true, "janela do slot")
+        escolher(1) esperar(7)
+        eq(FS4.Combat.getMonsterInfo(1).guid, "91d04a", "slot 1")
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma")
+        eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
+        tirar("2269e1") tirar("91d04a") tirarItens("Blue")
+    end },
+    { "Monstro Encantado: a alma passa pelo descarte e vai para o outro jogador", function()
+        porMonstro(1, "3d2b30") vidaMonstro(1, 1)
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(6) esperar(9)
+        eq(FS4.TableAPI.countPlayerSouls("Red"), 1, "alma do Vermelho")
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 0, "alma do Azul")
+        tirar("3d2b30") tirarItens("Blue")
+    end },
+    { "Pedro: morre junto com outro monstro e o slot e reposto", function()
+        porMonstro(1, "689c91") porMonstro(2, "fa258e") vidaMonstro(2, 1)
+        FS4.Combat.startAttack(2, "Blue")
+        atacar(5) esperar(12)
+        local i = FS4.Combat.getMonsterInfo(1)
+        eq(i.ocupado, true, "slot 1") eq(i.guid ~= "689c91", true, "Pedro saiu")
+        tirar("689c91") tirar("fa258e")
+    end },
+    { "Pa da Mamae: entra deitada, rouba a alma e vai para o descarte", function()
+        local p = PONTOS.Red[17]
+        pegar("a0bbdd", { p[1], 1.9, p[3] }) esperar(2)
+        local pa = darItem("Blue", 4, "99e4f7")
+        FS4.HUD.refreshAll() esperar(3)
+        local rot = FS4.Config.COLOR_INFO.Blue.rotY
+        local giro = (pa.getRotation().y - rot) % 360
+        eq(giro > 60 and giro < 120, true, "deitada (" .. tostring(giro) .. ")")
+        FS4.CardEngine.pickVictimWith("soul", "Blue", "Pa da Mamae", { kind = "stealChosenSoul", destroyGuid = "99e4f7" })
+        FS4.CardEngine.applyPickedTarget("Blue", "p", 1) esperar(4)
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma do Azul")
+        eq(FS4.CardEngine.hasBoardGuid("Blue", "99e4f7"), false, "Pa destruida")
+        tirar("a0bbdd") tirar("99e4f7")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)

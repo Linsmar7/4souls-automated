@@ -36,9 +36,10 @@ do
     local function getActiveMonsters()
         local out = {}
         for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
-            local card = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-            if FS4.TableAPI.isValid(card) and card.tag == "Card" then
-                table.insert(out, { slotId = slot.id, guid = card.getGUID(), card = card, counterGuid = slot.counterGuid })
+            -- Um monstro que cobre outro forma um monte: o contador diz qual e a carta visivel
+            local info = FS4.Combat.getMonsterInfo(slot.id)
+            if info and info.ocupado and info.guid then
+                table.insert(out, { slotId = slot.id, guid = info.guid, vida = tonumber(info.vida) or 0 })
             end
         end
         return out
@@ -47,14 +48,14 @@ do
     -- Registro completo dos 54 Monstros especiais por GUID
     MExtra.DEFS = {
         -- Gatilhos globais por numero rolado (enquanto na mesa)
-        ["0689fc"] = { rollNum = 2, kind = "rechargeNotice", desc = "Olho da Mae Sagrado: ao rolar 2, pode recarregar 1 item" },
+        ["0689fc"] = { rollNum = 2, kind = "mayRechargeItem", desc = "Olho da Mae Sagrado: ao rolar 2, pode recarregar 1 item" },
         ["2b6f3f"] = { rollNum = 3, kind = "allMonstersRollMod", amount = -1, desc = "Cerebro Sagrado: ao rolar 3, monstros tem -1 dado ate fim do turno" },
         ["384f02"] = { rollNum = 2, kind = "damageRoller", amount = 2, desc = "Gorfador Amaldicoado: ao rolar 2, sofre 2 de dano" },
         ["56b488"] = { rollNum = 5, kind = "drawLootRoller", amount = 1, desc = "Diarreia Sagrada: ao rolar 5, ganha +1 Loot" },
         ["6ef387"] = { rollNum = 6, kind = "cancelAndEndTurn", desc = "Mao Amaldicoada da Mae: ao rolar 6, cancela pilha e encerra turno" },
         ["76f94c"] = { rollNum = 1, kind = "gainCoinsRoller", amount = 1, desc = "Cocozinho Sagrado: ao rolar 1, ganha +1c" },
         ["80914b"] = { rollNum = 6, kind = "peek3Notice", desc = "Ossudo Sagrado: ao rolar 6, pode olhar 3 do topo de 1 deck" },
-        ["9bf212"] = { rollNum = 4, kind = "allMonstersAtkPlus", amount = 1, desc = "Gaper Amaldicoado: ao rolar 4, monstros ativos ganham +1 ATK" },
+        ["9bf212"] = { rollNum = 4, kind = "activeMonstersAtkMod", amount = 1, desc = "Gaper Amaldicoado: ao rolar 4, monstros ativos ganham +1 ATK" },
         ["b09eae"] = { rollNum = 5, kind = "discardLootRoller", amount = 1, desc = "Gordo Amaldicoado: ao rolar 5, descarta 1 Loot" },
         ["c89dbb"] = { rollNum = 1, kind = "drawLootRoller", amount = 1, onDeath = "spawnCurse", desc = "O Mestre da Chuva: ao rolar 1, ganha 1 loot; ao morrer, revela Maldicao" },
         ["bebd38"] = { onAnyRoll = "roll2LeftChooses", desc = "Assombracao Amaldicoada: rola 2 dados, esquerda escolhe" },
@@ -69,8 +70,8 @@ do
         ["7b3f82"] = { passive = "pvpPlus4", desc = "A Sereia: PvP +4" },
 
         -- Gatilhos em combate (dano, rolagem de ataque, ativacao de item)
-        ["08b04f"] = { cannotBeAttacked = true, passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1; morre quando outro monstro morrer" },
-        ["689c91"] = { cannotBeAttacked = true, passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
+        ["08b04f"] = { cannotBeAttacked = true, monstersAtkMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1 de ataque; morre quando outro monstro morrer" },
+        ["689c91"] = { cannotBeAttacked = true, monstersRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
         ["a82bb7"] = { otherMonstersRollMod = 1, onDeath = "sixthFromTop", desc = "Delirio: outros monstros +1 dado; volta ao deck ao morrer" },
         ["12a90b"] = { onMonsterDamaged = "scourgeVote", desc = "O Acoite: votacao chicote vs recuar" },
         ["12fbcd"] = { onMonsterDealsDamage = "healSelf1", desc = "Verruga: cura 1 ao causar dano" },
@@ -83,7 +84,7 @@ do
         ["82a433"] = { onMonsterDealsDamage = "splashLeft", desc = "Raiva Rastejante: dano causado tambem atinge jogador a esquerda" },
         ["7853da"] = { attackRoll = 1, attackRollEffect = "allMonstersRollPlus1", desc = "Pernas Longas do Papai: rolagem 1 de ataque -> monstros +1 dado" },
         ["7d6d63"] = { redirectsCombatDamage = true, desc = "Hornfel: previne e causa 1 dano a jogador aleatorio" },
-        ["9c8b15"] = { onAfterAttackRoll = "ultraGreedAllAttack", desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
+        ["9c8b15"] = { killerGetsRewards = true, onAfterAttackRoll = "ultraGreedAllAttack", desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
         ["b080e7"] = { attackerItemDamage = 1, desc = "Gurdy Jr.: ativar item causa 1 dano ao atacante" },
         ["b14f19"] = { anyItemDamage = 1, desc = "Gorfador Psi Amaldicoado: ativar item causa 1 dano" },
         ["be90fb"] = { onFirstDeath = "headlessHorsemanRevive", desc = "Cavaleiro Sem-Cabeca: evita 1a morte, cura 2 HP" },
@@ -107,7 +108,7 @@ do
         ["cd520b"] = { onDeath = "passHandsLeft", desc = "Entupidor: todos passam a mao para a esquerda" },
         ["d40082"] = { onTurnEnd = "activeLoot1", desc = "Gorfado Psi Sagrado: fim do turno, jogador ativo loot 1" },
         ["f4f3cd"] = { onDeath = "peekHandNotice", desc = "Olho da Mamae: ao morrer, olhe a mao de um jogador" },
-        ["fa258e"] = { onDeathOn6 = "extraAttack", desc = "Gaper: ao morrer em rolagem 6, +1 ataque no deck de monstros" },
+        ["fa258e"] = { deckAttackIfKilledOn = 6, desc = "Gaper: morto em jogada de ataque 6, ataque obrigatorio no baralho de monstros" },
     }
 
     -- Chamado sempre que qualquer rolagem resolve na Pilha
@@ -131,6 +132,15 @@ do
                 elseif def.kind == "allMonstersRollMod" then
                     FS4.State.data.monsterRollModAll = (tonumber(FS4.State.data.monsterRollModAll) or 0) + def.amount
                     FS4.Notifier.notify({ category = "MONSTRO", title = "Todos os monstros tem " .. tostring(def.amount) .. " de dado neste turno", reason = "Motivo: " .. def.desc .. ".", color = rollerColor })
+                elseif def.kind == "activeMonstersAtkMod" then
+                    -- So os monstros em jogo agora: quem chegar depois nao ganha
+                    local mods = FS4.State.data.monsterAtkModByGuid
+                    for _, other in ipairs(getActiveMonsters()) do
+                        mods[other.guid] = (tonumber(mods[other.guid]) or 0) + def.amount
+                    end
+                    FS4.Notifier.notify({ category = "MONSTRO", title = "Monstros ativos: +" .. tostring(def.amount) .. " de ataque neste turno", reason = "Motivo: " .. def.desc .. ".", color = rollerColor })
+                elseif def.kind == "mayRechargeItem" then
+                    FS4.CardEngine.executeEffect({ kind = "rechargeChosenItem" }, rollerColor, FS4.CardsDB[m.guid].nome)
                 elseif def.kind == "peek3Notice" then
                     FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 3, look = "order" }, rollerColor, "Ossudo Sagrado")
                 elseif def.kind == "cancelAndEndTurn" and rollerColor == FS4.State.data.activeColor then
@@ -158,6 +168,8 @@ do
     -- Chamado quando um monstro morre
     function MExtra.onMonsterKilled(deadGuid, killerColor)
         local def = deadGuid and MExtra.DEFS[deadGuid] or nil
+        -- As escolhas ao morrer sao do jogador ativo, nao de quem matou
+        local active = FS4.State.data.activeColor or killerColor
         if def and def.onDeath then
             if def.onDeath == "passHandsLeft" then
                 local pls = getPlayers()
@@ -178,9 +190,13 @@ do
             elseif def.onDeath == "peekHandNotice" then
                 FS4.CardEngine.openTargetPicker(FS4.State.data.activeColor or killerColor, "Olho da Mamae — Olhar a mao de:", { kind = "lookHand" }, "chooseOtherPlayer")
             elseif def.onDeath == "stealSoul" then
-                FS4.CardEngine.openTargetPicker(killerColor, "O Cordeiro — Roubar 1 Alma de:", { kind = "stealSoulFromPlayer", amount = 1 }, "chooseOtherPlayer")
+                FS4.CardEngine.pickVictimWith("soul", active, "O Cordeiro — Receber 1 alma de:", { kind = "giveChosenSoul" })
             elseif def.onDeath == "stealNonEternal" then
-                FS4.CardEngine.openTargetPicker(killerColor, "Mao Morta da Mamae — Roubar item de:", { kind = "stealNonEternal", amount = 1 }, "chooseOtherPlayer")
+                FS4.CardEngine.pickVictimWith("item", active, "Mao Morta da Mamae — Roubar item de:", { kind = "stealChosenItem" })
+            elseif def.onDeath == "spawnBloat" or def.onDeath == "spawnCurse" then
+                MExtra.startSearch(deadGuid, active)
+            elseif def.onDeath == "giveSoulToOther" and MExtra.givesSoulAway(deadGuid, active) then
+                MExtra.askSoulWinner(deadGuid, active)
             elseif def.onDeath == "roll16TopDeck" then
                 local d6 = math.random(1, 6)
                 if d6 == 1 or d6 == 6 then
@@ -215,9 +231,11 @@ do
                             FS4.CardEngine.dealNonCombatDamageToPlayer(victim, 3, "Mulliboom Amaldicoado")
                             FS4.Notifier.notify({ category = "MORTE", title = "Mulliboom Amaldicoado: 3 dano em " .. FS4.Config.getColorName(victim) .. "!", reason = mdef.desc, color = victim })
                         end
-                    elseif mdef.dieWhenOtherMonsterDies then
-                        FS4.TableAPI.discardCard(m.card, "MONSTER", false)
-                        FS4.Notifier.notify({ category = "MONSTRO", title = FS4.TableAPI.getCardDisplayName(m.card, "Monstro") .. " morreu junto!", reason = mdef.desc })
+                    elseif mdef.dieWhenOtherMonsterDies and m.vida > 0 then
+                        -- Morte de verdade: paga a recompensa, conta para outras cartas e repoe o slot
+                        local name = FS4.CardsDB[m.guid].nome
+                        FS4.Notifier.notify({ category = "MONSTRO", title = name .. " morreu junto!", reason = mdef.desc })
+                        FS4.Combat.hitMonster({ slotId = m.slotId, amount = 99, color = active, source = name, name = name, silent = true })
                     end
                 end
             end
@@ -250,9 +268,8 @@ do
             end
         elseif def.onDeclare == "dogmaDiscardOthers" then
             for _, m in ipairs(getActiveMonsters()) do
-                if m.guid ~= monsterGuid then
-                    FS4.TableAPI.discardCard(m.card, "MONSTER", false)
-                end
+                local card = m.guid ~= monsterGuid and getObjectFromGUID(m.guid) or nil
+                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "MONSTER", false) end
             end
             FS4.Notifier.notify({ category = "MONSTRO", title = "Dogma: outros monstros descartados!", reason = def.desc, color = attackerColor })
         end
@@ -300,13 +317,28 @@ do
         return list
     end
 
-    -- Delirio: "outros monstros"
-    function MExtra.getOtherMonstersRollMod(guid)
+    -- Delirio: "outros monstros"; Pedro: todos
+    function MExtra.getMonstersRollMod(guid)
         local mod = 0
         for _, g in ipairs(visibleGuids()) do
+            mod = mod + (defOf(g).monstersRollMod or 0)
             if g ~= guid then mod = mod + (defOf(g).otherMonstersRollMod or 0) end
         end
         return mod
+    end
+
+    -- Cabeca da Morte (enquanto em jogo) e Gaper Amaldicoado (ate o fim do turno)
+    function MExtra.getMonstersAtkMod(guid)
+        local mod = tonumber(FS4.State.data.monsterAtkModByGuid[guid]) or 0
+        for _, g in ipairs(visibleGuids()) do mod = mod + (defOf(g).monstersAtkMod or 0) end
+        return mod
+    end
+
+    -- Gaper: morto pelo dano de uma jogada de ataque com este resultado final
+    function MExtra.onKilledByAttackRoll(guid, roll)
+        if defOf(guid).deckAttackIfKilledOn == roll then
+            FS4.Combat.requireDeckAttack(FS4.State.data.activeColor, FS4.CardsDB[guid].nome)
+        end
     end
 
     -- Resultado final de uma jogada de ataque, antes do dano dela
@@ -394,21 +426,25 @@ do
 
     -- Delirio: volta como a 6a carta do baralho. O baralho fica reservado desde a morte, para a
     -- reposicao do slot so acontecer depois
-    local releaseDeck
+    -- (o mesmo vale para quem procura carta no baralho ao morrer)
+    local HOLDS_DECK = { sixthFromTop = true, spawnBloat = true, spawnCurse = true }
+    local releases = {} -- [guid do morto] = solta o baralho
+    local function releaseDeck(guid) if releases[guid] then releases[guid]() end end
+    function MExtra.killerGetsRewards(guid) return defOf(guid).killerGetsRewards == true end
     function MExtra.onMonsterDying(guid)
-        if defOf(guid).onDeath ~= "sixthFromTop" or releaseDeck then return end
+        if not HOLDS_DECK[defOf(guid).onDeath or ""] or releases[guid] then return end
         FS4.DeckLook.hold("MONSTER", 1)
-        releaseDeck = function()
-            if not releaseDeck then return end
-            releaseDeck = nil
+        local function release()
+            if releases[guid] == nil then return end
+            releases[guid] = nil
             FS4.DeckLook.hold("MONSTER", -1)
         end
-        local mine = releaseDeck
-        Wait.time(function() if releaseDeck == mine then mine() end end, 10) -- a carta nao chegou ao descarte
+        releases[guid] = release
+        Wait.time(function() if releases[guid] == release then release() end end, 10) -- a carta nao chegou ao descarte
     end
 
     function MExtra.returnSixthFromTop(guid)
-        local function done() if releaseDeck then releaseDeck() end end
+        local function done() releaseDeck(guid) end
         local above, order = {}, FS4.DeckLook.deckOrder("MONSTER")
         for g, i in pairs(order) do if i <= 5 then above[i] = g end end
         -- Espera a carta terminar de cair no descarte
@@ -427,6 +463,143 @@ do
             end)
             if not found then done() end
         end, 0.5)
+    end
+
+    -- ------------------------------------------------------------------------
+    -- PROCURAR NO BARALHO AO MORRER (Espreitador, O Mestre da Chuva)
+    -- State.data.monsterSearches e uma fila salva com a partida. Enquanto houver procura, nenhum slot
+    -- e reposto (Combat.refillSlot), para o jogador poder usar o slot do monstro que morreu.
+    -- ------------------------------------------------------------------------
+    local SEARCHES = {
+        spawnBloat = { what = "O Inchado", match = function(guid) return guid == "91d04a" end },
+        spawnCurse = { what = "uma Maldicao", match = function(guid) return FS4.CardsDB[guid] and FS4.CardsDB[guid].tipo == "MALDICAO" end }
+    }
+
+    local function searches() return FS4.State.data.monsterSearches end
+    function MExtra.isSearching() return searches()[1] ~= nil end
+
+    local nextSearch
+    local function finishSearch()
+        if searches()[1] then table.remove(searches(), 1) end
+        if searches()[1] then return nextSearch() end
+        for i = 1, 5 do FS4.Combat.refillSlot(i) end
+        if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then FS4.BoardButtons.refreshMonsterAttackButtons() end
+        FS4.HUD.refreshAll()
+    end
+
+    local function shuffleMonsters()
+        local deck = FS4.TableAPI.getDeckObject("MONSTER")
+        if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then deck.shuffle() end
+    end
+
+    local function placeFound(guid, slotId, name)
+        local slot = FS4.Config.MONSTER_SLOTS[slotId]
+        local counter = getObjectFromGUID(slot.counterGuid)
+        if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("activateZone") end) end
+        FS4.DeckLook.hold("MONSTER", 1)
+        FS4.DeckLook.takeFromDeck("MONSTER", guid, function(card)
+            card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
+            card.setRotationSmooth({ 0, 180, 0 }, false, false)
+            FS4.Notifier.notify({ category = "MONSTRO", title = FS4.CardsDB[guid].nome .. " entrou no Slot " .. slotId .. "!", reason = "Motivo: " .. name .. " morreu; o baralho de monstros foi embaralhado." })
+        end, function()
+            shuffleMonsters()
+            FS4.DeckLook.hold("MONSTER", -1)
+            Wait.time(finishSearch, 0.8)
+        end)
+    end
+
+    -- Slots abertos que nao estejam sendo atacados
+    local function askSlot(guid)
+        local head = searches()[1]
+        local name = FS4.CardsDB[head.guid].nome
+        local fighting = FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId or nil
+        local opts = {}
+        for i = 1, math.min(5, math.max(1, tonumber(FS4.State.data.monsterSlotsCount) or 2)) do
+            if i ~= fighting then
+                local kind, _, current = FS4.Combat.classifyMonsterSlot(i)
+                table.insert(opts, { label = "Slot " .. i .. (kind == "VAZIO" and " (vazio)" or (": cobrir " .. tostring(current))), kind = "searchedToSlot", targetGuid = guid, slotId = i, onClose = true })
+            end
+        end
+        if #opts == 0 then
+            shuffleMonsters()
+            FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": nenhum slot livre", reason = "Motivo: o unico slot esta sendo atacado; a carta ficou no baralho.", color = head.color })
+            return finishSearch()
+        end
+        if #opts == 1 then return placeFound(guid, opts[1].slotId, name) end
+        FS4.CardEngine.openChoiceModal(head.color, name .. " — Onde colocar " .. FS4.CardsDB[guid].nome, opts)
+    end
+
+    nextSearch = function()
+        local head = searches()[1]
+        if not head then return end
+        FS4.TableAPI.ensureDeckAvailable("MONSTER", function()
+            if searches()[1] ~= head then return end
+            local search = SEARCHES[MExtra.DEFS[head.guid].onDeath]
+            local name = FS4.CardsDB[head.guid].nome
+            local opts = {}
+            for guid in pairs((FS4.DeckLook.deckOrder("MONSTER"))) do
+                if search.match(guid) then table.insert(opts, { label = "Procurar: " .. FS4.CardsDB[guid].nome, kind = "searchedCard", targetGuid = guid, onClose = true }) end
+            end
+            if #opts == 0 then
+                shuffleMonsters()
+                FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": " .. search.what .. " nao esta no baralho", reason = "Motivo: o baralho de monstros foi embaralhado.", color = head.color })
+                return finishSearch()
+            end
+            if #opts == 1 then return askSlot(opts[1].targetGuid) end
+            table.sort(opts, function(a, b) return a.label < b.label end)
+            FS4.CardEngine.openChoiceModal(head.color, name .. " — Procurar " .. search.what, opts)
+        end)
+    end
+
+    function MExtra.startSearch(deadGuid, color)
+        table.insert(searches(), { guid = deadGuid, color = color })
+        releaseDeck(deadGuid)
+        if #searches() == 1 then nextSearch() end
+    end
+
+    function MExtra.onSearchPicked(guid, slotId)
+        local head = searches()[1]
+        if not head then return false end
+        -- A carta saiu do baralho com a janela aberta: procura de novo
+        if not FS4.DeckLook.deckOrder("MONSTER")[guid] then nextSearch() return true end
+        if not slotId or (FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId == slotId) then askSlot(guid) return true end
+        placeFound(guid, slotId, FS4.CardsDB[head.guid].nome)
+        return true
+    end
+
+    -- Partida carregada com uma procura no meio: reabre a janela, se ela nao foi salva
+    function MExtra.resumeSearch()
+        local head = searches()[1]
+        if not head then return end
+        local d = FS4.State.data
+        local open = { d.pendingChoices[head.color] }
+        for _, entry in ipairs(d.pendingChoiceQueue[head.color] or {}) do table.insert(open, entry) end
+        for _, entry in ipairs(open) do
+            for _, ch in ipairs(entry.choices or {}) do
+                if ch.kind == "searchedCard" or ch.kind == "searchedToSlot" then return end
+            end
+        end
+        nextSearch()
+    end
+
+    -- ------------------------------------------------------------------------
+    -- MONSTRO ENCANTADO: a alma que o jogador ativo ganharia vai para outro jogador.
+    -- A carta espera no descarte ate a escolha: o slot e reposto e nada se perde ao salvar.
+    -- ------------------------------------------------------------------------
+    function MExtra.givesSoulAway(guid, color)
+        return defOf(guid).onDeath == "giveSoulToOther" and color == FS4.State.data.activeColor and #getPlayers() > 1
+    end
+
+    function MExtra.askSoulWinner(guid, active)
+        local others = {}
+        for _, c in ipairs(getPlayers()) do if c ~= active then table.insert(others, c) end end
+        local name, give = FS4.CardsDB[guid].nome, { kind = "gainDeadSoul", soulGuid = guid, mustChoose = true }
+        if #others == 1 then
+            -- Espera a carta terminar de cair no descarte
+            Wait.time(function() FS4.CardEngine.applyEffectToPlayer(active, others[1], give, name) end, 0.6)
+        else
+            FS4.CardEngine.openTargetPicker(active, name .. " — Quem ganha esta alma?", give, "chooseOtherPlayer")
+        end
     end
 
     FS4.MonstersExtra = MExtra

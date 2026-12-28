@@ -13,6 +13,7 @@ do
     local _orig_onChat = onChat
     local _orig_processarMorteIsaac = processarMorteIsaac
     local _orig_concluirDerrotaMonstro = concluirDerrotaMonstro
+    local _orig_planejarDerrotaMonstro = planejarDerrotaMonstro
 
     function onSave()
         local baseTable = {}
@@ -50,6 +51,8 @@ do
         for _, sec in ipairs({ 3, 8 }) do
             Wait.time(function() FS4.HUD.clearCache() FS4.HUD.refreshAll() end, sec)
         end
+
+        Wait.time(function() FS4.Notifier.guard("Procura no baralho", FS4.MonstersExtra.resumeSearch) end, 3)
 
         Wait.time(function() FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard) end, 1, -1)
 
@@ -315,6 +318,14 @@ do
             end
         end
         return ok
+    end
+
+    -- Monstro Encantado: a alma nao vai para o jogador ativo; a carta espera a escolha no descarte
+    function planejarDerrotaMonstro(params)
+        if type(params) == "table" and FS4.MonstersExtra.givesSoulAway(params.guid, params.cor) then
+            return { tipo = "descarte", guid = params.guid, cor = params.cor }
+        end
+        return _orig_planejarDerrotaMonstro(params)
     end
 
     function concluirDerrotaMonstro(params)

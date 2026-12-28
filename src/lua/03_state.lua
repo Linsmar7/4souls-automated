@@ -30,6 +30,9 @@ do
             monsterRollModByColor = {},
             monsterRollModByGuid = {},
             monsterRollModAll = 0,
+            monsterAtkModByGuid = {},
+            monsterSearches = {},    -- procuras no baralho de monstros esperando escolha (Espreitador, Mestre da Chuva)
+            mustAttackDeck = 0,      -- ataques obrigatorios ao topo do baralho (Gaper)
             copiedItems = {},
             looks = {},
             lookQueue = {},
@@ -158,7 +161,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -241,6 +244,8 @@ do
         State.data.monsterRollModByColor = {}
         State.data.monsterRollModByGuid = {}
         State.data.monsterRollModAll = 0
+        State.data.monsterAtkModByGuid = {}
+        State.data.mustAttackDeck = 0
         State.data.copiedItems = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}

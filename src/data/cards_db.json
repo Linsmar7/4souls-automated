@@ -648,11 +648,11 @@
   "08b04f": {
     "almas": 0,
     "ataque": 0,
-    "descricao": "Monstros tem +1. Isso não pode ser atacado. Quando outro monstro morrer, este morre.",
+    "descricao": "Monstros tem +1 de ataque. Isso não pode ser atacado. Quando outro monstro morrer, este morre.",
     "enviadaTTS": true,
     "exp": "GOLD_BOX",
     "nome": "Cabeça da Morte",
-    "notasImplementadas": "Monstros tem +1. Isso não pode ser atacado. Quando outro monstro morrer, este morre.",
+    "notasImplementadas": "Monstros tem +1 de ataque. Isso não pode ser atacado. Quando outro monstro morrer, este morre.",
     "recompensas": {
       "loots": 1
     },
@@ -2248,6 +2248,9 @@
     "exp": "BASE_GAME",
     "nome": "Espreitador",
     "notasImplementadas": "Quando ele morrer, procure no deck de monstros uma carta chamada \"O Inchado\" e coloque-a em um slot ativo. Embaralhe o deck de monstros",
+    "recompensas": {
+      "tesouros": 1
+    },
     "revisada": true,
     "rolagem": 4,
     "tags": [

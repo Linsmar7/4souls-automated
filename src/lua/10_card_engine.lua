@@ -2072,21 +2072,6 @@ do
             FS4.Notifier.notify({ category = "TRIGGER", title = "Papeis do Divorcio: " .. FS4.Config.getColorName(tgt) .. " deu " .. tostring(halfC) .. "c e " .. tostring(halfL) .. " Loot(s)!", reason = "Motivo: Metade das moedas, metade dos Loots e 1 item transferidos.", color = ownerColor })
             return true
 
-        elseif kind == "stealSoulFromPlayer" then
-            local tgt = targetColor or ownerColor
-            if type(PONTOS) == "table" and PONTOS[tgt] then
-                for idx = 17, 20 do
-                    local pt = PONTOS[tgt][idx]
-                    local sc = pt and FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.2) or nil
-                    if FS4.TableAPI.isValid(sc) and FS4.BonusSouls and FS4.BonusSouls.awardCard then
-                        FS4.BonusSouls.awardCard(sc, ownerColor, "Alma roubada de " .. FS4.Config.getColorName(tgt) .. "!")
-                        return true
-                    end
-                end
-            end
-            FS4.Notifier.warnPlayer(ownerColor, "Sem Almas", FS4.Config.getColorName(tgt) .. " nao possui Almas para roubar.")
-            return true
-
         elseif kind == "setTopRoll" then
             local top = FS4.Stack and FS4.Stack.peek() or nil
             if top and top.type == "ROLAGEM" then
@@ -2257,10 +2242,8 @@ do
                             if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
                                 local g = obj.getGUID()
                                 if not seen[g] then
-                                    local db = FS4.CardsDB and FS4.CardsDB[g] or nil
-                                    local n = FS4.TableAPI.getCardDisplayName(obj, "Maldicao")
-                                    local low = n:lower()
-                                    if (db and db.tipo == "MALDICAO") or obj.hasTag("M_CURSE") or low:find("maldi", 1, true) or low:find("curse", 1, true) then
+                                    local n = FS4.TableAPI.getCardDisplayName(obj, "")
+                                    if FS4.Combat.isCurse(g, n, obj) then
                                         seen[g] = true
                                         table.insert(curses, { guid = g, name = n, owner = pColor })
                                     end
@@ -3061,6 +3044,11 @@ do
     end
 
     function CardEngine.closeTargetPicker(ownerColor)
+        local open = FS4.State.data.pendingTargets and FS4.State.data.pendingTargets[ownerColor]
+        if open and open.effect and open.effect.mustChoose then
+            FS4.Notifier.warnPlayer(ownerColor, "Escolha obrigatoria", tostring(open.cardName) .. " Escolha um jogador para continuar.")
+            return
+        end
         if FS4.State.data.pendingTargets then
             FS4.State.data.pendingTargets[ownerColor] = nil
         end

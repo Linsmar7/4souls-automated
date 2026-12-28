@@ -227,10 +227,62 @@ do
         return list
     end
 
+    -- Escolher um jogador que tenha o que dar ("soul" = alma, "item" = item nao eterno). false = ninguem tem
+    function CardEngine.pickVictimWith(what, color, title, effect)
+        local victims = {}
+        for _, p in ipairs(FS4.State.data.activePlayers or {}) do
+            local has = false
+            if what == "soul" then
+                has = #soulsOf(p) > 0
+            else
+                for _, it in ipairs(FS4.Combat.getDestroyableItems(p)) do if not FS4.Combat.isCurse(it.guid, it.name) then has = true end end
+            end
+            if p ~= color and has then table.insert(victims, p) end
+        end
+        if #victims == 0 then
+            say("TRIGGER", title:gsub(" — .*$", "") .. ": nenhum outro jogador tem " .. (what == "soul" and "alma" or "item para roubar"), "Nada acontece.", color)
+            return false
+        end
+        effect.onlyColors = victims
+        return CardEngine.openTargetPicker(color, title, effect, "chooseOtherPlayer")
+    end
+
+    -- O Cordeiro: quem da (ownerColor) escolhe qual alma entregar
+    KINDS.giveChosenSoul = function(effect, victim, cardName)
+        local dest, opts = effect.casterColor, {}
+        cardName = cardName:gsub(" — .*$", "")
+        for _, soul in ipairs(soulsOf(victim)) do
+            table.insert(opts, { label = "Dar: " .. soul.name, kind = "handOverSoul", targetGuid = soul.guid, destColor = dest, onClose = true })
+        end
+        if #opts == 0 then return true end
+        if #opts == 1 then return CardEngine.executeEffect(opts[1], victim, cardName) end
+        return CardEngine.openChoiceModal(victim, cardName .. " — Dar 1 alma para " .. FS4.Config.getColorName(dest), opts)
+    end
+
+    KINDS.handOverSoul = function(effect, victim, cardName)
+        return CardEngine.executeEffect({ kind = "stealSoulGuid", targetGuid = effect.targetGuid, victimColor = victim }, effect.destColor, cardName)
+    end
+
+    -- Monstro Encantado: a carta esperou no descarte (que pode ter voltado para o baralho)
+    KINDS.gainDeadSoul = function(effect, winner, cardName)
+        cardName = cardName:gsub(" — .*$", "")
+        local function award(card) FS4.BonusSouls.awardCard(card, winner, cardName .. ": o jogador ativo escolheu quem ganha.") end
+        if FS4.TableAPI.withCard(effect.soulGuid, "MONSTER", award) then return true end
+        FS4.TableAPI.ensureDeckAvailable("MONSTER", function()
+            FS4.DeckLook.hold("MONSTER", 1)
+            FS4.DeckLook.takeFromDeck("MONSTER", effect.soulGuid, award, function() FS4.DeckLook.hold("MONSTER", -1) end)
+        end)
+        return true
+    end
+
+    -- Escolhas das cartas que procuram no baralho de monstros ao morrer (09b_monsters_extra)
+    KINDS.searchedCard = function(effect) return FS4.MonstersExtra.onSearchPicked(effect.targetGuid) end
+    KINDS.searchedToSlot = function(effect) return FS4.MonstersExtra.onSearchPicked(effect.targetGuid, effect.slotId) end
+
     KINDS.stealChosenSoul = function(effect, victim, cardName)
         local thief, opts = effect.casterColor, {}
         for _, soul in ipairs(soulsOf(victim)) do
-            table.insert(opts, { label = "Roubar: " .. soul.name, kind = "stealSoulGuid", targetGuid = soul.guid, victimColor = victim, onClose = true })
+            table.insert(opts, { label = "Roubar: " .. soul.name, kind = "stealSoulGuid", targetGuid = soul.guid, victimColor = victim, destroyGuid = effect.destroyGuid, onClose = true })
         end
         if #opts == 0 then
             say("TRIGGER", cardName .. ": " .. FS4.Config.getPlayerLabel(victim) .. " nao tem alma para roubar", "Nenhuma alma na mesa.", thief)
@@ -241,14 +293,20 @@ do
     end
 
     KINDS.stealSoulGuid = function(effect, thief)
-        local reason = "Alma roubada de " .. FS4.Config.getPlayerLabel(effect.victimColor) .. "."
+        local reason = "Alma recebida de " .. FS4.Config.getPlayerLabel(effect.victimColor) .. "."
+        -- "Se fizer isso, destrua esta carta" (Pa da Mamae): so quando a alma mudou mesmo de dono
+        local function take(card)
+            if not FS4.BonusSouls.awardCard(card, thief, reason) then return false end
+            if effect.destroyGuid then
+                CardEngine.executeEffect({ kind = "destroyCardGuid", targetGuid = effect.destroyGuid, itemOwnerColor = thief }, thief, FS4.CardsDB[effect.destroyGuid].nome)
+            end
+            return true
+        end
         for _, soul in ipairs(soulsOf(effect.victimColor)) do
             if soul.guid == effect.targetGuid then
-                if soul.card then return FS4.BonusSouls.awardCard(soul.card, thief, reason) end
+                if soul.card then return take(soul.card) end
                 local p = soul.pile.getPosition()
-                soul.pile.takeObject({ guid = soul.guid, position = { p.x, p.y + 2, p.z }, smooth = false, callback_function = function(card)
-                    FS4.BonusSouls.awardCard(card, thief, reason)
-                end })
+                soul.pile.takeObject({ guid = soul.guid, position = { p.x, p.y + 2, p.z }, smooth = false, callback_function = take })
                 return true
             end
         end
@@ -349,9 +407,31 @@ do
     -- "Quando voce ganhar ou comprar isto": Remedios da Mamae e Bomba Bob
     local ON_GAIN = { ["4680f5"] = "PILULA", ["6dbceb"] = "BOMBA" }
 
+    -- "Isso entra no jogo desativado"
+    local ENTERS_DEACTIVATED = { "99e4f7" }
+
+    local function checkEntersDeactivated(d)
+        for _, guid in ipairs(ENTERS_DEACTIVATED) do
+            local card = getObjectFromGUID(guid)
+            local owner = FS4.TableAPI.isValid(card) and FS4.CardButtons.findCardOwner(card) or nil
+            if FS4.Config.isValidPlayerColor(owner) then
+                if not d.gainedItems[guid] then
+                    -- Espera a carta pousar: a animacao de compra termina com ela em pe
+                    Wait.time(function()
+                        if FS4.TableAPI.isValid(card) then card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, 0 }, false, false) end
+                    end, 1)
+                end
+                d.gainedItems[guid] = owner -- trocar de dono nao e entrar em jogo de novo
+            elseif not FS4.TableAPI.isValid(card) then
+                d.gainedItems[guid] = nil -- voltou para um monte. So levantada da mesa, continua em jogo
+            end
+        end
+    end
+
     function CardEngine.checkGainedItems()
         local d = FS4.State.data
         if not d.started then return end
+        checkEntersDeactivated(d)
         if type(d.gainedItems) ~= "table" then d.gainedItems = {} end
         for guid, match in pairs(ON_GAIN) do
             for _, color in ipairs(d.activePlayers or {}) do

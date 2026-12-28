@@ -222,9 +222,11 @@ do
         ["99e4f7"] = { -- Pa da Mamae
             active = true,
             onActivate = function(ctx)
-                local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
-                if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "TREASURE", false) end
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Pa da Mamae — Roubar 1 Alma de:", { kind = "stealSoulFromPlayer", amount = 1 }, "chooseOtherPlayer")
+                -- So e destruida se a alma for mesmo roubada
+                local shovel = ctx.guid or "99e4f7"
+                if not FS4.CardEngine.pickVictimWith("soul", ctx.ownerColor, "Pa da Mamae — Roubar 1 alma de:", { kind = "stealChosenSoul", destroyGuid = shovel }) then
+                    FS4.CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = shovel }, ctx.ownerColor, "Pa da Mamae")
+                end
             end
         },
         ["a1d84e"] = { -- Heranca
