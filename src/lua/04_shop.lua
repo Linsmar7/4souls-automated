@@ -143,6 +143,7 @@ do
         if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
             FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
         end
+        FS4.State.data.shopItemsBought[playerColor] = true
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
         end
@@ -202,7 +203,8 @@ do
         end
         local price = math.max(0, basePrice - discount)
         local usedCreditCard = false
-        if FS4.State.data.freeShopBuyThisTurn and FS4.State.data.freeShopBuyThisTurn[playerColor] then
+        -- O Cartao de credito ("SHOP") so vale para um item da Loja; a Sala vale para qualquer compra
+        if FS4.State.data.freeShopBuyThisTurn[playerColor] == true then
             price = 0
             usedCreditCard = true
             table.insert(discSources, "Cartao de Credito (0c)")

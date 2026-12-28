@@ -184,7 +184,7 @@ end)
 local ITEM -- um item que ativa, sem efeito no combate
 local function ativa(M, cor) ITEM = ITEM or "33bd1b" for g, c in pairs(M.G.FS4.CardsDB) do if c.tipo == "TESOURO" and c.subtipo == "ATIVO" and M.G.FS4.CardButtons.isActivatable(g) and c.nome == "O D20" then ITEM = g end end
     local o = M.darItem(cor, 4, ITEM) M.passar(2) M.girar(o, cor) M.passar(1) return o end
-local function pers(M, cor) for g in pairs(M.G.PERSONAGENS) do local p = M.G.PONTOS[cor][1] local o = M.trazer(g, { p[1], 1.9, p[3] }, M.G.FS4.Config.COLOR_INFO[cor].rotY) M.passar(2) M.girar(o, cor) M.passar(1) return end end
+local function pers(M, cor) for _, g in ipairs({ "783629" }) do local p = M.G.PONTOS[cor][1] local o = M.trazer(g, { p[1], 1.9, p[3] }, M.G.FS4.Config.COLOR_INFO[cor].rotY) M.passar(2) M.girar(o, cor) M.passar(1) return end end
 T("Gurdy Jr.: quem o ataca sofre 1 ao ativar um item", function(M) daVida(M, "Blue", 9) por(M, 1, GURDY) luta(M) ativa(M, "Blue") eq(vida(M, "Blue"), 8, "Blue") eq(pilha(M) > 0, true, "o item foi para a Pilha") end)
 T("Gurdy Jr.: sem luta contra ele, ou outro jogador ativando, nada", function(M, FS4)
     daVida(M, "Blue", 9) daVida(M, "Red", 9) por(M, 1, GURDY) por(M, 2, COMUM) luta(M, 2) ativa(M, "Blue") eq(vida(M, "Blue"), 9, "lutando com outro") FS4.Combat.endCombat("x", true) FS4.Stack.clearAll("Blue") luta(M, 1) M.trazer(ITEM, { 0, 2, 60 }) M.passar(1.5) ativa(M, "Red") eq(vida(M, "Red"), 9, "Red") eq(vida(M, "Blue"), 9, "Blue")

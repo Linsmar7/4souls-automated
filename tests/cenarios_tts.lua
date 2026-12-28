@@ -699,6 +699,53 @@ local CENARIOS = {
         escolher(4) escolher(1) esperar(2)
         eq(#mao("Blue"), 5, "mao")
     end },
+    -- Etapa 8b: loots
+    { "Dois loots na Pilha viram um monte, e os dois chegam ao descarte", function()
+        for _, g in ipairs({ "f84102", "4206ed" }) do
+            pegar(g, { 60, 3, 60 }) esperar(1) S.lootPlaysRemaining = 2
+            FS4.CardButtons.playLootFromHand(getObjectFromGUID(g), "Blue") esperar(2)
+        end
+        resolver() resolver() esperar(3)
+        local pilha, achou = FS4.TableAPI.getDiscardObject("LOOT"), 0
+        for _, x in ipairs(pilha.type == "Deck" and pilha.getObjects() or {}) do if x.guid == "f84102" or x.guid == "4206ed" then achou = achou + 1 end end
+        eq(achou, 2, "cartas no descarte de Loot")
+    end },
+    { "Alma Perdida vira alma, e O Sol vai para o fundo do baralho", function()
+        local antes = FS4.TableAPI.countPlayerSouls("Blue")
+        for _, g in ipairs({ "16f3be", "c68ee3" }) do
+            pegar(g, { 60, 3, 60 }) esperar(1) S.lootPlaysRemaining = 2
+            FS4.CardButtons.playLootFromHand(getObjectFromGUID(g), "Blue") esperar(2) resolver() esperar(3)
+        end
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), antes + 1, "almas")
+        eq(S.extraTurnForColor, "Blue", "turno extra") S.extraTurnForColor = nil
+        local cartas = FS4.TableAPI.getDeckObject("LOOT").getObjects()
+        eq(cartas[#cartas].guid, "c68ee3", "carta do fundo")
+        tirar("16f3be")
+    end },
+    { "Sacola do Almoco: o ponto da +1 de vida no coracao, e a vida sai junto com ele", function()
+        darItem("Blue", 4, "e53888")
+        FS4.CardEngine.executeEffect({ kind = "destroyCardGuid", targetGuid = "e53888", itemOwnerColor = "Blue" }, "Blue", "teste") esperar(3)
+        eq(mostra("Blue", "Vida"), "3", "coracao com o ponto")
+        FS4.CustomCards.setCounters("e53888", 0) esperar(3)
+        eq(mostra("Blue", "Vida"), "2", "coracao sem o ponto")
+        tirar("e53888")
+    end },
+    { "Joker com 12 cartas: tres fileiras de copias e doze linhas na janela", function()
+        esvaziarMao("Red")
+        FS4.TableAPI.drawLootToPlayer("Red", 12, nil, true) esperar(8)
+        FS4.CardEngine.KINDS.stealHandLoot({ casterColor = "Blue" }, "Red", "Joker") esperar(3)
+        eq(#S.looks.Blue.cards, 12, "cartas mostradas")
+        eq(UI.getAttribute("fs4_look_row_Blue_12", "active"):lower(), "true", "linha 12 da janela")
+        FS4_UI_LookConfirm(Player.Blue, nil, "fs4_look_ok_Blue") esperar(2)
+        eq(#mao("Red"), 12, "mao de quem foi olhado") esvaziarMao("Red")
+    end },
+    { "Limite de 10 cartas: passar a vez com 12 abre a janela e o descarte sai da mao", function()
+        esvaziarMao("Blue")
+        FS4.TableAPI.drawLootToPlayer("Blue", 12, nil, true) esperar(8)
+        FS4.Loots.handLimit("Blue") esperar(1)
+        escolher(1) esperar(1) escolher(1) esperar(2)
+        eq(#mao("Blue"), 10, "mao") eq(S.pendingChoices.Blue, nil, "janela") esvaziarMao("Blue")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)

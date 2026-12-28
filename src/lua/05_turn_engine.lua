@@ -343,7 +343,6 @@ do
         end
 
         -- 3. Checar limite de mao. Maldicao das Maozinhas: 2 cartas, "no final de cada turno" (tambem no dos outros)
-        local handLimit = FS4.Config.HAND_LIMIT
         local tinyHands = {}
         for _, c in ipairs(#FS4.State.data.activePlayers > 0 and FS4.State.data.activePlayers or { endingColor }) do
             if FS4.CardEngine.hasBoardGuid(c, "b00de2") then
@@ -351,17 +350,7 @@ do
                 guard("Maldicao das Maozinhas", FS4.CardEngine.executeEffect, { kind = "discardDownTo", limit = 2 }, c, "Maldicao das Maozinhas")
             end
         end
-        local handCount = FS4.TableAPI.getHandCount(endingColor)
-        if handCount > handLimit and not tinyHands[endingColor] then
-            local excess = handCount - handLimit
-            FS4.Notifier.notify({
-                category = "AVISO",
-                title = "Limite de Mao Excedido — " .. FS4.Config.getPlayerLabel(endingColor),
-                reason = "Motivo: Voce terminou com " .. tostring(handCount) .. " cartas (limite " ..
-                         tostring(handLimit) .. "). Descarte " .. tostring(excess) .. " carta(s).",
-                color = endingColor
-            })
-        end
+        if not tinyHands[endingColor] then guard("Limite de cartas na mao", FS4.Loots.handLimit, endingColor) end
 
         -- Maldicao do Impulso (1eb7e5): no fim do turno, desativa todos os itens e o personagem!
         if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(endingColor, "1eb7e5") then
@@ -519,26 +508,43 @@ do
     -- Segue a End Phase oficial: se um monstro morreu no turno e Salas estao
     -- ligadas, pergunta se deseja Trocar ou Manter a Sala antes de passar!
     -- ------------------------------------------------------------------------
+    -- Comeca o turno de alguem fora da ordem do TTS
+    local function beginTurnOf(color, current, healedMonsters)
+        if type(encerrarTurnoIsaac) == "function" then encerrarTurnoIsaac() end
+        Wait.frames(function()
+            if type(iniciarTurnoIsaac) == "function" then iniciarTurnoIsaac(color) end
+            TurnEngine.onTurnStart(color, current, healedMonsters)
+            if Turns.enable and Turns.turn_color ~= color then Turns.turn_color = color end
+        end, 5)
+    end
+
     -- XIX. O Sol: se houver turno extra agendado, inicia-o e devolve true
     local function startExtraTurnIfAny(current, healedMonsters)
         local extraColor = FS4.State.data.extraTurnForColor
         if not extraColor or not FS4.Config.isValidPlayerColor(extraColor) then return false end
-        FS4.State.data.extraTurnForColor = nil
+        local d = FS4.State.data
+        d.extraTurnForColor = d.extraTurnQueue[1] and table.remove(d.extraTurnQueue, 1) or nil
+        -- Depois do extra, a vez segue de quem estava jogando: quem usou O Sol fora da vez nao perde o turno normal
+        d.extraTurnFrom = d.extraTurnFrom or current
         FS4.Notifier.notify({
             category = "TURNO",
             title = "TURNO EXTRA para " .. FS4.Config.getPlayerLabel(extraColor) .. " (XIX. O Sol)!",
-            reason = "Motivo: Efeito de turno extra ativado — mantendo o turno com " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
+            reason = "Motivo: Efeito de turno extra ativado: agora joga " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
             color = extraColor
         })
-        if type(encerrarTurnoIsaac) == "function" then encerrarTurnoIsaac() end
-        Wait.frames(function()
-            if type(iniciarTurnoIsaac) == "function" then iniciarTurnoIsaac(extraColor) end
-            TurnEngine.onTurnStart(extraColor, current, healedMonsters)
-            if Turns.enable and Turns.turn_color ~= extraColor then
-                Turns.turn_color = extraColor
-            end
-        end, 5)
+        beginTurnOf(extraColor, current, healedMonsters)
         return true
+    end
+
+    -- Acabou um turno extra de quem nao estava na vez: devolve quem joga agora pela ordem da mesa
+    -- (nil = a ordem do TTS ja esta certa)
+    local function nextAfterExtra(current)
+        local d = FS4.State.data
+        local from = d.extraTurnFrom
+        d.extraTurnFrom = nil
+        if not from or from == current then return nil end
+        local nextColor = FS4.Combat.playersAfter(from)[1]
+        return nextColor ~= FS4.Combat.playersAfter(current)[1] and nextColor or nil
     end
 
     function TurnEngine.completePassTurnAfterRoom(current)
@@ -553,6 +559,8 @@ do
 
         local healedMonsters = TurnEngine.runEndOfTurn(current)
         if startExtraTurnIfAny(current, healedMonsters) then return end
+        local after = nextAfterExtra(current)
+        if after then return beginTurnOf(after, current, healedMonsters) end
 
         -- Atualiza lista de jogadores caso alguem tenha entrado ou saido no multiplayer
         local seated = FS4.TableAPI.getSeatedColors()
@@ -650,6 +658,11 @@ do
     end
 
     function TurnEngine.useLootPlay(playerColor)
+        local silenced = FS4.State.data.silencedExceptColor
+        if silenced and silenced ~= playerColor then
+            FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
+            return
+        end
         local deducted = FS4.Stack.spendLootPlay(playerColor)
         if FS4.Stack and FS4.Stack.push then
             FS4.Stack.push({
@@ -731,6 +744,8 @@ do
                 if d.extraTurnForColor and startExtraTurnIfAny(prevColor, TurnEngine.runEndOfTurn(prevColor)) then
                     return
                 end
+                local after = nextAfterExtra(prevColor)
+                if after then return beginTurnOf(after, prevColor, TurnEngine.runEndOfTurn(prevColor)) end
             end
         end
 

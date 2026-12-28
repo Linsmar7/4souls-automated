@@ -234,7 +234,7 @@ do
                 if isTurn then
                     if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Colar do Guppy", true) end
                     if FS4.Stack and FS4.Stack.clearAll then FS4.Stack.clearAll(pColor) end
-                    Wait.time(function() FS4.TurnEngine.passTurn(pColor) end, 0.45)
+                    Wait.time(function() FS4.TurnEngine.passTurn(pColor, true) end, 0.45)
                 end
                 return false
             end
@@ -267,7 +267,7 @@ do
                         FS4.Stack.clearAll(pColor)
                     end
                     Wait.time(function()
-                        FS4.TurnEngine.passTurn(pColor)
+                        FS4.TurnEngine.passTurn(pColor, true)
                     end, 0.45)
                 end
                 return false

@@ -71,7 +71,7 @@ do
         local left = {}
         if (tonumber(d.lootPlaysRemaining) or 0) > 0 then table.insert(left, "jogue Loot") end
         if (tonumber(d.shopBuysRemaining) or 0) > 0 then table.insert(left, "compre") end
-        if (tonumber(d.attacksRemaining) or 0) > 0 or FS4.TreasuresExtra.hasUnlimitedAttacks(d.activeColor) then table.insert(left, "ataque") end
+        if (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(d.activeColor) then table.insert(left, "ataque") end
         if #left == 0 then return "Passe o turno", true end
         return "Pode: " .. table.concat(left, ", ")
     end
@@ -498,7 +498,7 @@ do
     end
 
     -- Janela de olhar cartas (10d_deck_look)
-    local LOOK_ROWS = 10
+    local LOOK_ROWS = 15
     function HUD.refreshLookForColor(color)
         if not FS4.Config.isValidPlayerColor(color) then return end
         local look = (FS4.State.data.looks or {})[color]

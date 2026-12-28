@@ -4,8 +4,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "cancelou o próximo item da pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade ativada ou comprada de um item, ou um loot sendo jogado",
+        "kind": "cancelItemOrLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -605,7 +605,8 @@
       {
         "after": {
           "kind": "discardMonsterOrRoom",
-          "amount": 1
+          "amount": 1,
+          "onlyMonster": true
         },
         "amount": 5,
         "decks": [
@@ -846,7 +847,7 @@
         "desc": "rerolagem de dado",
         "kind": "rerollNextOnStack",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -1064,8 +1065,8 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "ganhou 2 de vida",
-        "kind": "preventDamage",
+        "desc": "+2 de vida até o fim do turno",
+        "kind": "addTempLife",
         "mode": "simple",
         "target": "choosePlayer",
         "trigger": "onResolve"
@@ -1120,7 +1121,7 @@
         "desc": "dobra a quantidade de moedas",
         "kind": "doubleCoins",
         "mode": "simple",
-        "target": "self",
+        "target": "choosePlayer",
         "trigger": "onResolve"
       }
     ],
@@ -1485,7 +1486,7 @@
           {
             "amount": 1,
             "desc": "Cancele o efeito de um loot na Pilha",
-            "kind": "cancelNextOnStack",
+            "kind": "cancelLoot",
             "max": 2,
             "min": 1,
             "target": "self"
@@ -1500,8 +1501,8 @@
           },
           {
             "amount": 1,
-            "desc": "Confira o efeito 5-6 na carta Pilulas!",
-            "kind": "reminder",
+            "desc": "Nada acontece",
+            "kind": "nothing",
             "max": 6,
             "min": 5,
             "target": "self"
@@ -2308,7 +2309,7 @@
       {
         "amount": 1,
         "desc": "previne 1 de dano",
-        "kind": "addTempLife",
+        "kind": "preventDamage",
         "mode": "simple",
         "target": "choosePlayer",
         "trigger": "onResolve"
@@ -2540,7 +2541,7 @@
       {
         "amount": 1,
         "desc": "Copia a habilidade ativar de um item escolhido",
-        "kind": "copyActivatedItem",
+        "kind": "copyTapAbility",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -2566,7 +2567,7 @@
         "desc": "item recarregado",
         "kind": "rechargeChosenItem",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -2777,8 +2778,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Destrua 1 item; dono ganha 1 item da loja",
-        "kind": "destroyItemAndGainShop",
+        "desc": "Destrói 1 item; o dono pode roubar 1 item da loja",
+        "kind": "markedDie",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -3875,8 +3876,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "cancelou o próximo item da pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade ativada ou comprada de um item, ou um loot sendo jogado",
+        "kind": "cancelItemOrLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -4344,7 +4345,7 @@
       {
         "amount": 1,
         "desc": "previne 1 de dano",
-        "kind": "addTempLife",
+        "kind": "preventDamage",
         "mode": "simple",
         "target": "choosePlayer",
         "trigger": "onResolve"
@@ -4567,7 +4568,7 @@
       {
         "amount": 1,
         "desc": "previne 1 de dano",
-        "kind": "addTempLife",
+        "kind": "preventDamage",
         "mode": "simple",
         "target": "choosePlayer",
         "trigger": "onResolve"
@@ -6054,7 +6055,7 @@
         "desc": "rerolagem de dado",
         "kind": "rerollNextOnStack",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -7979,7 +7980,7 @@
       {
         "amount": 1,
         "desc": "Ataques ilimitados ao deck de monstros ate o fim do turno",
-        "kind": "unlimitedTopDeckAttacks",
+        "kind": "goldenKey",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -7998,6 +7999,7 @@
     "tipo": "LOOT"
   },
   "7bcb46": {
+    "descricao": "Ganhe 1c, então recarregue um item.",
     "efeitos": [
       {
         "amount": 1,
@@ -8668,7 +8670,7 @@
       {
         "amount": 1,
         "desc": "Destrua 1 item e substitua pelo topo do deck de tesouros",
-        "kind": "rerollItem",
+        "kind": "rerollAnyItem",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -10275,7 +10277,7 @@
         "desc": "rerolagem de dado",
         "kind": "rerollNextOnStack",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -10315,7 +10317,7 @@
       {
         "amount": 1,
         "desc": "Termine o turno e cancele tudo que nao se resolveu",
-        "kind": "theFoolEndTurn",
+        "kind": "foolEndTurn",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -12166,8 +12168,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "cancelou o próximo item da pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade ativada ou comprada de um item, ou um loot sendo jogado",
+        "kind": "cancelItemOrLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -13673,7 +13675,7 @@
           {
             "amount": 1,
             "desc": "+1 de vida até o fim do turno",
-            "kind": "preventDamage",
+            "kind": "addTempLife",
             "max": 4,
             "min": 3,
             "target": "self"
@@ -14271,7 +14273,7 @@
           {
             "amount": 1,
             "desc": "Rerole novamente um item",
-            "kind": "rerollItem",
+            "kind": "rerollAnyItem",
             "max": 4,
             "min": 3,
             "target": "self"
@@ -14322,7 +14324,7 @@
       {
         "amount": 1,
         "desc": "+1 ou -1 em um numero no texto/rolagem (min 1, max 6)",
-        "kind": "magicMarker",
+        "kind": "numberMarker",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -14687,7 +14689,7 @@
           {
             "amount": 3,
             "desc": "3 de dano para todos",
-            "kind": "damageAllPlayers",
+            "kind": "dealDamage",
             "max": 3,
             "min": 3,
             "target": "allPlayers"
@@ -15236,9 +15238,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "amountExpr": "handCount",
-        "desc": "dobrou quantidade de loot de outro jogador",
-        "kind": "drawLoot",
+        "desc": "Compra tantos loots quantas cartas há na mão do escolhido",
+        "kind": "lootLikeHand",
         "mode": "simple",
         "target": "chooseOtherPlayer",
         "trigger": "onResolve"
@@ -16053,6 +16054,7 @@
     "tipo": "SALA"
   },
   "eb5607": {
+    "descricao": "Ganhe 3c",
     "efeitos": [
       {
         "amount": 3,
@@ -16271,7 +16273,7 @@
         "desc": "rerolagem de dado",
         "kind": "rerollNextOnStack",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -17081,8 +17083,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "cancelou o próximo item da pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade ativada ou comprada de um item, ou um loot sendo jogado",
+        "kind": "cancelItemOrLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -17326,8 +17328,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cancele o efeito de item ou loot na Pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade ativada ou comprada de um item, ou um loot sendo jogado",
+        "kind": "cancelItemOrLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"

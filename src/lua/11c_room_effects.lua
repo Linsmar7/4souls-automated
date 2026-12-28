@@ -232,13 +232,13 @@ do
     KINDS.discardDownTo = function(effect, color, cardName)
         local hand = FS4.Combat.getHandLootCards(color)
         if #hand <= effect.limit then return true end
-        if FS4.CardEngine.hasBoardEffect(color, "greedProtection") then
+        if not effect.isRule and FS4.CardEngine.hasBoardEffect(color, "greedProtection") then
             say("TRIGGER", "Costela do Greed impediu descarte de " .. label(color) .. "!", "Habilidades nao podem fazer descartar loot (" .. cardName .. ").", color)
             return true
         end
         local opts = {}
         for _, h in ipairs(hand) do
-            table.insert(opts, { label = "Descartar: " .. h.name, kind = "discardDownToCard", targetGuid = h.guid, limit = effect.limit, onClose = true })
+            table.insert(opts, { label = "Descartar: " .. h.name, kind = "discardDownToCard", targetGuid = h.guid, limit = effect.limit, isRule = effect.isRule, onClose = not effect.isRule or nil, mustChoose = effect.isRule })
         end
         return FS4.CardEngine.openChoiceModal(color, cardName .. " — Descarte ate ter " .. tostring(effect.limit), opts)
     end
@@ -252,7 +252,7 @@ do
         if inHand then FS4.CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = effect.targetGuid }, color, cardName) end
         if #hand - (inHand and 1 or 0) > effect.limit then
             -- A carta leva um instante para sair da mao
-            Wait.time(function() KINDS.discardDownTo({ limit = effect.limit }, color, cardName) end, 0.4)
+            Wait.time(function() KINDS.discardDownTo({ limit = effect.limit, isRule = effect.isRule }, color, cardName) end, 0.4)
         end
         return true
     end

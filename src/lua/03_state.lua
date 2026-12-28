@@ -88,6 +88,10 @@ do
             eternalItemsThisTurn = {},
             holyCardPreventDeath = {},
             freeShopBuyThisTurn = {},
+            shopItemsBought = {},       -- [cor] = ja comprou um item da Loja neste turno (Cartao de credito)
+            markedNumbers = {},         -- [guid] = numeros mudados pelo Marcador magico ate o fim do turno
+            freeDeckAttacks = false,    -- Chave de ouro: ataques ao baralho sem limite
+            extraTurnQueue = {},        -- turnos extras alem do primeiro
             cardCounters = {},
             shopSlotsCount = FS4.Config.DEFAULT_SHOP_SLOTS,
             monsterSlotsCount = FS4.Config.DEFAULT_MONSTER_SLOTS,
@@ -191,7 +195,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -308,6 +312,9 @@ do
         State.data.eternalItemsThisTurn = {}
         State.data.holyCardPreventDeath = {}
         State.data.freeShopBuyThisTurn = {}
+        State.data.shopItemsBought = {}
+        State.data.markedNumbers = {}
+        State.data.freeDeckAttacks = false
     end
 
     FS4.State = State

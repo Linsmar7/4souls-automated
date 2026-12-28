@@ -321,6 +321,8 @@ do
         return list
     end
 
+    CardEngine.soulsOf = soulsOf
+
     -- Escolher um jogador que tenha o que dar ("soul" = alma, "item" = item nao eterno). false = ninguem tem
     function CardEngine.pickVictimWith(what, color, title, effect)
         local victims = {}

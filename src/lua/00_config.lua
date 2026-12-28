@@ -102,6 +102,7 @@ do
     Config.DEFAULT_MONSTER_SLOTS = 2
     Config.DEFAULT_SHOP_PRICE = 10
     Config.HAND_LIMIT = 10
+    Config.LOOT_PLAY_POS = { x = 1.71, y = 1.60, z = -2.95 } -- onde ficam os loots que estao na Pilha
     Config.DEFAULT_WIN_SOULS = 4
 
     -- UI

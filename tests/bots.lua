@@ -1,6 +1,6 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens ou iniciais] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens, iniciais ou loots] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
@@ -25,6 +25,13 @@ local INICIAIS = ARGS[5] == "iniciais" and {
         "5a80ae", "6436b0", "682df3", "792bca", "815fce", "852559", "86c5d3", "8b9c0c", "8cef47", "8d4f7f", "ac3925", "acd5b0", "bbd0de", "c03bce",
         "c5b8ac", "d20745", "da4c4a", "df4482", "e3aec6", "e99d5a", "eaca10", "ee1a69", "eeeffc", "f37e11", "f8399f", "fc0b0f" }
 }
+-- "loots": as cartas da etapa 8b (sem as moedas) se revezam na mao dos bots, que jogam mais loots, tambem em resposta
+local LOOTS = ARGS[5] == "loots" and { "004a27", "01700c", "023ffc", "03f9eb", "07d3a3", "08034b", "0a864c", "0af1f9", "0c0cca", "0c2043", "0dff93", "0f1985",
+    "15186d", "16033c", "167b6f", "16f3be", "1cc810", "1ec42e", "238b4c", "27b7c0", "28cdbb", "294a4d", "2c81f6", "329ab1", "3525af", "37aa83", "41b698", "4c674d", "4cae7a",
+    "4da4b2", "57417c", "595985", "65cffa", "67ed32", "6c412e", "749591", "78ac26", "7b8e1b", "7bcb46", "807ea9", "811c4e", "81a919", "834919", "88e7e3", "8cb65c",
+    "8e088d", "8ff53f", "92f3dd", "9bf3bd", "9c0403", "9c171e", "9dcf56", "a0caea", "a1c887", "a50474", "a8f306", "a9801f", "b6535a", "b81489", "b8a42f", "bb75c6",
+    "c4d22a", "c4f47a", "c68ee3", "c95391", "cc3472", "ccbb2b", "cebd49", "d31c42", "d37f86", "d3dd21", "d4873e", "d50cd2", "d70b39", "dae66c", "db0835", "debc2d",
+    "e037a9", "e53888", "e638e6", "ead2d0", "efb121", "f2b378", "f4e55a", "f72dbb", "f7aa68", "0792fd", "4ff95c", "3e5afa", "1309d2" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -188,9 +195,29 @@ local function partida(semente)
         return false
     end
 
+    -- Modo loots: a mao recebe a proxima carta da lista que ainda estiver no baralho ou no descarte
+    local proximo = LOOTS and (semente * 7) % #LOOTS or 0
+    local function daLoot(c)
+        if FS4.DeckLook.isHeld("LOOT") then return end
+        for _ = 1, #LOOTS do
+            proximo = proximo % #LOOTS + 1
+            local g = LOOTS[proximo]
+            for _, monte in ipairs({ FS4.TableAPI.getDeckObject("LOOT") or {}, FS4.TableAPI.getDiscardObject("LOOT") or {} }) do
+                for _, x in ipairs(monte.tag == "Deck" and monte.getObjects() or {}) do
+                    if x.guid == g then
+                        monte.takeObject({ guid = g, position = { 60, 3, 60 }, smooth = false }) M.passar(0.3) M.obj(g).deal(1, c) M.passar(0.7)
+                        return
+                    end
+                end
+            end
+        end
+    end
+
     local usos = {} -- modo itens: quantas vezes cada tipo de efeito novo agiu
-    if ITENS7 or INICIAIS then
-        for _, nome in ipairs(INICIAIS and { "discardPick", "lootThenDiscard", "preventNextDamage", "abyssPick", "markedDieHit", "stealFromShopPick", "glitchCopy", "bookShareLoot", "gello",
+    if ITENS7 or INICIAIS or LOOTS then
+        for _, nome in ipairs(LOOTS and { "lootLikeHand", "cancelItemOrLoot", "cancelLoot", "rerollRollId", "magicianNumber", "foolEndTurn", "blackHeartProtect", "strengthBuff", "placeTopMonsterAt",
+            "discardSlotCard", "ehwazReplaceMonsters", "emergencyContact", "revivePlace", "rerollItemGuid", "copyTapAbilityOf", "devilDestroyOwnThenSteal", "devilStealPick", "destroySoulGuid", "lostSoul",
+            "freeFirstShopBuyThisTurn", "goldenKey", "theSunExtraTurn", "setGoldTrinketTarget", "numberMarkerApply", "giveCardToLeftPlayer", "putHandCardTopLoot", "discardDownToCard" } or INICIAIS and { "discardPick", "lootThenDiscard", "preventNextDamage", "abyssPick", "markedDieHit", "stealFromShopPick", "glitchCopy", "bookShareLoot", "gello",
             "cancelOwnAttack", "cancelStackItem", "classicRollPick", "classicChooser", "hauntDie", "millDeckPick", "raiseDiscardPick", "vireDeath", "linkedSouls", "mantleProtect", "rechargeCharacter",
             "bargainAnswer", "animaSola", "addPoint", "hyperEnd", "becomeCopy" } or { "keeperSack", "marblesApply", "becomeCopy", "auctionStart", "auctionBid", "detonatorVote", "divorceGive", "debtDestroy", "compost", "mutantSpider", "phdAdjust", "hauntDie" }) do
             local f = FS4.CardEngine.KINDS[nome]
@@ -219,8 +246,10 @@ local function partida(semente)
             -- As vezes alguem responde com um loot antes de resolver
             if r(1, 6) == 1 then
                 local outro = escolhe(jog)
-                local carta = pessoa(outro).getHandObjects()[1]
-                if carta and outro == c and (d.lootPlaysRemaining or 0) > 0 then anota(outro .. " responde com " .. carta.getName()) FS4.CardButtons.playLootFromHand(carta, outro) return end
+                if LOOTS and FS4.Stack.count() < 6 then daLoot(outro) end
+                local naMao = pessoa(outro).getHandObjects()
+                local carta = naMao[LOOTS and #naMao or 1]
+                if carta and (LOOTS and FS4.Stack.count() < 6 or outro == c and (d.lootPlaysRemaining or 0) > 0) then anota(outro .. " responde com " .. carta.getName()) FS4.CardButtons.playLootFromHand(carta, outro) return end
             end
             anota("resolve " .. tostring(topo.title) .. (topo.rollBase and (" [dado " .. topo.rollBase .. "]") or ""))
             -- O numero da carta leva ate 2,5 s para atualizar depois que um item entra na mesa
@@ -244,6 +273,11 @@ local function partida(semente)
         acoes = acoes + 1
         local dado = r(1, 10)
         if (ITENS7 or INICIAIS) and r(1, 2) == 1 then dado = 4 end
+        if LOOTS and r(1, 2) == 1 and FS4.TableAPI.getHandCount(c) < 14 then
+            daLoot(c)
+            d.lootPlaysRemaining = math.max(d.lootPlaysRemaining, 1)
+            dado = 2
+        end
         if acoes > 14 or dado == 1 then
             acoes = 0
             anota("passa a vez")
@@ -257,7 +291,7 @@ local function partida(semente)
             end
         elseif dado <= 3 then
             local mao = pessoa(c).getHandObjects()
-            if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
+            if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = LOOTS and r(1, 3) > 1 and mao[#mao] or escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
         elseif dado <= 5 then
             local i = r(1, 14)
             if ITENS7 and r(1, 3) > 1 then i = r(9, 13) elseif INICIAIS and r(1, 4) > 1 then i = ({ 1, 2, 9, 10, 11, 12 })[r(1, 6)] end
@@ -415,7 +449,7 @@ for s = PRIMEIRA, ULTIMA do
     end
 end
 for regra, sementes in pairs(regras) do print("RESUMO: " .. regra .. " -> " .. #sementes .. " partida(s), sementes " .. table.concat(sementes, " ")) end
-if ITENS7 or INICIAIS then
+if ITENS7 or INICIAIS or LOOTS then
     local t = {}
     for k, n in pairs(usosTotal) do t[#t + 1] = k .. " " .. n end
     table.sort(t)

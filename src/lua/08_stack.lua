@@ -132,6 +132,20 @@ do
         end
     end
 
+    -- Conta uma rolagem deste jogador e devolve o bonus dela: Cancer (so a 1a do turno) e Imperatriz
+    function Stack.takeRollBonus(roller)
+        local d, bonus, notes = FS4.State.data, 0, ""
+        local before = tonumber(d.rollsByColorThisTurn[roller]) or 0
+        d.rollsByColorThisTurn[roller] = before + 1
+        if before == 0 then
+            local first, sources = FS4.CardEngine.getFirstRollOfTurnBonus(roller)
+            if first ~= 0 then bonus, notes = first, " [1a rolagem do turno: " .. table.concat(sources, ", ") .. "]" end
+        end
+        local all = tonumber(d.tempAllRollsBonusByColor[roller]) or 0
+        if all ~= 0 then bonus, notes = bonus + all, notes .. " [Imperatriz/Bonus dados: +" .. tostring(all) .. "]" end
+        return bonus, notes
+    end
+
     -- ------------------------------------------------------------------------
     -- EMPILHAR NOVO ITEM NO TOPO (LIFO)
     -- ------------------------------------------------------------------------
@@ -148,24 +162,9 @@ do
         local rollModInit = tonumber(entry.rollMod) or 0
         local extraDetails = entry.details or ""
 
-        -- Passivo de 1a rolagem de dados do turno (ex: Cancer: +1 na primeira jogada de dados a cada turno!)
-        if entry.type == "ROLAGEM" and FS4.CardEngine and FS4.CardEngine.getFirstRollOfTurnBonus then
-            local roller = entry.ownerColor or d.activeColor or "Blue"
-            d.rollsByColorThisTurn = d.rollsByColorThisTurn or {}
-            local countBefore = tonumber(d.rollsByColorThisTurn[roller]) or 0
-            d.rollsByColorThisTurn[roller] = countBefore + 1
-            if countBefore == 0 then
-                local fBonus, fSources = FS4.CardEngine.getFirstRollOfTurnBonus(roller)
-                if fBonus ~= 0 then
-                    rollModInit = rollModInit + fBonus
-                    extraDetails = extraDetails .. " [1a rolagem do turno: " .. table.concat(fSources, ", ") .. "]"
-                end
-            end
-            local allBonus = (d.tempAllRollsBonusByColor and tonumber(d.tempAllRollsBonusByColor[roller])) or 0
-            if allBonus ~= 0 then
-                rollModInit = rollModInit + allBonus
-                extraDetails = extraDetails .. " [Imperatriz/Bonus dados: +" .. tostring(allBonus) .. "]"
-            end
+        if entry.type == "ROLAGEM" then
+            local bonus, notes = Stack.takeRollBonus(entry.ownerColor or d.activeColor or "Blue")
+            rollModInit, extraDetails = rollModInit + bonus, extraDetails .. notes
         end
 
         local item = {
@@ -241,7 +240,7 @@ do
         local own = {}
         for k, v in pairs(effect) do own[k] = v end
         if not FS4.GroupFights.needsRollChoice(roller) then
-            own.roll = math.random(1, 6)
+            own.roll = clampRoll(math.random(1, 6) + (Stack.takeRollBonus(roller)))
             local res = FS4.CardEngine.executeEffect(own, color, cardName)
             Stack.fireRollHooks(roller, own.roll, tostring(cardName))
             return res
@@ -269,6 +268,15 @@ do
     end
 
     -- Loot resolvido: Trinket vai para a mesa do dono; os demais vao para o descarte
+    -- Loot que saiu da Pilha vai para o descarte, mesmo se tiver virado monte com outro
+    local function discardPlayed(guid)
+        local pile = FS4.TableAPI.getDiscardObject("LOOT")
+        for _, info in ipairs(FS4.TableAPI.isValid(pile) and pile.tag == "Deck" and pile.getObjects() or {}) do
+            if info.guid == guid then return end -- foi solta direto no descarte
+        end
+        FS4.TableAPI.withCard(guid, "LOOT", function(card) FS4.TableAPI.discardCard(card, "LOOT", false) end)
+    end
+
     local function settleResolvedLoot(item)
         local guid = item.cardGuid
         local cardObj = getObjectFromGUID(guid)
@@ -283,8 +291,8 @@ do
                     for _, sec in ipairs({ 0.3, 1 }) do Wait.time(FS4.Combat.refreshAttackCounters, sec) end
                 end
             end)
-        elseif FS4.TableAPI.isValid(cardObj) then
-            FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+        else
+            discardPlayed(guid)
         end
     end
 
@@ -547,10 +555,7 @@ do
         for i, it in ipairs(items) do if it == chosen then at = i end end
         local item = table.remove(items, at)
         if item.type == "LOOT" and item.cardGuid then
-            local cardObj = getObjectFromGUID(item.cardGuid)
-            if FS4.TableAPI.isValid(cardObj) then
-                FS4.TableAPI.discardCard(cardObj, "LOOT", false)
-            end
+            discardPlayed(item.cardGuid)
         end
         local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
 
@@ -572,40 +577,7 @@ do
     local function returnCardToHand(cardGuid, ownerColor)
         if not cardGuid or not FS4.Config.isValidPlayerColor(ownerColor) then return false end
 
-        -- 1. Tenta localizar carta solta na mesa
-        local card = getObjectFromGUID(cardGuid)
-        if FS4.TableAPI.isValid(card) and card.tag == "Card" then
-            pcall(function() card.deal(1, ownerColor) end)
-            return true
-        end
-
-        -- 2. Se ja fundiu no baralho de Descarte de Loots, retira de la e devolve pra mao
-        local discard = FS4.TableAPI.getDiscardObject("LOOT")
-        if FS4.TableAPI.isValid(discard) and discard.tag == "Deck" then
-            local foundInDeck = false
-            for _, info in ipairs(discard.getObjects()) do
-                if info.guid == cardGuid then
-                    foundInDeck = true
-                    break
-                end
-            end
-            if foundInDeck then
-                pcall(function()
-                    discard.takeObject({
-                        guid = cardGuid,
-                        smooth = false,
-                        callback_function = function(taken)
-                            if FS4.TableAPI.isValid(taken) then
-                                taken.deal(1, ownerColor)
-                            end
-                        end
-                    })
-                end)
-                return true
-            end
-        end
-
-        return false
+        return FS4.TableAPI.withCard(cardGuid, "LOOT", function(card) card.deal(1, ownerColor) end)
     end
 
     function Stack.undoTop(clickedByColor)
@@ -697,6 +669,14 @@ do
     -- Limpa toda a Pilha sem resolver (para corrigir acidentes)
     function Stack.clearAll(clickedByColor)
         Stack.cancelAutoResolve(true)
+        -- Loot cancelado vai para o descarte, como em cancelTop
+        local n = 0
+        for _, it in ipairs(Stack.getItems()) do
+            if it.type == "LOOT" and it.cardGuid then
+                Wait.time(function() discardPlayed(it.cardGuid) end, n * 0.3) -- uma por vez: tirar duas do mesmo monte junto falha
+                n = n + 1
+            end
+        end
         FS4.State.data.stack = {}
         FS4.Notifier.notify({
             category = "AVISO",
@@ -842,7 +822,7 @@ do
         -- Aceita soltar diretamente no Descarte de Loots (1.71, 0.00) ou na zona de Jogar (1.71, -2.95)
         local dropPos = obj.getPosition()
         local discardPos = (FS4.Config.DECKS and FS4.Config.DECKS.LOOT and FS4.Config.DECKS.LOOT.discardPos) or { x = 1.71, z = 0.00 }
-        local playZonePos = { x = 1.71, z = -2.95 }
+        local playZonePos = FS4.Config.LOOT_PLAY_POS
         local inDiscard = FS4.TableAPI.distXZ(dropPos, discardPos) <= 2.15
         local inPlayZone = FS4.TableAPI.distXZ(dropPos, playZonePos) <= 1.85
         -- Trinket equipado direto da mao para a propria mesa tambem e uma jogada de Loot

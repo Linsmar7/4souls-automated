@@ -421,7 +421,7 @@ def build_per_color_xml_panels() -> str:
             <Button id="fs4_look_down_{c}_{i}" active="false" class="fs4Btn" preferredWidth="30" onClick="FS4_UI_LookMove">▼</Button>
             <Text id="fs4_look_name_{c}_{i}" color="#FFFFFF" fontSize="13" flexibleWidth="1" alignment="MiddleLeft">Carta</Text>
             <Button id="fs4_look_dest_{c}_{i}" active="false" class="fs4BtnPrimary" preferredWidth="110" onClick="FS4_UI_LookDest"><Text id="fs4_look_dtxt_{c}_{i}" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Topo</Text></Button>
-        </HorizontalLayout>""" for i in range(1, 11))
+        </HorizontalLayout>""" for i in range(1, 16))
         blocks.append(f"""<!-- Janela Individual de Olhar Cartas ({c}) -->
 <Panel id="fs4_look_panel_{c}"
        active="false"

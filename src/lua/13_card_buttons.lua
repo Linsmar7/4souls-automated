@@ -292,7 +292,8 @@ do
         -- Move a carta da mao direto para a Zona da Pilha e empilha!
         card.setVelocity({ 0, 0, 0 })
         card.setAngularVelocity({ 0, 0, 0 })
-        card.setPosition({ 1.71, 2.6, -2.95 })
+        local zone = FS4.Config.LOOT_PLAY_POS
+        card.setPosition({ zone.x, 2.6, zone.z })
         card.setRotation({ 0, 180, 0 })
 
         local deducted = FS4.Stack.spendLootPlay(playerColor)
@@ -351,7 +352,7 @@ do
         if not FS4.Config.isValidPlayerColor(ownerColor) then return end
 
         local silenced = FS4.State.data.silencedExceptColor
-        if silenced and silenced ~= ownerColor then
+        if silenced and silenced ~= ownerColor and isItem(obj.getGUID()) then -- personagem nao e item
             FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
             return
         end
@@ -450,6 +451,11 @@ do
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta")
         if pDef.oneAtATime and isPaidPending(guid) then
             FS4.Notifier.warnPlayer(clickerColor, "Ja foi pago", "Resolva primeiro o que voce ja pagou em " .. cardName .. ".")
+            return
+        end
+        local silenced = FS4.State.data.silencedExceptColor
+        if silenced and silenced ~= ownerColor and isItem(guid) then
+            FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
             return
         end
         local costType = pDef.costType

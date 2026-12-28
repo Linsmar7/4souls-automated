@@ -11,7 +11,7 @@ do
     local Look = {}
     local KINDS = FS4.CardEngine.KINDS
 
-    Look.MAX_CARDS = 10
+    Look.MAX_CARDS = 15
     local ALL_DECKS = { "LOOT", "TREASURE", "MONSTER", "ROOM" }
     local DEST_LABEL = {
         TOP = "Topo", BOTTOM = "Fundo", DISCARD = "Descarte", HAND = "Sua mao", SLOT = "Por na mesa",

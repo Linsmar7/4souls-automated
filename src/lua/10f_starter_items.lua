@@ -14,7 +14,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local ANIMA, GLITCH, ABYSS, HYPER, BOOK = "3dcef8", "40d0f5", "0c2bf7", "682df3", "43d6b0"
-    local ENIGMA, LAMENTABLE, CAIN = "b9fe1b", "37a273", "6e60b6"
+    local ENIGMA, LAMENTABLE, CAIN, LUNCH = "b9fe1b", "37a273", "6e60b6", "e53888"
 
     local function D() return FS4.State.data end
     local function label(color) return FS4.Config.getPlayerLabel(color) end
@@ -213,12 +213,13 @@ do
     -- Vida maxima a mais (ou a menos) desta carta da mesa, alem do efeito maxLife do cadastro
     function Starter.getCardLife(entry)
         if entry.guid == HYPER then return FS4.CustomCards.getCounters(entry.realGuid) end
+        if entry.guid == LUNCH then return FS4.CustomCards.getCounters(entry.realGuid) > 0 and 1 or 0 end -- Sacola do Almoco
         if entry.guid == ENIGMA and entry.slot == 1 and FS4.TableAPI.isFlipped(entry.obj) then return -1 end
         return 0
     end
 
-    Starter.LIFE_CARDS = { HYPER, ENIGMA }
-    function Starter.changesLife(rule) return rule == HYPER or rule == ENIGMA end
+    Starter.LIFE_CARDS = { HYPER, ENIGMA, LUNCH }
+    function Starter.changesLife(rule) return rule == HYPER or rule == ENIGMA or rule == LUNCH end
 
     -- Hipercoagulacao (inicio do turno), Fistula (ao sofrer dano)
     KINDS.addPoint = function(effect, color, cardName)
@@ -518,6 +519,7 @@ do
             local it = items[i]
             local kind = it.effect and it.effect.kind
             if what == "trigger" and isTriggered(it)
+               or what == "loot" and it.type == "LOOT"
                or what == "ability" and (it.type == "LOOT" or kind == "resolvePaidAbility" or (kind == "resolveCardActivation" and not isCharacter(it.effect.cardGuid))) then
                 table.insert(list, it)
             end
@@ -533,7 +535,8 @@ do
         local list, opts = cancelable(effect.what), {}
         for _, it in ipairs(list) do table.insert(opts, { label = "Cancelar: " .. FS4.Stack.formatItemLabel(it), kind = "cancelStackItem", stackId = it.id }) end
         if not opts[1] then
-            return nothingToDo(effect, color, cardName, "Nada para cancelar", effect.what == "trigger" and "Nao ha habilidade de resposta de monstro ou item nao eterno na Pilha." or "A habilidade ja saiu da Pilha.")
+            return nothingToDo(effect, color, cardName, "Nada para cancelar", effect.what == "trigger" and "Nao ha habilidade de resposta de monstro ou item nao eterno na Pilha."
+                or effect.what == "loot" and "Nao ha loot na Pilha para cancelar." or "A habilidade ja saiu da Pilha.")
         end
         if #opts == 1 then return KINDS.cancelStackItem(opts[1], color, cardName) end
         return CardEngine.openChoiceModal(color, cardName .. " — O que cancelar?", opts)
@@ -712,6 +715,7 @@ do
     -- 1x por segundo (TreasuresExtra.watchBoard)
     function Starter.watch()
         watchSetAttacks()
+        FS4.Loots.watchGold()
         -- A copia do Glitch (Massa de Modelar) deixou de ser Glitch
         local d, gone = D(), {}
         for guid in pairs(d.glitchCopies) do

@@ -352,6 +352,9 @@ do
     -- Move uma carta para o descarte de um baralho (instant=true garante saida limpa da mao)
     function TableAPI.discardCard(card, deckKey, instant)
         if not TableAPI.isValid(card) then return false end
+        -- Trinket e loot: destruido, vai para o descarte de Loots, nao para o de Tesouros
+        local db = deckKey == "TREASURE" and FS4.CardsDB and FS4.CardsDB[card.getGUID()] or nil
+        if db and db.tipo == "LOOT" then deckKey = "LOOT" end
         local cfg = FS4.Config.DECKS[deckKey]
         if not cfg or not cfg.discardPos then return false end
         -- Maldicao dos Sem Almas: em vez de ir para o descarte, vai para outro jogador
@@ -383,20 +386,25 @@ do
             callback(card)
             return true
         end
-        local discard = TableAPI.getDiscardObject(deckKey)
-        if not guid or not TableAPI.isValid(discard) or discard.tag ~= "Deck" then return false end
-        for _, info in ipairs(discard.getObjects() or {}) do
-            if info.guid == guid then
-                local dp = discard.getPosition()
-                discard.takeObject({
-                    guid = guid,
-                    position = { dp.x, dp.y + 2.0, dp.z },
-                    smooth = false,
-                    callback_function = function(taken)
-                        if TableAPI.isValid(taken) then callback(taken) end
-                    end
-                })
-                return true
+        if not guid then return false end
+        local piles = {}
+        piles[1] = TableAPI.getDiscardObject(deckKey)
+        -- Dois loots na Pilha caem um sobre o outro na zona de jogar e tambem viram um monte
+        if deckKey == "LOOT" then piles[#piles + 1] = TableAPI.findDeckOrCardAt(FS4.Config.LOOT_PLAY_POS, 1.4) end
+        for _, pile in ipairs(piles) do
+            for _, info in ipairs(TableAPI.isValid(pile) and pile.tag == "Deck" and pile.getObjects() or {}) do
+                if info.guid == guid then
+                    local dp = pile.getPosition()
+                    pile.takeObject({
+                        guid = guid,
+                        position = { dp.x, dp.y + 2.0, dp.z },
+                        smooth = false,
+                        callback_function = function(taken)
+                            if TableAPI.isValid(taken) then callback(taken) end
+                        end
+                    })
+                    return true
+                end
             end
         end
         return false

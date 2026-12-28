@@ -349,6 +349,7 @@ do
     local function owesReservedAttack(color, target)
         local d = FS4.State.data
         local deck, players = tonumber(d.mustAttackDeck) or 0, FS4.PlayerFights.getOwed()
+        if target == "DECK" and d.freeDeckAttacks then return false end -- Chave de ouro
         if deck + #players == 0 or color ~= d.activeColor or (tonumber(d.attacksRemaining) or 0) > deck + #players
            or FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return false end
         local isPlayer = target ~= nil and target ~= "DECK"
@@ -603,7 +604,7 @@ do
 
     function Combat.hasAttackLeft(color)
         local d = FS4.State.data
-        return (tonumber(d.attacksRemaining) or 0) > 0 or d.unlimitedTopDeckAttacksThisTurn or FS4.TreasuresExtra.hasUnlimitedAttacks(color)
+        return (tonumber(d.attacksRemaining) or 0) > 0 or d.unlimitedTopDeckAttacksThisTurn or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(color)
     end
 
     -- Modificador de dado de UM monstro neste turno: do jogador, do proprio monstro, de todos e da Sala
@@ -681,7 +682,8 @@ do
 
     -- Gasta o ataque do turno e avisa as cartas que reagem a declaracao
     -- guid = monstro atacado; nil se foi um item, uma Sala ou um jogador
-    local function commitAttack(attackerColor, guid)
+    -- fromDeck = o ataque foi ao topo do baralho (com a Chave de ouro, nao gasta)
+    local function commitAttack(attackerColor, guid, fromDeck)
         FS4.State.data.phase = "COMBATE"
         if FS4.State.data.activeColor == attackerColor then
             for _, guid in ipairs(FS4.State.data.mustAttackGuids or {}) do
@@ -693,7 +695,7 @@ do
             end
             local target = Combat.getCurrent().targetColor
             if target then FS4.PlayerFights.onPlayerAttacked(target) end
-            if (FS4.State.data.attacksRemaining or 0) > 0 and (target or not FS4.State.data.unlimitedTopDeckAttacksThisTurn)
+            if (FS4.State.data.attacksRemaining or 0) > 0 and not (fromDeck and FS4.State.data.freeDeckAttacks) and (target or not FS4.State.data.unlimitedTopDeckAttacksThisTurn)
                and not FS4.TreasuresExtra.hasUnlimitedAttacks(attackerColor) then
                 FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
             end
@@ -1063,7 +1065,7 @@ do
             monsterSouls = monsterSouls
         }
         if not topDeckTurn then FS4.Rooms.payAttackTax(attackerColor) end -- no topo, ja pagou ao declarar
-        commitAttack(attackerColor, info.guid)
+        commitAttack(attackerColor, info.guid, topDeckTurn ~= nil)
         if FS4.MonstersExtra and FS4.MonstersExtra.onDeclareAttack and info and info.guid then
             FS4.MonstersExtra.onDeclareAttack(info.guid, attackerColor)
         end
@@ -1097,7 +1099,7 @@ do
 
     -- Ataque ao topo cancelado depois de declarado: conta como feito, e o monstro fica no slot
     function Combat.cancelDeckAttack(attackerColor, monsterGuid)
-        commitAttack(attackerColor, monsterGuid)
+        commitAttack(attackerColor, monsterGuid, true)
         FS4.State.data.phase = "ACAO"
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end

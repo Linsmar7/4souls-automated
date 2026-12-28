@@ -265,6 +265,8 @@ do
             table.remove(d.spiderDice, 1)
             for i = 2, 4 do dice[i] = math.random(1, 6) end
         end
+        local bonus = FS4.Stack.takeRollBonus(color) -- Cancer, Imperatriz
+        for i, v in ipairs(dice) do dice[i] = math.min(6, math.max(1, v + bonus)) end
         for _, v in ipairs(dice) do if isGood(v) then return v end end
         if FS4.CardEngine.hasBoardGuid(color, PHD) then
             for _, v in ipairs(dice) do
