@@ -91,6 +91,8 @@ local function partida(semente)
         M.erros = {}
         -- O aviso "TURNO #n" so sai depois do loot: sem ele, o inicio do turno parou no meio
         if d.turnNumber ~= turnoVisto then turnoVisto, desde = d.turnNumber, M.agora end
+        -- Os bots respondem uma janela por vez: quem ainda descarta ate ter 10 atrasa a janela de quem comeca o turno
+        for _, e in G.pairs(d.pendingChoices or {}) do if tostring(e.cardName):find("Limite de 10 cartas", 1, true) then desde = M.agora end end
         -- Passou do ultimo turno: ninguem mais responde a janela que segura o loot (Olho do Cain)
         if d.turnNumber <= TURNOS and turnoAberto ~= d.turnNumber and M.agora - desde > 10 then falha("loot do turno entregue", "o inicio do turno " .. d.turnNumber .. " nao terminou") end
         if not pcall(G.onSave) then falha("a partida sempre pode ser salva", "onSave deu erro") end
