@@ -155,8 +155,8 @@ do
             if effect.rechargeIfNone then return nothingToDo(effect.except, color, cardName, "Nenhum item desativado para recarregar.") end
             return true
         end
-        -- Um item so, e seu: recarregar nunca atrapalha, nem quando e "pode"
-        if #opts == 1 and list[1].owner == color then return KINDS.rechargeItemPick(opts[1], color, cardName) end
+        -- Obrigatorio, um item so, e seu: nada a escolher. "Pode" sempre pergunta
+        if not effect.optional and #opts == 1 and list[1].owner == color then return KINDS.rechargeItemPick(opts[1], color, cardName) end
         if effect.optional then table.insert(opts, { label = "Nao recarregar nada", kind = "nothing", onClose = true })
         else for _, o in ipairs(opts) do o.mustChoose = true end end
         local n = tonumber(effect.amount) or 1

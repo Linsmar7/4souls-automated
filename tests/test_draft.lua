@@ -67,10 +67,11 @@ for _,alvo in ipairs{"Blue","Red"} do T("Carruagem: espadinha e dano de quem foi
 local function vira(cor,slot,g) local o=put(cor,slot,g); o.setRotation{0,o.rot.y+90,0}; return o end
 local function emPe(cor,o) return (o.rot.y-FS4.Config.COLOR_INFO[cor].rotY)%360==0 end
 local function machuca(cor) FS4.CardEngine.dealNonCombatDamageToPlayer(cor,1,"teste"); run(1) end
-T("O Habito: so o primeiro dano de cada turno",function() put("Blue",4,"a19804"); local i=vira("Blue",5,"c7fce7"); machuca("Blue"); eq(emPe("Blue",i),true,"1o dano recarrega")
+local function aceita(cor) eq(D().pendingChoices[cor]~=nil,true,"pergunta antes de recarregar"); FS4.CardEngine.pickChoice(cor,1); run(1) end
+T("O Habito: so o primeiro dano de cada turno",function() put("Blue",4,"a19804"); local i=vira("Blue",5,"c7fce7"); machuca("Blue"); aceita("Blue"); eq(emPe("Blue",i),true,"1o dano recarrega")
   i.setRotation{0,FS4.Config.COLOR_INFO.Blue.rotY+90,0}; machuca("Blue"); eq(emPe("Blue",i),false,"2o dano nao recarrega")
-  FS4.State.resetTurnCounters(); machuca("Blue"); eq(emPe("Blue",i),true,"novo turno recarrega") end)
-T("O Habito: vale no turno dos outros e conta por jogador",function() D().activeColor="Red"; put("Blue",4,"a19804"); local i=vira("Blue",5,"c7fce7"); machuca("Red"); eq(emPe("Blue",i),false,"dano do Red"); machuca("Blue"); eq(emPe("Blue",i),true,"dano do Blue") end)
+  FS4.State.resetTurnCounters(); machuca("Blue"); aceita("Blue"); eq(emPe("Blue",i),true,"novo turno recarrega") end)
+T("O Habito: vale no turno dos outros e conta por jogador",function() D().activeColor="Red"; put("Blue",4,"a19804"); local i=vira("Blue",5,"c7fce7"); machuca("Red"); eq(emPe("Blue",i),false,"dano do Red"); machuca("Blue"); aceita("Blue"); eq(emPe("Blue",i),true,"dano do Blue") end)
 T("O Habito: primeiro dano sem item virado gasta a vez",function() put("Blue",4,"a19804"); machuca("Blue"); local i=vira("Blue",5,"c7fce7"); machuca("Blue"); eq(emPe("Blue",i),false,"2o dano") end)
 T("O Habito: nao recarrega personagem nem item alheio sozinho",function() put("Blue",4,"a19804"); local p=vira("Blue",1,"64ccca"); local r=vira("Red",5,"c7fce7"); machuca("Blue"); eq(emPe("Blue",p),false,"personagem"); eq(emPe("Red",r),false,"item do Red sem perguntar"); eq(#D().pendingChoices.Blue.choices,2,"pergunta"); FS4.CardEngine.pickChoice("Blue",1); run(1); eq(emPe("Red",r),true,"escolheu") end)
 T("outras cartas de sofrer dano continuam em todo dano",function() put("Blue",4,"1309d2"); local n=0; local ex=FS4.CardEngine.runEffectDef; FS4.CardEngine.runEffectDef=function(...) n=n+1; return ex(...) end; machuca("Blue"); machuca("Blue"); FS4.CardEngine.runEffectDef=ex; eq(n,2,"Moeda Cuspida") end)

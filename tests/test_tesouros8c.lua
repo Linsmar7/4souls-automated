@@ -343,7 +343,7 @@ end)
 T("9 Volts, Bateria Bebe e O Habito: da para recusar", function(M)
     item(M, "Blue", "995efc") item(M, "Blue", SACO, 5) item(M, "Blue", NAVALHA, 6) gira(M, "Blue", SACO) resolve(M) M.obj(NAVALHA).setRotation({ 0, M.obj(SACO).getRotation().y, 0 }) M.passar(0.5)
     efeito(M, "Blue", { kind = "mayRechargeOwnItems", amount = 2 }) eq(tem(M, "Nao recarregar"), true, "pode recusar")
-    opta(M, nomeDe(M, SACO)) M.passar(2) eq(pesado(M, "Blue", SACO), false, "1o") eq(pesado(M, "Blue", NAVALHA), false, "2o")
+    opta(M, nomeDe(M, SACO)) M.passar(2) eq(pesado(M, "Blue", SACO), false, "1o") eq(tem(M, "Nao recarregar"), true, "pergunta mesmo com um item so") opta(M, nomeDe(M, NAVALHA)) M.passar(1) eq(pesado(M, "Blue", NAVALHA), false, "2o")
 end)
 
 -- ============================================================================
