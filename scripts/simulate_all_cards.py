@@ -33,13 +33,14 @@ def extract_engine_capabilities() -> dict:
     kinds |= set(re.findall(r'hasBoardEffect\([^,]+,\s*"([^"]+)"\)', all_lua))
     kinds |= {
         "shopDiscount", "combatRollBonus", "firstRollOfTurnBonus",
-        "firstAttackDamageBonus", "attackerNextRollPenalty",
+        "firstAttackDamageBonus", "nextAttackRollMod",
         "killMonster", "highPriestessRoll", "applyCurse",
     }
 
     triggers = {
         "onResolve", "onActivate", "onTurnStart", "onTurnEnd",
-        "onMonsterKilled", "onAnyMonsterDeath", "onMonsterDeath", "onCombatDamageTaken",
+        "onMonsterKilled", "onAnyMonsterDeath", "onMonsterDeath", "monsterReward", "afterMonsterRewards", "onCombatDamageTaken",
+        "onDamageTaken", "onDamagedByActive", "onDamageDealt", "onAttackerDamaged", "onAttackMissed",
         "onAttackDeclared", "onMissedAttackRoll", "onMissedAttackRoll1",
         "onItemActivated", "onPlayerDeath", "onOtherPlayerDeath",
         "onTakeDamage", "onDestroyed", "onRollNumber", "passive",

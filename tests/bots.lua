@@ -1,6 +1,6 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens, iniciais ou loots] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens, iniciais, loots, tesouros ou monstros] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
@@ -35,6 +35,15 @@ local LOOTS = ARGS[5] == "loots" and { "004a27", "01700c", "023ffc", "03f9eb", "
 -- "tesouros": os 208 tesouros da etapa 8c se revezam entre os jogadores (5 para cada um), que os usam mais, tambem em resposta
 local TESOUROS = ARGS[5] == "tesouros" and {}
 local USOS_TESOUROS = { "treasureDice", "rechargeItems", "rechargeItemPick", "rechargeOtherItem", "rechargeOtherOwnItem", "mayRechargeItem", "mayRechargeOwnItems", "killTarget", "killMonsterAt", "bibleKill", "pandoraRoll", "chaosMonster", "chaosItem", "destroyInPlay", "chaosSoul", "chaosSoulPick", "shovelMonster", "shovelPick", "flushMonsters", "flushTreasures", "mustDiscardShopItem", "discardShopCard", "lootTwoTopOne", "theChestSoul", "admirerAsk", "admirerGive", "reduceNextDamage", "hatShield", "jarSpend", "rerollAllOf", "manualAsk", "manualPick", "decoyAsk", "decoyPick", "undefinedAsk", "undefinedPick", "mayDiscardShopItem", "mayDiscardShopPick", "friendBall", "friendBallCatch", "friendBallDrop", "clickerAsk", "clickerPick", "crystalPick", "candlePick", "eternalD6", "rollReaction", "magicSkinStart", "magicSkinRoll", "rechargeOwnCharacter", "stealPlayerItem", "stealPlayerItemPick", "contractPick", "contractDestroy", "donatePick", "donateTo", "donateDone", "mayRechargeSelf", "roboSpider", "hurtRoller", "hurtRollerNow", "rerollRollerItem", "rerollRollerPick", "mayLootThenDiscard", "mayPlaceTopMonster", "hourglass", "hourglassPick", "fingerSwap", "fingerMine", "fingerDone", "cookieStart", "cookieItem", "cookieAdd", "toothPick", "toothDestroy", "restock", "restockPick", "goatHead", "goatDiscard", "goatDone", "shadowPick", "shadowDestroy" }
+-- "monstros": os monstros conferidos na etapa 8d se revezam nos espacos e no topo do baralho, e as bombas ajudam a mata-los.
+-- 8d1: do 1o ao 99o em ordem de nome
+local MONSTROS8D = ARGS[5] == "monstros" and {
+    "0203de", "6d54bd", "7b3f82", "6c5a93", "2a4389", "885eb1", "853f2c", "110fa9", "a28f54", "4346c2", "bebd38", "8437ac", "8b5bcc", "6e0fcb", "5f8f00", "4c505d", "08b04f",
+    "545a98", "41445c", "be90fb", "5d70ad", "a5bd44", "583908", "f9a269", "76f94c", "411ed6", "588b10", "b9664e", "dc87c4", "1bbe39", "a41518", "610985", "2b6f3f", "716be3",
+    "49fe22", "a82bb7", "713bbd", "c81874", "56b488", "8aec20", "7d7490", "f43e6c", "cd520b", "021536", "d7ebe8", "f0baa7", "2269e1", "e9b551", "a099c7", "a0bbdd", "d9859d",
+    "b1918c", "27b894", "a88cfa", "ad2dc1", "fa258e", "9bf212", "d6a9a9", "599c7d", "bc3287", "819b23", "89bcb1", "b09eae", "5d7ecd", "6459f8", "1d90f2", "c90503", "d47ce6",
+    "707f6b", "d40082", "bf2184", "384f02", "b14f19", "12225d", "1623b6", "fc7368", "6f8f7e", "b080e7", "efa0f2", "cca464", "7d6d63", "f198c7", "725374", "1bbbee", "d5bfdb",
+    "d457a2", "54ac5a", "2196fc", "de2275", "c8a342", "f4bb15", "657de3", "7dda0b", "a546cc", "6ccf23", "75f5ab", "f0b63e", "2bea83", "8aa375" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -232,10 +241,24 @@ local function partida(semente)
         end
     end
 
+    if MONSTROS8D then -- quantas vezes cada monstro da lista morreu
+        for _, g in ipairs(MONSTROS8D) do usos[g] = 0 end
+        local resolver = FS4.MonsterDeaths.resolve
+        FS4.MonsterDeaths.resolve = function(morte) if usos[morte.guid] then usos[morte.guid] = usos[morte.guid] + 1 end return resolver(morte) end
+    end
+
+    local function jogaBomba(cor)
+        local s = r(1, 5)
+        local alvo = FS4.Combat.getMonsterInfo(s)
+        if not alvo or not alvo.ocupado or (tonumber(alvo.vida) or 0) <= 0 then return end
+        anota("bomba no espaco " .. s) FS4.Combat.hitMonster({ slotId = s, amount = r(1, 3), color = cor, source = "Bomba!", name = FS4.CardsDB[alvo.guid].nome })
+    end
+
     local acoes = 0
     local function agir()
         local d, c = D(), D().activeColor
         if janelas() then return end
+        if MONSTROS8D and r(1, 4) == 1 then jogaBomba(jog[r(1, #jog)]) return end
         -- Modo iniciais: qualquer jogador usa personagem e itens iniciais em resposta, com a Pilha ou a luta aberta
         if (INICIAIS or TESOUROS) and (FS4.Stack.count() > 0 or FS4.Combat.isActive()) and FS4.Stack.count() < 6 and r(1, 4) == 1 then
             local quem = escolhe(jog)
@@ -319,7 +342,11 @@ local function partida(semente)
             if FS4.PlayerFights.canDeclare(c) and r(1, 3) > 1 then anota("ataca um jogador") G.FS4_UI_AttackPlayer(pessoa(c))
             elseif FS4.Rooms.isAttackable(sala) and r(1, 2) == 1 then anota("ataca a Sala") FS4.Combat.startItemAttack(sala, c)
             elseif r(1, 5) == 1 then anota("ataca o topo") FS4.Combat.attackTopDeck(c) M.passar(1.5)
-            else local s = r(1, 2) anota("ataca o slot " .. s) FS4.Combat.startAttack(s, c) end
+            else
+                local s = r(1, MONSTROS8D and FS4.MonsterSlots.count() or 2)
+                local forcado = FS4.GroupFights.getForcedMonster(c) -- pode estar num espaco novo (Os Cavaleiros)
+                s = forcado and r(1, 3) > 1 and FS4.MonsterEffects.slotOf(forcado) or s
+                anota("ataca o slot " .. s) FS4.Combat.startAttack(s, c) end
         end
     end
 
@@ -356,6 +383,15 @@ local function partida(semente)
         end
         M.darItem(jog[semente % #jog + 1], 12, "3003de")
         M.darItem(jog[(semente + 1) % #jog + 1], 13, "398bf0")
+        M.passar(3)
+    end
+    if MONSTROS8D then
+        for i = 1, 12 do
+            local g = MONSTROS8D[((semente - 1) * 12 + i - 1) % #MONSTROS8D + 1]
+            if g == "0203de" then M.porMonstro(1, g) M.passar(1) -- Os Cavaleiros/A Fera nunca entram no baralho
+            elseif i <= 2 then M.porMonstro(i, g) M.passar(1)
+            else M.trazer(g, { 60, 2, 60 }) M.passar(0.5) FS4.TableAPI.putInDeck(M.obj(g), "MONSTER", false) M.passar(1) end
+        end
         M.passar(3)
     end
     if DUELO then
@@ -476,6 +512,11 @@ if ITENS7 or INICIAIS or LOOTS or TESOUROS then
     for k, n in pairs(usosTotal) do t[#t + 1] = k .. " " .. n end
     table.sort(t)
     print("usos: " .. table.concat(t, ", "))
+end
+if MONSTROS8D then
+    local mortos, faltam = 0, {}
+    for _, g in ipairs(MONSTROS8D) do if usosTotal[g] > 0 then mortos = mortos + 1 else faltam[#faltam + 1] = g end end
+    print("monstros que morreram: " .. mortos .. " de " .. #MONSTROS8D .. "; nenhuma vez: " .. table.concat(faltam, " "))
 end
 print(string.format("%d partida(s), %d falha(s)", ULTIMA - PRIMEIRA + 1, total))
 if total > 0 then error("alguma regra quebrou; repita com a mesma semente e 'detalhe'", 0) end

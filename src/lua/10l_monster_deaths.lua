@@ -107,11 +107,11 @@ do
         return FS4.CardEngine.openChoiceModal(color, name .. " — Quem vence a partida?", opts)
     end
 
-    for kind, what in pairs({ rollGainCoins = "moedas", rollGainLoots = "loots" }) do
-        KINDS[kind] = function(effect, color, cardName)
-            return FS4.Stack.rollThen(color, color, cardName, { kind = "rolledReward", what = what, times = effect.times or 1 })
-        end
+    local function rollReward(what)
+        return function(effect, color, cardName) return FS4.Stack.rollThen(color, color, cardName, { kind = "rolledReward", what = what, times = effect.times or 1 }) end
     end
+    KINDS.rollGainCoins = rollReward("moedas")
+    KINDS.rollGainLoots = rollReward("loots")
     KINDS.rolledReward = function(effect, color, cardName)
         FS4.Combat.payRewards(color, { [effect.what] = effect.roll * effect.times }, cardName .. " (d6 = " .. effect.roll .. ")")
         return true

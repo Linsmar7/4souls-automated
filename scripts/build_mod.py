@@ -13,6 +13,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -236,6 +237,17 @@ def sync_cards_db_lua_from_json() -> dict:
     lines.append("")
     CARDS_DB_LUA_PATH.write_text("\n".join(lines), encoding="utf-8")
     return db
+
+
+def missing_monsters_lua(base_lua: str, cards_db: dict) -> str:
+    """Monstros do cards_db.json que a tabela MONSTROS do script base nao tem: sem ela, o jogo os trata como evento."""
+    start = base_lua.index("MONSTROS = {")
+    known = set(re.findall(r'\["(\w{6})"\]', base_lua[start:base_lua.index("\n}", start)]))
+    lines = ["-- Monstros que faltam no cadastro do script base"]
+    for guid, card in sorted(cards_db.items()):
+        if card.get("tipo") == "MONSTRO" and guid not in known:
+            lines.append(f'MONSTROS["{guid}"] = {{vida={card["vida"]}, rolagem={card["rolagem"]}, ataque={card["ataque"]}, almas={card.get("almas") or 0}}}')
+    return "\n".join(lines) + "\n"
 
 
 def build_per_color_xml_panels() -> str:
@@ -707,11 +719,13 @@ def build(testlab: bool = False) -> Path:
     if testlab and TESTLAB_LUA_PATH.exists():
         lua_files.append(str(TESTLAB_LUA_PATH))
 
+    base_lua = mod_data.get("LuaScript", "").replace("\r\n", "\n").rstrip()
     chunks = [
-        mod_data.get("LuaScript", "").replace("\r\n", "\n").rstrip(),
+        base_lua,
         "\n\n-- ============================================================================",
         "-- FOUR SOULS PT-BR AUTOMATED — MODULOS INJETADOS PELO BUILD",
         "-- ============================================================================\n",
+        missing_monsters_lua(base_lua, cards_db),
     ]
     for lf in lua_files:
         p = Path(lf)
