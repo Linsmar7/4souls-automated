@@ -32,26 +32,44 @@ do
     end
 
     -- Helper: busca carta por palavra-chave no topo/descarte de Loot (Remedios da Mamae / Bomba Bob)
+    -- "Ponha uma carta X do descarte na sua mao": se houver cartas diferentes, o jogador escolhe qual
+    local function takeFromDiscard(playerColor, guid, sourceName)
+        local disc = FS4.TableAPI.getDiscardObject("LOOT")
+        if not FS4.TableAPI.isValid(disc) then return false end
+        if disc.tag == "Card" then
+            if disc.getGUID() ~= guid then return false end
+            disc.deal(1, playerColor)
+        else
+            local found = false
+            for _, info in ipairs(disc.getObjects()) do if info.guid == guid then found = true end end
+            if not found then return false end
+            disc.takeObject({ guid = guid, smooth = false, callback_function = function(c) if FS4.TableAPI.isValid(c) then c.deal(1, playerColor) end end })
+        end
+        FS4.Notifier.notify({ category = "LOOT", title = sourceName .. ": recuperou " .. FS4.CardsDB[guid].nome, reason = "Motivo: Inicio do turno; veio do descarte de loot.", color = playerColor })
+        return true
+    end
+
     local function pullLootMatchingFromDiscard(playerColor, keyword, sourceName)
         local disc = FS4.TableAPI.getDiscardObject("LOOT")
         if not FS4.TableAPI.isValid(disc) then return false end
-        local function isKind(guid) return FS4.CardsDB[guid] ~= nil and FS4.CardsDB[guid].subtipo == keyword end
-        if disc.tag == "Card" then
-            if isKind(disc.getGUID()) then
-                pcall(function() disc.deal(1, playerColor) end)
-                FS4.Notifier.notify({ category = "LOOT", title = sourceName .. ": recuperou " .. FS4.TableAPI.getCardDisplayName(disc, "Loot"), reason = "Motivo: Recuperado da pilha de descarte de Loots.", color = playerColor })
-                return true
-            end
-        elseif disc.tag == "Deck" then
-            for _, info in ipairs(disc.getObjects()) do
-                if isKind(info.guid) then
-                    disc.takeObject({ guid = info.guid, smooth = false, callback_function = function(c) if FS4.TableAPI.isValid(c) then c.deal(1, playerColor) end end })
-                    FS4.Notifier.notify({ category = "LOOT", title = sourceName .. ": recuperou carta '" .. keyword .. "' do descarte!", reason = "Motivo: Efeito de inicio de turno de " .. sourceName .. ".", color = playerColor })
-                    return true
-                end
+        local opts, seen = {}, {}
+        for _, info in ipairs(disc.tag == "Deck" and disc.getObjects() or { { guid = disc.getGUID() } }) do
+            local db = FS4.CardsDB[info.guid]
+            local text = db and (tostring(db.nome) .. " " .. tostring(db.descricao)) or ""
+            if db and db.subtipo == keyword and not seen[text] then
+                seen[text] = true
+                local short = tostring(db.descricao or ""):gsub("%s+", " ")
+                if #short > 45 then short = (short:sub(1, 45):match("^(.*) ") or "") .. "..." end
+                table.insert(opts, { label = db.nome .. ": " .. short, kind = "pullFromDiscard", targetGuid = info.guid, keyword = keyword, mustChoose = true })
             end
         end
-        return false
+        if #opts <= 1 then return opts[1] ~= nil and takeFromDiscard(playerColor, opts[1].targetGuid, sourceName) end
+        return FS4.CardEngine.openChoiceModal(playerColor, sourceName .. " — Pegar qual carta do descarte?", opts)
+    end
+    FS4.CardEngine.KINDS.pullFromDiscard = function(effect, color, cardName)
+        cardName = tostring(cardName):gsub(" — .*$", "")
+        if not takeFromDiscard(color, effect.targetGuid, cardName) then pullLootMatchingFromDiscard(color, effect.keyword, cardName) end
+        return true
     end
 
     -- ========================================================================
@@ -416,7 +434,7 @@ do
     end
 
     function TExtra.hasUnlimitedAttacks(color)
-        return FS4.Config.isValidPlayerColor(color) and bumboLevel(color) >= 25
+        return FS4.Config.isValidPlayerColor(color) and (bumboLevel(color) >= 25 or hasGuid(color, "103d00")) or false
     end
 
     -- Dano de combate causado: soma antes de dobrar
@@ -621,23 +639,9 @@ do
         FS4.State.data.doubleLootColor = nil
         FS4.State.data.lastAttackRollVal = nil
 
-        -- Biscoito de Massinha (0a5c97): +1c (ou colocar/remover contador)
-        if hasGuid(playerColor, "0a5c97") then
-            FS4.TableAPI.changeCoins(playerColor, 1)
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Biscoito de Massinha: +1c!", reason = "Motivo: Inicio do turno (ou ajuste 1 contador de item).", color = playerColor })
-        end
         -- Telepatia para Leigos (1b900e): rola d6 e guarda resultado para trocar proxima rolagem!
         if hasGuid(playerColor, "1b900e") then
             FS4.Stack.rollThen(playerColor, playerColor, "Telepatia para Leigos", { kind = "telepathyRoll" })
-        end
-        -- Mamae Assombrada (2da260): personagem nao recarrega na etapa de recarga!
-        if hasGuid(playerColor, "2da260") and type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][1] then
-            local p1 = PONTOS[playerColor][1]
-            local charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
-            if FS4.TableAPI.isValid(charObj) then
-                local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
-                charObj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(charObj) }, false, false)
-            end
         end
         -- Remedios da Mamae (4680f5): recupera 1 Pilula do descarte
         if hasGuid(playerColor, "4680f5") then
@@ -647,55 +651,12 @@ do
         if hasGuid(playerColor, "6dbceb") then
             pullLootMatchingFromDiscard(playerColor, "BOMBA", "Bomba Bob")
         end
-        -- Dente de Monstro (7929c3): jogador aleatorio destroi 1 item!
-        if hasGuid(playerColor, "7929c3") then
-            local pls = getPlayers()
-            if #pls > 0 then
-                local victim = pls[math.random(1, #pls)]
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Dente de Monstro: " .. FS4.Config.getColorName(victim) .. " destroi 1 item!", reason = "Motivo: Jogador escolhido aleatoriamente no inicio do turno.", color = victim })
-                FS4.CardEngine.executeEffect({ kind = "destroyItem", target = "self", amount = 1 }, victim, "Dente de Monstro")
-            end
-        end
-        -- Reabastecer (b6dae7): lembrete para descartar itens da loja
-        if hasGuid(playerColor, "b6dae7") then
-            FS4.Notifier.notify({ category = "LOJA", title = "Reabastecer: pode descartar itens da Loja!", reason = "Motivo: Inicio do turno com Reabastecer.", color = playerColor })
-        end
-    end
-
-    function TExtra.onTurnEnd(endingColor)
-        -- Pequena Assombracao (0141a7): dar 1 loot a outro jogador no fim do turno
-        if hasGuid(endingColor, "0141a7") then
-            FS4.Notifier.notify({ category = "LOOT", title = "Pequena Assombracao: de 1 Loot a outro jogador!", reason = "Motivo: Fim do turno com Pequena Assombracao.", color = endingColor })
-        end
-        -- Cabeca da Cabra (2526ba): pode descartar X loots e comprar X
-        if hasGuid(endingColor, "2526ba") then
-            FS4.Notifier.notify({ category = "LOOT", title = "Cabeca da Cabra: pode trocar X cartas da mao!", reason = "Motivo: Fim do turno com Cabeca da Cabra.", color = endingColor })
-        end
+        FS4.Treasures.onTurnStart(playerColor)
     end
 
     function TExtra.onPlayerDeath(deadColor)
         deaths[deadColor] = (deaths[deadColor] or 0) + 1
-        -- Passa cartas Assombradas para outro jogador ao morrer (0141a7, 2da260, 8b2bea, b6af15)
-        for _, g in ipairs({ "0141a7", "2da260", "8b2bea", "b6af15" }) do
-            local has, entry = hasGuid(deadColor, g)
-            if has and FS4.CustomCards and FS4.CustomCards.giveCardToOtherPlayer then
-                FS4.CustomCards.giveCardToOtherPlayer(entry.realGuid, deadColor, entry.name)
-            end
-        end
-        -- Damocles (9939fc): ao morrer, antes das penalidades, destrua Damocles!
-        local hasDamocles, damocles = hasGuid(deadColor, "9939fc")
-        if hasDamocles then
-            local obj = damocles.obj
-            if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "TREASURE", false) end
-            FS4.Notifier.notify({ category = "MORTE", title = "Damocles destruido ao morrer!", reason = "Motivo: Antes de pagar as penalidades, Damocles e destruido.", color = deadColor })
-        end
-        -- Sombra (838851): se outro jogador morrer, o dono da Sombra recebe o loot/moeda perdida!
-        for _, c in ipairs(getOtherPlayers(deadColor)) do
-            if hasGuid(c, "838851") then
-                FS4.TableAPI.changeCoins(c, 1)
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Sombra (" .. FS4.Config.getColorName(c) .. "): ganhou penalidade de " .. FS4.Config.getColorName(deadColor) .. "!", reason = "Motivo: Sombra escolhe o item destruido e recebe o Loot/1c perdido.", color = c })
-            end
-        end
+        FS4.Treasures.onDeath(deadColor)
     end
 
     function TExtra.onAnyRollResolved(rollerColor, finalVal, isAttackRoll)

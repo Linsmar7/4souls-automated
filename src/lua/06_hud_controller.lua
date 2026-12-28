@@ -345,6 +345,7 @@ do
         local who = FS4.Config.getPlayerLabel(color)
         setVal("fs4_death_title_" .. color, "PENALIDADE DE MORTE  •  " .. string.upper(who))
         local itemSt = pd.destroyedItem and "OK: Item destruido" or "Escolha 1 Item abaixo"
+        if not pd.destroyedItem and FS4.Treasures.isShadowChoosing(color) then itemSt = "Sombra: " .. FS4.Config.getPlayerLabel(pd.shadow) .. " escolhe o item" end
         if pd.giveTo then
             itemSt = pd.itemPaid and ("OK: Item dado a " .. FS4.Config.getPlayerLabel(pd.giveTo)) or pd.destroyedItem and "OK: Sem item para dar"
                 or ("Escolha 1 Item para dar a " .. FS4.Config.getPlayerLabel(pd.giveTo))
@@ -782,7 +783,7 @@ function FS4_UI_DeathRefresh(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
     if color and FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[color] then
         local pd = FS4.State.data.pendingDeaths[color]
-        pd.items = FS4.Combat.getDestroyableItems(color)
+        pd.items = FS4.Combat.getDeathItems(color)
         if pd.giveTo then pd.items = FS4.Combat.withoutCurses(pd.items) end
         pd.loots = FS4.Combat.getHandLootCards(color)
         FS4.HUD.refreshDeathForColor(color)

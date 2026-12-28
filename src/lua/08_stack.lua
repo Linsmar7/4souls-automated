@@ -424,7 +424,9 @@ do
             local eff = item.effect
             local target = eff.targetColor or item.ownerColor
             local handled = false
-            if FS4.CardEngine and FS4.CardEngine.executeEffect then
+            if eff.pick then -- o alvo e escolhido quando o gatilho resolve
+                handled = FS4.CardEngine.openTargetPicker(target, tostring(item.title or "Trigger"), { kind = eff.kind, amount = eff.amount, cardGuid = eff.cardGuid, mustChoose = true }, eff.pick)
+            elseif FS4.CardEngine and FS4.CardEngine.executeEffect then
                 handled = FS4.CardEngine.executeEffect(eff, target, tostring(item.title or "Trigger"))
             end
             if not handled then

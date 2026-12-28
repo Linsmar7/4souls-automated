@@ -26,6 +26,7 @@ do
         FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
     end
     local function others(color) return FS4.Combat.playersAfter(color) end
+    local function everyone(color) return FS4.GroupFights.turnOrderFrom(color) end
     local itemsOf = Treasures.itemsOf
     local function findItem(color, guid)
         for _, it in ipairs(itemsOf(color)) do if it.guid == guid then return it end end
@@ -305,4 +306,251 @@ do
     end
     -- "Monstros tem +1 dado no seu turno": Bebe Assombrado, Polifemo
     function Treasures.getMonsterRollMod(active) return (has(active, "b6af15") and 1 or 0) + (has(active, "66c838") and 1 or 0) end
+
+    -- ------------------------------------------------------------------------
+    -- INICIO E FIM DO TURNO DO DONO
+    -- ------------------------------------------------------------------------
+    local function nameOf(guid) return FS4.CardsDB[guid].nome end
+    local function hand(color) return FS4.Combat.getHandLootCards(color) end
+    -- Destroi um item do proprio jogador. false = algo salvou o item
+    local function destroyOwn(it, color, reason)
+        if CardEngine.tryInterceptDestroy(it.guid, color, it.name) then return false end
+        FS4.TableAPI.discardCard(getObjectFromGUID(it.guid), "TREASURE", false)
+        CardEngine.onCardDestroyed(it.guid, color, it.name)
+        say("TRIGGER", label(color) .. " destruiu " .. it.name, reason, color)
+        return true
+    end
+
+    -- "+1 loot durante sua etapa de saque": Bolsa da Mamae, Porta Moedas da Mae, Cauda do Guppy
+    function Treasures.extraLootStep(color)
+        local n = 0
+        for _, g in ipairs({ "b65d5f", "d7afa3", "c4d942" }) do if has(color, g) then n = n + 1 end end
+        return n
+    end
+
+    function Treasures.onTurnStart(color)
+        if has(color, "0a5c97") then KINDS.cookieStart({}, color, nameOf("0a5c97")) end
+        if has(color, "7929c3") then
+            local all = everyone(color)
+            KINDS.toothPick({}, all[math.random(1, #all)], nameOf("7929c3"))
+        end
+        if has(color, "b6dae7") then KINDS.restock({}, color, nameOf("b6dae7")) end
+        local dog, entry = has(color, "e4009a")
+        local level = dog and FS4.CustomCards.getCounters(entry.realGuid) or 0
+        if level >= 8 then CardEngine.openTargetPicker(color, nameOf("e4009a") .. " — nivel 8+: 1 de dano", { kind = "dealDamage", amount = 1, mustChoose = true }, "chooseMonsterOrPlayer") end
+        if level >= 10 then CardEngine.runEffectDef({ mode = "rollTable", rollTable = { { min = 1, max = 3, kind = "killPlayer" } } }, color, nameOf("e4009a")) end
+    end
+
+    -- Biscoito de Massinha: mexe em um ponto de um item nao eterno; se nao, 1c
+    KINDS.cookieStart = function(_, color, cardName)
+        return modal(color, plain(cardName) .. " — Inicio do turno", {
+            { label = "Por ou tirar 1 ponto de um item", kind = "cookieItem" }, { label = "Ganhar 1c", kind = "gainCoins", amount = 1, onClose = true }
+        })
+    end
+    KINDS.cookieItem = function(_, color, cardName)
+        local first, rest = {}, {}
+        for _, c in ipairs(everyone(color)) do
+            for _, it in ipairs(itemsOf(c)) do
+                local n, def = FS4.CustomCards.getCounters(it.guid), DEFS[CardEngine.ruleGuid(it.guid)]
+                local uses = n > 0 or (def and def.hasCounters)
+                -- Os itens que usam pontos aparecem primeiro
+                table.insert(uses and first or rest, { label = it.name .. (uses and ": " .. n .. " pt" or "") .. " (" .. colorName(c) .. ")", kind = n > 0 and "marblesPick" or "cookieAdd", targetGuid = it.guid, itemName = it.name })
+            end
+        end
+        for _, o in ipairs(rest) do table.insert(first, o) end
+        table.insert(first, { label = "Nenhum: ganhar 1c", kind = "gainCoins", amount = 1, onClose = true })
+        return modal(color, plain(cardName) .. " — Qual item?", first)
+    end
+    -- Item ainda sem ponto: so da para por
+    KINDS.cookieAdd = function(effect, color, cardName)
+        local card = getObjectFromGUID(effect.targetGuid)
+        local owner = valid(card) and FS4.CardButtons.findCardOwner(card)
+        if not owner then return KINDS.cookieItem({}, color, cardName) end
+        local db = FS4.CardsDB[CardEngine.ruleGuid(effect.targetGuid)]
+        for _, ef in ipairs(db and db.efeitos or {}) do
+            if FS4.ItemAsks.COUNTER_TICKS[ef.kind] then return CardEngine.executeEffect({ kind = ef.kind, cardGuid = effect.targetGuid }, owner, effect.itemName) end
+        end
+        FS4.CustomCards.addCounters(effect.targetGuid, 1, effect.itemName, owner)
+        return true
+    end
+
+    -- Dente de Monstro: o sorteado escolhe qual item seu destruir
+    KINDS.toothPick = function(_, victim, cardName)
+        local opts = {}
+        for _, it in ipairs(itemsOf(victim)) do table.insert(opts, { label = "Destruir: " .. it.name, kind = "toothDestroy", targetGuid = it.guid, mustChoose = true }) end
+        say("TRIGGER", plain(cardName) .. ": sorteou " .. label(victim), opts[1] and "Destroi um item que possui." or "Nao tem item que possa ser destruido.", victim)
+        if not opts[1] then return true end
+        return modal(victim, plain(cardName) .. " — Destrua um item seu", opts)
+    end
+    KINDS.toothDestroy = function(effect, victim, cardName)
+        local it = findItem(victim, effect.targetGuid)
+        if not it then return KINDS.toothPick({}, victim, cardName) end
+        destroyOwn(it, victim, "Escolha para " .. plain(cardName) .. ".")
+        return true
+    end
+
+    -- Reabastecer: qualquer numero de itens da Loja; o que entra no lugar nao pode ser descartado de novo
+    KINDS.restock = function(effect, color, cardName)
+        local skip, opts = {}, {}
+        for _, s in ipairs(effect.skip or {}) do skip[s] = true end
+        for _, it in ipairs(Treasures.shopCards()) do
+            if not skip[it.slotId] then table.insert(opts, { label = "Descartar: " .. it.name, kind = "restockPick", slotId = it.slotId, targetGuid = it.guid, skip = effect.skip }) end
+        end
+        if not opts[1] then return true end
+        table.insert(opts, decline(effect.skip and "Parar" or "Nao descartar nada"))
+        return modal(color, plain(cardName) .. " — Descartar itens da Loja?", opts)
+    end
+    KINDS.restockPick = function(effect, color, cardName)
+        local skip = { effect.slotId }
+        for _, s in ipairs(effect.skip or {}) do table.insert(skip, s) end
+        local card = FS4.Shop.getCardInSlot(effect.slotId)
+        if valid(card) and card.getGUID() == effect.targetGuid then FS4.Shop.discardAndReplace(effect.slotId, color) end
+        return KINDS.restock({ skip = skip }, color, cardName)
+    end
+
+    function Treasures.onOwnerTurnEnd(color)
+        -- Fundo do Poco: menos loots na mao do que pontos nele
+        local pit, p = has(color, "fa1f3f")
+        if pit and FS4.TableAPI.getHandCount(color) < FS4.CustomCards.getCounters(p.realGuid) then
+            FS4.TableAPI.drawLootToPlayer(color, 2)
+            say("LOOT", nameOf("fa1f3f") .. ": +2 Loot (" .. label(color) .. ")", "Menos loots na mao do que pontos no item.", color)
+        end
+        if has(color, "0141a7") and hand(color)[1] then -- Pequena Assombracao: obrigatorio
+            local opts = {}
+            for _, c in ipairs(others(color)) do table.insert(opts, { label = "Dar 1 loot para " .. colorName(c), kind = "secondHandPick", destColor = c, page = 0, mustChoose = true }) end
+            if #opts == 1 then CardEngine.executeEffect(opts[1], color, nameOf("0141a7"))
+            elseif opts[1] then modal(color, nameOf("0141a7") .. " — Dar 1 loot a quem?", opts) end
+        end
+        if has(color, "2526ba") and hand(color)[1] then KINDS.goatHead({}, color, nameOf("2526ba")) end
+        local soul, s = has(color, "38091b") -- Alma Amaldicoada: so enquanto ainda e item
+        if soul then FS4.CustomCards.giveCardToOtherPlayer(s.realGuid, color, s.name, true) end
+    end
+
+    -- Cabeca da Cabra: descarta quantos quiser e ganha o mesmo numero
+    KINDS.goatHead = function(effect, color, cardName)
+        local done, gone, opts = effect.done or {}, {}, {}
+        for _, g in ipairs(done) do gone[g] = true end
+        for _, h in ipairs(hand(color)) do
+            if not gone[h.guid] then table.insert(opts, { label = "Descartar: " .. h.name, kind = "goatDiscard", targetGuid = h.guid, done = done }) end
+        end
+        if not opts[1] then return KINDS.goatDone({ done = done }, color, cardName) end
+        table.insert(opts, { label = #done == 0 and "Nao descartar" or ("Parar e ganhar " .. #done .. " loot"), kind = "goatDone", done = done, onClose = true })
+        return modal(color, plain(cardName) .. " — Descartar loots (" .. #done .. " ate agora)", opts)
+    end
+    KINDS.goatDiscard = function(effect, color, cardName)
+        local done, held = {}, false
+        for _, g in ipairs(effect.done or {}) do table.insert(done, g) end
+        for _, h in ipairs(hand(color)) do if h.guid == effect.targetGuid then held = true end end
+        if held then
+            CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = effect.targetGuid }, color, plain(cardName))
+            table.insert(done, effect.targetGuid)
+        end
+        return KINDS.goatHead({ done = done }, color, cardName)
+    end
+    KINDS.goatDone = function(effect, color, cardName)
+        if #(effect.done or {}) > 0 then CardEngine.executeEffect({ kind = "drawLoot", amount = #effect.done }, color, plain(cardName)) end
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
+    -- LOJA E TESOUROS GANHOS
+    -- ------------------------------------------------------------------------
+    -- Moeda Trapaceira: comprar da Loja ou do topo da 1c
+    function Treasures.onPurchase(color)
+        if not has(color, "fbd4db") then return end
+        FS4.TableAPI.changeCoins(color, 1)
+        say("LOJA", nameOf("fbd4db") .. ": +1c (" .. label(color) .. ")", "Comprou um tesouro.", color)
+    end
+    -- Damocles: +1 por ganho, nao importa quantos. Comprar, roubar e receber nao sao ganhar tesouro (livro de regras, p. 22)
+    function Treasures.onTreasuresGained(color, howMany)
+        if not has(color, "9939fc") then return end
+        Wait.time(function() FS4.Shop.gainTopDeck(color, "Motivo: Damocles da +1 tesouro a cada ganho.", 0) end, 0.95 * howMany)
+    end
+
+    -- ------------------------------------------------------------------------
+    -- MORTE
+    -- ------------------------------------------------------------------------
+    local GIVEN_BEFORE = { "0141a7", "8b2bea", "b6af15" }
+    local LEAVES = { ["9939fc"] = true, ["0141a7"] = true, ["8b2bea"] = true, ["b6af15"] = true }
+    -- Combat.getDeathItems: estes ja sairam quando a pena e paga
+    function Treasures.withoutLeaving(items)
+        local list = {}
+        for _, it in ipairs(items) do if not LEAVES[CardEngine.ruleGuid(it.guid)] then table.insert(list, it) end end
+        return list
+    end
+
+    local function deathOf(color) return (D().pendingDeaths or {})[color] end
+    local function isShadowWindow(victim)
+        return function(entry)
+            local o = entry.choices and entry.choices[1]
+            return o ~= nil and o.kind == "shadowDestroy" and o.victimColor == victim
+        end
+    end
+    function Treasures.isShadowChoosing(victim)
+        local pd = deathOf(victim)
+        if not pd or not pd.shadow or pd.itemPaid or not Player[pd.shadow].seated then return false end
+        local test, d = isShadowWindow(victim), D()
+        if d.pendingChoices[pd.shadow] and test(d.pendingChoices[pd.shadow]) then return true end
+        for _, e in ipairs(d.pendingChoiceQueue[pd.shadow] or {}) do if test(e) then return true end end
+        return false
+    end
+
+    -- Antes da pena (o painel do morto acabou de abrir)
+    function Treasures.onDeath(dead)
+        local pd = deathOf(dead)
+        -- Saco da Ganancia: os 8c vem antes da pena, entao quem tinha 0c perde 1 deles
+        if pd and has(dead, "2a6bac") and pd.lost == 0 and not pd.shield and FS4.TableAPI.getCoins(dead) > 0 then
+            FS4.TableAPI.changeCoins(dead, -1)
+            pd.lost = 1
+        end
+        -- Rei Suicida: os 3 loots tambem podem pagar a pena
+        if has(dead, "a283a6") then Wait.time(function() FS4.Combat.refreshDeathLoots(dead) end, 1.5) end
+        local sword, e = has(dead, "9939fc")
+        if sword then destroyOwn({ guid = e.realGuid, name = e.name }, dead, "Damocles e destruido antes da pena de morte.") end
+        for _, g in ipairs(GIVEN_BEFORE) do
+            local haunt, h = has(dead, g)
+            if haunt then FS4.CustomCards.giveCardToOtherPlayer(h.realGuid, dead, h.name, true) end
+        end
+        if not pd then return end
+        for _, c in ipairs(others(dead)) do
+            if has(c, "838851") then
+                pd.shadow = c
+                if pd.lost > 0 then
+                    FS4.TableAPI.changeCoins(c, pd.lost)
+                    say("TRIGGER", nameOf("838851") .. ": +" .. pd.lost .. "c (" .. label(c) .. ")", "Moedas que " .. label(dead) .. " perdeu ao morrer.", c)
+                end
+                KINDS.shadowPick({ victimColor = dead }, c, nameOf("838851"))
+                break
+            end
+        end
+        FS4.HUD.refreshDeathForColor(dead)
+    end
+
+    -- Sombra: o dono escolhe o item que o morto destroi
+    KINDS.shadowPick = function(effect, color, cardName)
+        local pd, opts = deathOf(effect.victimColor), {}
+        if not pd or pd.itemPaid or pd.destroyedItem then return true end
+        for _, it in ipairs(pd.items) do table.insert(opts, { label = "Destruir: " .. it.name, kind = "shadowDestroy", victimColor = effect.victimColor, targetGuid = it.guid, mustChoose = true }) end
+        if not opts[1] then return true end
+        return modal(color, plain(cardName) .. " — Item de " .. label(effect.victimColor), opts)
+    end
+    KINDS.shadowDestroy = function(effect, color, cardName)
+        local pd = deathOf(effect.victimColor)
+        if not pd or pd.itemPaid then return true end
+        for i, it in ipairs(pd.items) do
+            if it.guid == effect.targetGuid and findItem(effect.victimColor, it.guid) then return FS4.Combat.destroyItemForDeath(effect.victimColor, i, true) end
+        end
+        pd.items = FS4.Combat.withoutCurses(FS4.Combat.getDeathItems(effect.victimColor))
+        pd.destroyedItem = #pd.items == 0
+        return KINDS.shadowPick(effect, color, cardName)
+    end
+
+    -- Painel do morto fechado: a pena foi paga. So agora Mamae Assombrada muda de dono
+    function Treasures.onDeathClosed(dead)
+        local pd = deathOf(dead)
+        if not pd then return end
+        if pd.shadow then CardEngine.dropWindows(pd.shadow, isShadowWindow(dead)) end
+        local mom, e = has(dead, "2da260")
+        if mom then FS4.CustomCards.giveCardToOtherPlayer(e.realGuid, dead, e.name, true) end
+    end
 end

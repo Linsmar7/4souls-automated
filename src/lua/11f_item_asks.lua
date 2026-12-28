@@ -499,6 +499,7 @@ do
 
     -- Cartas em que o ponto novo pode disparar algo: o efeito delas poe o ponto e confere
     local COUNTER_TICKS = { cambionTick = true, alabasterBoxTick = true, chocolateMilkTick = true }
+    Asks.COUNTER_TICKS = COUNTER_TICKS
 
     KINDS.marblesApply = function(effect, color)
         local card, owner = markedCard(effect.targetGuid)

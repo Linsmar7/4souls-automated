@@ -172,6 +172,8 @@ do
             reason = "Pagou " .. tostring(price) .. "c por " .. cardName .. discNote .. " — item enviado para sua mesa e slot reposto.",
             color = playerColor
         })
+        FS4.TreasuresExtra.onShopBuy(playerColor)
+        FS4.Treasures.onPurchase(playerColor)
 
         -- Repoe o slot apos a carta sair da zona
         Wait.time(function()
@@ -243,6 +245,7 @@ do
                 reason = "Pagou " .. tostring(price) .. "c e recebeu " .. cardName .. " na mesa.",
                 color = playerColor
             })
+            FS4.Treasures.onPurchase(playerColor)
 
             if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         end)
@@ -296,8 +299,10 @@ do
     end
 
     -- Ganhar 1 tesouro GRATIS direto do topo do baralho (muito comum como recompensa!)
-    function Shop.gainTopDeck(playerColor, reason)
+    -- howMany = quantos tesouros este ganho tem ao todo (1 se nao disser); 0 = continuacao de um ganho ja contado
+    function Shop.gainTopDeck(playerColor, reason, howMany)
         if not FS4.Config.isValidPlayerColor(playerColor) then return false end
+        if howMany ~= 0 then FS4.Treasures.onTreasuresGained(playerColor, howMany or 1) end
         local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
         if not slotDest then return false end
 

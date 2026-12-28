@@ -334,6 +334,7 @@ do
             guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
         end
         guard("Itens iniciais (fim do turno)", FS4.StarterItems.onTurnEnd, endingColor)
+        guard("Tesouros (fim do turno)", FS4.Treasures.onOwnerTurnEnd, endingColor)
         if FS4.Rooms and FS4.Rooms.onTurnEnd then
             guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
         end
@@ -378,9 +379,6 @@ do
         end
 
         guard("Tesouros conferidos (fim do turno)", FS4.Treasures.onTurnEnd, endingColor)
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnEnd then
-            guard("Tesouros (fim do turno)", FS4.TreasuresExtra.onTurnEnd, endingColor)
-        end
         if FS4.MonstersExtra and FS4.MonstersExtra.onTurnEnd then
             guard("Monstros (fim do turno)", FS4.MonstersExtra.onTurnEnd, endingColor)
         end
@@ -495,7 +493,7 @@ do
 
             -- Passo 3: Loot Step (Loot 1)
             if FS4.State.data.autoDrawOnTurnStart then
-                FS4.TableAPI.drawLootToPlayer(newColor, 1, function(drawn)
+                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.Treasures.extraLootStep(newColor), function(drawn)
                     finalizeStart(drawn)
                 end, true)
             else

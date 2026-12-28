@@ -768,7 +768,7 @@ do
             for i = 1, math.max(1, amount) do
                 -- Espera a carta anterior pousar, senao as duas vao para o mesmo slot
                 Wait.time(function()
-                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: Efeito automatico de " .. cardName .. ".")
+                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: Efeito automatico de " .. cardName .. ".", i == 1 and math.max(1, amount) or 0)
                     if FS4.BonusSouls and FS4.BonusSouls.onTreasureGained then
                         FS4.BonusSouls.onTreasureGained(ownerColor)
                     end
@@ -1857,8 +1857,8 @@ do
                     FS4.TableAPI.drawLootToPlayer(ownerColor, 4)
                     FS4.Notifier.notify({ category = "LOOT", title = cardName .. " (4 pts): +4 Loot!", reason = "Motivo: 4o ponto na Caixa do Alabastro.", color = ownerColor })
                 elseif pts == 6 then
-                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: 6o ponto na Caixa do Alabastro (+2 Tesouros).")
-                    Wait.time(function() FS4.Shop.gainTopDeck(ownerColor, "Motivo: 2o tesouro da Caixa do Alabastro.") end, 0.5)
+                    FS4.Shop.gainTopDeck(ownerColor, "Motivo: 6o ponto na Caixa do Alabastro (+2 Tesouros).", 2)
+                    Wait.time(function() FS4.Shop.gainTopDeck(ownerColor, "Motivo: 2o tesouro da Caixa do Alabastro.", 0) end, 0.5)
                 end
             end
             return true
@@ -2515,7 +2515,8 @@ do
                                 title = c.name .. " (" .. hookLabel .. ")",
                                 details = "Motivo: " .. tostring(ef.desc or ("Trigger de " .. hookLabel)),
                                 cardGuid = c.realGuid,
-                                effect = { kind = ef.kind, amount = ef.amount or 1, desc = ef.desc, targetColor = playerColor, cardGuid = c.realGuid }
+                                effect = { kind = ef.kind, amount = ef.amount or 1, desc = ef.desc, targetColor = playerColor, cardGuid = c.realGuid,
+                                           pick = tostring(ef.target):find("^choose") and ef.target or nil }
                             })
                         end
                     end

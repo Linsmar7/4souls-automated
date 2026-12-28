@@ -47,6 +47,7 @@ do
         end
         return list
     end
+    Treasures.shopCards = shopCards
     local function anyRollWaiting()
         for _, it in ipairs(FS4.Stack.getItems()) do if it.type == "ROLAGEM" then return true end end
         return false

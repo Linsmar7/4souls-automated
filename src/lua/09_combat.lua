@@ -1755,7 +1755,7 @@ do
         if tesouros > 0 then
             for i = 1, tesouros do
                 Wait.time(function()
-                    FS4.Shop.gainTopDeck(playerColor, "Motivo: Recompensa de " .. tostring(sourceName or "Monstro") .. ".")
+                    FS4.Shop.gainTopDeck(playerColor, "Motivo: Recompensa de " .. tostring(sourceName or "Monstro") .. ".", i == 1 and tesouros or 0)
                 end, (i - 1) * 0.45)
             end
             table.insert(parts, "+" .. tostring(tesouros) .. " Tesouro")
@@ -1933,6 +1933,11 @@ do
         FS4.HUD.refreshDeathForColor(color)
     end
 
+    -- Itens que podem pagar a pena: os que saem ANTES dela (Damocles, Assombradas) ja nao contam
+    function Combat.getDeathItems(color)
+        return FS4.Treasures.withoutLeaving(Combat.getDestroyableItems(color))
+    end
+
     -- lostCoins = moedas que a pena de morte tirou agora
     function Combat.openDeathAssistant(playerColor, lostCoins)
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
@@ -1952,7 +1957,7 @@ do
         Combat.handleCursesOnDeath(playerColor)
 
         FS4.State.data.pendingDeaths = FS4.State.data.pendingDeaths or {}
-        local items = Combat.getDestroyableItems(playerColor)
+        local items = Combat.getDeathItems(playerColor)
         if receiver then items = Combat.withoutCurses(items) end
         local loots = Combat.getHandLootCards(playerColor)
         local shield = deathShield(playerColor)
@@ -1973,6 +1978,8 @@ do
             destroyedItem = (#items == 0),
             items = items,
             loots = hasGreedProt and {} or loots,
+            shield = shield,
+            lost = shield and 0 or (lostCoins or 0), -- moedas que ficaram perdidas (Sombra)
             giveTo = receiver, -- em vez de destruir, da o item a este jogador (Battle Royale, Luxuria de Sangue!)
             giveCard = receiverCard
         }
@@ -1983,13 +1990,18 @@ do
     end
 
     -- Destroi o Item escolhido pelo jogador morto (envia pro Descarte de Tesouros)
-    function Combat.destroyItemForDeath(playerColor, index)
+    -- byShadow = a escolha veio do dono de Sombra (838851)
+    function Combat.destroyItemForDeath(playerColor, index, byShadow)
         local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[playerColor]
+        if not byShadow and FS4.Treasures.isShadowChoosing(playerColor) then
+            FS4.Notifier.warnPlayer(playerColor, "Sombra escolhe o item", FS4.Config.getPlayerLabel(pd.shadow) .. " decide qual item voce destroi.")
+            return false
+        end
         if not pd or not pd.items or not pd.items[index] or pd.itemPaid then return false end -- clique duplo: a pena e uma so
         local target = pd.items[index]
         if pd.giveTo and not FS4.CardEngine.hasBoardGuid(playerColor, target.guid) then
             -- O item saiu da mesa com o painel aberto: escolhe outro
-            pd.items = Combat.withoutCurses(Combat.getDestroyableItems(playerColor))
+            pd.items = Combat.withoutCurses(Combat.getDeathItems(playerColor))
             if #pd.items == 0 then pd.destroyedItem = true end
             if FS4.HUD and FS4.HUD.refreshDeathForColor then FS4.HUD.refreshDeathForColor(playerColor) end
             return false
@@ -2012,7 +2024,7 @@ do
         -- Sacola do Almoco (e53888): na 1a vez que seria destruida, recebe 1 contador e +1 Vida em vez de destruir!
         if FS4.CardEngine and FS4.CardEngine.tryInterceptDestroy and FS4.CardEngine.tryInterceptDestroy(target.guid, playerColor, target.name) then
             pd.destroyedItem = true
-            pd.items = Combat.getDestroyableItems(playerColor)
+            pd.items = Combat.getDeathItems(playerColor)
             if FS4.HUD and FS4.HUD.refreshDeathForColor then
                 FS4.HUD.refreshDeathForColor(playerColor)
             end
@@ -2026,7 +2038,7 @@ do
         end
 
         pd.destroyedItem = true
-        pd.items = Combat.getDestroyableItems(playerColor)
+        pd.items = Combat.getDeathItems(playerColor)
         FS4.Notifier.notify({
             category = "MORTE",
             title = FS4.Config.getPlayerLabel(playerColor) .. " destruiu " .. target.name,
@@ -2048,15 +2060,15 @@ do
         local target = pd.loots[index]
         local card = getObjectFromGUID(target.guid)
         if FS4.TableAPI.isValid(card) then
-            FS4.TableAPI.discardCard(card, "LOOT", true)
+            if pd.shadow then card.deal(1, pd.shadow) else FS4.TableAPI.discardCard(card, "LOOT", true) end
         end
 
         pd.discardedLoot = true
         pd.loots = Combat.getHandLootCards(playerColor)
         FS4.Notifier.notify({
             category = "MORTE",
-            title = FS4.Config.getPlayerLabel(playerColor) .. " descartou " .. target.name,
-            reason = "Motivo: Penalidade de morte — carta de Loot escolhida da mao e enviada ao Descarte de Loots.",
+            title = FS4.Config.getPlayerLabel(playerColor) .. (pd.shadow and " perdeu 1 loot para " .. FS4.Config.getPlayerLabel(pd.shadow) or " descartou " .. target.name),
+            reason = pd.shadow and "Motivo: Sombra — quem tem a carta ganha o loot perdido na morte." or "Motivo: Penalidade de morte — carta de Loot escolhida da mao e enviada ao Descarte de Loots.",
             color = playerColor
         })
         if FS4.HUD and FS4.HUD.refreshDeathForColor then
@@ -2066,6 +2078,7 @@ do
     end
 
     function Combat.closeDeathAssistant(playerColor, andEndTurn)
+        FS4.Treasures.onDeathClosed(playerColor)
         if FS4.State.data.pendingDeaths then
             FS4.State.data.pendingDeaths[playerColor] = nil
         end
