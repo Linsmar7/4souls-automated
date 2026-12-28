@@ -224,7 +224,7 @@ local MUTACOES = {
     { "Marcador Nv em cima do texto", "{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }" },
     { "Espadinha nao acompanha a mao", "if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end", "" },
     { "Tela nao atualiza a espadinha", "then FS4.Combat.refreshAttackCounters() end", "then end" },
-    { "Luta ignora o bonus da espadinha", "FS4.TableAPI.getAttack(attackerColor) + atkBonus", "FS4.TableAPI.getAttack(attackerColor)" },
+    { "Luta ignora o bonus da espadinha", "FS4.TableAPI.getAttack(color) + bonus", "FS4.TableAPI.getAttack(color)" },
 }
 print("\nMUTACOES (cada regra quebrada tem de ser percebida):")
 local escaparam = 0

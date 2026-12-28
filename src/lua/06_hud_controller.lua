@@ -275,6 +275,17 @@ do
         end
     end
 
+    -- "Atacar Jogador": so aparece quando o jogador da vez pode atacar alguem
+    function HUD.refreshAttackPlayer()
+        local color = FS4.State.data.activeColor
+        local show = FS4.PlayerFights.canDeclare(color)
+        if show then
+            -- Cor da vez sem ninguem sentado: qualquer um ve (o Host joga por ela)
+            setAttr("fs4_pvp_bar", "visibility", Player[color] and Player[color].seated and color or "")
+        end
+        setAttr("fs4_pvp_bar", "active", show and "true" or "false")
+    end
+
     function HUD.refreshReward()
         local pr = FS4.State.data.pendingReward
         local active = type(pr) == "table" and FS4.Config.isValidPlayerColor(pr.playerColor)
@@ -334,6 +345,10 @@ do
         local who = FS4.Config.getPlayerLabel(color)
         setVal("fs4_death_title_" .. color, "PENALIDADE DE MORTE  •  " .. string.upper(who))
         local itemSt = pd.destroyedItem and "OK: Item destruido" or "Escolha 1 Item abaixo"
+        if pd.giveTo then
+            itemSt = pd.itemPaid and ("OK: Item dado a " .. FS4.Config.getPlayerLabel(pd.giveTo)) or pd.destroyedItem and "OK: Sem item para dar"
+                or ("Escolha 1 Item para dar a " .. FS4.Config.getPlayerLabel(pd.giveTo))
+        end
         local lootSt = pd.discardedLoot and "OK: Loot descartado" or "Escolha 1 Loot abaixo"
         setVal("fs4_death_status_" .. color, "OK: Virado e -1c  |  " .. itemSt .. "  |  " .. lootSt)
 
@@ -565,6 +580,7 @@ do
         if FS4.GroupFights then FS4.GroupFights.sync() end
         if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
         HUD.refreshCombat()
+        HUD.refreshAttackPlayer()
         if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
         HUD.refreshStack()
         HUD.refreshReward()
@@ -729,6 +745,10 @@ function FS4_UI_CombatRoll(player)
     local color = player and player.color or nil
     if FS4.TurnEngine.canAct(color, FS4.Combat.getCurrent().attackerColor) then FS4.Combat.rollAttackDie(color) end
 end
+function FS4_UI_AttackPlayer(player)
+    local color, active = player and player.color or nil, FS4.State.data.activeColor
+    if FS4.TurnEngine.canAct(color, active) then FS4.PlayerFights.openAttackMenu(active) end
+end
 function FS4_UI_CombatEnd(player)
     local color = player and player.color or nil
     if FS4.TurnEngine.canAct(color, FS4.Combat.getCurrent().attackerColor) then
@@ -763,6 +783,7 @@ function FS4_UI_DeathRefresh(player, _, id)
     if color and FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[color] then
         local pd = FS4.State.data.pendingDeaths[color]
         pd.items = FS4.Combat.getDestroyableItems(color)
+        if pd.giveTo then pd.items = FS4.Combat.withoutCurses(pd.items) end
         pd.loots = FS4.Combat.getHandLootCards(color)
         FS4.HUD.refreshDeathForColor(color)
     end

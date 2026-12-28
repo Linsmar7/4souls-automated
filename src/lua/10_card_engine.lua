@@ -420,6 +420,7 @@ do
 
     -- Causa dano NAO-COMBATE a um jogador, respeitando Calo e Escudo de Prevencao de Dano!
     function CardEngine.dealNonCombatDamageToPlayer(targetColor, amount, cardName)
+        local killer = FS4.PlayerFights.takeKiller()
         amount = tonumber(amount) or 1
         if amount <= 0 then return false end
         local hasCallus, callusCard = CardEngine.hasBoardEffect(targetColor, "preventNonCombatDamage")
@@ -437,7 +438,7 @@ do
         if amount <= 0 then return true end
         local vc = FS4.TableAPI.getPlayerCounter(targetColor, "Vida")
         if FS4.TableAPI.isValid(vc) then
-            pcall(function() vc.call("FS4_causarDanoJogador", { dano = amount }) end)
+            pcall(FS4.PlayerFights.withKiller, killer, function() vc.call("FS4_causarDanoJogador", { dano = amount }) end)
         end
         CardEngine.onPlayerTookDamage(targetColor, amount)
         return true
@@ -472,7 +473,7 @@ do
         if hpTarget.kind == "m" and hpTarget.slotId then
             FS4.Combat.hitMonster({ slotId = hpTarget.slotId, amount = dmg, color = ownerColor, source = cName .. " (" .. tostring(dmg) .. ")", name = hpTarget.name })
         elseif hpTarget.kind == "p" and hpTarget.color then
-            CardEngine.dealNonCombatDamageToPlayer(hpTarget.color, dmg, cName)
+            FS4.PlayerFights.withKiller(FS4.PlayerFights.getCredit(ownerColor, cName), function() CardEngine.dealNonCombatDamageToPlayer(hpTarget.color, dmg, cName) end)
             FS4.Notifier.notify({
                 category = "MORTE",
                 title = cName .. " (" .. tostring(dmg) .. "): " .. FS4.Config.getPlayerLabel(hpTarget.color) .. " -" .. tostring(dmg) .. " Vida",
@@ -677,7 +678,7 @@ do
         elseif kind == "damageAllPlayers" then
             local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
             for _, pColor in ipairs(players) do
-                CardEngine.dealNonCombatDamageToPlayer(pColor, amount, cardName)
+                FS4.PlayerFights.withKiller(FS4.PlayerFights.getCredit(ownerColor, cardName), function() CardEngine.dealNonCombatDamageToPlayer(pColor, amount, cardName) end)
             end
             FS4.Notifier.notify({
                 category = "MORTE",
@@ -1811,19 +1812,21 @@ do
             return true
 
         elseif kind == "killPlayer" then
+            -- Zerar o contador ja processa a morte (e a Carta Santa pode evitar): chamar de novo cobrava a pena duas vezes
             local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
             if FS4.TableAPI.isValid(vc) then
+                if FS4.TableAPI.getLife(ownerColor) <= 0 then return true end -- ja esta morto
                 pcall(function() vc.call("setValue", 0) end)
+            elseif type(processarMorteIsaac) == "function" then
+                processarMorteIsaac({ cor = ownerColor })
             end
+            if FS4.TableAPI.getLife(ownerColor) > 0 then return true end -- morte evitada
             FS4.Notifier.notify({
                 category = "MORTE",
                 title = cardName .. " MATOU " .. label .. "!",
-                reason = "Motivo: XIII. Morte eliminou " .. label .. " diretamente.",
+                reason = "Motivo: " .. cardName .. " eliminou " .. label .. " diretamente.",
                 color = ownerColor
             })
-            if type(processarMorteIsaac) == "function" then
-                processarMorteIsaac({ cor = ownerColor })
-            end
             return true
 
         elseif kind == "destroySoulOfPlayer" then
@@ -1913,6 +1916,10 @@ do
                 return true
             end
             local c = FS4.Combat.getCurrent()
+            if c.targetColor then
+                FS4.Notifier.warnPlayer(ownerColor, cardName, "So cancela um ataque a um monstro, e " .. tostring(c.monsterName) .. " e um jogador.")
+                return true
+            end
             local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
             local mName = c.monsterName or "Monstro"
             FS4.Combat.endCombat("Cancelado por Contato de Emergencia", true)
@@ -2422,7 +2429,9 @@ do
             return FS4.Shop.discardAndReplace(sId, ownerColor)
 
         elseif kind == "cancelCombatAndExtraAttack" then
-            if FS4.Combat and FS4.Combat.isActive() then
+            if effect.monsterOnly and FS4.Combat.isActive() and FS4.Combat.getCurrent().targetColor then
+                FS4.Notifier.warnPlayer(ownerColor, cardName, "So cancela um ataque a um monstro.")
+            elseif FS4.Combat and FS4.Combat.isActive() then
                 local att = FS4.Combat.getCurrent().attackerColor or ownerColor
                 FS4.Combat.endCombat("Cancelado por " .. cardName, true)
                 if FS4.Stack and FS4.Stack.fizzleCombatRolls then
@@ -2752,7 +2761,7 @@ do
             return true
 
         elseif kind == "monsterTempAtkPlus" then
-            if FS4.Combat and FS4.Combat.isActive() then
+            if FS4.Combat and FS4.Combat.isActive() and not FS4.Combat.getCurrent().targetColor then
                 local c = FS4.Combat.getCurrent()
                 c.monsterAtk = (tonumber(c.monsterAtk) or 1) + amount
                 FS4.Notifier.notify({
@@ -3010,7 +3019,9 @@ do
         for k, v in pairs(eff) do effCopy[k] = v end
         effCopy.target = "self"
         effCopy.casterColor = ownerColor
-        return CardEngine.executeEffect(effCopy, targetColor, cardName)
+        return FS4.PlayerFights.withKiller(FS4.PlayerFights.getCredit(ownerColor, cardName, eff.kind), function()
+            return CardEngine.executeEffect(effCopy, targetColor, cardName)
+        end)
     end
 
 
@@ -3120,7 +3131,8 @@ do
             local targets = getTargetColors(ef.target, ownerColor)
             local any = false
             for _, tColor in ipairs(targets) do
-                if CardEngine.executeEffect(ef, tColor, cardName) then
+                local credit = tColor ~= ownerColor and FS4.PlayerFights.getCredit(ownerColor, cardName, ef.kind) or nil
+                if FS4.PlayerFights.withKiller(credit, function() return CardEngine.executeEffect(ef, tColor, cardName) end) then
                     any = true
                 end
             end
@@ -3428,6 +3440,8 @@ do
                     if ef.kind == "pinkEye" and finalVal == 1 and tookCombatDamage and combatData then
                         if combatData.slotId then
                             FS4.Combat.hitMonster({ slotId = combatData.slotId, amount = 1, color = attackerColor, source = c.name, name = combatData.monsterName, inFight = true })
+                        elseif combatData.targetColor then
+                            CardEngine.applyEffectToPlayer(attackerColor, combatData.targetColor, { kind = "dealDamage", amount = 1 }, c.name)
                         end
                     elseif ef.kind == "tapeworm" then
                         CardEngine.openTargetPicker(attackerColor, c.name .. " (Errou Ataque)", {

@@ -497,6 +497,69 @@ local CENARIOS = {
         eq(FS4.Combat.getMonsterInfo(1).vida, 2, "vida") eq(FS4.Combat.isActive(), true, "a luta segue")
         FS4.Combat.endCombat("teste", true) tirar("be90fb")
     end },
+    { "A Sereia: o botao Atacar Jogador aparece, a luta usa os dois contadores e some depois", function()
+        FS4.HUD.refreshAll() esperar(1)
+        eq(UI.getAttribute("fs4_pvp_bar", "active"), "false", "botao sem carta que permita")
+        porMonstro(1, "7b3f82") esperar(1.5)
+        eq(UI.getAttribute("fs4_pvp_bar", "active"), "true", "botao com A Sereia")
+        FS4_UI_AttackPlayer(Player.Blue) esperar(1)
+        eq(S.combat.targetColor, "Red", "atacado") eq(S.combat.rollNeeded, 4, "dado")
+        eq(UI.getAttribute("fs4_pvp_bar", "active"), "false", "botao durante a luta")
+        eq(UI.getAttribute("fs4_combat_bar", "active"), "true", "faixa de combate")
+        atacar(4) eq(mostra("Red", "Vida"), "1", "coracao do atacado")
+        atacar(3) eq(mostra("Blue", "Vida"), "1", "coracao do atacante")
+        FS4.Combat.endCombat("teste", true) tirar("7b3f82")
+    end },
+    { "Battle Royale: o morto escolhe o item que vai para a mesa do Azul", function()
+        porSala("acbda9") darItem("Red", 4, CANTIL)
+        FS4_UI_AttackPlayer(Player.Blue) esperar(1)
+        eq(S.combat.rollNeeded, 3, "dado")
+        FS4.TableAPI.getPlayerCounter("Red", "Vida").call("setValue", 1) esperar(0.5)
+        atacar(3) esperar(2)
+        eq(FS4.Combat.isActive(), false, "luta") eq(S.activeColor, "Blue", "a vez continua")
+        local pd = S.pendingDeaths.Red
+        eq(pd and pd.giveTo, "Blue", "quem recebe")
+        local qual = nil
+        for i, it in ipairs(pd.items) do if it.guid == CANTIL then qual = i end end
+        FS4_UI_DeathDestroyItem(Player.Red, nil, "fs4_death_item_Red_" .. tostring(qual)) esperar(4)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID(CANTIL)), "Blue", "dono do item")
+        tirar("acbda9") tirar(CANTIL)
+    end },
+    { "Luxuria de Sangue! (evento): sai do baralho, da um ataque extra contra o Vermelho e segura a vez", function()
+        atacarTopo("a0f6af") esperar(5)
+        eq(S.attacksRemaining, 2, "o ataque da vez e o extra")
+        eq(FS4.Combat.isActive(), false, "luta")
+        FS4_UI_EndTurn(Player.Blue) esperar(2)
+        eq(S.activeColor, "Blue", "a vez")
+        FS4_UI_AttackPlayer(Player.Blue) esperar(1)
+        eq(S.combat.targetColor, "Red", "atacado") eq(S.attacksRemaining, 1, "ataques")
+        FS4.Combat.endCombat("teste", true)
+        FS4_UI_EndTurn(Player.Blue) esperar(7)
+        eq(S.activeColor, "Red", "a vez passou")
+    end },
+    { "Facada nas Costas: so contra quem tem mais almas, e matar da 1 loot", function()
+        darItem("Blue", 4, "5a83e1") esperar(1.5)
+        eq(UI.getAttribute("fs4_pvp_bar", "active"), "false", "botao com almas iguais")
+        local p = PONTOS.Red[17]
+        local alma = pegar("a0bbdd", { p[1], 1.9, p[3] }, FS4.Config.COLOR_INFO.Red.rotY) esperar(3)
+        eq(FS4.TableAPI.countPlayerSouls("Red") >= 1, true, "alma do Vermelho")
+        eq(UI.getAttribute("fs4_pvp_bar", "active"), "true", "botao com mais almas")
+        FS4_UI_AttackPlayer(Player.Blue) esperar(1)
+        FS4.TableAPI.getPlayerCounter("Red", "Vida").call("setValue", 1) esperar(0.5)
+        local n = #mao("Blue")
+        atacar(3) esperar(3)
+        eq(#mao("Blue"), n + 1, "loot por matar")
+        tirar("5a83e1") tirar("a0bbdd")
+    end },
+    { "Mega Satan: o unico vivo no fim do turno ganha a partida", function()
+        porMonstro(1, "75f5ab")
+        FS4.CardEngine.dealNonCombatDamageToPlayer("Red", 9, "teste") esperar(2)
+        FS4_UI_EndTurn(Player.Blue) esperar(3)
+        local venceu = S.winnerColor
+        S.winnerColor = nil
+        eq(venceu, "Blue", "vencedor")
+        esperar(5) tirar("75f5ab")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)

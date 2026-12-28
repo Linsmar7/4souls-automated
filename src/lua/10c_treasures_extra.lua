@@ -398,6 +398,16 @@ do
         local list = {}
         if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getHandCount(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
         if bumboLevel(color) >= 10 then table.insert(list, { 1, "Bum-Bo! nivel 10+" }) end
+        -- "Ganha +1 de ataque" (Enxofre, Polifemo...) so entra no inicio do turno do dono (Pilha).
+        -- Quando ele luta fora da vez contra um jogador, vale daqui
+        local d = FS4.State.data
+        if d.activeColor ~= color and d.combat and d.combat.active and d.combat.targetColor then
+            for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do
+                for _, ef in ipairs(c.customEffects or {}) do
+                    if ef.trigger == "onTurnStart" and ef.kind == "tempAttackBonus" then table.insert(list, { tonumber(ef.amount) or 1, c.name }) end
+                end
+            end
+        end
         return list
     end
 
@@ -443,10 +453,12 @@ do
         return dmg
     end
 
-    -- slotId = monstro atacado (nil quando o alvo e um item)
-    function TExtra.onCombatDamageDealt(color, slotId)
+    -- slotId = monstro atacado (nil quando o alvo e um item); victim = jogador ferido, quando o alvo e um jogador
+    function TExtra.onCombatDamageDealt(color, slotId, victim)
         if hasGuid(color, THE_WIZ) then
-            FS4.CardEngine.openTargetPicker(color, "O Magico — 1 Dano", { kind = "dealDamage", amount = 1, excludeSlotId = slotId, desc = "O Magico" }, "chooseMonsterOrPlayer")
+            local others = victim and {} or nil
+            for _, c in ipairs(victim and FS4.State.data.activePlayers or {}) do if c ~= victim then table.insert(others, c) end end
+            FS4.CardEngine.openTargetPicker(color, "O Magico — 1 Dano", { kind = "dealDamage", amount = 1, excludeSlotId = slotId, onlyColors = others, desc = "O Magico" }, "chooseMonsterOrPlayer")
         end
         if not slotId then return end
         if hasGuid(color, SOY_MILK) then
@@ -464,7 +476,7 @@ do
     function TExtra.isEuthanasiaKill(combat, roll)
         local repeated = combat.lastRoll == roll
         combat.lastRoll = roll
-        return repeated and combat.itemGuid == nil and hasGuid(combat.attackerColor, EUTHANASIA) == true
+        return repeated and combat.itemGuid == nil and combat.targetColor == nil and hasGuid(combat.attackerColor, EUTHANASIA) == true
     end
 
     function TExtra.endsTurnOnAttackRoll(color, roll)

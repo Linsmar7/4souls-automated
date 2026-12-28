@@ -647,7 +647,11 @@ function MESA.nova(opcoes)
     -- Comeca direto no turno de alguem, sem sorteio de personagem
     function M.comecar(cor)
         local d = G.FS4.State.data
-        G.Turns.type, G.Turns.order, G.Turns.turn_color, G.Turns.enable = 2, cores, cor or cores[1], true
+        -- Uma de cada vez: no Lua do jogo, a atribuicao multipla deixava enable = nil (turnos desligados)
+        G.Turns.type = 2
+        G.Turns.order = cores
+        G.Turns.turn_color = cor or cores[1]
+        G.Turns.enable = true
         M.passar(0.5)
         d.started, d.turnNumber, d.activeColor, d.activePlayers = true, 1, cor or cores[1], cores
         d.roomsEnabled, d.phase = false, "ACAO"

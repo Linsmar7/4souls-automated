@@ -284,7 +284,7 @@ do
         ["bbd0de"] = { -- Ibs
             paid = {
                 { label = "Desc (+3c)", costType = "discardLoot", cost = 1, desc = "+3c", effect = { kind = "gainCoins", amount = 3 } },
-                { label = "Desc (Canc)", costType = "discardLoot", cost = 1, desc = "Cancela ataque", effect = { kind = "cancelCombatAndExtraAttack", amount = 1 } }
+                { label = "Desc (Canc)", costType = "discardLoot", cost = 1, desc = "Cancela ataque", effect = { kind = "cancelCombatAndExtraAttack", amount = 1, monsterOnly = true } }
             }
         },
 
@@ -716,7 +716,7 @@ do
             active = true,
             onActivate = function(ctx)
                 local healed = FS4.TableAPI.healAllMonsters()
-                if FS4.Combat and FS4.Combat.isActive() and FS4.State.data.activeColor ~= ctx.ownerColor then
+                if FS4.Combat and FS4.Combat.isActive() and not FS4.Combat.getCurrent().targetColor and FS4.State.data.activeColor ~= ctx.ownerColor then
                     FS4.Combat.endCombat("Cancelado por Gello", true)
                     FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
                 end

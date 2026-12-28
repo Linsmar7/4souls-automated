@@ -59,7 +59,7 @@ do
     -- ------------------------------------------------------------------------
     -- JANELAS
     -- ------------------------------------------------------------------------
-    local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true }
+    local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true, bloodlustTarget = true }
 
     -- Tipo e chave da janela, se for uma das daqui
     local function identify(entry)
@@ -110,6 +110,8 @@ do
                     { kind = "sistersHelper", key = c.needsHelper, onlyColors = aliveOthers(c.attackerColor), mustChoose = true }, "chooseOtherPlayer")
             end })
         end
+        local bloodlust = FS4.PlayerFights.getQuestion()
+        if bloodlust then table.insert(list, bloodlust) end
         return list
     end
 
@@ -433,8 +435,8 @@ do
     function Group.getForcedMonster(color)
         local d = D()
         if d.forcedMonsterAttacked or color ~= d.activeColor or not isAlive(color) then return nil end
-        -- Um ataque que so vale contra o baralho nao serve
-        local free = (tonumber(d.attacksRemaining) or 0) - (tonumber(d.mustAttackDeck) or 0)
+        -- Um ataque que so vale contra o baralho ou contra um jogador nao serve
+        local free = (tonumber(d.attacksRemaining) or 0) - (tonumber(d.mustAttackDeck) or 0) - #FS4.PlayerFights.getOwed()
         if free <= 0 and not FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return nil end
         if not FS4.Rooms.canPayAttack(color) then return nil end
         local guid = findMonster(function(rule) return rule.mustBeAttacked end)
@@ -456,6 +458,8 @@ do
     -- Motivo para a vez nao poder passar ainda, ou nil
     function Group.getPassBlock(color)
         if Group.isVoting(color) then return "A votacao de " .. D().scourgeVotes[1].name .. " ainda nao acabou: falta o voto de " .. label(D().scourgeVotes[1].waiting[1]) .. "." end
+        local pick = FS4.PlayerFights.getPassBlock(color)
+        if pick then return pick end
         local r = D().attackRedirect
         if r and r.attacker == color and r.turn == D().turnNumber and isSeated(r.owner) then return "Voce declarou um ataque: espere " .. label(r.owner) .. " dizer qual monstro sera atacado." end
         return nil
@@ -463,6 +467,7 @@ do
 
     function Group.onTurnEnding()
         D().scourgeVotes, D().attackRedirect, D().rivals = {}, nil, {}
+        FS4.PlayerFights.onTurnEnding()
         Group.sync()
     end
 

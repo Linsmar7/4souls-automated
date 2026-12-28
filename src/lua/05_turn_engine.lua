@@ -282,7 +282,8 @@ do
             local reason = FS4.State.data.mandatoryAttackReason or "Voce ainda tem 1 ataque OBRIGATORIO para fazer neste turno!"
             return true, reason
         end
-        local boss, isDeck = FS4.Combat.getRequiredTarget()
+        local boss, isDeck, isPlayer = FS4.Combat.getRequiredTarget()
+        if isPlayer then return true, "Luxuria de Sangue!: voce DEVE atacar " .. boss .. " neste turno (botao Atacar Jogador)!" end
         if isDeck then return true, "Gaper morreu em um 6: voce DEVE atacar " .. boss .. " neste turno!" end
         if boss then return true, "Rushar o Chefe!: voce DEVE atacar " .. boss .. " (ou o outro chefe revelado) neste turno!" end
 

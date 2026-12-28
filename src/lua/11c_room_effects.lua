@@ -312,8 +312,8 @@ do
         if rule and rule.attackable then
             say("SISTEMA", tostring(name) .. " pode ser atacado!", "Na sua vez, clique com o botao direito na carta da Sala e escolha Atacar.")
         elseif rule and rule.battleRoyaleRoll then
-            say("AVISO", tostring(name) .. ": ataque a jogadores ainda e manual",
-                "O jogador ativo pode atacar outros jogadores e acerta com " .. tostring(rule.battleRoyaleRoll) .. " ou mais. Role e ajuste a vida pela mesa.")
+            say("SISTEMA", tostring(name) .. ": jogadores podem ser atacados!",
+                "Na sua vez, clique em Atacar Jogador, embaixo da faixa do turno. O atacado e acertado com " .. tostring(rule.battleRoyaleRoll) .. " ou mais.")
         end
     end
 

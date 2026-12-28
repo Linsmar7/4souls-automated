@@ -41,6 +41,12 @@ do
             rivals = {},             -- quem ataca junto no proximo ataque (Rivalidade Entre Irmaos)
             deathBonuses = {},       -- { guid, color }: 1 tesouro se o monstro morrer neste turno (Irmas Vis)
             forcedMonsterAttacked = false, -- Krampus ja foi atacado neste turno
+            -- Jogador ataca jogador (11e_player_fights.lua)
+            duelSources = {},        -- efeitos que permitem atacar jogadores, na ordem em que entraram em jogo
+            mustAttackPlayers = {},  -- cores com um ataque adicional obrigatorio (evento Luxuria de Sangue!)
+            bloodlustTargets = {},   -- [color] = true: escolhido pelo evento neste turno
+            bloodlustPicks = {},     -- { key, color }: evento esperando a escolha do jogador
+            playersAttackedThisTurn = {}, -- [color] = true
             copiedItems = {},
             looks = {},
             lookQueue = {},
@@ -172,7 +178,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -262,6 +268,10 @@ do
         State.data.rivals = {}
         State.data.deathBonuses = {}
         State.data.forcedMonsterAttacked = false
+        State.data.mustAttackPlayers = {}
+        State.data.bloodlustTargets = {}
+        State.data.bloodlustPicks = {}
+        State.data.playersAttackedThisTurn = {}
         State.data.copiedItems = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}

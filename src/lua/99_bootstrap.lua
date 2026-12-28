@@ -58,6 +58,7 @@ do
             FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
             FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
             FS4.Notifier.guard("Luta com varios jogadores", FS4.GroupFights.sync)
+            FS4.Notifier.guard("Jogador ataca jogador", FS4.PlayerFights.sync)
         end, 1, -1)
 
         Wait.frames(function()
@@ -155,6 +156,7 @@ do
     end
 
     function processarMorteIsaac(params)
+        local killer = FS4.PlayerFights.takeKiller()
         -- Carta Santa: evita a proxima morte deste jogador neste turno!
         if type(params) == "table" and params.cor and FS4.State and FS4.State.data
            and FS4.State.data.holyCardPreventDeath and FS4.State.data.holyCardPreventDeath[params.cor] then
@@ -297,7 +299,7 @@ do
                 for _, other in ipairs(players) do
                     if other ~= params.cor and other ~= caster then
                         if FS4.CardEngine and FS4.CardEngine.dealNonCombatDamageToPlayer then
-                            FS4.CardEngine.dealNonCombatDamageToPlayer(other, 2, "Coracao Negro")
+                            FS4.PlayerFights.withKiller(caster, function() FS4.CardEngine.dealNonCombatDamageToPlayer(other, 2, "Coracao Negro") end)
                         else
                             local vc = FS4.TableAPI.getPlayerCounter(other, "Vida")
                             if FS4.TableAPI.isValid(vc) then
@@ -313,6 +315,7 @@ do
                     color = caster
                 })
             end
+            FS4.PlayerFights.onPlayerKilled(params.cor, killer)
             if FS4.Combat and FS4.Combat.openDeathAssistant then
                 FS4.Combat.openDeathAssistant(params.cor)
             end

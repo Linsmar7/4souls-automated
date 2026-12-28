@@ -66,8 +66,8 @@ do
         ["5d70ad"] = { onDeclare = "whipperRoll", desc = "Chicoteador: ao declarar ataque, rola 1-2 -> 1 dano" },
         ["7d7490"] = { onDeclare = "dogmaDiscardOthers", desc = "Dogma: descarta outros monstros; ao morrer, invoca Os Cavaleiros" },
         ["2196fc"] = { mustBeAttacked = true, desc = "Krampus: deve atacar 1x no turno se possivel" },
-        ["75f5ab"] = { passive = "pvpPlus4", onTurnEnd = "megaSatanWinCheck", desc = "Mega Satan: PvP +4; unico vivo no fim do turno vence" },
-        ["7b3f82"] = { passive = "pvpPlus4", desc = "A Sereia: PvP +4" },
+        ["75f5ab"] = { attackPlayersRoll = 4, onTurnEnd = "lastAliveWins", desc = "Mega Satan: jogadores podem ser atacados com 4 ou mais; unico vivo no fim do turno vence" },
+        ["7b3f82"] = { attackPlayersRoll = 4, desc = "A Sereia: o jogador ativo pode atacar outros, com 4 ou mais" },
 
         -- Gatilhos em combate (dano, rolagem de ataque, ativacao de item)
         ["08b04f"] = { cannotBeAttacked = true, monstersAtkMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1 de ataque; morre quando outro monstro morrer" },
@@ -161,6 +161,8 @@ do
             if def and def.onTurnEnd == "activeLoot1" then
                 FS4.TableAPI.drawLootToPlayer(endingColor, 1)
                 FS4.Notifier.notify({ category = "LOOT", title = "Gorfado Psi Sagrado: +1 Loot (" .. FS4.Config.getColorName(endingColor) .. ")", reason = def.desc, color = endingColor })
+            elseif def and def.onTurnEnd == "lastAliveWins" and m.vida > 0 and FS4.PlayerFights.isLastAlive(endingColor) then
+                FS4.TableAPI.declareWinner(endingColor, "E O UNICO VIVO", FS4.CardsDB[m.guid].nome .. " em jogo no fim do turno")
             end
         end
     end

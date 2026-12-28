@@ -602,6 +602,23 @@ do
     end
 
     -- Checa se algum jogador atingiu a meta de Almas (padrao 4) e anuncia vitoria!
+    function TableAPI.declareWinner(color, headline, reason)
+        if FS4.State.data.winnerColor then return false end
+        FS4.State.data.winnerColor = color
+        local label = FS4.Config.getPlayerLabel(color)
+        FS4.Notifier.notify({
+            category = "TURNO",
+            title = "VITORIA! " .. string.upper(label) .. " " .. headline .. "!",
+            reason = "Motivo: " .. label .. " " .. reason .. "!",
+            color = color,
+            accentHex = FS4.Config.getColorHex(color),
+            duration = 6.0
+        })
+        broadcastToAll("VITORIA! " .. label .. " venceu a partida: " .. reason .. "!", FS4.Config.getColorRGB(color))
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        return true
+    end
+
     function TableAPI.checkVictory(playerColor)
         if FS4.State.data.winnerColor then return false end
         local goal = math.max(1, tonumber(FS4.State.data.winSouls) or FS4.Config.DEFAULT_WIN_SOULS)
@@ -614,19 +631,7 @@ do
             if FS4.Config.isValidPlayerColor(color) then
                 local souls = TableAPI.countPlayerSouls(color)
                 if souls >= goal then
-                    FS4.State.data.winnerColor = color
-                    local label = FS4.Config.getPlayerLabel(color)
-                    FS4.Notifier.notify({
-                        category = "TURNO",
-                        title = "VITORIA! " .. string.upper(label) .. " VENCEU COM " .. tostring(souls) .. " ALMAS!",
-                        reason = "Motivo: " .. label .. " atingiu a meta de " .. tostring(goal) .. " Almas na area de Souls!",
-                        color = color,
-                        accentHex = FS4.Config.getColorHex(color),
-                        duration = 6.0
-                    })
-                    broadcastToAll("VITORIA! " .. label .. " alcancou " .. tostring(souls) .. " Almas e venceu a partida!", FS4.Config.getColorRGB(color))
-                    if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-                    return true
+                    return TableAPI.declareWinner(color, "VENCEU COM " .. tostring(souls) .. " ALMAS", "atingiu a meta de " .. tostring(goal) .. " Almas na area de Souls")
                 end
             end
         end

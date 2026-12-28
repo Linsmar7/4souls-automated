@@ -80,6 +80,26 @@
 </Panel>
 
 <!-- ====================================================================== -->
+<!-- ATACAR JOGADOR (MESMO LUGAR DA FAIXA DE COMBATE; SO QUANDO PERMITIDO)  -->
+<!-- ====================================================================== -->
+<Panel id="fs4_pvp_bar"
+       active="false"
+       visibility=""
+       color="#2A1112F2"
+       outline="#E03A3EE0"
+       outlineSize="1 -1"
+       rectAlignment="UpperCenter"
+       offsetXY="0 -98"
+       width="170"
+       height="34"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <HorizontalLayout padding="4 4 4 4" childForceExpandWidth="true" childForceExpandHeight="true">
+        <Button id="fs4_btn_attackplayer" class="fs4BtnDanger" onClick="FS4_UI_AttackPlayer">Atacar Jogador</Button>
+    </HorizontalLayout>
+</Panel>
+
+<!-- ====================================================================== -->
 <!-- BANNER RAPIDO DE ACAO (APENAS TITULO, 1.5s, NAO BLOQUEIA CLIQUES)      -->
 <!-- ====================================================================== -->
 <Panel id="fs4_toast_panel"
