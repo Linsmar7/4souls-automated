@@ -389,6 +389,7 @@ do
         if type(params) == "table" and type(params.plano) == "table" and params.sucesso then
             FS4.State.data.monsterDiedThisTurn = true
             local plano = params.plano
+            FS4.Notifier.guard("Tesouros (morte de monstro)", FS4.Treasures.onAnyMonsterDeath)
             if FS4.BonusSouls and FS4.BonusSouls.onMonsterKilled then
                 FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
             end

@@ -1,0 +1,350 @@
+-- ============================================================================
+-- test_tesouros8c.lua — Etapa 8c: os 208 tesouros, e o golpe de quem ja morreu.
+-- Uso: python tests/run_real.py test_tesouros8c.lua [parte do nome, ou 1/4, 2/4...]
+-- ============================================================================
+local SACOLA, GUDE, MASSA, HERANCA, DIPLOPIA, MARTELO = "6a71c9", "4bb6cf", "79d4c2", "a1d84e", "de35a9", "d36db6"
+local DETONADOR, LEMEGETON, ADUBO, ARANHA, OLHO, PHD = "e99280", "792bca", "cd60a2", "d656ed", "975ef5", "9fdf4b"
+local FALSA, FICHA, IMA, DIVORCIO, PLACENTA, AUREOLA = "0792fd", "4ff95c", "c16589", "162a3c", "97ed01", "8f9a76"
+local ENXOFRE, POLIFEMO, IPECAC, ABADDON, FACA, BUMBO = "c8a151", "66c838", "8a36dc", "e78eb0", "3ba083", "c35204"
+local PELO, COLAR, ANKH = "8ff53f", "de9ea1", "3e5afa"
+local ACHOCOLATADO, GRAVIDEZ, ALMOCO, CANTIL, ABISMO, GATO = "516e61", "44c24e", "bd55ae", "f9787b", "0c2bf7", "79568f"
+local COMUM, COMUM2, ULTRA, ASSOMBRA, SOMBRA = "f198c7", "c8a342", "9c8b15", "bebd38", "c7a9e6"
+local FILTRO = ARGS[1]
+local PARTE, PARTES = tostring(FILTRO):match("^(%d+)/(%d+)$")
+PARTE, PARTES = tonumber(PARTE), tonumber(PARTES)
+local ok, falhas, comecar, contagem = 0, 0, true, 0
+
+local function T(nome, f, jogadores)
+    -- "2/4" roda so a segunda de quatro partes: quatro partes ao mesmo tempo terminam bem antes no Lua do jogo
+    if PARTE then
+        contagem = contagem + 1
+        if contagem % PARTES ~= PARTE % PARTES then return end
+    elseif FILTRO and not nome:find(FILTRO, 1, true) then return end
+    local M = MESA.nova({ jogadores = jogadores })
+    if comecar then M.comecar("Blue") end
+    local certo, e = pcall(f, M, M.G.FS4)
+    if certo then M.passar(3) end
+    if certo and #M.erros > 0 then certo, e = false, M.erros[1] end
+    if certo then ok = ok + 1 else falhas = falhas + 1 end
+    print((certo and "ok    " or "FALHA ") .. nome .. (certo and "" or "  -> " .. tostring(e)))
+end
+-- Partida que ainda nao comecou (sorteio de personagens)
+local function J(nome, f, jogadores) comecar = false T(nome, f, jogadores) comecar = true end
+local function eq(a, b, m) if a ~= b then error((m or "valor") .. " = " .. tostring(a) .. ", esperado " .. tostring(b), 2) end end
+
+local TRES, QUATRO = { "Blue", "Red", "Green" }, { "Blue", "Red", "Green", "Yellow" }
+local function D(M) return M.G.FS4.State.data end
+local function vida(M, c) return M.G.FS4.TableAPI.getLife(c) end
+local function daVida(M, c, v) M.contador(c, "Vida").call("setValue", v) M.passar(0.3) end
+local function moedas(M, c) return M.G.FS4.TableAPI.getCoins(c) end
+local function mao(M, c) return #M.Player[c].getHandObjects() end
+local function info(M, s) return M.G.FS4.Combat.getMonsterInfo(s) end
+local function hp(M, s) return info(M, s).vida end
+local function por(M, s, guid, vidaM) M.porMonstro(s, guid) M.passar(2.5) eq(info(M, s).guid, guid, "preparo do slot " .. s) if vidaM then info(M, s).counter.call("setValue", vidaM) M.passar(0.2) end end
+local function sala(M, guid) D(M).roomsEnabled = true local p = M.G.FS4.Config.DECKS.ROOM.slotPos M.trazer(guid, { p.x, 2.2, p.z }, 180) M.passar(2) end
+local function luta(M, s, c) M.G.FS4.Combat.startAttack(s or 1, c or "Blue") M.passar(0.2) end
+local function lutando(M) return M.G.FS4.Combat.isActive() end
+local function alvo(M) return lutando(M) and D(M).combat.monsterGuid or nil end
+local function topo(M) return M.G.FS4.Stack.peek() end
+local function pilha(M) return M.G.FS4.Stack.count() end
+local function resolve(M, n) local t = topo(M) if not t then error("Pilha vazia", 2) end if n then t.rollBase, t.rollMod = n, 0 end M.G.FS4.Stack.resolveTop("Blue") M.passar(0.4) end
+local function rola(M, n) M.dado = n M.G.FS4.Combat.rollAttackDie("Blue") M.dado = nil M.passar(0.1) end
+local function ataca(M, n) rola(M, n) resolve(M, n) end
+local function salva(M) M.G.onSave() M.G.FS4.State.deserialize(M.G.JSON.decode(M.G.JSON.encode(M.G.FS4.State.serialize()))) M.passar(0.2) end
+local function vira(M) M.G.FS4_UI_EndTurn(M.Player[D(M).activeColor]) M.passar(6) end
+local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo", triggers = true }) end
+local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
+local function escolha(M, c) return D(M).pendingChoices[c or "Blue"] end
+local function mira(M, c) return D(M).pendingTargets[c or "Blue"] end
+local function opta(M, texto, c) c = c or "Blue"
+    for _ = 1, 12 do
+        local e = escolha(M, c) or error("sem janela para " .. c, 2)
+        for i, o in ipairs(e.choices) do if o.label:find(texto, 1, true) then M.G.FS4.CardEngine.pickChoice(c, i) M.passar(0.8) return end end
+        if e.choices[#e.choices].kind ~= "choicePage" then break end
+        M.G.FS4.CardEngine.pickChoice(c, #e.choices)
+    end
+    error("sem opcao '" .. texto .. "'", 2) end
+local function aponta(M, quem, c) local t = mira(M, c) or error("sem alvo para " .. tostring(c or "Blue"), 2)
+    for i, p in ipairs(t.players) do if p.color == quem then M.G.FS4.CardEngine.applyPickedTarget(c or "Blue", "p", i) M.passar(0.5) return end end
+    error("nao da para escolher " .. quem, 2) end
+local function item(M, c, g, i) M.darItem(c, i or 4, g) M.passar(1) end
+local function preso(M, c) return (M.G.FS4.TurnEngine.checkMandatoryAttackBlock(c or "Blue")) end
+local function efeito(M, c, e) M.G.FS4.CardEngine.executeEffect(e, c, "teste") M.passar(1) end
+local function noTopo(M, g) M.trazer(g, { 60, 2, 60 }) M.passar(1) M.G.FS4.TableAPI.putInDeck(M.obj(g), "MONSTER", false) M.passar(1) end
+local function atacaTopo(M, s) M.G.FS4.Combat.attackTopDeck("Blue", s or 2) M.passar(4) end
+local function tesouros(M, c) local n = 0 for i = 3, 14 do local p = M.G.PONTOS[c][i] if M.G.FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.35) then n = n + 1 end end return n end
+local function daMoedas(M, c, v) M.contador(c, "Moedas").call("FS4_alterarMoedas", { delta = v - moedas(M, c) }) M.passar(0.5) end
+-- Gira a carta (como o jogador faz) e resolve a ativacao na Pilha
+local function gira(M, c, g) M.girar(M.obj(g), c) M.passar(0.3) end
+local function ativa(M, c, g) gira(M, c, g) resolve(M) M.passar(0.5) end
+local function dono(M, g) local o = M.obj(g) return o and (M.G.FS4.CardButtons.findCardOwner(o)) or nil end
+local function pontos(M, g, v) if v then M.G.FS4.CustomCards.setCounters(g, v) end return M.G.FS4.CustomCards.getCounters(g) end
+local function loja(M, s, g) local o = M.G.FS4.Shop.getCardInSlot(s) if o then o.setPosition({ 60 + s * 5, 2, 60 }) end local p = M.G.FS4.Config.SHOP_SLOTS[s].pos M.trazer(g, { p.x, 2, p.z }, 180) M.passar(1) end
+local function naLoja(M, g) for i = 1, 5 do local o = M.G.FS4.Shop.getCardInSlot(i) if o and o.getGUID() == g then return i end end end
+local function ataque(M, c) return tonumber(M.mostra(c, "Ataque")) end
+local function dado(M, c, valores) M.dado = { valores[2], valores[3], valores[4] } if not valores[2] then M.dado = nil end M.G.FS4_onDiceRolled({ color = c, value = valores[1] }) M.dado = nil M.passar(0.3) end
+local function daLoot(M, c, n) M.G.FS4.TableAPI.drawLootToPlayer(c, n) M.passar(2) end
+-- Personagem no lugar 1, sem o item inicial que o jogo entrega junto (ocuparia o lugar 2)
+local function pers(M, c, g)
+    item(M, c, g, 1) M.passar(2)
+    local p = M.G.PONTOS[c][2]
+    local o = M.G.FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.35)
+    if o then o.setPosition({ 70, 2, 70 }) M.passar(1.5) end
+end
+local function eterno(M, c, g, slot) item(M, c, g, slot or 2) M.obj(g).addTag("Eternal") end
+local function semLootMao(M, c) for _, o in ipairs(M.Player[c].getHandObjects()) do o.setPosition({ 60, 2, 70 }) end M.passar(0.5) end
+local function nMao(M, c, n) semLootMao(M, c) if n > 0 then daLoot(M, c, n) M.passar(n * 0.3) end eq(mao(M, c), n, "preparo da mao de " .. c) end
+local function mira1(M, s, c) local t = mira(M, c) or error("sem alvo para " .. (c or "Blue"), 2)
+    for i, m in ipairs(t.monsters) do if m.slotId == s then M.G.FS4.CardEngine.applyPickedTarget(c or "Blue", "m", i) M.passar(0.5) return end end
+    error("nao da para mirar o slot " .. s, 2) end
+local function temMira(M, s, c) for _, m in ipairs(mira(M, c).monsters) do if m.slotId == s then return true end end return false end
+local function paga(M, c, g, i) M.G["FS4_CB_Pay" .. i](M.obj(g), c) M.passar(0.5) end
+local function pesado(M, c, g) return M.G.FS4.CardButtons.isCardTapped(M.obj(g), c) end
+local function fere(M, c, n) M.G.FS4.CardEngine.dealNonCombatDamageToPlayer(c, n, "teste") M.passar(0.5) end
+local function mata(M, c) fere(M, c, 20) M.passar(1.5) end
+local function rolagem(M, c, v) M.G.FS4.Stack.push({ type = "ROLAGEM", ownerColor = c, title = "dado", rollBase = v, rollMod = 0, rollSource = "CARD_ROLL", cardName = "teste" }) M.passar(0.1) return topo(M) end
+local function dano6(M, valor) M.dado = valor end
+local function opcoes(M, c) local e, n = escolha(M, c), 0 if not e then return 0 end local u = e.choices[#e.choices] if u.kind == "choicePage" then return #u.all end return #e.choices end
+local function nDesc(M, k) local o = M.G.FS4.TableAPI.getDiscardObject(k) if not o then return 0 end return o.tag == "Deck" and #o.getObjects() or 1 end
+local function virada(M, g) return math.abs(M.obj(g).getRotation().z % 360 - 180) < 60 end
+local SACO, NAVALHA, BOOM, FUNDIDORA, DADO6, BONUS_A, MALDICAO = "ab06ff", "a6f499", "175c4f", "53083c", "fc0b0f", "46aebd", "06ddef"
+-- Poe a carta na mao de c e joga; fica na Pilha
+local function joga(M, g, c)
+    c = c or "Blue"
+    local o = M.trazer(g, { 60, 2, 60 }) M.passar(0.5) o.deal(1, c) M.passar(1)
+    D(M).lootPlaysRemaining = 3
+    M.G.FS4.CardButtons.playLootFromHand(M.obj(g), c) M.passar(0.3)
+    eq(topo(M) and topo(M).cardGuid, g, "loot na Pilha")
+end
+local function resLoot(M, c) M.G.FS4.Stack.resolveTop(c or "Blue") M.passar(1.2) end
+local function usa(M, g, c) joga(M, g, c) resLoot(M, c) end
+-- Loot com tabela de dado: joga, resolve a carta e depois a rolagem com o valor pedido
+local function usaDado(M, g, n, c) usa(M, g, c) resolve(M, n) M.passar(1) end
+local function noDesc(M, k, g)
+    local o = M.G.FS4.TableAPI.getDiscardObject(k) if not o then return false end
+    if o.tag ~= "Deck" then return o.getGUID() == g end
+    for _, x in ipairs(o.getObjects()) do if x.guid == g then return true end end
+    return false
+end
+local function descarta(M, k, g) M.trazer(g, { 60, 2, 60 }) M.passar(0.5) M.G.FS4.TableAPI.discardCard(M.obj(g), k, true) M.passar(1) eq(noDesc(M, k, g), true, "preparo do descarte") end
+local function semSlot(M, s) local o = M.G.FS4.TableAPI.getTopCardAt(M.G.FS4.Config.MONSTER_SLOTS[s].pos, 1.3) if o then o.setPosition({ 80, 2, 60 + s * 4 }) M.passar(1) end end
+local function alma(M, c, g) M.trazer(g, { 60, 2, 60 }) M.passar(0.5) M.G.FS4.BonusSouls.awardCard(M.obj(g), c, "teste") M.passar(2) end
+local function tem(M, texto, c) local e = escolha(M, c) if not e then return false end
+    local l = e.choices[#e.choices].kind == "choicePage" and e.choices[#e.choices].all or e.choices
+    for _, o in ipairs(l) do if o.label:find(texto, 1, true) then return true end end return false end
+local function gira2(M, c, g) M.obj(g).setRotation({ 0, M.G.FS4.Config.COLOR_INFO[c].rotY, 0 }) M.passar(1.5) gira(M, c, g) end
+local function fechaOlhar(M, c) c = c or "Blue" M.G.FS4_UI_LookConfirm(M.Player[c], nil, "fs4_look_ok_" .. c) M.passar(2) end
+local function nomeDe(M, g) return M.G.FS4.CardsDB[g].nome end
+
+-- ============================================================================
+-- COMBATE: quem morre antes do golpe nao aplica o golpe
+-- ============================================================================
+T("Steven mata quem ataca: o golpe desta jogada nao vale", function(M)
+    por(M, 1, "e40983", 4) item(M, "Blue", "8a36dc", 5) daVida(M, "Blue", 2)
+    luta(M) D(M).combat.rollNeeded = 2
+    ataca(M, 2)
+    eq(vida(M, "Blue"), 0, "vida") eq(hp(M, 1), 4, "vida do Steven") eq(lutando(M), false, "luta")
+end)
+T("Steven fere mas nao mata: o golpe vale", function(M)
+    por(M, 1, "e40983", 4) daVida(M, "Blue", 3)
+    luta(M) D(M).combat.rollNeeded = 2
+    ataca(M, 2)
+    eq(vida(M, "Blue"), 1, "vida") eq(hp(M, 1), 3, "vida do Steven") eq(lutando(M), true, "luta")
+end)
+
+-- ============================================================================
+-- ATIVOS, parte 1
+-- ============================================================================
+T("20/20: so jogada de ataque, e sem nenhuma recarrega", function(M)
+    item(M, "Blue", "849bae") rolagem(M, "Blue", 3)
+    gira(M, "Blue", "849bae") M.G.FS4.Stack.resolveTop("Blue") M.passar(1)
+    eq(escolha(M), nil, "janela") eq(topo(M).rollMod, 0, "bonus") eq(pesado(M, "Blue", "849bae"), false, "recarregou")
+    resolve(M) por(M, 1, COMUM, 4) luta(M) rola(M, 2) ativa(M, "Blue", "849bae") opta(M, "+2")
+    eq(topo(M).rollMod, 2, "bonus no ataque")
+end)
+T("Pe da Sorte: nao muda jogada de ataque", function(M)
+    item(M, "Blue", "42e9ed") por(M, 1, COMUM, 4) luta(M) rola(M, 2) ativa(M, "Blue", "42e9ed")
+    eq(escolha(M), nil, "janela") eq(topo(M).rollMod, 0, "ataque") eq(pesado(M, "Blue", "42e9ed"), false, "recarregou")
+    M.G.FS4.Combat.endCombat("x", true) M.G.FS4.Stack.fizzleCombatRolls("x") rolagem(M, "Red", 3)
+    ativa(M, "Blue", "42e9ed") opta(M, "+1") eq(topo(M).rollMod, 1, "outra rolagem")
+end)
+T("Mini Cogumelo e Dobrador: com duas rolagens, escolhe qual", function(M)
+    item(M, "Blue", "00bc3d") item(M, "Blue", "46407e", 5) rolagem(M, "Red", 5) rolagem(M, "Blue", 4)
+    ativa(M, "Blue", "00bc3d") eq(opcoes(M), 2, "rolagens") M.G.FS4.CardEngine.pickChoice("Blue", 2) M.passar(0.5) opta(M, "-2")
+    eq(M.G.FS4.Stack.getItems()[1].rollMod, -2, "dado do Vermelho") eq(topo(M).rollMod, 0, "o outro")
+    ativa(M, "Blue", "46407e") M.G.FS4.CardEngine.pickChoice("Blue", 1) M.passar(0.5) eq(topo(M).rollMod, 1, "Dobrador")
+end)
+T("Divindade e Libra: mudam o resultado; sem dado, recarregam", function(M)
+    item(M, "Blue", "e213e5") item(M, "Blue", "bb7df3", 5)
+    ativa(M, "Blue", "bb7df3") eq(pesado(M, "Blue", "bb7df3"), false, "Libra recarregou")
+    ativa(M, "Blue", "e213e5") eq(pesado(M, "Blue", "e213e5"), false, "Divindade recarregou")
+    local r = rolagem(M, "Red", 5) ativa(M, "Blue", "bb7df3") eq(r.rollBase + r.rollMod, 3, "Libra")
+    ativa(M, "Blue", "e213e5") opta(M, "para 1") eq(r.rollBase + r.rollMod, 1, "Divindade")
+end)
+T("A Biblia: cancelar o ataque nao da outro, e so mata a Mamae", function(M)
+    item(M, "Blue", "8cbf66") por(M, 1, COMUM) por(M, 2, "7dda0b")
+    luta(M) local antes = D(M).attacksRemaining
+    ativa(M, "Blue", "8cbf66") eq(tem(M, "maldicao"), false, "sem maldicao em jogo")
+    opta(M, "Cancelar") eq(lutando(M), false, "luta") eq(D(M).attacksRemaining, antes, "ataques")
+    gira2(M, "Blue", "8cbf66") resolve(M)
+    eq(opcoes(M), 1, "opcoes") opta(M, "Matar: Mam") M.passar(3)
+    eq(info(M, 1).guid, COMUM, "o monstro comum continua") eq(info(M, 2) and info(M, 2).guid ~= "7dda0b" or not info(M, 2), true, "Mamae morta")
+end)
+T("A Pa: escolhe o monstro, evento nao entra", function(M)
+    item(M, "Blue", "41bc02") descarta(M, "MONSTER", COMUM) descarta(M, "MONSTER", COMUM2)
+    local evento for g, e in pairs(M.G.FS4.CardsDB) do if e.tipo == "EVENTO_MONSTRO" and (not evento or g < evento) then evento = g end end
+    descarta(M, "MONSTER", evento)
+    ativa(M, "Blue", "41bc02") eq(opcoes(M), 2, "opcoes") opta(M, nomeDe(M, COMUM)) M.passar(2)
+    eq(noDesc(M, "MONSTER", COMUM), false, "saiu do descarte") eq(noDesc(M, "MONSTER", COMUM2), true, "o outro ficou")
+    local ordem = M.G.FS4.DeckLook.deckOrder("MONSTER") eq(ordem[COMUM], 1, "posicao no baralho")
+end)
+T("Admirador Distante: quem ativou joga a carta sem gastar a jogada", function(M)
+    item(M, "Blue", "93c585") semLootMao(M, "Red")
+    daLoot(M, "Red", 2) local antes = D(M).lootPlaysRemaining
+    ativa(M, "Blue", "93c585") aponta(M, "Red") eq(opcoes(M, "Red"), 2, "Vermelho escolhe a carta")
+    M.G.FS4.CardEngine.pickChoice("Red", 1) M.passar(0.4)
+    eq(topo(M) and topo(M).type, "LOOT", "loot na Pilha") eq(topo(M).ownerColor, "Blue", "dono") eq(D(M).lootPlaysRemaining, antes, "jogadas") eq(mao(M, "Red"), 1, "mao do Vermelho")
+end)
+T("Amigo Vagabundo: loot 1 e uma carta da mao no topo", function(M)
+    item(M, "Blue", "acca98") nMao(M, "Blue", 1) ativa(M, "Blue", "acca98") M.passar(2)
+    eq(mao(M, "Blue"), 2, "comprou") eq(opcoes(M), 2, "escolhe qual volta") M.G.FS4.CardEngine.pickChoice("Blue", 1) M.passar(2) eq(mao(M, "Blue"), 1, "devolveu")
+end)
+T("Bateria: outro item (nunca ela), de qualquer jogador", function(M)
+    item(M, "Blue", "c7fce7") ativa(M, "Blue", "c7fce7") eq(pesado(M, "Blue", "c7fce7"), false, "sem outro item, recarrega")
+    item(M, "Red", NAVALHA) M.obj(NAVALHA).setRotation({ 0, 90, 0 }) M.passar(0.5)
+    ativa(M, "Blue", "c7fce7")
+    eq(tem(M, "Bateria"), false, "nao oferece a si mesma")
+end)
+T("Bebe Arco-Iris: 1 de dano em cada um, e nao em cada um por jogador", function(M)
+    item(M, "Blue", "30362b") for _, c in ipairs(TRES) do daVida(M, c, 4) end
+    ativa(M, "Blue", "30362b") opta(M, "dano") for _, c in ipairs(TRES) do eq(vida(M, c), 3, "vida " .. c) end
+end, TRES)
+T("Cabeca de Krampus: 1 em cada jogador, ou 1 em cada monstro", function(M)
+    item(M, "Blue", "c4f24e") for _, c in ipairs(TRES) do daVida(M, c, 4) end por(M, 1, COMUM, 4) por(M, 2, COMUM2, 4)
+    ativa(M, "Blue", "c4f24e") resolve(M, 2) for _, c in ipairs(TRES) do eq(vida(M, c), 3, "vida " .. c) end
+    gira2(M, "Blue", "c4f24e") resolve(M) resolve(M, 5)
+    eq(hp(M, 1), 3, "monstro 1") eq(hp(M, 2), 3, "monstro 2")
+end, TRES)
+T("Bolsa Misteriosa: e de ativar, e nao age sozinha no inicio do turno", function(M)
+    item(M, "Red", "004a9d") vira(M) for _, i in ipairs(M.G.FS4.Stack.getItems()) do if tostring(i.title):find("Misteriosa") then error("rolou sozinha") end end
+    local antes = moedas(M, "Red") ativa(M, "Red", "004a9d") resolve(M, 4) eq(moedas(M, "Red"), antes + 4, "moedas")
+end)
+T("Caixa de Pandora: 6 vira alma, 3 mata um monstro", function(M)
+    item(M, "Blue", "4733e7") M.dado = 6 ativa(M, "Blue", "4733e7") M.dado = nil M.passar(3) eq(almas(M, "Blue"), 1, "almas") eq(noDesc(M, "TREASURE", "4733e7"), false, "nao esta no descarte")
+end)
+T("Caixa!: as jogadas sao do dono, tambem fora da vez", function(M)
+    item(M, "Red", "b1b42e") local antes = D(M).lootPlaysRemaining ativa(M, "Red", "b1b42e")
+    eq(D(M).lootPlaysRemaining, antes, "jogadas do Azul") eq((D(M).extraLootPlays.Red or 0) >= 50, true, "jogadas do Vermelho")
+end)
+T("Carta do Caos: alma de qualquer jogador, item sem maldicao", function(M)
+    item(M, "Blue", "04f370") alma(M, "Red", BONUS_A) alma(M, "Green", "7dda0b") alma(M, "Green", "a546cc") item(M, "Red", MALDICAO, 5)
+    ativa(M, "Blue", "04f370") opta(M, "alma") eq(opcoes(M), 3, "almas de todos") opta(M, "(" .. M.G.FS4.Config.getColorName("Red") .. ")") M.passar(2)
+    eq(almas(M, "Red"), 0, "alma do Vermelho") eq(almas(M, "Green") >= 2, true, "as do Verde ficam")
+end, TRES)
+T("Carta do Caos: o item pode ser da Loja, a maldicao nao entra", function(M)
+    item(M, "Blue", "04f370") item(M, "Red", MALDICAO, 5) loja(M, 1, NAVALHA)
+    ativa(M, "Blue", "04f370") opta(M, "item") eq(tem(M, nomeDe(M, MALDICAO)), false, "maldicao") opta(M, nomeDe(M, NAVALHA)) M.passar(2)
+    eq(noDesc(M, "TREASURE", NAVALHA), true, "destruido")
+end)
+T("Cartao de Fidelidade: descartar um item da Loja e obrigatorio", function(M)
+    item(M, "Blue", "99df0b") loja(M, 1, NAVALHA) loja(M, 2, SACO) ativa(M, "Blue", "99df0b")
+    fechaOlhar(M) M.G.FS4.CardEngine.closeChoice("Blue") M.passar(0.5)
+    eq(escolha(M) ~= nil, true, "janela continua") opta(M, nomeDe(M, NAVALHA)) M.passar(2) eq(noDesc(M, "TREASURE", NAVALHA), true, "descartado")
+end)
+T("Chapeu de Anfitriao: ao prevenir, causa 1 a um jogador", function(M)
+    item(M, "Blue", "d0e490") daVida(M, "Red", 3) ativa(M, "Blue", "d0e490") daVida(M, "Blue", 3)
+    fere(M, "Blue", 1) eq(vida(M, "Blue"), 3, "preveniu") aponta(M, "Red") eq(vida(M, "Red"), 2, "1 de dano")
+    fere(M, "Blue", 1) eq(vida(M, "Blue"), 2, "so o proximo")
+end)
+T("Chave Vermelha: nao ativa durante um ataque", function(M)
+    item(M, "Blue", "cade6e") por(M, 1, COMUM, 4) luta(M) ativa(M, "Blue", "cade6e") eq(escolha(M), nil, "janela") eq(pesado(M, "Blue", "cade6e"), false, "recarregou")
+    M.G.FS4.Combat.endCombat("x", true) D(M).roomsEnabled = true gira2(M, "Blue", "cade6e") resolve(M) eq(opcoes(M) >= 2, true, "escolhe o baralho")
+end)
+T("Descarga!: vai para o fundo do baralho, nao para o descarte", function(M)
+    item(M, "Blue", "345fa0") por(M, 1, COMUM) por(M, 2, COMUM2) luta(M, 1)
+    ativa(M, "Blue", "345fa0") opta(M, "Monstros") M.passar(3)
+    eq(noDesc(M, "MONSTER", COMUM2), false, "descarte") eq(M.obj(COMUM2), nil, "no baralho") eq(info(M, 1).guid, COMUM, "o atacado fica")
+    M.G.FS4.Combat.endCombat("x", true) loja(M, 1, NAVALHA) loja(M, 2, SACO) M.obj("345fa0").setRotation({ 0, 180, 0 }) M.passar(0.5)
+    M.girar(M.obj("345fa0"), "Blue") resolve(M) opta(M, "Loja") M.passar(4)
+    eq(noDesc(M, "TREASURE", NAVALHA), false, "Loja no descarte") eq(naLoja(M, NAVALHA), nil, "saiu") eq(M.G.FS4.Shop.getCardInSlot(1) ~= nil, true, "reposto")
+end)
+T("Descascador: um de cada baralho; sem Salas, a Sala fica", function(M)
+    D(M).roomsEnabled = false item(M, "Blue", "ea787b") local l, t, m, s = nDesc(M, "LOOT"), nDesc(M, "TREASURE"), nDesc(M, "MONSTER"), nDesc(M, "ROOM")
+    ativa(M, "Blue", "ea787b") M.passar(3) eq(nDesc(M, "LOOT"), l + 1, "loot") eq(nDesc(M, "TREASURE"), t + 1, "tesouro") eq(nDesc(M, "MONSTER"), m + 1, "monstro") eq(nDesc(M, "ROOM"), s, "sala")
+end)
+T("Jarro de Moscas: ativa removendo pontos; monstro morto por qualquer um poe ponto", function(M)
+    item(M, "Red", "3280f2") por(M, 1, COMUM, 1) bate(M, 1, 5, "Blue") M.passar(4) eq(pontos(M, "3280f2"), 1, "ponto")
+    eq(M.G.FS4.CustomCards.DEFS["3280f2"].paid, nil, "sem botao de pagar") nMao(M, "Red", 0) ativa(M, "Red", "3280f2") M.passar(2) eq(mao(M, "Red"), 1, "loot") eq(pontos(M, "3280f2"), 0, "gastou")
+    pontos(M, "3280f2", 3) por(M, 2, COMUM2, 4) gira2(M, "Red", "3280f2") resolve(M)
+    opta(M, "3 pontos", "Red") mira1(M, 2, "Red") eq(hp(M, 2), 3, "1 de dano")
+end)
+T("Toque de Midas e Ultra Garoto: monstro morto por outro tambem conta", function(M)
+    item(M, "Red", "6bfee4") item(M, "Red", "63add9", 5) por(M, 1, COMUM, 1) local m = moedas(M, "Red")
+    bate(M, 1, 5, "Blue") M.passar(4) eq(moedas(M, "Red"), m + 3, "moedas") eq(pontos(M, "63add9"), 1, "ponto")
+end)
+T("Mosca Inteligente: recarrega ao sofrer dano", function(M)
+    item(M, "Blue", "4d6bf1") daVida(M, "Blue", 4) gira(M, "Blue", "4d6bf1") eq(pesado(M, "Blue", "4d6bf1"), true, "desativada")
+    fere(M, "Blue", 1) M.passar(1) eq(pesado(M, "Blue", "4d6bf1"), false, "recarregou")
+end)
+T("O D100: 5 da +1 de vida", function(M)
+    item(M, "Blue", "4edd0b") local v = vida(M, "Blue") ativa(M, "Blue", "4edd0b") resolve(M, 5) eq(vida(M, "Blue"), v + 1, "vida")
+end)
+T("O D20: tambem rerola item da Loja", function(M)
+    item(M, "Blue", "a8fdb6") loja(M, 1, NAVALHA) ativa(M, "Blue", "a8fdb6") opta(M, nomeDe(M, NAVALHA)) M.passar(2) eq(noDesc(M, "TREASURE", NAVALHA), true, "destruido") eq(M.G.FS4.Shop.getCardInSlot(1) ~= nil, true, "reposto")
+end)
+T("O D4: rerola todos os itens do escolhido", function(M)
+    item(M, "Blue", "10cdb5") item(M, "Red", NAVALHA, 4) item(M, "Red", SACO, 5) local n = tesouros(M, "Red")
+    ativa(M, "Blue", "10cdb5") aponta(M, "Red") M.passar(5) eq(noDesc(M, "TREASURE", NAVALHA), true, "um") eq(noDesc(M, "TREASURE", SACO), true, "outro") eq(tesouros(M, "Red"), n, "mesma quantidade")
+end)
+T("NAO!: cancela habilidade de item, mas nao loot", function(M)
+    item(M, "Red", "f742d4") item(M, "Blue", SACO, 5) joga(M, "39d466") gira(M, "Red", "f742d4") M.G.FS4.Stack.resolveTop("Red") M.passar(1)
+    eq(topo(M) and topo(M).type, "LOOT", "loot continua") eq(pesado(M, "Red", "f742d4"), false, "recarregou") resLoot(M)
+    local m = moedas(M, "Blue") gira(M, "Blue", SACO) ativa(M, "Red", "f742d4") eq(pilha(M), 0, "cancelado") eq(moedas(M, "Blue"), m, "sem moeda")
+end)
+T("Nao e Feijao Branco: so o que mira item ou rolagem sua", function(M)
+    item(M, "Red", "a46067") item(M, "Blue", SACO, 5) item(M, "Blue", "a8fdb6", 6)
+    gira(M, "Blue", SACO) ativa(M, "Red", "a46067") eq(pilha(M), 1, "Saco de Moedas nao mira nada") eq(pesado(M, "Red", "a46067"), false, "recarregou") resolve(M)
+    gira(M, "Blue", "a8fdb6") ativa(M, "Red", "a46067") eq(pilha(M), 0, "O D20 cancelado")
+end)
+T("Pata do Guppy: pagar vida nao e sofrer dano", function(M)
+    item(M, "Blue", "e2eef2") item(M, "Blue", "a585ee", 5) efeito(M, "Blue", { kind = "preventDamage", amount = 1 }) daVida(M, "Blue", 3) nMao(M, "Blue", 0)
+    ativa(M, "Blue", "e2eef2") M.passar(2) eq(vida(M, "Blue"), 2, "pagou") eq(mao(M, "Blue"), 0, "Pochete nao reage") aponta(M, "Red") daVida(M, "Red", 4)
+    fere(M, "Red", 3) eq(vida(M, "Red"), 3, "preveniu 2")
+end)
+T("Placebo: item nao eterno, tambem da Loja", function(M)
+    item(M, "Blue", "c44ff2") item(M, "Red", SACO, 5) eterno(M, "Red", NAVALHA, 6) local m = moedas(M, "Blue")
+    ativa(M, "Blue", "c44ff2") eq(tem(M, nomeDe(M, NAVALHA)), false, "eterno") eq(tem(M, "Placebo"), false, "ele mesmo") opta(M, nomeDe(M, SACO)) eq(moedas(M, "Blue"), m + 1, "copiou")
+end)
+T("Plano C: no fim do turno todos morrem", function(M)
+    item(M, "Blue", "7d7afa") por(M, 1, COMUM) ativa(M, "Blue", "7d7afa") opta(M, nomeDe(M, COMUM)) M.passar(4) eq(vida(M, "Blue") > 0, true, "ainda vivo")
+    salva(M) local mortes = {} local f = M.G.processarMorteIsaac M.G.processarMorteIsaac = function(p) mortes[p.cor] = true return f(p) end
+    vira(M) for _, c in ipairs(TRES) do eq(mortes[c], true, "morte " .. c) end
+end, TRES)
+T("Sutia da Mamae: 3 de dano viram 1", function(M)
+    item(M, "Blue", "c55d52") daVida(M, "Red", 5) ativa(M, "Blue", "c55d52") aponta(M, "Red") fere(M, "Red", 3) eq(vida(M, "Red"), 4, "vida") fere(M, "Red", 2) eq(vida(M, "Red"), 2, "so o proximo")
+end)
+T("Tecla R: entra desativada e destroi todas as almas", function(M)
+    item(M, "Blue", "1ee418") M.passar(3) eq(pesado(M, "Blue", "1ee418"), true, "entrou desativada")
+    alma(M, "Red", "7dda0b") alma(M, "Red", "a546cc") alma(M, "Blue", BONUS_A)
+    M.G.FS4.CardEngine.executeEffect({ kind = "resolveCardActivation", cardGuid = "1ee418" }, "Blue", "Tecla R") M.passar(8)
+    eq(almas(M, "Red"), 0, "almas do Vermelho") eq(almas(M, "Blue"), 0, "almas do Azul") eq(mao(M, "Red"), 3, "mao") eq(noDesc(M, "MONSTER", "7dda0b"), true, "Mamae no descarte")
+end)
+T("Tecnologia X: 3 pontos matam jogador ou monstro", function(M)
+    item(M, "Blue", "9a9e5e") pontos(M, "9a9e5e", 3) paga(M, "Blue", "9a9e5e", 1) resolve(M) aponta(M, "Red") M.passar(1) eq(vida(M, "Red"), 0, "Vermelho")
+end)
+T("O Bau: destruido, vira alma", function(M)
+    item(M, "Blue", "b9a7e4") efeito(M, "Red", { kind = "destroyCardGuid", targetGuid = "b9a7e4", itemOwnerColor = "Blue" }) M.passar(4) eq(almas(M, "Blue"), 1, "alma") eq(noDesc(M, "TREASURE", "b9a7e4"), false, "descarte")
+end)
+T("Bauzinho: 3-4 devolve uma ao topo; 5-6 outro item seu", function(M)
+    item(M, "Blue", "bbee20") item(M, "Blue", SACO, 5) item(M, "Red", NAVALHA, 5) nMao(M, "Blue", 0) por(M, 1, COMUM, 1) bate(M, 1, 5) M.passar(3)
+    while topo(M) and not tostring(topo(M).title):find("Bauzinho") do resolve(M) end
+    resolve(M, 3) M.passar(3) eq(mao(M, "Blue") >= 2, true, "loot 2") eq(escolha(M) ~= nil, true, "escolhe a que volta")
+end)
+T("9 Volts, Bateria Bebe e O Habito: da para recusar", function(M)
+    item(M, "Blue", "995efc") item(M, "Blue", SACO, 5) item(M, "Blue", NAVALHA, 6) gira(M, "Blue", SACO) resolve(M) M.obj(NAVALHA).setRotation({ 0, M.obj(SACO).getRotation().y, 0 }) M.passar(0.5)
+    efeito(M, "Blue", { kind = "mayRechargeOwnItems", amount = 2 }) eq(tem(M, "Nao recarregar"), true, "pode recusar")
+    opta(M, nomeDe(M, SACO)) M.passar(2) eq(pesado(M, "Blue", SACO), false, "1o") eq(pesado(M, "Blue", NAVALHA), false, "2o")
+end)
+
+print(ok .. " ok, " .. falhas .. " falhas")
+if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end

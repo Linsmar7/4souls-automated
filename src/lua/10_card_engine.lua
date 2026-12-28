@@ -238,6 +238,8 @@ do
         return copy
     end
 
+    CardEngine.withGuid = withGuid
+
     -- [kind] = function(effect, ownerColor, cardName): efeitos registrados por outros modulos
     local KINDS = {}
     CardEngine.KINDS = KINDS
@@ -348,6 +350,7 @@ do
     function CardEngine.consumeDamagePrevention(targetColor, dmg, sourceName)
         dmg = tonumber(dmg) or 0
         if dmg <= 0 then return 0 end
+        dmg = FS4.Treasures.changeDamage(targetColor, dmg, sourceName)
         if FS4.TreasuresExtra and FS4.TreasuresExtra.capDamage then dmg = FS4.TreasuresExtra.capDamage(targetColor, dmg) end
 
         -- Folha Mordida: fora do proprio turno, previne todo dano (99 = efeito que mata, nao e dano)
@@ -383,6 +386,9 @@ do
 
         -- Coracao Mordido: o proximo dano inteiro (99 = efeito que mata)
         if dmg < 99 and FS4.StarterItems.preventsNext("preventNextByColor", targetColor, FS4.Config.getPlayerLabel(targetColor), dmg, sourceName) then return 0 end
+
+        dmg = FS4.Treasures.hatPrevents(targetColor, dmg, sourceName)
+        if dmg <= 0 then return 0 end
 
         local pool = FS4.State and FS4.State.data and FS4.State.data.damagePreventByColor
         local shield = (pool and tonumber(pool[targetColor])) or 0
@@ -424,7 +430,7 @@ do
         if db and type(db.efeitos) == "table" then
             for _, ef in ipairs(db.efeitos) do
                 if ef.trigger == "onDestroyed" then
-                    CardEngine.runEffectDef(ef, ownerColor, cardName or db.nome or "Item")
+                    CardEngine.runEffectDef(withGuid(ef, cardGuid), ownerColor, cardName or db.nome or "Item")
                 end
             end
         end
@@ -625,6 +631,7 @@ do
         if (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) or (db and (db.tipo == "PERSONAGEM" or db.tipo == "MALDICAO")) then return false end
         return db == nil or FS4.CardButtons.isActivatable(guid)
     end
+    CardEngine.isRechargeableItem = isRechargeableItem
 
     local function trackTempLife(color, amount)
         local d = FS4.State.data

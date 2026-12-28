@@ -513,12 +513,39 @@ do
         return triggeredByName[tostring(item.cardName)] == true
     end
 
-    local function cancelable(what)
+    -- item (NAO!): <ativar> ou <pagar> de um item. mine (Eu nao posso acreditar...): o mesmo, ou loot, de quem
+    -- mira item ou rolagem do dono. O alvo so e escolhido quando o efeito resolve, entao vale o que o texto da
+    -- carta diz mirar, e o dono precisa ter um item (ou uma rolagem na Pilha) que possa ser o alvo
+    local function isItemAbility(it)
+        local kind = it.effect and it.effect.kind
+        if kind ~= "resolvePaidAbility" and kind ~= "resolveCardActivation" then return false end
+        local db = FS4.CardsDB[it.effect.ruleGuid or CardEngine.ruleGuid(it.effect.cardGuid)]
+        return not db or (db.tipo ~= "PERSONAGEM" and db.tipo ~= "SALA" and db.tipo ~= "MALDICAO")
+    end
+    local function mayTarget(it, color)
+        if it.type ~= "LOOT" and not isItemAbility(it) then return false end
+        local guid = it.effect and (it.effect.ruleGuid or it.effect.cardGuid) or it.cardGuid
+        local text = string.lower(FS4.CardsDB[guid] and FS4.CardsDB[guid].descricao or "")
+        if text:find("item", 1, true) or text:find("itens", 1, true) then
+            for _, e in ipairs(CardEngine.scanPlayerBoard(color)) do
+                local db = FS4.CardsDB[e.guid]
+                if db and (db.tipo == "TESOURO" or db.tipo == "ITEM_INICIAL" or db.subtipo == "TRINKET") then return true end
+            end
+        end
+        if text:find("rolagem", 1, true) or text:find("jogada de", 1, true) or text:find("jogada do", 1, true) or text:find("resultado", 1, true) or text:find("um dado", 1, true) then
+            for _, r in ipairs(FS4.Stack.getItems()) do if r.type == "ROLAGEM" and r.ownerColor == color then return true end end
+        end
+        return false
+    end
+
+    local function cancelable(what, color)
         local list, items = {}, FS4.Stack.getItems()
         for i = #items, 1, -1 do
             local it = items[i]
             local kind = it.effect and it.effect.kind
             if what == "trigger" and isTriggered(it)
+               or what == "item" and isItemAbility(it)
+               or what == "mine" and mayTarget(it, color)
                or what == "loot" and it.type == "LOOT"
                or what == "ability" and (it.type == "LOOT" or kind == "resolvePaidAbility" or (kind == "resolveCardActivation" and not isCharacter(it.effect.cardGuid))) then
                 table.insert(list, it)
@@ -532,11 +559,12 @@ do
     end
 
     KINDS.cancelOnStack = function(effect, color, cardName)
-        local list, opts = cancelable(effect.what), {}
+        local list, opts = cancelable(effect.what, color), {}
         for _, it in ipairs(list) do table.insert(opts, { label = "Cancelar: " .. FS4.Stack.formatItemLabel(it), kind = "cancelStackItem", stackId = it.id }) end
         if not opts[1] then
             return nothingToDo(effect, color, cardName, "Nada para cancelar", effect.what == "trigger" and "Nao ha habilidade de resposta de monstro ou item nao eterno na Pilha."
-                or effect.what == "loot" and "Nao ha loot na Pilha para cancelar." or "A habilidade ja saiu da Pilha.")
+                or effect.what == "loot" and "Nao ha loot na Pilha para cancelar." or effect.what == "item" and "Nao ha habilidade de item na Pilha para cancelar."
+                or effect.what == "mine" and "Nada na Pilha pode ter como alvo um item ou uma rolagem sua." or "A habilidade ja saiu da Pilha.")
         end
         if #opts == 1 then return KINDS.cancelStackItem(opts[1], color, cardName) end
         return CardEngine.openChoiceModal(color, cardName .. " — O que cancelar?", opts)

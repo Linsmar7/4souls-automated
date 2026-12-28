@@ -329,6 +329,8 @@ do
         return list
     end
 
+    Loots.freeSlots, Loots.isAttacked, Loots.slotLabel, Loots.deadMonsters, Loots.refreshSlots = freeSlots, isAttacked, slotLabel, deadMonsters, refreshSlots
+
     KINDS.reviveDiscardMonsters = function(effect, color, cardName)
         cardName = plain(cardName)
         local left, opts = tonumber(effect.amount) or 3, {}
@@ -435,12 +437,16 @@ do
         return list
     end
 
-    KINDS.copyTapAbility = function(_, color, cardName)
+    -- notEternal: Placebo so copia item nao eterno (e nunca a si mesmo)
+    KINDS.copyTapAbility = function(effect, color, cardName)
         local opts = {}
         for _, it in ipairs(tapItems(color)) do
-            table.insert(opts, { label = "Copiar: " .. it.label, kind = "copyTapAbilityOf", targetGuid = it.guid })
+            if not effect.notEternal or (it.guid ~= effect.cardGuid and it.rule ~= "c44ff2" and not FS4.Combat.isEternal(getObjectFromGUID(it.guid))) then
+                table.insert(opts, { label = "Copiar: " .. it.label, kind = "copyTapAbilityOf", targetGuid = it.guid, notEternal = effect.notEternal, cardGuid = effect.cardGuid })
+            end
         end
         if not opts[1] then
+            if effect.cardGuid then CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = effect.cardGuid }, color, plain(cardName)) end
             FS4.Notifier.warnPlayer(color, plain(cardName), "Nenhum item em jogo tem habilidade de ativar.")
             return true
         end
@@ -454,7 +460,7 @@ do
                 return CardEngine.executeEffect({ kind = "resolveCardActivation", cardGuid = COPY, ruleGuid = it.rule }, color, cardName)
             end
         end
-        return KINDS.copyTapAbility({}, color, cardName) -- o item saiu com a janela aberta
+        return KINDS.copyTapAbility(effect, color, cardName) -- o item saiu com a janela aberta
     end
 
     -- XV. O DIABO: destrua um item seu; se destruiu, roube um de um jogador ou da Loja

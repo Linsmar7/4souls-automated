@@ -504,7 +504,7 @@ do
     local ON_GAIN = { ["4680f5"] = "PILULA", ["6dbceb"] = "BOMBA" }
 
     -- "Isso entra no jogo desativado"
-    local ENTERS_DEACTIVATED = { "99e4f7" }
+    local ENTERS_DEACTIVATED = { "99e4f7", "1ee418" } -- Pa da Mamae, Tecla R
 
     local function checkEntersDeactivated(d)
         for _, guid in ipairs(ENTERS_DEACTIVATED) do

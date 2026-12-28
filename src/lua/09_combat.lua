@@ -1475,6 +1475,9 @@ do
             c.monsterAtk = (tonumber(c.monsterAtk) or 1) + 2
         end
 
+        -- O efeito acima encerrou a luta (Steven, Cerebro ou Ossudo mataram quem atacava): nao ha golpe
+        if not targetDied and (not Combat.isActive() or Combat.getCurrent() ~= c) then return end
+
         -- Olho Amaldicoado: o turno acaba antes do dano desta rolagem
         if not isHelper and FS4.TreasuresExtra.endsTurnOnAttackRoll(attackerColor, finalVal) then
             FS4.CardEngine.executeEffect({ kind = "theFoolEndTurn", force = true }, attackerColor, "Olho Amaldicoado")

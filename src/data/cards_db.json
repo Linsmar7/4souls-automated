@@ -41,9 +41,17 @@
             "kind": "gainCoins",
             "max": 4,
             "min": 3
+          },
+          {
+            "min": 5,
+            "max": 6,
+            "kind": "reminder",
+            "target": "self",
+            "amount": 1,
+            "desc": "Nada"
           }
         ],
-        "trigger": "onTurnStart"
+        "trigger": "onActivate"
       }
     ],
     "enviadaTTS": true,
@@ -2994,7 +3002,7 @@
             "desc": "escolheu +1 de dano pra todos",
             "kind": "damageAllPlayers",
             "label": "+1 de dano pra todos",
-            "target": "allPlayers"
+            "target": "self"
           }
         ],
         "mode": "choice",
@@ -3144,7 +3152,7 @@
         "kind": "addCounterSelf",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onAnyMonsterDeath"
       }
     ],
     "enviadaTTS": true,
@@ -4037,7 +4045,7 @@
       {
         "amount": 1,
         "desc": "recarrega um item",
-        "kind": "rechargeChosenItem",
+        "kind": "mayRechargeItem",
         "mode": "simple",
         "rollNumber": 2,
         "target": "self",
@@ -4887,7 +4895,17 @@
       "Item",
       "T_ACTIVE"
     ],
-    "tipo": "TESOURO"
+    "tipo": "TESOURO",
+    "efeitos": [
+      {
+        "mode": "simple",
+        "trigger": "onTakeDamage",
+        "kind": "rechargeSelf",
+        "target": "self",
+        "amount": 1,
+        "desc": "Ao sofrer dano, recarrega"
+      }
+    ]
   },
   "4da4b2": {
     "descricao": "Cada vez que você sofrer dano de combate de um monstro ou jogador em uma rolagem de ataque de 1, cause 1 de dano a ele.",
@@ -4995,7 +5013,7 @@
           {
             "amount": 1,
             "desc": "+1 de vida até o final do turno",
-            "kind": "preventDamage",
+            "kind": "addTempLife",
             "max": 5,
             "min": 5,
             "target": "self"
@@ -6250,7 +6268,7 @@
         "kind": "addCounterSelf",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onAnyMonsterDeath"
       },
       {
         "amount": 1,
@@ -6799,7 +6817,7 @@
         "kind": "gainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onAnyMonsterDeath"
       }
     ],
     "enviadaTTS": true,
@@ -10081,7 +10099,7 @@
       {
         "amount": 2,
         "desc": "Recarregue ate 2 itens",
-        "kind": "rechargeChosenItem",
+        "kind": "mayRechargeOwnItems",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -10113,7 +10131,7 @@
       },
       {
         "after": {
-          "kind": "discardShopSlot",
+          "kind": "mustDiscardShopItem",
           "amount": 1
         },
         "amount": 3,
@@ -10757,7 +10775,7 @@
       {
         "amount": 1,
         "desc": "Ao sofrer dano, recarregue 1 item",
-        "kind": "rechargeChosenItem",
+        "kind": "mayRechargeItem",
         "mode": "simple",
         "target": "self",
         "trigger": "onTakeDamage"
@@ -11019,8 +11037,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cancela efeito na Pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela na Pilha o que mira um item ou uma rolagem sua",
+        "kind": "cancelOnStack",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -11468,7 +11486,7 @@
       {
         "amount": 1,
         "desc": "Rerole 1 item",
-        "kind": "rerollItem",
+        "kind": "rerollAnyItem",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -11688,8 +11706,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Loot 1 (devolva 1 ao topo)",
-        "kind": "drawLoot",
+        "desc": "Loot 1, depois 1 carta da mao no topo",
+        "kind": "incubusLoot",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -12568,7 +12586,7 @@
           {
             "amount": 2,
             "desc": "Loot 2 (devolva 1 ao topo)",
-            "kind": "drawLoot",
+            "kind": "lootTwoTopOne",
             "max": 4,
             "min": 3,
             "target": "self"
@@ -12576,7 +12594,7 @@
           {
             "amount": 1,
             "desc": "Recarregue 1 item",
-            "kind": "rechargeChosenItem",
+            "kind": "rechargeOtherOwnItem",
             "max": 6,
             "min": 5,
             "target": "self"
@@ -13045,8 +13063,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Copia habilidade de item nao-eterno",
-        "kind": "copyActivatedItem",
+        "desc": "Copia a habilidade de ativar de um item nao eterno",
+        "kind": "copyTapAbility",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -13135,7 +13153,7 @@
             "kind": "damageAllPlayers",
             "max": 3,
             "min": 1,
-            "target": "allPlayers"
+            "target": "self"
           },
           {
             "amount": 1,
@@ -13431,10 +13449,10 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Recarrega outro item",
-        "kind": "rechargeChosenItem",
+        "desc": "Recarregue outro item",
+        "kind": "rechargeOtherItem",
         "mode": "simple",
-        "target": "allPlayers",
+        "target": "self",
         "trigger": "onActivate"
       }
     ],
@@ -14043,8 +14061,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Previna 1 dano (e cause 1 dano a um jogador)",
-        "kind": "preventDamage",
+        "desc": "Previne o proximo 1 de dano; ao prevenir, causa 1 a um jogador",
+        "kind": "hatShield",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -16994,8 +17012,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Cancela habilidade na Pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela a habilidade (ativar ou pagar) de um item na Pilha",
+        "kind": "cancelOnStack",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"

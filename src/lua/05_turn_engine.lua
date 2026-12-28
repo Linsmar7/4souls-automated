@@ -375,6 +375,7 @@ do
             end
         end
 
+        guard("Tesouros conferidos (fim do turno)", FS4.Treasures.onTurnEnd, endingColor)
         if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnEnd then
             guard("Tesouros (fim do turno)", FS4.TreasuresExtra.onTurnEnd, endingColor)
         end

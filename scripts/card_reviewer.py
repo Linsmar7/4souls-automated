@@ -223,7 +223,7 @@ Responda APENAS com um objeto JSON válido (sem markdown, sem explicação fora 
   "efeitos": [
     {{
       "mode": "simple",
-      "trigger": "onResolve | onActivate | onTurnStart | onTurnEnd | onMonsterKilled | onCombatDamageTaken | onMissedAttackRoll | onItemActivated | onPlayerDeath | onOtherPlayerDeath | onTakeDamage | onDestroyed | passive",
+      "trigger": "onResolve | onActivate | onTurnStart | onTurnEnd | onMonsterKilled | onAnyMonsterDeath | onCombatDamageTaken | onMissedAttackRoll | onItemActivated | onPlayerDeath | onOtherPlayerDeath | onTakeDamage | onDestroyed | passive",
       "kind": "gainCoins | loseCoins | stealCoins | doubleCoins | drawLoot | gainTreasure | dealDamage | damageSelf | damageCombatMonster | damageAllMonsters | damageAllPlayers | preventDamage | healPlayer | addTempLife | rechargeChosenItem | rechargeAll | destroyChosenItem | rerollItem | extraLootPlay | extraShopBuy | extraAttack | shopDiscount | combatRollBonus | firstRollOfTurnBonus | firstAttackDamageBonus | attackerNextRollPenalty | cancelNextOnStack | rerollNextOnStack | reminder",
       "target": "self | chooseMonsterOrPlayer | chooseMonster | choosePlayer | chooseOtherPlayer | activePlayer | allPlayers | otherPlayers | combatMonster",
       "amount": 1,

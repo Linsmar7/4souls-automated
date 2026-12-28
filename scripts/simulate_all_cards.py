@@ -39,7 +39,7 @@ def extract_engine_capabilities() -> dict:
 
     triggers = {
         "onResolve", "onActivate", "onTurnStart", "onTurnEnd",
-        "onMonsterKilled", "onMonsterDeath", "onCombatDamageTaken",
+        "onMonsterKilled", "onAnyMonsterDeath", "onMonsterDeath", "onCombatDamageTaken",
         "onAttackDeclared", "onMissedAttackRoll", "onMissedAttackRoll1",
         "onItemActivated", "onPlayerDeath", "onOtherPlayerDeath",
         "onTakeDamage", "onDestroyed", "onRollNumber", "passive",
