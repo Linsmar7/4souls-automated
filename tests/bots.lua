@@ -1,0 +1,276 @@
+-- ============================================================================
+-- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe]
+--   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
+-- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
+-- ============================================================================
+local PRIMEIRA, ULTIMA = tonumber(ARGS[1]) or 1, tonumber(ARGS[2]) or tonumber(ARGS[1]) or 5
+local TURNOS, NJOG = tonumber(ARGS[3]) or 12, tonumber(ARGS[4]) or 2
+local DETALHE = ARGS[5] == "detalhe"
+local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
+local TRAVOU = 60 -- acoes seguidas sem nada mudar
+
+local TROCAR -- preenchido so no modo mutacao
+local function partida(semente)
+    local jog = {}
+    for i = 1, NJOG do jog[i] = CORES[i] end
+    local M = MESA.nova({ semente = semente, jogadores = jog, trocar = TROCAR })
+    local G, FS4 = M.G, M.G.FS4
+    local r = M.sorteio
+    local historico, falhas, visto = {}, {}, {}
+    local function D() return FS4.State.data end
+    local function anota(t) historico[#historico + 1] = string.format("[t=%.1f turno %s %s] %s", M.agora, tostring(D().turnNumber), tostring(D().activeColor), t) end
+    local function falha(regra, detalhe)
+        if visto[regra] then return end
+        visto[regra] = true
+        local ultimas = {}
+        for i = math.max(1, #historico - 5), #historico do ultimas[#ultimas + 1] = "        " .. historico[i] end
+        falhas[#falhas + 1] = { regra = regra, detalhe = detalhe, turno = D().turnNumber, hist = table.concat(ultimas, "\n") }
+    end
+
+    -- Regras ------------------------------------------------------------------
+    local censoInicial, sumidas = M.censo(), {}
+    local turnoVisto, turnoAberto, desde = 0, 0, 0
+    local notificar = FS4.Notifier.notify
+    FS4.Notifier.notify = function(n)
+        local titulo, motivo = tostring(n.title), tostring(n.reason)
+        turnoAberto = tonumber(titulo:match("^TURNO #(%d+)")) or turnoAberto
+        if motivo:find("Loot do turno NAO entregue", 1, true) then falha("loot do turno entregue", titulo) end
+        return notificar(n)
+    end
+    local function conferir()
+        for _, c in ipairs(jog) do
+            local v, m = FS4.TableAPI.getLife(c), FS4.TableAPI.getCoins(c)
+            if v < 0 or v ~= math.floor(v) then falha("vida nunca negativa", c .. " = " .. v) end
+            if m < 0 or m ~= math.floor(m) then falha("moedas nunca negativas", c .. " = " .. m) end
+            local tela = M.mostra(c, "Vida")
+            if tela ~= (v > 0 and tostring(v) or "") then falha("coracao mostra a vida", c .. ": tela '" .. tela .. "', vida " .. v) end
+        end
+        local d = D()
+        for _, k in ipairs({ "attacksRemaining", "lootPlaysRemaining", "shopBuysRemaining" }) do
+            if (tonumber(d[k]) or 0) < 0 then falha("contagem do turno nunca negativa", k .. " = " .. d[k]) end
+        end
+        for _, e in ipairs(M.erros) do falha("nenhum erro de script: " .. e:gsub("^%[t=[%d%.]+%] ", ""):sub(1, 160), e) end
+        M.erros = {}
+        -- O aviso "TURNO #n" so sai depois do loot: sem ele, o inicio do turno parou no meio
+        if d.turnNumber ~= turnoVisto then turnoVisto, desde = d.turnNumber, M.agora end
+        if turnoAberto ~= d.turnNumber and M.agora - desde > 10 then falha("loot do turno entregue", "o inicio do turno " .. d.turnNumber .. " nao terminou") end
+        if not pcall(G.onSave) then falha("a partida sempre pode ser salva", "onSave deu erro") end
+    end
+    -- Cartas: so depois de a mesa assentar, e duas leituras seguidas (carta no ar entre dois montes nao conta)
+    local function conferirCartas()
+        local agora, faltam = M.censo(), {}
+        for g in G.pairs(censoInicial) do
+            local n = agora[g] or 0
+            if n ~= 1 then
+                faltam[g] = true
+                if sumidas[g] then
+                    falha(n == 0 and "nenhuma carta some" or "nenhuma carta duplicada", g .. " " .. tostring(FS4.CardsDB[g] and FS4.CardsDB[g].nome) .. " (" .. n .. "x)")
+                end
+            end
+        end
+        sumidas = faltam
+    end
+    -- O numero da espadinha na hora do acerto tem de ser o dano que a luta vai usar
+    local danoFinal = FS4.TreasuresExtra.modifyCombatDamageDealt
+    FS4.TreasuresExtra.modifyCombatDamageDealt = function(cor, dado, dano)
+        if M.espadinha and tonumber(M.espadinha) ~= dano then
+            falha("espadinha igual ao dano", cor .. ": espadinha " .. M.espadinha .. ", dano da luta " .. dano)
+        end
+        return danoFinal(cor, dado, dano)
+    end
+
+    -- Bots --------------------------------------------------------------------
+    local function escolhe(l) return l[r(1, #l)] end
+    local function pessoa(c) return M.Player[c] end
+    local function cartaNo(c, i) local p = G.PONTOS[c][i] return FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.35) end
+
+    -- Janelas abertas; devolve true se respondeu alguma
+    local function janelas()
+        local d = D()
+        for _, c in ipairs(jog) do
+            if d.pendingChoices[c] then
+                local n = #d.pendingChoices[c].choices
+                local i = r(1, n)
+                anota(c .. " escolhe " .. i .. "/" .. n .. " em " .. tostring(d.pendingChoices[c].cardName) .. ": " .. tostring(d.pendingChoices[c].choices[i].label))
+                G.FS4_UI_ChoicePick(pessoa(c), nil, "fs4_choice_btn_" .. c .. "_" .. i)
+                return true
+            end
+            local pt = d.pendingTargets[c]
+            if pt then
+                local alvos = {}
+                for i in ipairs(pt.monsters) do alvos[#alvos + 1] = "m_" .. c .. "_" .. i end
+                for i in ipairs(pt.players) do alvos[#alvos + 1] = "p_" .. c .. "_" .. i end
+                local a = #alvos > 0 and escolhe(alvos)
+                anota(c .. " mira " .. tostring(a) .. " em " .. tostring(pt.cardName))
+                if a then G.FS4_UI_TargetPick(pessoa(c), nil, "fs4_target_" .. a) else G.FS4_UI_TargetClose(pessoa(c), nil, "x_" .. c) end
+                return true
+            end
+            if d.looks[c] then
+                for i = 1, #d.looks[c].cards do if r(1, 3) == 1 then G.FS4_UI_LookDest(pessoa(c), nil, "fs4_look_dest_" .. c .. "_" .. i) end end
+                anota(c .. " confirma " .. tostring(d.looks[c].title))
+                G.FS4_UI_LookConfirm(pessoa(c), nil, "fs4_look_ok_" .. c)
+                return true
+            end
+            local pd = d.pendingDeaths[c]
+            if pd then
+                if not pd.destroyedItem and #pd.items > 0 then anota(c .. " morto: destroi item") G.FS4_UI_DeathDestroyItem(pessoa(c), nil, "fs4_death_item_" .. c .. "_" .. r(1, math.min(4, #pd.items)))
+                elseif not pd.discardedLoot and #pd.loots > 0 then anota(c .. " morto: descarta loot") G.FS4_UI_DeathDiscardLoot(pessoa(c), nil, "fs4_death_loot_" .. c .. "_" .. r(1, math.min(4, #pd.loots)))
+                else anota(c .. " morto: encerra") G.FS4_UI_DeathEndTurn(pessoa(c), nil, "x_" .. c) end
+                return true
+            end
+        end
+        if d.pendingCurse then
+            anota("da a maldicao")
+            G.FS4_UI_CursePickTarget(pessoa(d.activeColor), nil, "fs4_curse_" .. r(1, NJOG))
+            return true
+        end
+        if d.pendingRoomChoice then
+            local troca = r(1, 2) == 1
+            anota(troca and "troca a sala" or "mantem a sala")
+            G[troca and "FS4_UI_RoomSwap" or "FS4_UI_RoomKeep"](pessoa(d.pendingRoomChoice.playerColor))
+            return true
+        end
+        if d.pendingReward then G.FS4_UI_RewardClose(pessoa(d.activeColor)) return true end
+        return false
+    end
+
+    local acoes = 0
+    local function agir()
+        local d, c = D(), D().activeColor
+        if janelas() then return end
+        if FS4.Stack.count() > 0 then
+            local topo = FS4.Stack.peek()
+            -- As vezes alguem responde com um loot antes de resolver
+            if r(1, 6) == 1 then
+                local outro = escolhe(jog)
+                local carta = pessoa(outro).getHandObjects()[1]
+                if carta and outro == c and (d.lootPlaysRemaining or 0) > 0 then anota(outro .. " responde com " .. carta.getName()) FS4.CardButtons.playLootFromHand(carta, outro) return end
+            end
+            anota("resolve " .. tostring(topo.title) .. (topo.rollBase and (" [dado " .. topo.rollBase .. "]") or ""))
+            -- O numero da carta leva ate 2,5 s para atualizar depois que um item entra na mesa
+            if topo.rollSource == "COMBATE" then M.passar(3) end
+            if FS4.Stack.peek() ~= topo then return end
+            M.espadinha = topo.rollSource == "COMBATE" and M.mostra(FS4.Combat.getCurrent().attackerColor or c, "Ataque") or nil
+            G.FS4_UI_StackResolveTop(pessoa(c))
+            M.espadinha = nil
+            return
+        end
+        local dono = FS4.Combat.isActive() and FS4.Combat.getCurrent().attackerColor
+        if dono and dono ~= c then
+            falha("a luta acaba junto com o turno", "luta de " .. dono .. " aberta no turno de " .. c)
+            FS4.Combat.endCombat("bot", true) -- fecha para a partida seguir e achar outros problemas
+            return
+        end
+        if FS4.Combat.isActive() then
+            if r(1, 25) == 1 then anota("foge") G.FS4_UI_CombatEnd(pessoa(c)) else anota("rola o ataque") G.FS4_UI_CombatRoll(pessoa(c)) end
+            return
+        end
+        acoes = acoes + 1
+        local dado = r(1, 10)
+        if acoes > 14 or dado == 1 then
+            acoes = 0
+            anota("passa a vez")
+            G.FS4_UI_EndTurn(pessoa(c))
+            M.passar(4)
+            -- So quem ainda esta na vez pode cumprir o ataque obrigatorio
+            local bloqueado = D().activeColor == c and FS4.TurnEngine.checkMandatoryAttackBlock(c)
+            if bloqueado then acoes = -4 FS4.Combat.startAttack(r(1, 2), c) end
+        elseif dado <= 3 then
+            local mao = pessoa(c).getHandObjects()
+            if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
+        elseif dado <= 5 then
+            local i = r(1, 14)
+            local x = cartaNo(c, i)
+            if x and x.tag == "Card" then
+                local paga = nil
+                for _, b in ipairs(x._d.botoes) do if tostring(b.click_function):find("FS4_CB_Pay", 1, true) then paga = b end end
+                if paga and r(1, 2) == 1 then anota("paga " .. x.getName() .. " (" .. x.getGUID() .. ")") G[paga.click_function](x, c, false)
+                elseif FS4.CardButtons.isActivatable(x.getGUID()) then anota("gira " .. x.getName() .. " (" .. x.getGUID() .. ")") M.girar(x, c) end
+            end
+        elseif dado == 6 then
+            if FS4.TableAPI.getCoins(c) >= 5 then anota("compra na loja") if r(1, 3) == 1 then FS4.Shop.buyTopDeck(c) else FS4.Shop.buySlot(r(1, 2), c) end end
+        elseif FS4.TableAPI.getLife(c) > 0 then
+            if r(1, 5) == 1 then anota("ataca o topo") FS4.Combat.attackTopDeck(c) M.passar(1.5)
+            else local s = r(1, 2) anota("ataca o slot " .. s) FS4.Combat.startAttack(s, c) end
+        end
+    end
+
+    -- Partida -----------------------------------------------------------------
+    G.FS4_UI_StartGame(pessoa(jog[1]))
+    M.passar(6)
+    for volta = 1, 12 do
+        local falta = false
+        for _, c in ipairs(jog) do
+            if D().pendingDrafts[c] then G.FS4_UI_DraftPick(pessoa(c), nil, "fs4_draft_opt_" .. c .. "_" .. r(1, #D().pendingDrafts[c].options)) falta = true
+            else for i = 1, 3 do G["FS4_EDEN_Pick_" .. c .. "_" .. i](nil, c) end end
+        end
+        M.passar(3)
+        if D().turnNumber > 0 then break end
+    end
+    M.passar(5)
+    if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
+    for _, c in ipairs(jog) do if #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
+    conferir()
+
+    local parado, ultimo, passos = 0, "", 0
+    while D().turnNumber > 0 and D().turnNumber <= TURNOS and not D().winnerColor and passos < TURNOS * 150 do
+        passos = passos + 1
+        local ok, e = pcall(agir)
+        if not ok then falha("nenhum erro de script: " .. tostring(e):sub(1, 160), tostring(e)) end
+        M.passar(r(1, 3) * 0.5)
+        conferir()
+        if passos % 12 == 0 then M.passar(3) conferirCartas() end
+        local sinal = D().turnNumber .. "|" .. FS4.Stack.count() .. "|" .. #historico
+        if D().turnNumber .. "|" .. tostring(D().activeColor) == ultimo then parado = parado + 1 else parado = 0 end
+        ultimo = D().turnNumber .. "|" .. tostring(D().activeColor)
+        if parado > TRAVOU * 2 then falha("o turno sempre avanca", "parado no turno " .. ultimo .. ", pilha " .. FS4.Stack.count() ..
+            (FS4.Combat.isActive() and (", luta de " .. tostring(FS4.Combat.getCurrent().attackerColor) .. " aberta") or "")) break end
+    end
+    M.passar(5) conferirCartas() M.passar(5) conferirCartas() conferir()
+    return falhas, D().turnNumber, passos, D().winnerColor, historico
+end
+
+-- bots.lua mutacao: quebra regras numa copia em memoria e confere se os bots percebem
+if ARGS[1] == "mutacao" then
+    TURNOS, NJOG = 8, 2
+    local escaparam = 0
+    for _, m in ipairs({
+        { "espadinha igual ao dano", "FS4.TableAPI.getAttack(attackerColor) + atkBonus", "FS4.TableAPI.getAttack(attackerColor) + atkBonus + 1" },
+        { "nenhuma carta some", "local existing = TableAPI.getDiscardObject(deckKey)", "do card.destruct() return true end local existing = TableAPI.getDiscardObject(deckKey)" },
+        { "o turno sempre avanca", "TurnEngine.completePassTurnAfterRoom(current)\n    end", "\n    end" },
+        { "loot do turno entregue", "FS4.TableAPI.drawLootToPlayer(newColor", "(function() end)(newColor" },
+    }) do
+        TROCAR = function(src)
+            local i, j = src:find(m[2], 1, true)
+            if not i then error("trecho da mutacao nao existe mais no codigo: " .. m[1], 0) end
+            return src:sub(1, i - 1) .. m[3] .. src:sub(j + 1)
+        end
+        local achou
+        for s = 1, 6 do
+            for _, f in ipairs((partida(s))) do if f.regra == m[1] then achou = s end end
+            if achou then break end
+        end
+        print((achou and "percebida " or "ESCAPOU   ") .. m[1] .. (achou and (" (semente " .. achou .. ")") or ""))
+        if not achou then escaparam = escaparam + 1 end
+    end
+    if escaparam > 0 then error(escaparam .. " mutacao(oes) escaparam", 0) end
+    return
+end
+
+local total, regras = 0, {}
+for s = PRIMEIRA, ULTIMA do
+    local ok, falhas, turnos, passos, venceu, hist = pcall(partida, s)
+    if not ok then falhas, turnos, passos = { { regra = "o proprio teste quebrou", detalhe = tostring(falhas), turno = 0, hist = "" } }, 0, 0 end
+    print(string.format("semente %d: %s, %d turnos, %d acoes%s", s, #falhas == 0 and "ok" or (#falhas .. " FALHA(S)"), turnos, passos, venceu and (", venceu " .. venceu) or ""))
+    if DETALHE then for _, h in ipairs(hist or {}) do print("    " .. h) end end
+    for _, f in ipairs(falhas) do
+        total = total + 1
+        regras[f.regra] = regras[f.regra] or {}
+        table.insert(regras[f.regra], s)
+        if #regras[f.regra] <= 2 then print("    turno " .. f.turno .. " | " .. f.regra .. "\n      " .. f.detalhe .. "\n" .. f.hist) end
+    end
+end
+for regra, sementes in pairs(regras) do print("RESUMO: " .. regra .. " -> " .. #sementes .. " partida(s), sementes " .. table.concat(sementes, " ")) end
+print(string.format("%d partida(s), %d falha(s)", ULTIMA - PRIMEIRA + 1, total))
+if total > 0 then error("alguma regra quebrou; repita com a mesma semente e 'detalhe'", 0) end
