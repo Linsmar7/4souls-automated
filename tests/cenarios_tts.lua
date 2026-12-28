@@ -98,14 +98,17 @@ local function ordemMonstros()
     return t
 end
 local function escolher(i) FS4_UI_ChoicePick(Player.Blue, nil, "fs4_choice_btn_Blue_" .. i) esperar(1) end
--- Ataca o topo dos Monstros, com a carta escolhida pelo teste no lugar da sorteada
+-- Item no 1o espaco da Loja, reposto antes se ela ainda esta vazia
+local function itemDaLoja()
+    if not FS4.Shop.getCardInSlot(1) then FS4.Shop.refillEmptySlots("teste", false) esperar(4) end
+    return FS4.Shop.getCardInSlot(1).getGUID()
+end
+-- Ataca o topo dos Monstros, com a carta escolhida pelo teste posta antes no topo do baralho
 local function atacarTopo(guid)
     local carta = guardar(guid) esperar(1)
-    local comprar = FS4.TableAPI.drawTopToPosition
-    FS4.TableAPI.drawTopToPosition = function(_, pos, rot, f) carta.setLock(false) carta.setRotation(rot) carta.setPosition({ pos.x, 2.6, pos.z }) f(carta) end
-    local certo, erro = pcall(FS4.Combat.attackTopDeck, "Blue", 1)
-    FS4.TableAPI.drawTopToPosition = comprar
-    if not certo then error(erro, 0) end
+    carta.setLock(false) FS4.TableAPI.putInDeck(carta, "MONSTER", false) esperar(2)
+    eq(FS4.DeckLook.deckOrder("MONSTER")[guid], 1, "preparo: a carta no topo do baralho")
+    FS4.Combat.attackTopDeck("Blue", 1)
 end
 -- Poe a Sala no lugar dela e liga as Salas; a que estava la sai
 local function porSala(guid)
@@ -666,7 +669,7 @@ local CENARIOS = {
     end },
     { "Martelo de Leilao: o Vermelho cobre, paga e leva o item; a Loja repoe", function()
         FS4.TableAPI.changeCoins("Red", 5, true, true) esperar(1)
-        local item = FS4.Shop.getCardInSlot(1).getGUID()
+        local item = itemDaLoja()
         local azul, vermelho = FS4.TableAPI.getCoins("Blue"), FS4.TableAPI.getCoins("Red")
         FS4.CardEngine.executeEffect({ kind = "auction", cardGuid = "d36db6" }, "Blue", "Martelo de Leilao") esperar(1)
         escolher(1) esperar(1)
@@ -835,7 +838,7 @@ local CENARIOS = {
         eq(#mao("Blue"), 1, "mao") eq(mao("Blue")[1].getGUID(), "39d466", "carta de cima") esvaziarMao("Blue")
     end },
     { "Reabastecer: descarta um item da Loja e outro entra no lugar", function()
-        local antes = FS4.Shop.getCardInSlot(1).getGUID()
+        local antes = itemDaLoja()
         FS4.CardEngine.KINDS.restock({}, "Blue", "Reabastecer") esperar(1)
         escolher(1) esperar(3)
         eq(FS4.Shop.getCardInSlot(1).getGUID() ~= antes, true, "carta nova na Loja")
@@ -907,6 +910,48 @@ local CENARIOS = {
         for _, x in ipairs(monte.type == "Deck" and monte.getObjects() or {}) do embaixo = embaixo or x.guid == MONSTRO end
         eq(embaixo, true, "o de baixo ficou, coberto pelo novo") eq(FS4.Combat.getMonsterInfo(1).guid ~= "c8a342", true, "o de cima saiu")
     end },
+    -- Etapa 8d: monstros
+    { "Mega Satan (Indomavel): revelado do baralho, vai para um espaco novo e nao cobre ninguem", function()
+        porMonstro(1, MONSTRO)
+        local n = FS4.MonsterSlots.count()
+        atacarTopo("75f5ab") esperar(6)
+        eq(FS4.MonsterSlots.count(), n + 1, "espacos") eq(FS4.Combat.getMonsterInfo(n + 1).guid, "75f5ab", "no espaco novo")
+        eq(FS4.Combat.getMonsterInfo(1).guid, MONSTRO, "o espaco 1 nao foi coberto") eq(S.combat.monsterGuid, "75f5ab", "e ele que esta sendo atacado")
+    end },
+    { "Dogma morre: Os Cavaleiros sobem da reserva para um espaco deles; no 4o ponto viram A Fera!", function()
+        local fera, reserva = "0203de", getObjectFromGUID("0203de").getPosition()
+        porMonstro(1, "7d7490")
+        local n = FS4.MonsterSlots.count()
+        FS4.Combat.hitMonster({ slotId = 1, amount = 99, color = "Blue", source = "teste", name = "Dogma" }) esperar(10)
+        local info = FS4.Combat.getMonsterInfo(n + 1)
+        eq(info.guid, fera, "Os Cavaleiros no espaco novo") eq(getObjectFromGUID(fera).is_face_down, true, "lado dos Cavaleiros")
+        eq(tonumber(info.vida), info.stats.vida, "vida no contador")
+        FS4.CustomCards.setCounters(fera, 3)
+        FS4.Combat.hitMonster({ slotId = n + 1, amount = 20, color = "Blue", source = "teste", name = "Os Cavaleiros" }) esperar(5)
+        info = FS4.Combat.getMonsterInfo(n + 1)
+        eq(getObjectFromGUID(fera).is_face_down, false, "virou") eq(tonumber(info.vida), 6, "vida da Fera no contador") eq(FS4.CustomCards.getCounters(fera), 0, "pontos")
+        FS4.Stack.clearAll("Blue")
+        local o = getObjectFromGUID(fera) o.setPosition(reserva) o.setRotation({ 0, 180, 180 }) o.setLock(true)
+    end },
+    { "Aranha Mumificada com 6: volta ao topo do baralho e a reposicao a traz de novo", function()
+        porMonstro(1, "a28f54")
+        local rolar = FS4.Stack.rollThen
+        FS4.Stack.rollThen = function(r, c, nome, efeito, luta) if efeito.kind == "roll16TopDeck" then efeito.roll = 6 return FS4.CardEngine.executeEffect(efeito, c, nome) end return rolar(r, c, nome, efeito, luta) end
+        FS4.Combat.hitMonster({ slotId = 1, amount = 99, color = "Blue", source = "teste", name = "Aranha Mumificada" }) esperar(9)
+        FS4.Stack.rollThen = rolar
+        eq(FS4.Combat.getMonsterInfo(1).guid, "a28f54", "espaco 1") eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
+    end },
+    { "Entupidor: as maos passam inteiras para a esquerda", function()
+        S.activePlayers = { "Blue", "Red" }
+        esvaziarMao("Blue") esvaziarMao("Red")
+        FS4.TableAPI.drawLootToPlayer("Blue", 2) esperar(3)
+        local minhas = {} for i, o in ipairs(mao("Blue")) do minhas[i] = o.getGUID() end
+        FS4.CardEngine.executeEffect({ kind = "passHandsLeft" }, "Blue", "Entupidor") esperar(4)
+        eq(#mao("Blue"), 0, "Azul ficou sem nada") eq(#mao("Red"), 2, "Vermelho recebeu")
+        local dele = {} for _, o in ipairs(mao("Red")) do dele[o.getGUID()] = true end
+        for _, g in ipairs(minhas) do eq(dele[g], true, "a mesma carta") end
+        esvaziarMao("Red")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)
@@ -927,7 +972,13 @@ local CENARIOS = {
 local co = coroutine.create(function()
     local eu = Player.getPlayers()[1]
     if eu and eu.color ~= "Blue" then eu.changeColor("Blue") esperar(1.5) end
-    for _, c in ipairs(CENARIOS) do if not TESTE_SO or c[1]:find(TESTE_SO, 1, true) then
+    -- TESTE_SO: parte do nome, ou "2/4" para rodar so a segunda de quatro partes
+    local parte, partes = tostring(TESTE_SO):match("^(%d+)/(%d+)$")
+    local function vai(i, c)
+        if parte then return i % tonumber(partes) == tonumber(parte) % tonumber(partes) end
+        return not TESTE_SO or c[1]:find(TESTE_SO, 1, true) ~= nil
+    end
+    for i, c in ipairs(CENARIOS) do if vai(i, c) then
         -- Um coroutine por cenario: o erro de um nao derruba os outros
         local acabou, certo, erro = false, false, nil
         local filho = coroutine.create(function() recomecar(c.manter) c[2]() acabou, certo = true, true end)
