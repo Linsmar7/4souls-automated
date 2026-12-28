@@ -137,7 +137,7 @@ local CENARIOS = {
 local co = coroutine.create(function()
     local eu = Player.getPlayers()[1]
     if eu and eu.color ~= "Blue" then eu.changeColor("Blue") esperar(1.5) end
-    for _, c in ipairs(CENARIOS) do
+    for _, c in ipairs(CENARIOS) do if not TESTE_SO or c[1]:find(TESTE_SO, 1, true) then
         -- Um coroutine por cenario: o erro de um nao derruba os outros
         local acabou, certo, erro = false, false, nil
         local filho = coroutine.create(function() recomecar() c[2]() acabou, certo = true, true end)
@@ -151,7 +151,7 @@ local co = coroutine.create(function()
         end
         if not certo then R.falhas = R.falhas + 1 end
         table.insert(R.linhas, (certo and "ok    " or "FALHA ") .. c[1] .. (certo and "" or "  -> " .. tostring(erro or "nao terminou em 90 s")))
-    end
+    end end
     R.fim = true
 end)
 local vivo, erro = coroutine.resume(co)

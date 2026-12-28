@@ -10,11 +10,14 @@ Usa a linha de comando oficial do TTS 2.0 (tts.exe), que precisa de Settings > O
   python tests/run_tts.py --manter         deixa o save de teste na pasta Saves no fim
 
 O save de teste tem nome proprio. O save do usuario nunca e lido nem alterado.
+O proprio TTS grava os TS_AutoSave* enquanto a mesa de teste esta aberta: a primeira rodada, a partir do menu
+principal, copia os que existiam para dist/autosaves_antes. Para devolve-los, feche o jogo e copie de volta.
 Saida: 0 passou, 1 falhou, 2 nao deu para rodar.
 """
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -27,11 +30,12 @@ from build_mod import OUTPUT_PATH, detect_tts_saves_dir  # noqa: E402
 NOME = "TS_Save_FourSouls_TESTE_AUTO.json"
 FOTOS = HERE.parent / "dist" / "fotos_tts"
 SACO, BUMBO = "120f83", "c35204"
+# regra quebrada: (trecho do script, trecho novo, cenarios que devem falhar)
 MUTACOES = {
-    "vida": ('FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)', ""),
-    "menu": ("then CardButtons.attachAttackContextMenu(obj) end", "then end"),
-    "nv": ("{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }"),
-    "mao": ("if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end", ""),
+    "vida": ('FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)', "", "no fim do turno"),
+    "menu": ("then CardButtons.attachAttackContextMenu(obj) end", "then end", "Saco de Pancadas na mesa do Vermelho"),
+    "nv": ("{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }", "Bum-Bo!"),
+    "mao": ("if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end", "", "Cantil Vazio"),
 }
 
 
@@ -68,39 +72,44 @@ def achar(dado, chave):
     return None
 
 
-def lua(codigo: str) -> str:
-    return json.dumps(tts("lua", "run", "--stdin", entrada=codigo), ensure_ascii=False)
+def lua(codigo: str):
+    return achar(tts("lua", "run", "--stdin", entrada=codigo), "value")
 
 
 def esperar_mesa(antes: str | None) -> None:
-    for _ in range(12):
+    for _ in range(60):
         s = tts("status")
         if achar(s, "phase") == "ready" and achar(s, "tableId") != antes:
             return
-        time.sleep(5)
+        time.sleep(1)
     raise NaoRodou("a mesa nao ficou pronta em 60 s")
 
 
 def carregar(mutacao: str | None, trocar: bool) -> Path:
     save = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
     if mutacao:
-        velho, novo = MUTACOES[mutacao]
+        velho, novo, _ = MUTACOES[mutacao]
         if velho not in save["LuaScript"]:
             raise NaoRodou(f"o trecho da mutacao '{mutacao}' nao existe mais no codigo")
         save["LuaScript"] = save["LuaScript"].replace(velho, novo, 1)
     save["SaveName"] = "FOUR SOULS - TESTE AUTOMATICO (pode apagar)"
 
+    pasta = detect_tts_saves_dir()
+    if not pasta:
+        raise NaoRodou("pasta Saves do TTS nao encontrada")
+
     s = tts("status")
     if achar(s, "phase") == "main_menu":
+        copia = HERE.parent / "dist" / "autosaves_antes" / time.strftime("%Y%m%d-%H%M%S")
+        copia.mkdir(parents=True)
+        for f in pasta.glob("TS_AutoSave*"):
+            shutil.copy2(f, copia)
         tts("session", "start", "--mode", "singleplayer")
         esperar_mesa(None)
         s = tts("status")
     elif not trocar:
         raise NaoRodou("ja existe uma mesa aberta. Volte ao menu principal, ou use --trocar-mesa se puder perde-la.")
 
-    pasta = detect_tts_saves_dir()
-    if not pasta:
-        raise NaoRodou("pasta Saves do TTS nao encontrada")
     destino = pasta / NOME
     destino.write_text(json.dumps(save, ensure_ascii=False), encoding="utf-8")
     tts("saves", "load", NOME, espera=60)
@@ -109,16 +118,39 @@ def carregar(mutacao: str | None, trocar: bool) -> Path:
     return destino
 
 
-def controles(resposta) -> list[dict]:
-    achados = []
-    if isinstance(resposta, dict):
-        if "Atacar este item" in " ".join(str(v) for v in resposta.values() if isinstance(v, str)):
-            achados.append(resposta)
-        resposta = list(resposta.values())
-    if isinstance(resposta, list):
-        for v in resposta:
-            achados += controles(v)
-    return achados
+def abrir_menu(guid: str) -> tuple[dict, dict | None]:
+    """Clique direito na carta. Devolve a leitura do menu e o botao de atacar, se existir."""
+    for tentativa in range(3):
+        try:
+            tts("menu", "object", "--guid", guid)
+            break
+        except NaoRodou as e:
+            if "ui_blocked" not in str(e) or tentativa == 2:
+                raise
+        # O TTS recusa o menu com uma janela na frente: a Games, ou o chat com o mouse parado em cima
+        if tentativa == 1:
+            leitura = tts("menu", "inspect", "--actionable-only", "--query", "Chat")
+            chat = next((c for c in achar(leitura, "controls") or [] if c["label"] == "Chat"), None)
+            if chat:
+                clicar(leitura, chat)
+                time.sleep(1)
+        tts("menu", "dismiss")
+        time.sleep(1)
+    time.sleep(1)
+    # "Lock" existe no menu de toda carta: prova que o menu abriu, mesmo sem a opcao do mod
+    if not botao(tts("menu", "inspect", "--query", "Lock"), "Lock"):
+        raise NaoRodou("o menu do clique direito nao abriu")
+    leitura = tts("menu", "inspect", "--query", "Atacar este item")
+    return leitura, botao(leitura, "Atacar este item")
+
+
+def clicar(leitura: dict, controle: dict) -> None:
+    tts("menu", "act", controle["id"], "activate", "--snapshot", achar(leitura, "snapshot"), "--revision", controle["revision"])
+
+
+def botao(leitura: dict, texto: str) -> dict | None:
+    return next((c for c in achar(leitura, "controls") or []
+                 if c["kind"] == "Button" and texto in c["label"] and c["onScreen"]), None)
 
 
 def foto(nome: str, *visao: str) -> None:
@@ -130,28 +162,32 @@ def foto(nome: str, *visao: str) -> None:
     print(f"      foto: {FOTOS / nome}")
 
 
-def rodar() -> int:
-    lua((HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
+def rodar(filtro: str | None) -> int:
+    lua(f"TESTE_SO = {json.dumps(filtro) if filtro else 'nil'}\n" + (HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
     for _ in range(200):
-        if "FIM=sim" in lua('return "FIM=" .. (TESTE_AUTO.fim and "sim" or "nao")'):
+        if lua('return TESTE_AUTO.fim and "sim" or "nao"') == "sim":
             break
-        time.sleep(3)
+        time.sleep(1)
     else:
-        raise NaoRodou("os cenarios nao terminaram em 10 min")
-    texto = achar(tts("lua", "run", "--stdin", entrada="return JSON.encode(TESTE_AUTO.linhas)"), "result")
-    while isinstance(texto, dict):
-        texto = next((v for v in texto.values() if isinstance(v, (str, dict))), "")
-    linhas = json.loads(texto)
+        raise NaoRodou("os cenarios nao terminaram a tempo")
+    linhas = json.loads(lua("return JSON.encode(TESTE_AUTO.linhas)"))
 
-    # O menu do clique direito de verdade, aberto pelo proprio jogo
-    foto("bumbo_nv.png", "--guid", BUMBO, "--distance", "8", "--pitch", "85")
-    tts("camera", "view", "--guid", SACO, "--distance", "14", "--pitch", "75")
-    tts("menu", "object", "--guid", SACO)
-    time.sleep(1)
-    achados = controles(tts("menu", "inspect", "--query", "Atacar este item"))
-    foto("menu_saco.png")
-    linhas.append(("ok    " if achados else "FALHA ") + 'Saco de Pancadas: "Atacar este item" aparece no clique direito')
-    tts("menu", "dismiss")
+    if not filtro or filtro in "Saco de Pancadas na mesa do Vermelho":
+        # O menu do clique direito de verdade, aberto e clicado pelo proprio jogo
+        tts("camera", "view", "--guid", SACO, "--distance", "14", "--pitch", "75")
+        leitura, opcao = abrir_menu(SACO)
+        foto("menu_saco.png")
+        linhas.append(("ok    " if opcao else "FALHA ") + 'Saco de Pancadas: "Atacar este item" aparece no clique direito')
+        if opcao:
+            clicar(leitura, opcao)
+            time.sleep(1)
+            luta = lua("return tostring(FS4.Combat.isActive() and FS4.Combat.getCurrent().itemGuid)")
+            linhas.append(("ok    " if luta == SACO else "FALHA ") + "Saco de Pancadas: clicar na opcao comeca a luta contra ele")
+            lua('FS4.Combat.endCombat("teste", true) return 1')
+        else:
+            tts("menu", "dismiss")
+    if not filtro or filtro in "Bum-Bo!":
+        foto("bumbo_nv.png", "--guid", BUMBO, "--distance", "8", "--pitch", "85")
 
     for linha in linhas:
         print(linha)
@@ -169,7 +205,7 @@ def main() -> int:
     destino = None
     try:
         destino = carregar(a.mutacao, a.trocar_mesa)
-        falhas = rodar()
+        falhas = rodar(MUTACOES[a.mutacao][2] if a.mutacao else None)
     except NaoRodou as e:
         print("NAO RODOU:", e)
         return 2
