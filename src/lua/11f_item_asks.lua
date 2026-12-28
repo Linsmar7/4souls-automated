@@ -187,6 +187,7 @@ do
         end
         FS4.TableAPI.changeCoins(winner, -ask.bid)
         FS4.TableAPI.changeCoins(ask.owner, ask.bid, false, true) -- receber pagamento nao e ganhar
+        FS4.Rooms.onCoinsGiven(ask.bid)
         FS4.TableAPI.sendItemTo(card, winner)
         say("LOJA", label(winner) .. " levou " .. ask.itemName .. " por " .. ask.bid .. "¢", ask.name .. ": pagou o lance a " .. label(ask.owner) .. ".", winner)
         Wait.time(function() FS4.Shop.refillSlot(ask.slotId, true) FS4.HUD.refreshAll() FS4.CardButtons.refreshAll() end, 0.8)
@@ -230,6 +231,7 @@ do
         if coins > 0 then
             FS4.TableAPI.changeCoins(victim, -coins)
             FS4.TableAPI.changeCoins(taker, coins, false, true) -- receber nao e ganhar
+            FS4.Rooms.onCoinsGiven(coins)
         end
         say("TRIGGER", cardName .. ": " .. label(victim) .. " da " .. coins .. "¢, " .. loots .. " loot(s) e 1 item", "Metade, arredondada para baixo. " .. label(victim) .. " escolhe os loots e o item.", taker)
         return push({ kind = "divorceGive", color = victim, taker = taker, name = cardName, loots = loots, given = {} })

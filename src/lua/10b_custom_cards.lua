@@ -129,27 +129,7 @@ do
 
     -- Helper: transforma carta em Alma e move para a area de Almas do dono
     local function turnCardIntoSoul(cardGuid, ownerColor, cardName)
-        if FS4.BonusSouls.isSoulBlocked(ownerColor) then return false end
-        local card = cardGuid and getObjectFromGUID(cardGuid) or nil
-        if FS4.TableAPI.isValid(card) and type(PONTOS) == "table" and PONTOS[ownerColor] then
-            local pos = FS4.TableAPI.freeSpot(ownerColor, { 17, 18, 19, 20 })
-            if pos then
-                local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-                card.setPositionSmooth({ pos.x, pos.y + 0.6, pos.z }, false, false)
-                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
-                card.clearButtons()
-            end
-        end
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = tostring(cardName) .. " virou +1 ALMA para " .. FS4.Config.getPlayerLabel(ownerColor) .. "!",
-            reason = "Motivo: Condicao da carta atingida — movida para area de Almas.",
-            color = ownerColor
-        })
-        Wait.time(function()
-            FS4.TableAPI.checkVictory(ownerColor)
-            if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
-        end, 0.7)
+        return FS4.BonusSouls.awardCard(getObjectFromGUID(cardGuid), ownerColor, tostring(cardName) .. " virou uma alma.")
     end
 
     -- ========================================================================
@@ -162,7 +142,7 @@ do
                 { min = 1, max = 2, kind = "reminder", amount = 1, desc = "Bau Eterno (1-2): nada" },
                 { min = 3, max = 3, kind = "gainCoins", amount = 4, desc = "Bau Eterno (3): +4c" },
                 { min = 4, max = 5, kind = "gainCoins", amount = 7, desc = "Bau Eterno (4-5): +7c" },
-                { min = 6, max = 6, kind = "gainTreasure", amount = 1, desc = "Bau Eterno (6): +1 Tesouro (e +1 Loot)" }
+                { min = 6, max = 6, kind = "sequence", effects = { { kind = "gainTreasure", amount = 1 }, { kind = "drawLoot", amount = 1 } }, desc = "Bau Eterno (6): +1 Tesouro e +1 Loot" }
             }}}
         },
         ["e3d4ba"] = { -- Cartomante
@@ -171,7 +151,7 @@ do
                 { min = 3, max = 3, kind = "drawLoot", amount = 1, desc = "Cartomante (3): +1 Loot" },
                 { min = 4, max = 4, kind = "drawLoot", amount = 2, desc = "Cartomante (4): +2 Loot" },
                 { min = 5, max = 5, kind = "drawLoot", amount = 3, desc = "Cartomante (5): +3 Loot" },
-                { min = 6, max = 6, kind = "drawLoot", amount = 6, desc = "Cartomante (6): +6 Loot (descarte a Sala)" }
+                { min = 6, max = 6, kind = "prizeAndLeave", prize = { kind = "drawLoot", amount = 6 }, desc = "Cartomante (6): +6 Loot (descarte a Sala)" }
             }}}
         },
         ["c33df6"] = { -- Caca-Niqueis
@@ -181,7 +161,7 @@ do
                 { min = 3, max = 3, kind = "gainCoins", amount = 2, desc = "Caca-Niqueis (3): +2c" },
                 { min = 4, max = 4, kind = "gainCoins", amount = 5, desc = "Caca-Niqueis (4): +5c" },
                 { min = 5, max = 5, kind = "gainCoins", amount = 7, desc = "Caca-Niqueis (5): +7c" },
-                { min = 6, max = 6, kind = "gainCoins", amount = 15, desc = "Caca-Niqueis (6): +15c (descarte a Sala)" }
+                { min = 6, max = 6, kind = "prizeAndLeave", prize = { kind = "gainCoins", amount = 15 }, desc = "Caca-Niqueis (6): +15c (descarte a Sala)" }
             }}}
         },
         ["67f876"] = { -- Doacao de Sangue
@@ -193,7 +173,7 @@ do
                 { min = 3, max = 3, kind = "gainCoins", amount = 1, desc = "Jogo da Concha (3): +1c" },
                 { min = 4, max = 4, kind = "drawLoot", amount = 1, desc = "Jogo da Concha (4): +1 Loot" },
                 { min = 5, max = 5, kind = "gainCoins", amount = 5, desc = "Jogo da Concha (5): +5c" },
-                { min = 6, max = 6, kind = "gainTreasure", amount = 1, desc = "Jogo da Concha (6): +1 Tesouro (descarte a Sala)" }
+                { min = 6, max = 6, kind = "prizeAndLeave", prize = { kind = "gainTreasure", amount = 1 }, desc = "Jogo da Concha (6): +1 Tesouro (descarte a Sala)" }
             }}}
         },
         ["ab57ca"] = { -- Mendigo
@@ -201,7 +181,7 @@ do
                 { min = 1, max = 2, kind = "reminder", amount = 1, desc = "Mendigo (1-2): nada" },
                 { min = 3, max = 4, kind = "gainCoins", amount = 2, desc = "Mendigo (3-4): +2c" },
                 { min = 5, max = 5, kind = "drawLoot", amount = 2, desc = "Mendigo (5): +2 Loot" },
-                { min = 6, max = 6, kind = "gainTreasure", amount = 1, desc = "Mendigo (6): +1 Tesouro (descarte a Sala)" }
+                { min = 6, max = 6, kind = "prizeAndLeave", prize = { kind = "gainTreasure", amount = 1 }, desc = "Mendigo (6): +1 Tesouro (descarte a Sala)" }
             }}}
         },
         ["b93ee4"] = { -- Mendigo Sombrio
@@ -212,16 +192,16 @@ do
             }}}
         },
         ["1ed9b0"] = { -- Maquina de Reciclagem
-            paid = {{ label = "$ 2c", costType = "coins", cost = 2, desc = "Descartar Loja ou Monstros", effect = { kind = "ehwazReplaceMonsters", amount = 1 } }}
+            paid = {{ label = "$ 2c", costType = "coins", cost = 2, desc = "Descartar Loja ou Monstros", effect = { kind = "recycle" } }}
         },
         ["5449ef"] = { -- Chave Mestre
-            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Chave Mestre (d6)", rollTable = {
+            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Chave Mestre (d6)", tripleWord = "chave", rollTable = {
                 { min = 1, max = 4, kind = "reminder", amount = 1, desc = "Chave Mestre (1-4): nada" },
                 { min = 5, max = 6, kind = "gainTreasure", amount = 1, desc = "Chave Mestre (5-6): +1 Tesouro!" }
             }}}
         },
         ["141ed4"] = { -- Vagabundo Explosivo
-            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Vagabundo Explosivo (d6)", rollTable = {
+            paid = {{ label = "Desc. Loot", costType = "discardLoot", cost = 1, desc = "Vagabundo Explosivo (d6)", tripleWord = "bomba", rollTable = {
                 { min = 1, max = 4, kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1, desc = "Vagabundo Explosivo (1-4): 1 dano" },
                 { min = 5, max = 6, kind = "damageSelf", amount = 1, desc = "Vagabundo Explosivo (5-6): sofre 1 dano" }
             }}}

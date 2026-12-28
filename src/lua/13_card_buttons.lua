@@ -144,6 +144,7 @@ do
         local hasCounters = (cdef and cdef.hasCounters == true)
 
         if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
+        if isRoom and FS4.Rooms.isRoomLocked() then CardButtons.attachGiftContextMenu(obj) end
         if isRoom and FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. db.nome) end
 
         -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
@@ -197,7 +198,7 @@ do
 
         local count = #btns
         if count == 0 then return end
-        local zPos = isRoom and 0.92 or 1.32
+        local zPos = isRoom and -0.25 or 1.32 -- a Sala tem o texto embaixo: o botao fica no desenho
         local totalW = (count == 1) and 920 or ((count == 2) and 560 or 410)
         local fSize = (count == 1) and 155 or ((count == 2) and 115 or 95)
         local spacing = (count == 2) and 0.58 or ((count == 3) and 0.84 or 0)
@@ -249,6 +250,11 @@ do
                 FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
             end
         end)
+    end
+
+    -- Objetivos Sociais!: a meta de dar moedas
+    function CardButtons.attachGiftContextMenu(card)
+        setMenu(card, "gift", "▶ Dar 6¢ a um jogador", function(playerColor) FS4.Rooms.offerGift(playerColor) end)
     end
 
     -- Ha Opcoes: no seu turno, o dono pode olhar o topo dos Tesouros quando quiser
@@ -363,18 +369,7 @@ do
             return
         end
 
-        -- Sala Sombra da Fome (57a51f): maximo 1 habilidade ativada por turno!
-        if FS4.Rooms and FS4.Rooms.getActiveRule then
-            local rRule = FS4.Rooms.getActiveRule()
-            if rRule and rRule.max1ActAnd1Loot then
-                FS4.State.data.activationsByColorThisTurn = FS4.State.data.activationsByColorThisTurn or {}
-                if (FS4.State.data.activationsByColorThisTurn[ownerColor] or 0) >= 1 then
-                    FS4.Notifier.warnPlayer(clickerColor, "Sombra da Fome", "Jogadores nao podem ativar mais de 1 habilidade por turno!")
-                    return
-                end
-                FS4.State.data.activationsByColorThisTurn[ownerColor] = (FS4.State.data.activationsByColorThisTurn[ownerColor] or 0) + 1
-            end
-        end
+        if not FS4.Rooms.mayActivate(ownerColor, clickerColor) then return end
 
         -- Vira a carta 90 graus automaticamente
         local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
@@ -388,13 +383,7 @@ do
         end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Item")
 
-        -- Sala Choque Estatico (59d77c): ao ativar item, sofre 1 dano
-        if FS4.Rooms and FS4.Rooms.getActiveRule then
-            local rRule, rName = FS4.Rooms.getActiveRule()
-            if rRule and rRule.onItemActivatedDamage then
-                FS4.CardEngine.dealNonCombatDamageToPlayer(ownerColor, rRule.onItemActivatedDamage, "Sala: " .. tostring(rName))
-            end
-        end
+        FS4.Rooms.onAbilityActivated(ownerColor, isItem(guid))
         if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
         -- Trigger Controle Quebrado (se nao for o personagem)
         if not (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) and FS4.CardEngine and FS4.CardEngine.onItemActivated then
@@ -444,7 +433,11 @@ do
 
         local pDef = cdef.paid[payIndex]
         local ownerColor = CardButtons.findCardOwner(obj)
-        if ownerColor == "ROOM" or not FS4.Config.isValidPlayerColor(ownerColor) then
+        if ownerColor == "ROOM" then
+            -- Livro: so o jogador ativo ativa habilidades de Salas
+            ownerColor = FS4.State.data.activeColor
+            if not ownerColor or not FS4.TurnEngine.canAct(clickerColor, ownerColor) then return end
+        elseif not FS4.Config.isValidPlayerColor(ownerColor) then
             ownerColor = FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or FS4.State.data.activeColor
         end
         if not FS4.Config.isValidPlayerColor(ownerColor) then return end
@@ -459,6 +452,7 @@ do
             FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
             return
         end
+        if not FS4.Rooms.mayActivate(ownerColor, clickerColor) then return end
         local costType = pDef.costType
         local cost = tonumber(pDef.cost) or 1
         -- A habilidade teria efeito agora? Senao, avisa antes de cobrar
@@ -479,11 +473,10 @@ do
             end
             FS4.TableAPI.changeCoins(ownerColor, -cost)
         elseif costType == "life" then
-            if FS4.TableAPI.getLife(ownerColor) <= 0 then
+            if not FS4.Treasures.payLife(ownerColor, cost) then
                 FS4.Notifier.warnPlayer(ownerColor, "Sem vida", "Voce nao tem vida para pagar este custo.")
                 return
             end
-            FS4.CardEngine.dealNonCombatDamageToPlayer(ownerColor, cost, cardName)
         elseif costType == "counters" then
             local cur = FS4.CustomCards.getCounters(guid)
             if cur < cost then
@@ -509,9 +502,14 @@ do
         CardButtons.pushPaidAbility(guid, FS4.CardEngine.ruleGuid(guid), payIndex, ownerColor, cardName)
     end
 
-    -- 2) Custo pago: empilha a habilidade na Pilha
-    function CardButtons.pushPaidAbility(guid, ruleGuid, payIndex, ownerColor, cardName)
+    -- 2) Custo pago: empilha a habilidade na Pilha. discarded = cartas de loot descartadas para pagar
+    function CardButtons.pushPaidAbility(guid, ruleGuid, payIndex, ownerColor, cardName, discarded)
         local pDef = FS4.CustomCards.DEFS[ruleGuid].paid[payIndex]
+        local times = 1
+        for _, g in ipairs(pDef.tripleWord and discarded or {}) do
+            if FS4.CardsDB[g] and FS4.CardsDB[g].nome:lower():find(pDef.tripleWord, 1, true) then times = 3 end
+        end
+        FS4.Rooms.onAbilityActivated(ownerColor, isItem(guid))
         if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
         FS4.Stack.push({
             type = "HABILIDADE",
@@ -524,6 +522,7 @@ do
                 cardGuid = guid,
                 ruleGuid = ruleGuid,
                 payIndex = payIndex,
+                times = times,
                 targetColor = ownerColor
             }
         })

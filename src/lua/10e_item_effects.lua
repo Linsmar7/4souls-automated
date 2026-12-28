@@ -186,10 +186,10 @@ do
     -- ITENS E LOOTS ENTRE JOGADORES
     -- ------------------------------------------------------------------------
     -- O dono escolhe 1 item dele para destruir (Dente de Monstro, Sombra da Guerra)
-    KINDS.destroyItem = function(_, color, cardName)
+    KINDS.destroyItem = function(effect, color, cardName)
         local opts = {}
         for _, it in ipairs(FS4.Combat.getDestroyableItems(color)) do
-            table.insert(opts, { label = "Destruir: " .. it.name, kind = "destroyCardGuid", targetGuid = it.guid, itemOwnerColor = color })
+            table.insert(opts, { label = "Destruir: " .. it.name, kind = "destroyCardGuid", targetGuid = it.guid, itemOwnerColor = color, mustChoose = effect.mustChoose })
         end
         if #opts == 0 then
             say("TRIGGER", cardName .. ": " .. FS4.Config.getPlayerLabel(color) .. " nao tem item para destruir", "So ha itens eternos.", color)
@@ -233,14 +233,14 @@ do
     end
 
     -- Tesouros com a marca do Guppy (a Bola de Pelo e loot e nao fica neste baralho)
-    local GUPPY_ITEMS = { ["33bd1b"] = true, ["79568f"] = true, ["975ef5"] = true, ["c4d942"] = true, ["de9ea1"] = true, ["e2eef2"] = true }
+    CardEngine.GUPPY_ITEMS = { ["33bd1b"] = true, ["79568f"] = true, ["975ef5"] = true, ["c4d942"] = true, ["de9ea1"] = true, ["e2eef2"] = true }
 
     -- Procura um item do Guppy no baralho de tesouro (quem procura escolhe qual) e embaralha
     KINDS.searchGuppy = function(_, color, cardName)
         FS4.TableAPI.ensureDeckAvailable("TREASURE", function()
             local opts = {}
             for guid in pairs((FS4.DeckLook.deckOrder("TREASURE"))) do
-                if GUPPY_ITEMS[guid] then
+                if CardEngine.GUPPY_ITEMS[guid] then
                     table.insert(opts, { label = "Ganhar: " .. FS4.CardsDB[guid].nome, kind = "gainGuppy", targetGuid = guid, onClose = true })
                 end
             end
@@ -394,7 +394,7 @@ do
         local reason = "Alma recebida de " .. FS4.Config.getPlayerLabel(effect.victimColor) .. "."
         -- "Se fizer isso, destrua esta carta" (Pa da Mamae): so quando a alma mudou mesmo de dono
         local function take(card)
-            if not FS4.BonusSouls.awardCard(card, thief, reason) then return false end
+            if not FS4.BonusSouls.awardCard(card, thief, reason, true) then return false end
             if effect.destroyGuid then
                 CardEngine.executeEffect({ kind = "destroyCardGuid", targetGuid = effect.destroyGuid, itemOwnerColor = thief }, thief, FS4.CardsDB[effect.destroyGuid].nome)
             end

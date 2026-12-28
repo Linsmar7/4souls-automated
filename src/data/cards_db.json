@@ -705,6 +705,15 @@
       {
         "amount": 1,
         "amountExpr": "soulCount",
+        "desc": "Descarte X cartas de loot (X = suas almas)",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      },
+      {
+        "amount": 1,
+        "amountExpr": "soulCount",
         "desc": "Maldicao do Vazio: perca Xc (X=almas)",
         "kind": "loseCoins",
         "mode": "simple",
@@ -714,7 +723,7 @@
     ],
     "enviadaTTS": true,
     "exp": "REQUIEM",
-    "maldicaoAoMorrer": "manter",
+    "maldicaoAoMorrer": "",
     "nome": "Maldição do Vazio",
     "notasImplementadas": "No final do seu turno, descarte X cartas de loot e perca Xc, onde X é o número de almas que você possui.",
     "revisada": true,
@@ -1479,7 +1488,6 @@
     "nome": "Vagabundo Explosivo",
     "notasImplementadas": "Descarte uma carta de loot: Role. Se a carta descartada tiver \"Bomba\" em seu nome, role 3x em vez disso-\n1-4: Cause 1 dano a um monstro ou jogador.\n5-6: Sofra 1 de dano.",
     "revisada": true,
-    "rolagem": 1,
     "subtipo": "PAGO",
     "tags": [
       "Eternal",
@@ -1919,7 +1927,6 @@
     "nome": "Campeões Brancos",
     "notasImplementadas": "Monstros têm +1 de dado.",
     "revisada": true,
-    "rolagem": 1,
     "subtipo": "PASSIVO",
     "tags": [
       "Eternal",
@@ -2391,7 +2398,7 @@
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
-    "nome": "Sala de Dados",
+    "nome": "Sala de Dados!",
     "notasImplementadas": "Quando isso entrar em jogo, o jogador ativo rola novamente cada item que possui. No final do turno, descarte isso.",
     "revisada": true,
     "subtipo": "PASSIVO",
@@ -3382,8 +3389,6 @@
     "tipo": "TESOURO"
   },
   "3471e4": {
-    "almas": 1,
-    "ataque": 1,
     "descricao": "O jogador ativo deve atacar a cada turno, se puder.\nNa primeira vez que o jogador ativo declarar um ataque, ele deve atacar mais uma vez neste turno.",
     "enviadaTTS": true,
     "exp": "REQUIEM",
@@ -3391,15 +3396,13 @@
     "nome": "Luxúria de Sangue!",
     "notasImplementadas": "O jogador ativo deve atacar a cada turno, se puder.\nNa primeira vez que o jogador ativo declarar um ataque, ele deve atacar mais uma vez neste turno.",
     "revisada": true,
-    "rolagem": 1,
     "subtipo": "PASSIVO",
     "tags": [
       "Eternal",
       "REQUIEM",
       "Room"
     ],
-    "tipo": "SALA",
-    "vida": 1
+    "tipo": "SALA"
   },
   "34f5df": {
     "descricao": "Cada vez que um jogador tirar um 5, você pode descartar um monstro que não está sendo atacado e substituí-lo pela carta do topo do deck de monstros.",
@@ -6627,7 +6630,7 @@
         "kind": "forceDiscardLoot",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onAnyMonsterDeath"
       },
       {
         "amount": 1,
@@ -6635,7 +6638,7 @@
         "kind": "loseCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterKilled"
+        "trigger": "onAnyMonsterDeath"
       }
     ],
     "enviadaTTS": true,
@@ -7717,7 +7720,7 @@
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
-    "nome": "Battle Royale!!!!!!",
+    "nome": "Battle Royale!!!!!",
     "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Eles têm +5 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
     "revisada": true,
     "subtipo": "PASSIVO",
@@ -7759,7 +7762,7 @@
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
-    "nome": "Bum-Bo",
+    "nome": "Bum-Bo está solto!",
     "revisada": true,
     "subtipo": "PASSIVO",
     "tags": [
@@ -9156,12 +9159,12 @@
     "tipo": "LOOT"
   },
   "85b08d": {
-    "descricao": "Quando isso entrar em jogo, coloque cada monstro para descarte no final do turno, descarte isso.",
+    "descricao": "Quando isso entrar em jogo, coloque cada monstro para descarte. No final do turno, descarte isso.",
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
-    "nome": "Sala de Dados!!!!!!",
-    "notasImplementadas": "Quando isso entrar em jogo, coloque cada monstro para descarte no final do turno, descarte isso.",
+    "nome": "Sala de Dados!!!!!",
+    "notasImplementadas": "Quando isso entrar em jogo, coloque cada monstro para descarte. No final do turno, descarte isso.",
     "revisada": true,
     "subtipo": "PASSIVO",
     "tags": [
@@ -12618,7 +12621,6 @@
     "tipo": "LOOT"
   },
   "b93ee4": {
-    "almas": 1,
     "descricao": "Pague 1 coração: Role-\n1-2: Ganhe 2 loot\n3-5: Ganhe 1 loot\n6: Sofra 1 de dano",
     "enviadaTTS": true,
     "exp": "REQUIEM",
@@ -12626,7 +12628,6 @@
     "nome": "Mendigo Sombrio",
     "notasImplementadas": "Pague 1 coração: Role-\n1-2: Ganhe 2 loot\n3-5: Ganhe 1 loot\n6: Sofra 1 de dano",
     "revisada": true,
-    "rolagem": 1,
     "subtipo": "PAGO",
     "tags": [
       "Eternal",
@@ -13146,16 +13147,6 @@
   },
   "bf404e": {
     "descricao": "Monstros tem +1 de dado no seu turno",
-    "efeitos": [
-      {
-        "amount": 1,
-        "desc": "Maldicao do Cego: monstros tem +1 dado no turno",
-        "kind": "tempMonsterRollMod",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onTurnStart"
-      }
-    ],
     "enviadaTTS": true,
     "exp": "BASE_GAME",
     "nome": "Maldição do Cego",
@@ -16960,7 +16951,7 @@
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
-    "nome": "Battle Royale!!!",
+    "nome": "Battle Royale!!!!",
     "notasImplementadas": "O jogador ativo pode atacar outros jogadores. Eles têm +4 de dado. Quando um jogador morrer, se esse jogador foi atacado neste turno, esse jogador dá ao jogador ativo o item que ele destruiria pela pena de morte.",
     "revisada": true,
     "subtipo": "PASSIVO",

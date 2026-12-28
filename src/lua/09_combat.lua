@@ -118,10 +118,10 @@ do
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
-    -- Ataques que so valem contra o topo do baralho, obrigatorios ou nao
+    -- Ataques que so valem contra o topo do baralho, obrigatorios ou nao. Qualquer um deles cumpre o do Cego de Raiva
     function Combat.countDeckAttacks()
         local d = FS4.State.data
-        return (tonumber(d.mustAttackDeck) or 0) + (tonumber(d.mayAttackDeck) or 0)
+        return math.max((tonumber(d.mustAttackDeck) or 0) + (tonumber(d.mayAttackDeck) or 0), FS4.Rooms.owedDeckAttacks())
     end
 
     local function spendDeckAttack()
@@ -143,7 +143,7 @@ do
         if d.unlimitedTopDeckAttacksThisTurn and not isPlayer then return false end
         if (target == "DECK" and deck > 0) or (isPlayer and FS4.PlayerFights.isOwed(target)) then return false end
         if deck > 0 then
-            FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque adicional que resta so vale contra o baralho de monstros.")
+            FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque que resta so vale contra o baralho de monstros.")
         else
             FS4.Notifier.warnPlayer(color, "Ataque " .. FS4.Config.getPlayerLabel(players[1]), "O ataque adicional da Luxuria de Sangue! so vale contra o jogador escolhido.")
         end
@@ -152,7 +152,7 @@ do
 
     -- Nome do alvo que ainda precisa ser atacado (true no 2o valor = baralho, no 3o = jogador); nil se nenhum continua em jogo
     function Combat.getRequiredTarget()
-        if (tonumber(FS4.State.data.mustAttackDeck) or 0) > 0 then return "o topo do baralho de Monstros", true end
+        if (tonumber(FS4.State.data.mustAttackDeck) or 0) + FS4.Rooms.owedDeckAttacks() > 0 then return "o topo do baralho de Monstros", true end
         for _, guid in ipairs(FS4.State.data.mustAttackGuids or {}) do
             for i = 1, 5 do
                 local kind, info, name = Combat.classifyMonsterSlot(i)
@@ -269,7 +269,7 @@ do
         end
         add(d.tempAttackBonusByColor and d.tempAttackBonusByColor[color], "ate o fim do turno")
         if FS4.Rooms and FS4.Rooms.getPlayerAttackBonus then
-            local n, name = FS4.Rooms.getPlayerAttackBonus()
+            local n, name = FS4.Rooms.getPlayerAttackBonus(color)
             add(n, "Sala " .. tostring(name))
         end
         for _, b in ipairs(FS4.TreasuresExtra.getAttackBonuses(color)) do add(b[1], b[2]) end
@@ -630,7 +630,6 @@ do
                      " (HP: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
             color = color
         })
-        if not c.itemGuid and FS4.Rooms and FS4.Rooms.onMonsterDamaged then FS4.Rooms.onMonsterDamaged(color) end
 
         if c.itemGuid then
             if res.morreu then
@@ -685,6 +684,7 @@ do
         if not res then return nil end
         local dealer = hit.combat and hit.color or FS4.PlayerFights.getCredit(hit.color, hit.source, "dealDamage") -- nil: a fonte e um monstro ou Sala
         FS4.Treasures.onDamageDealt(dealer, hit.amount)
+        if dealer and not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then FS4.Rooms.onMonsterDamaged(dealer) end
         if hit.combat then afterCombatHit(hit, res) else afterEffectHit(hit, res) end
         if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
             FS4.MonsterEffects.onDamageTaken({ guid = res.guid, name = hit.name, amount = hit.amount, dealer = dealer, combat = hit.combat ~= nil,
@@ -1037,13 +1037,6 @@ do
         if FS4.CardEngine and FS4.CardEngine.getCombatRollBonus then
             passiveBonus, bonusSources = FS4.CardEngine.getCombatRollBonus(rollerColor)
         end
-        if FS4.Rooms and FS4.Rooms.getCombatRollBonus then
-            local rBonus, rName = FS4.Rooms.getCombatRollBonus()
-            if rBonus > 0 and rName then
-                passiveBonus = passiveBonus + rBonus
-                table.insert(bonusSources, "Sala " .. rName .. " (+" .. tostring(rBonus) .. ")")
-            end
-        end
 
         for _, b in ipairs(FS4.TreasuresExtra.getAttackRollBonuses(rollerColor)) do
             passiveBonus = passiveBonus + b[1]
@@ -1377,7 +1370,7 @@ do
         FS4.MonsterDeaths.resolve(death)
         FS4.GroupFights.onMonsterDied(death, rivals)
         if FS4.Rooms and FS4.Rooms.onMonsterKilled then
-            FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
+            FS4.Rooms.onMonsterKilled(killerColor)
         end
 
         Wait.time(function() FS4.MonsterSlots.refill(slotId, "Motivo: Reposicao automatica apos derrota do monstro anterior.") end, 2.2)
@@ -1590,6 +1583,19 @@ do
     -- Itens que podem pagar a pena: os que saem ANTES dela (Damocles, Assombradas) ja nao contam
     function Combat.getDeathItems(color)
         return FS4.Treasures.withoutLeaving(Combat.getDestroyableItems(color))
+    end
+
+    -- Um item do morto foi destruido com o painel da pena aberto (Sombra da Guerra): sai da lista
+    function Combat.dropDeathItem(color, guid)
+        local pd = (FS4.State.data.pendingDeaths or {})[color]
+        if not pd or pd.itemPaid then return end
+        for i, it in ipairs(pd.items or {}) do
+            if it.guid == guid then
+                table.remove(pd.items, i)
+                pd.destroyedItem = #pd.items == 0
+                return FS4.HUD.refreshDeathForColor(color)
+            end
+        end
     end
 
     -- lostCoins = moedas que a pena de morte tirou agora

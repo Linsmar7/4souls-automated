@@ -57,6 +57,7 @@ do
         Wait.time(function()
             FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
             FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
+            FS4.Notifier.guard("Almas Bonus", FS4.BonusSouls.watch)
             FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems)
             FS4.Notifier.guard("Olho do Guppy", FS4.ItemAsks.syncHands)
             FS4.Notifier.guard("Luta com varios jogadores", FS4.GroupFights.sync)

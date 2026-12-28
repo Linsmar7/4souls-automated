@@ -231,7 +231,7 @@ do
         guard(name, FS4.TreasuresExtra.onAnyRollResolved, roller, value, isAttack)
         guard(name, FS4.MonstersExtra.onAnyRollResolved, roller, value)
         guard(name, FS4.Treasures.onRollResolved, roller, tonumber(value))
-        if tonumber(value) == 6 then guard(name, FS4.Rooms.recordSocialGoal, "sixes", 1) end
+        if tonumber(value) == 6 then guard(name, FS4.Rooms.recordSocialGoal, "sixes") end
     end
 
     -- Carta que rola um dado e aplica na hora: executa effect com o resultado em effect.roll.
@@ -355,18 +355,15 @@ do
     -- Regras que valem para qualquer forma de jogar Loot (soltar na mesa ou clique direito)
     function Stack.registerLootPlay(playerColor)
         -- Sala Sombra da Fome (57a51f): maximo 1 loot por turno por jogador!
-        local rule = FS4.Rooms and FS4.Rooms.getActiveRule and FS4.Rooms.getActiveRule() or nil
-        if rule and rule.max1ActAnd1Loot then
-            local d = FS4.State.data
-            d.lootsPlayedByColorThisTurn = d.lootsPlayedByColorThisTurn or {}
-            local played = d.lootsPlayedByColorThisTurn[playerColor] or 0
-            if played >= 1 then
-                FS4.Notifier.warnPlayer(playerColor, "Sombra da Fome", "Jogadores nao podem jogar mais de 1 carta de Loot por turno!")
-                return false
-            end
-            d.lootsPlayedByColorThisTurn[playerColor] = played + 1
+        local rule, d = FS4.Rooms.getActiveRule(), FS4.State.data
+        d.lootsPlayedByColorThisTurn = d.lootsPlayedByColorThisTurn or {}
+        local played = d.lootsPlayedByColorThisTurn[playerColor] or 0
+        if rule and rule.max1ActAnd1Loot and played >= 1 then
+            FS4.Notifier.warnPlayer(playerColor, "Sombra da Fome", "Jogadores nao podem jogar mais de 1 carta de Loot por turno!")
+            return false
         end
-        if FS4.Rooms and FS4.Rooms.recordSocialGoal then FS4.Rooms.recordSocialGoal("loots", 1) end
+        d.lootsPlayedByColorThisTurn[playerColor] = played + 1
+        FS4.Rooms.recordSocialGoal("loots")
         return true
     end
 

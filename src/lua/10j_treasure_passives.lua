@@ -481,6 +481,7 @@ do
     -- ------------------------------------------------------------------------
     -- Moeda Trapaceira: comprar da Loja ou do topo da 1c
     function Treasures.onPurchase(color)
+        FS4.Rooms.recordSocialGoal("buys")
         if not has(color, "fbd4db") then return end
         FS4.TableAPI.changeCoins(color, 1)
         say("LOJA", nameOf("fbd4db") .. ": +1c (" .. label(color) .. ")", "Comprou um tesouro.", color)

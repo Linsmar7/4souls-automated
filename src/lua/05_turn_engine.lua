@@ -6,7 +6,6 @@ FS4 = FS4 or {}
 
 do
     local TurnEngine = {}
-    local lastEndedTurnKey = nil
     local lastStartedTurnKey = nil
     local startingLock = false
     local passLock = nil       -- { key, at }: evita passar o mesmo turno duas vezes (clique duplo, troca de Sala)
@@ -153,7 +152,7 @@ do
         FS4.State.data.activePlayers = seated
         FS4.State.data.phase = "PREPARACAO"
         FS4.State.data.turnNumber = 0
-        lastEndedTurnKey = nil
+        FS4.State.data.endedTurnKey = nil
         lastStartedTurnKey = nil
 
         -- 1. Embaralha baralhos principais ANTES do draft (para o Eden puxar Tesouros embaralhados!)
@@ -285,7 +284,7 @@ do
         end
         local boss, isDeck, isPlayer = FS4.Combat.getRequiredTarget()
         if isPlayer then return true, "Luxuria de Sangue!: voce DEVE atacar " .. boss .. " neste turno (botao Atacar Jogador)!" end
-        if isDeck then return true, "Ataque adicional obrigatorio: voce DEVE atacar " .. boss .. " neste turno!" end
+        if isDeck then return true, "Ataque obrigatorio: voce DEVE atacar " .. boss .. " neste turno!" end
         if boss then return true, "Ataque obrigatorio: voce DEVE atacar " .. boss .. (#FS4.State.data.mustAttackGuids > 1 and " (ou o outro monstro revelado)" or "") .. " neste turno!" end
 
         if (tonumber(FS4.State.data.attacksDeclaredThisTurn) or 0) == 0 then
@@ -309,10 +308,8 @@ do
         if not FS4.Config.isValidPlayerColor(endingColor) then return 0 end
 
         local key = tostring(FS4.State.data.turnNumber) .. ":" .. tostring(endingColor)
-        if lastEndedTurnKey == key then
-            return 0
-        end
-        lastEndedTurnKey = key
+        if FS4.State.data.endedTurnKey == key then return 0 end
+        FS4.State.data.endedTurnKey = key
 
         -- Combate e rolagens de ataque pendentes nao passam para o turno seguinte
         if FS4.Combat and FS4.Combat.isActive() then
@@ -407,6 +404,7 @@ do
         -- Checa se este jogador deve PULAR o turno (Sala Assombracao b38e58 ou Evento Transbordar! 22b47f)
         if FS4.State.data.skipNextTurn and FS4.State.data.skipNextTurn[newColor] then
             FS4.State.data.skipNextTurn[newColor] = nil
+            FS4.State.data.endedTurnKey = startKey -- o turno pulado nao acontece: tambem nao tem efeitos de fim
             FS4.Notifier.notify({
                 category = "TURNO",
                 title = FS4.Config.getPlayerLabel(newColor) .. " PULOU O TURNO!",
@@ -487,7 +485,7 @@ do
 
             -- Passo 3: Loot Step (Loot 1)
             if FS4.State.data.autoDrawOnTurnStart then
-                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.Treasures.extraLootStep(newColor), function(drawn)
+                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.Treasures.extraLootStep(newColor) + FS4.Rooms.extraLootStep(), function(drawn)
                     finalizeStart(drawn)
                 end, true)
             else
@@ -621,10 +619,9 @@ do
             end
         end
 
-        -- Regra oficial de Salas na End Phase: se um monstro morreu neste turno, oferece Trocar/Manter Sala
-        if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(current) then
-            return
-        end
+        -- Livro, End Phase: efeitos de fim de turno e limite da mao; depois, se um monstro morreu, trocar ou manter a Sala
+        TurnEngine.runEndOfTurn(current)
+        if FS4.Rooms.checkEndOfTurnRoomChoice(current) then return end
 
         TurnEngine.completePassTurnAfterRoom(current)
     end
@@ -709,6 +706,7 @@ do
         local prevColor = (previous_player and FS4.Config.isValidPlayerColor(previous_player.color) and previous_player.color)
             or d.activeColor
 
+        local healedMonsters = 0
         if running and prevColor then
             -- A vez no TTS voltou para quem ja esta jogando: foi o proprio mod que a devolveu
             if prevColor ~= player.color and player.color == d.activeColor then return end
@@ -730,27 +728,23 @@ do
                     return
                 end
 
-                -- 2) Se um monstro morreu neste turno e Salas ON, abre modal de Trocar/Manter Sala antes de passar!
-                if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(prevColor) then
+                -- 2) Fim do turno e, se um monstro morreu, a pergunta de trocar ou manter a Sala
+                healedMonsters = TurnEngine.runEndOfTurn(prevColor)
+                if FS4.Rooms.checkEndOfTurnRoomChoice(prevColor) then
                     giveTurnBack()
                     return
                 end
 
                 -- 3) Turno extra (XIX. O Sol)
-                if d.extraTurnForColor and startExtraTurnIfAny(prevColor, TurnEngine.runEndOfTurn(prevColor)) then
+                if d.extraTurnForColor and startExtraTurnIfAny(prevColor, healedMonsters) then
                     return
                 end
                 local after = nextAfterExtra(prevColor)
-                if after then return beginTurnOf(after, prevColor, TurnEngine.runEndOfTurn(prevColor)) end
+                if after then return beginTurnOf(after, prevColor, healedMonsters) end
             end
         end
 
-        -- Mesma ordem do botao "Passar Turno": efeitos de fim de turno antes de o script base curar os
-        -- jogadores. Se veio do botao, runEndOfTurn ja rodou neste turno e nao repete.
-        local healedMonsters = 0
-        if prevColor and d.turnNumber > 0 then
-            healedMonsters = TurnEngine.runEndOfTurn(prevColor)
-        end
+        -- Os efeitos de fim de turno ja rodaram, aqui ou no botao "Passar Turno", antes de o script base curar os jogadores
         base()
         TurnEngine.onTurnStart(player.color, prevColor, healedMonsters)
     end

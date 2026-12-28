@@ -339,9 +339,16 @@ do
     -- Rolagem feita na hora por uma carta (Stack.rollThen, dado que decide morte)
     function Treasures.instantValue(value) return D().treasureTurn.eternalD6 and (value == 2 or value == 3) and 1 or value end
 
+    -- Bencao do Isaac: quem rolou 1 ou 6 pode rolar de novo, quantas vezes sair
+    local ISAACS_BLESSING = "374660"
+    local function rerollsByRoom()
+        local rule = FS4.Rooms.getActiveRule()
+        return rule ~= nil and rule.rerolls1And6 == true
+    end
+
     -- Alguem pode querer mexer no resultado das rolagens de roller?
     function Treasures.mayReact(roller)
-        if has(roller, SACRED_HEART) or D().treasureKeep.telepathy[roller] then return true end
+        if has(roller, SACRED_HEART) or D().treasureKeep.telepathy[roller] or rerollsByRoom() then return true end
         if not CardEngine.isAround(DADS_COIN) and not CardEngine.isAround(LOST_PAGE) then return false end
         for _, c in ipairs(everyone()) do if has(c, DADS_COIN) or has(c, LOST_PAGE) then return true end end
         return false
@@ -354,6 +361,7 @@ do
         if value == 1 and has(roller, SACRED_HEART) and open(SACRED_HEART, roller) then return SACRED_HEART, roller end
         local told = D().treasureKeep.telepathy[roller]
         if told and told ~= value and open(TELEPATHY, roller) then return TELEPATHY, roller end
+        if (value == 1 or value == 6) and rerollsByRoom() and open(ISAACS_BLESSING, roller) then return ISAACS_BLESSING, roller end
         local guid = value == 1 and DADS_COIN or value == 5 and LOST_PAGE or nil
         for _, c in ipairs(guid and CardEngine.isAround(guid) and everyone() or {}) do
             if has(c, guid) and open(guid, c) then return guid, c end
@@ -381,7 +389,8 @@ do
         [SACRED_HEART] = function() return "Mudar o resultado para 6" end,
         [TELEPATHY] = function(item) return "Mudar o resultado para " .. tostring(D().treasureKeep.telepathy[item.ownerColor]) end,
         [DADS_COIN] = function(item) return colorName(item.ownerColor) .. " rola de novo" end,
-        [LOST_PAGE] = function(item) return colorName(item.ownerColor) .. " rola de novo" end
+        [LOST_PAGE] = function(item) return colorName(item.ownerColor) .. " rola de novo" end,
+        [ISAACS_BLESSING] = function() return "Rolar de novo" end
     }
     function Treasures.getReactionQuestion(item)
         local r = item.react
@@ -401,7 +410,7 @@ do
                 local told = D().treasureKeep.telepathy[item.ownerColor]
                 if r.guid == TELEPATHY then D().treasureKeep.telepathy[item.ownerColor] = nil end -- so a proxima rolagem
                 if not effect.accept then FS4.GroupFights.sync()
-                elseif r.guid == DADS_COIN or r.guid == LOST_PAGE then FS4.Stack.rerollTop(color, item)
+                elseif r.guid == DADS_COIN or r.guid == LOST_PAGE or r.guid == ISAACS_BLESSING then FS4.Stack.rerollTop(color, item)
                 else
                     FS4.Stack.setRollResult(item, r.guid == SACRED_HEART and 6 or told)
                     say("PILHA", FS4.CardsDB[r.guid].nome .. ": rolagem de " .. label(item.ownerColor) .. " vira " .. FS4.Stack.formatRollValue(item), "Escolha de " .. label(color) .. ".", color)

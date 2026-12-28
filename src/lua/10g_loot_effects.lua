@@ -234,6 +234,7 @@ do
         local room = D().roomsEnabled and FS4.Rooms.getActiveRoomGuid() or nil
         local function add(text, e)
             e.label, e.kind, e.noRoom, e.onlyMonster, e.optional = text, "discardSlotCard", effect.noRoom, effect.onlyMonster, effect.optional
+            e.replace, e.mustChoose = effect.replace, effect.mustChoose
             table.insert(opts, e)
         end
         if room and not effect.noRoom and fight.itemGuid ~= room then add("Descartar Sala Ativa", { slotKind = "ROOM", targetGuid = room }) end
@@ -263,7 +264,8 @@ do
             say("MONSTRO", cardName .. ": descartou " .. nameOf(card, "Monstro"), label(color) .. " descartou a carta do espaco " .. effect.slotId .. ".", color)
             FS4.TableAPI.discardCard(card, "MONSTER", false)
         end) then return again() end
-        Wait.time(function() Slots.refill(effect.slotId) end, 0.7)
+        -- replace = o topo do baralho entra no lugar, mesmo que o monstro cobrisse outro (Eu Sou Um Erro)
+        Wait.time(function() if effect.replace then Slots.draw(effect.slotId) else Slots.refill(effect.slotId) end end, 0.7)
         return true
     end
 

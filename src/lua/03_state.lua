@@ -96,6 +96,12 @@ do
             eternalItemsThisTurn = {},
             holyCardPreventDeath = {},
             freeShopBuyThisTurn = {},
+            roomFreeBuyUsed = false,   -- Pena dos Pobres: a compra por 0c deste turno ja foi feita
+            roomExtraAttack = 0,       -- ataque a mais que Grandeza para os Fracos esta dando agora
+            roomInPlay = nil,          -- GUID da Sala em jogo, tambem enquanto alguem a levanta
+            socialGoals = nil,         -- progresso das metas de Objetivos Sociais!
+            endedTurnKey = nil,        -- turno cujos efeitos de fim ja rodaram
+            activationsByColorThisTurn = {},
             shopItemsBought = {},       -- [cor] = ja comprou um item da Loja neste turno (Cartao de credito)
             markedNumbers = {},         -- [guid] = numeros mudados pelo Marcador magico ate o fim do turno
             freeDeckAttacks = false,    -- Chave de ouro: ataques ao baralho sem limite
@@ -203,7 +209,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "forcedAttacked", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "reduceNextDamage", "hatShield", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "forcedAttacked", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "reduceNextDamage", "hatShield", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "activationsByColorThisTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         for k, fields in pairs({ treasureKeep = { "balls", "crystal", "telepathy" }, treasureTurn = { "blank", "candles", "lastRolls", "monsterShield", "granted" } }) do
@@ -331,6 +337,8 @@ do
         State.data.holyCardPreventDeath = {}
         State.data.freeShopBuyThisTurn = {}
         State.data.shopItemsBought = {}
+        State.data.roomFreeBuyUsed = false
+        State.data.roomExtraAttack = 0
         State.data.markedNumbers = {}
         State.data.freeDeckAttacks = false
     end

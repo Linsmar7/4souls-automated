@@ -36,6 +36,8 @@ do
         return FS4.TableAPI.getSeatedColors()
     end
 
+    local GUPPYS_HAIRBALL = "8ff53f"
+
     local function countPlayerItems(color)
         if type(PONTOS) ~= "table" or not PONTOS[color] then return 0, 0 end
         local total, guppy = 0, 0
@@ -50,10 +52,9 @@ do
                     local isCurse = (db and db.tipo == "MALDICAO")
                     if not isChar and not isCurse then
                         total = total + 1
-                        local nm = FS4.TableAPI.getCardDisplayName(obj, ""):lower()
-                        if nm:find("guppy", 1, true) then
-                            guppy = guppy + 1
-                        end
+                        -- Itens com a marca do Guppy; a Bola de Pelo e um trinket, que na mesa tambem e item
+                        local rule = FS4.CardEngine.ruleGuid(g)
+                        if FS4.CardEngine.GUPPY_ITEMS[rule] or rule == GUPPYS_HAIRBALL then guppy = guppy + 1 end
                     end
                 end
             end
@@ -81,11 +82,11 @@ do
                 function_owner = Global,
                 label = "Pts: " .. tostring(count) .. "/6",
                 tooltip = "Contador automatico da Alma Bonus (ao chegar em 6, o jogador ativo ganha esta Alma!)",
-                position = { 0, 0.28, 1.25 },
+                position = { 0, 0.28, -1.73 }, -- no vao acima da carta, sem cobrir o texto
                 rotation = { 0, 0, 0 },
                 width = 760,
-                height = 240,
-                font_size = 140,
+                height = 170,
+                font_size = 130,
                 color = { 0.48, 0.22, 0.72, 0.96 },
                 font_color = { 1, 1, 1 }
             })
@@ -120,11 +121,12 @@ do
         return false
     end
 
-    function BonusSouls.awardCard(card, winnerColor, reason)
+    -- given = veio de outro jogador (roubada ou dada): pelo livro de regras isso nao e ganhar
+    function BonusSouls.awardCard(card, winnerColor, reason, given)
         if not FS4.TableAPI.isValid(card) or not FS4.Config.isValidPlayerColor(winnerColor) then return false end
         local last = lastAward[card.getGUID()]
         if last and (Time.time or 0) - last < 3 then return false end
-        if BonusSouls.isSoulBlocked(winnerColor) then return false end
+        if not given and BonusSouls.isSoulBlocked(winnerColor) then return false end
 
         local destPos, destRot = findFreeSoulSlot(winnerColor)
         if not destPos then return false end
@@ -144,9 +146,7 @@ do
         })
 
         -- Sala Assombracao (b38e58): quem ganha alma pula o proximo turno!
-        if FS4.Rooms and FS4.Rooms.onSoulGained then
-            FS4.Rooms.onSoulGained(winnerColor)
-        end
+        if not given then FS4.Rooms.onSoulGained(winnerColor) end
 
         Wait.time(function()
             FS4.TableAPI.checkVictory(winnerColor)
@@ -292,6 +292,26 @@ do
                 awardLowest(cards["b80341"], lowest, active, "Um jogador alcancou 4 Itens; menor numero de Itens (" .. tostring(minI) .. ") recebe Alma da Preguica!")
             end
         end
+    end
+
+    -- A cada segundo: a condicao de uma alma pode chegar por um caminho que nao avisa (item trocado, carta dada,
+    -- Sala que bloqueava almas saindo). So confere quando algo que elas contam mudou
+    local lastSeen = nil
+    function BonusSouls.watch()
+        if not FS4.State.data.started or next(getActiveBonusSoulCards()) == nil then return end
+        FS4.TableAPI.withScanCache(function()
+            local seen = { tostring(FS4.Rooms.getActiveRoomGuid()) }
+            for guid in pairs(getActiveBonusSoulCards()) do table.insert(seen, guid) end
+            table.sort(seen)
+            for _, c in ipairs(getActivePlayers()) do
+                local items, guppy = countPlayerItems(c)
+                table.insert(seen, table.concat({ c, FS4.TableAPI.getCoins(c), FS4.TableAPI.getHandCount(c), items, guppy, FS4.TableAPI.countPlayerSouls(c) }, ","))
+            end
+            local now = table.concat(seen, ";")
+            if now == lastSeen then return end
+            lastSeen = now
+            BonusSouls.checkAll()
+        end)
     end
 
     FS4.BonusSouls = BonusSouls

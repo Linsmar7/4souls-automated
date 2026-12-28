@@ -404,6 +404,7 @@ do
         if not cardGuid or not FS4.Config.isValidPlayerColor(ownerColor) then return end
         local ruleGuid = CardEngine.ruleGuid(cardGuid)
         if FS4.TreasuresExtra and FS4.TreasuresExtra.onItemDestroyed then FS4.TreasuresExtra.onItemDestroyed(cardGuid) end
+        FS4.Combat.dropDeathItem(ownerColor, cardGuid)
         -- Sombra de Judas: ao ser destruida, X moedas e X loots (X = pontos nela)
         if ruleGuid == "c7a9e6" and FS4.CustomCards then
             local pts = FS4.CustomCards.getCounters(cardGuid)
@@ -642,7 +643,15 @@ do
         local label = FS4.Config.getPlayerLabel(ownerColor)
 
         -- Efeitos em modulos proprios (10d_deck_look, 10e_item_effects)
-        if KINDS[kind] then return KINDS[kind](effect, ownerColor, tostring(cardName or "Carta")) end
+        if KINDS[kind] then
+            if effect.amountExpr then
+                local fixed = {}
+                for k, v in pairs(effect) do fixed[k] = v end
+                fixed.amount, fixed.amountExpr = amount, nil
+                effect = fixed
+            end
+            return KINDS[kind](effect, ownerColor, tostring(cardName or "Carta"))
+        end
 
         -- Livro de regras: quem esta morto nao cura nem ganha vida
         if (kind == "addTempLife" or kind == "healPlayer" or kind == "chariotBuff") and FS4.TableAPI.getLife(ownerColor) <= 0 then
@@ -764,9 +773,6 @@ do
                 -- Espera a carta anterior pousar, senao as duas vao para o mesmo slot
                 Wait.time(function()
                     FS4.Shop.gainTopDeck(ownerColor, "Motivo: Efeito automatico de " .. cardName .. ".", i == 1 and math.max(1, amount) or 0)
-                    if FS4.BonusSouls and FS4.BonusSouls.onTreasureGained then
-                        FS4.BonusSouls.onTreasureGained(ownerColor)
-                    end
                 end, (i - 1) * 0.9)
             end
             return true
@@ -1482,20 +1488,6 @@ do
             })
             return true
 
-        elseif kind == "mirrorPayTo1" then
-            local vc = FS4.TableAPI.getPlayerCounter(ownerColor, "Vida")
-            if FS4.TableAPI.isValid(vc) then
-                pcall(function() vc.call("setValue", 1) end)
-            end
-            FS4.State.data.mirrorBonusActive = true
-            FS4.Notifier.notify({
-                category = "TRIGGER",
-                title = "O Espelho: " .. label .. " pagou vida ate 1 HP!",
-                reason = "Motivo: Cada vez que um monstro morrer neste turno, " .. label .. " ganhara +1 Tesouro!",
-                color = ownerColor
-            })
-            return true
-
         elseif kind == "extraMandatoryAttack" then
             FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + amount
             FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + amount
@@ -1788,7 +1780,9 @@ do
                 handler({ guid = g, ownerColor = ownerColor, name = cName })
                 return true
             elseif type(pDef.rollTable) == "table" then
-                return CardEngine.runEffectDef({ mode = "rollTable", rollTable = pDef.rollTable, sourceCardGuid = g }, ownerColor, cName)
+                -- Chave Mestre e Vagabundo Explosivo podem rolar 3 vezes
+                for _ = 1, effect.times or 1 do CardEngine.runEffectDef({ mode = "rollTable", rollTable = pDef.rollTable, sourceCardGuid = g }, ownerColor, cName) end
+                return true
             elseif type(pDef.effect) == "table" then
                 local eCopy = {}
                 for k, v in pairs(pDef.effect) do eCopy[k] = v end
@@ -2423,7 +2417,7 @@ do
                                 title = c.name .. " (" .. hookLabel .. ")",
                                 details = "Motivo: " .. tostring(ef.desc or ("Trigger de " .. hookLabel)),
                                 cardGuid = c.realGuid,
-                                effect = { kind = ef.kind, amount = ef.amount or 1, desc = ef.desc, targetColor = playerColor, cardGuid = c.realGuid,
+                                effect = { kind = ef.kind, amount = ef.amount or 1, amountExpr = ef.amountExpr, desc = ef.desc, targetColor = playerColor, cardGuid = c.realGuid,
                                            pick = tostring(ef.target):find("^choose") and ef.target or nil }
                             })
                         end

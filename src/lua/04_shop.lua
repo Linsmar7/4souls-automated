@@ -107,7 +107,7 @@ do
             discount, discSources = FS4.CardEngine.getShopDiscount(playerColor)
         end
         if FS4.Rooms and FS4.Rooms.getShopDiscount then
-            local rDisc, rName = FS4.Rooms.getShopDiscount()
+            local rDisc, rName = FS4.Rooms.getShopDiscount(playerColor)
             if rDisc > 0 and rName then
                 discount = discount + rDisc
                 table.insert(discSources, "Sala " .. rName .. " (-" .. tostring(rDisc) .. "c)")
@@ -115,7 +115,11 @@ do
         end
         local price = math.max(0, basePrice - discount)
         local usedCreditCard = false
-        if FS4.State.data.freeShopBuyThisTurn and FS4.State.data.freeShopBuyThisTurn[playerColor] then
+        local freeByRoom, roomName = FS4.Rooms.hasFreeShopBuy(playerColor)
+        if freeByRoom then
+            price = 0
+            table.insert(discSources, "Sala " .. roomName .. " (0c)")
+        elseif FS4.State.data.freeShopBuyThisTurn[playerColor] then
             price = 0
             usedCreditCard = true
             table.insert(discSources, "Cartao de Credito (0c)")
@@ -140,9 +144,8 @@ do
         local playerLabel = FS4.Config.getPlayerLabel(playerColor)
 
         -- Debita moedas
-        if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
-            FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
-        end
+        if usedCreditCard then FS4.State.data.freeShopBuyThisTurn[playerColor] = nil end
+        if freeByRoom then FS4.State.data.roomFreeBuyUsed = true end
         FS4.State.data.shopItemsBought[playerColor] = true
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
@@ -204,21 +207,8 @@ do
         if FS4.CardEngine and FS4.CardEngine.getShopDiscount then
             discount, discSources = FS4.CardEngine.getShopDiscount(playerColor)
         end
-        if FS4.Rooms and FS4.Rooms.getShopDiscount then
-            local rDisc, rName = FS4.Rooms.getShopDiscount()
-            if rDisc > 0 and rName then
-                discount = discount + rDisc
-                table.insert(discSources, "Sala " .. rName .. " (-" .. tostring(rDisc) .. "c)")
-            end
-        end
+        -- Cartao de credito, Bencao do Desconto e Pena dos Pobres falam de item da Loja: aqui nao valem
         local price = math.max(0, basePrice - discount)
-        local usedCreditCard = false
-        -- O Cartao de credito ("SHOP") so vale para um item da Loja; a Sala vale para qualquer compra
-        if FS4.State.data.freeShopBuyThisTurn[playerColor] == true then
-            price = 0
-            usedCreditCard = true
-            table.insert(discSources, "Cartao de Credito (0c)")
-        end
         local coins = FS4.TableAPI.getCoins(playerColor)
         if coins < price then
             FS4.Notifier.warnPlayer(
@@ -229,9 +219,6 @@ do
             return false
         end
 
-        if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
-            FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
-        end
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
         end
@@ -318,6 +305,7 @@ do
                 color = playerColor
             })
             if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.BonusSouls.onTreasureGained(playerColor)
         end)
         return true
     end

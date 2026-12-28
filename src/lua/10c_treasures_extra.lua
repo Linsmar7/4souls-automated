@@ -372,7 +372,7 @@ do
     local BANDAID_BALL, DRY_BABY, THE_WIZ = "888900", "4796c8", "8f2d43"
     local MIND_ON_FIRE, SOY_MILK, ABEL = "93e5b2", "98b824", "b613a0"
     local HANDICAP_SIGN, EUTHANASIA, CURSED_EYE = "cc4974", "e0d2d6", "f6cf06"
-    local EMPTY_VESSEL, CURSE_OF_HUNT = "f9787b", "abc178"
+    local EMPTY_VESSEL, CURSE_OF_HUNT, CURSE_OF_THE_BLIND = "f9787b", "abc178", "bf404e"
     local BUMBO, PUNCHING_BAG = "c35204", "120f83"
     local PLACENTA, HALO_OF_FLIES = "97ed01", "8f9a76"
 
@@ -388,6 +388,7 @@ do
         local mod = FS4.Treasures.getMonsterRollMod(active)
         if hasGuid(active, THE_WIZ) then mod = mod + 1 end
         if hasGuid(active, SOY_MILK) then mod = mod + 1 end
+        if hasGuid(active, CURSE_OF_THE_BLIND) then mod = mod + 1 end
         if hasGuid(active, HANDICAP_SIGN) then
             local mine, most = FS4.TableAPI.countPlayerSouls(active), 0
             for _, c in ipairs(getPlayers()) do most = math.max(most, FS4.TableAPI.countPlayerSouls(c)) end
@@ -530,7 +531,7 @@ do
     end
 
     local function lifeFromBoard(color)
-        local bonus = 0
+        local bonus = FS4.Rooms.getPlayerLifeBonus()
         for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do bonus = bonus + (getLifeItems()[c.guid] or 0) + FS4.StarterItems.getCardLife(c) end
         return bonus
     end
@@ -609,7 +610,7 @@ do
         FS4.TableAPI.withScanCache(function()
             local bonusOn = false
             for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v ~= 0 end
-            if bonusOn or lifeItemState() then TExtra.syncLifeBonus() end
+            if bonusOn or FS4.Rooms.getPlayerLifeBonus() ~= 0 or lifeItemState() then TExtra.syncLifeBonus() end
             if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) or FS4.CardEngine.isAround("516e61") or FS4.CardEngine.isAround("e4009a") or FS4.StarterItems.changesAttack() then FS4.Combat.refreshAttackCounters() end
             FS4.StarterItems.watch()
         end)

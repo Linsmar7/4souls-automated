@@ -150,25 +150,29 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- CAMPEOES VERMELHOS: d.monsterLifeBonus e o que os monstros em jogo ja tem. O script do contador le
-    -- a vida maxima com esse bonus; aqui so se acerta quem ja estava na mesa quando ele muda
+    -- VIDA MAXIMA: Bencao da Maggy (jogadores) e Campeoes Vermelhos (monstros)
     -- ------------------------------------------------------------------------
-    local function roomLifeBonus()
+    local function lifeRule()
         local rule = Rooms.getActiveRule()
-        if rule then return tonumber(rule.monsterLifeBonus) or 0 end
+        if rule or not Rooms.isEnabled() then return rule or {} end
         -- Alguem levantou a carta para ler: a Sala continua em jogo
-        local d = FS4.State.data
-        local lifted = Rooms.isEnabled() and d.lifeRoomGuid and getObjectFromGUID(d.lifeRoomGuid) or nil
-        if FS4.TableAPI.isValid(lifted) and lifted.held_by_color and lifted.held_by_color ~= "" then return d.monsterLifeBonus end
-        return 0
+        local guid = FS4.State.data.roomInPlay
+        local lifted = guid and getObjectFromGUID(guid) or nil
+        if FS4.TableAPI.isValid(lifted) and lifted.held_by_color and lifted.held_by_color ~= "" then return Rooms.ruleOf(guid) or {} end
+        return {}
     end
+
+    -- Somada em TreasuresExtra.syncLifeBonus com a dos itens, que cuida dos coracoes ja feridos
+    function Rooms.getPlayerLifeBonus() return lifeRule().passiveLifeBonus or 0 end
+
+    -- d.monsterLifeBonus e o que os monstros em jogo ja tem. O script do contador le a vida maxima com esse
+    -- bonus; aqui so se acerta quem ja estava na mesa quando ele muda
 
     function Rooms.syncMonsterLife()
         local d = FS4.State.data
-        local old, new = tonumber(d.monsterLifeBonus) or 0, roomLifeBonus()
+        local old, new = tonumber(d.monsterLifeBonus) or 0, lifeRule().monsterLifeBonus or 0
         if old == new then return end
         d.monsterLifeBonus = new
-        d.lifeRoomGuid = new > 0 and Rooms.getActiveRoomGuid() or nil
         for i = 1, 5 do
             local info = FS4.Combat.getMonsterInfo(i)
             local hp, max = info and tonumber(info.vida) or 0, info and info.stats and tonumber(info.stats.vida) or 0
@@ -307,8 +311,11 @@ do
     -- ------------------------------------------------------------------------
     function Rooms.onRoomChanged(guid, name, rule)
         if FS4.State.data.itemDamage then FS4.State.data.itemDamage[guid] = nil end
+        Rooms.noteRoom(guid)
         FS4.Combat.endIfTargetGone()
         Rooms.syncMonsterLife()
+        Rooms.syncExtraAttack()
+        FS4.TreasuresExtra.syncLifeBonus()
         if FS4.CardButtons and FS4.CardButtons.refreshAll then Wait.time(FS4.CardButtons.refreshAll, 0.6) end
         if rule and rule.attackable then
             say("SISTEMA", tostring(name) .. " pode ser atacado!", "Na sua vez, clique com o botao direito na carta da Sala e escolha Atacar.")
@@ -322,7 +329,10 @@ do
     function Rooms.watchRoom()
         if not FS4.State.data.started then return end
         FS4.TableAPI.withScanCache(function()
+            Rooms.noteRoom(Rooms.getActiveRoomGuid())
             Rooms.syncMonsterLife()
+            Rooms.syncExtraAttack()
+            if (Rooms.getActiveRule() or {}).lowestSoulsBuff then FS4.Combat.refreshAttackCounters() end
             -- Sem carta no lugar, alguem pode so ter levantado a Sala para ler
             local c = FS4.Combat.getCurrent()
             if c.itemOwner == "ROOM" and Rooms.getActiveRoomGuid() then FS4.Combat.endIfTargetGone() end

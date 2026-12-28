@@ -50,17 +50,25 @@ do
     -- amount = quantos; after = efeito que vem depois; isCost = e o pagamento de uma habilidade
     -- (fechar a janela desiste, e nada e pago)
     -- ------------------------------------------------------------------------
+    -- A segunda parte recebe em discarded o que foi descartado
+    local function runAfter(after, discarded, color, cardName)
+        if not after then return true end
+        local own = { discarded = discarded }
+        for k, v in pairs(after) do own[k] = v end
+        return CardEngine.runEffectDef(own, color, cardName)
+    end
+
     KINDS.forceDiscardLoot = function(effect, color, cardName)
         cardName = plain(cardName)
-        local left, gone, hand = math.max(1, tonumber(effect.amount) or 1), {}, {}
+        local left, gone, hand = tonumber(effect.amount) or 1, {}, {}
         for _, g in ipairs(effect.done or {}) do gone[g] = true end
         for _, h in ipairs(FS4.Combat.getHandLootCards(color)) do if not gone[h.guid] then table.insert(hand, h) end end
 
         -- "Descarte 1, entao ganhe 1": a segunda parte acontece mesmo sem ter o que descartar
-        local function finish()
-            if effect.after then return CardEngine.runEffectDef(effect.after, color, cardName) end
-            return true
-        end
+        local discarded = {}
+        for _, g in ipairs(effect.done or {}) do table.insert(discarded, g) end
+        local function finish() return runAfter(effect.after, discarded, color, cardName) end
+        if left < 1 then return finish() end
         local _, shield = CardEngine.hasBoardEffect(color, "greedProtection")
         if shield and not effect.isCost then
             say("TRIGGER", shield.name .. " impediu o descarte de " .. label(color), "Habilidades nao fazem " .. label(color) .. " descartar loot (" .. cardName .. ").", color)
@@ -72,7 +80,10 @@ do
         end
         if #hand <= left then
             if not hand[1] then say("LOOT", cardName .. ": " .. label(color) .. " sem cartas na mao", "Nenhum loot para descartar.", color) end
-            for _, h in ipairs(hand) do CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = h.guid }, color, cardName) end
+            for _, h in ipairs(hand) do
+                CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = h.guid }, color, cardName)
+                table.insert(discarded, h.guid)
+            end
             return finish()
         end
         local opts = {}
@@ -92,15 +103,14 @@ do
             rest.amount, rest.done = effect.amount - 1, { effect.targetGuid }
             for _, g in ipairs(effect.done or {}) do table.insert(rest.done, g) end
             if rest.amount <= 0 then
-                if rest.after then CardEngine.runEffectDef(rest.after, color, plain(cardName)) end
-                return true
+                return runAfter(rest.after, rest.done, color, plain(cardName))
             end
         end
         return KINDS.forceDiscardLoot(rest, color, cardName)
     end
 
     KINDS.paidAbilityReady = function(effect, color, cardName)
-        FS4.CardButtons.pushPaidAbility(effect.cardGuid, effect.ruleGuid, effect.payIndex, color, cardName)
+        FS4.CardButtons.pushPaidAbility(effect.cardGuid, effect.ruleGuid, effect.payIndex, color, cardName, effect.discarded)
         return true
     end
 
