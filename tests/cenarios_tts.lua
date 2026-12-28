@@ -325,7 +325,7 @@ local CENARIOS = {
     -- Etapa 2: baralho de verdade, contador do monstro e giro da carta podem agir diferente da mesa simulada
     { "Bau Amaldicoado: no 6, o item do Guppy escolhido chega a mesa e o baralho e embaralhado", function()
         porMonstro(1, "afd3ae")
-        FS4.Combat.resolveEventSlot(1, "Blue") esperar(1)
+        FS4.MonsterEvents.resolve(1, "Blue") esperar(1)
         resolver(6) esperar(1)
         local alvo
         for i, c in ipairs(S.pendingChoices.Blue.choices) do if c.targetGuid then alvo = c.targetGuid escolher(i) break end end
@@ -598,12 +598,12 @@ local CENARIOS = {
     end },
     { "Luxuria de Sangue! (evento): sai do baralho, da um ataque extra contra o Vermelho e segura a vez", function()
         atacarTopo("a0f6af") esperar(5)
-        eq(S.attacksRemaining, 2, "o ataque da vez e o extra")
+        eq(S.attacksRemaining, 1, "so o extra: revelar o evento usou o ataque da vez")
         eq(FS4.Combat.isActive(), false, "luta")
         FS4_UI_EndTurn(Player.Blue) esperar(2)
         eq(S.activeColor, "Blue", "a vez")
         FS4_UI_AttackPlayer(Player.Blue) esperar(1)
-        eq(S.combat.targetColor, "Red", "atacado") eq(S.attacksRemaining, 1, "ataques")
+        eq(S.combat.targetColor, "Red", "atacado") eq(S.attacksRemaining, 0, "ataques")
         FS4.Combat.endCombat("teste", true)
         FS4_UI_EndTurn(Player.Blue) esperar(7)
         eq(S.activeColor, "Red", "a vez passou")
@@ -951,6 +951,54 @@ local CENARIOS = {
         local dele = {} for _, o in ipairs(mao("Red")) do dele[o.getGUID()] = true end
         for _, g in ipairs(minhas) do eq(dele[g], true, "a mesma carta") end
         esvaziarMao("Red")
+    end },
+    { "Bombas Troll reveladas em cima de um monstro: so elas saem, ele continua no lugar e o ataque foi usado", function()
+        porMonstro(1, MONSTRO)
+        S.attacksRemaining = 1
+        atacarTopo("986c5d") esperar(6)
+        eq(FS4.Combat.getMonsterInfo(1).guid, MONSTRO, "o de baixo") eq(getObjectFromGUID("986c5d") == nil or not getObjectFromGUID("986c5d").getLock(), true, "evento solto")
+        eq(FS4.TableAPI.getLife("Blue"), 0, "2 de dano") eq(S.attacksRemaining, 0, "ataque")
+    end },
+    { "Bomba Troll de Ouro!: volta para o baralho como a 4a carta", function()
+        porMonstro(1, "ecc36e")
+        FS4.MonsterEvents.resolve(1, "Blue") esperar(7)
+        eq(FS4.DeckLook.deckOrder("MONSTER")["ecc36e"], 3, "4a, e a de cima repos o espaco") eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
+        eq(FS4.Combat.getMonsterInfo(1).ocupado, true, "espaco reposto")
+    end },
+    { "Bau Sagrado com 6: vira uma alma do Azul", function()
+        local antes = FS4.TableAPI.countPlayerSouls("Blue")
+        porMonstro(1, "3217a3")
+        FS4.MonsterEvents.resolve(1, "Blue") esperar(2) resolver(6) esperar(6)
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), antes + 1, "almas") eq(getObjectFromGUID("3217a3") ~= nil, true, "fora do descarte")
+        eq(FS4.Combat.getMonsterInfo(1).ocupado, true, "espaco reposto")
+        tirar("3217a3")
+    end },
+    { "Penteadeira: os itens marcados saem juntos e entram outros tantos", function()
+        local a, b = darItem("Blue", 4, SACO), darItem("Blue", 5, CANTIL)
+        porMonstro(1, "8853c0")
+        FS4.MonsterEvents.resolve(1, "Blue") esperar(1)
+        escolher(2) escolher(2) esperar(7) -- a opcao 1 e Pronto; marcados os dois, segue sozinho
+        local novos = 0
+        for _, o in ipairs(getObjects()) do
+            if o.type == "Card" and FS4.CardButtons.findCardOwner(o) == "Blue" then
+                eq(o.getGUID() ~= SACO and o.getGUID() ~= CANTIL, true, "o marcado saiu")
+                if FS4.CardsDB[o.getGUID()] and FS4.CardsDB[o.getGUID()].tipo == "TESOURO" then novos = novos + 1 end
+            end
+        end
+        eq(novos, 2, "itens novos")
+        tirarItens("Blue")
+    end },
+    { "Vamos Ir Mais Fundo!: monstros do descarte vao para o topo do baralho, o ultimo por cima", function()
+        for _, g in ipairs({ "7a9393", "f53ca6" }) do local o = guardar(g) o.setLock(false) FS4.TableAPI.discardCard(o, "MONSTER", false) esperar(2.5) end
+        porMonstro(1, "062603")
+        FS4.MonsterEvents.resolve(1, "Blue") esperar(4)
+        for _, nome in ipairs({ "Pernil", "Mosca", "Pronto" }) do
+            local achou = nil
+            for i, o in ipairs((S.pendingChoices.Blue or {}).choices or {}) do if o.label:find(nome, 1, true) then achou = achou or i end end
+            if achou then escolher(achou) esperar(2) else eq(nome, "Pronto", "opcao que falta") end -- sem mais monstros, termina sozinho
+        end
+        local ordem = FS4.DeckLook.deckOrder("MONSTER")
+        eq(ordem["7a9393"], (ordem["f53ca6"] or 0) + 1, "Mosca por cima do Pernil") eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()

@@ -192,12 +192,17 @@ def menu_saco(linhas: list[str]) -> None:
 def rodar(filtro: str | None) -> tuple[int, int]:
     """Devolve (falhas, partes que nao rodaram)."""
     lua(f"TESTE_SO = {json.dumps(filtro) if filtro else 'nil'}\n" + (HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
-    for _ in range(1000):
-        if lua('return TESTE_AUTO.fim and "sim" or "nao"') == "sim":
+    # Cada cenario tem 90 s para acabar (cenarios_tts.lua): so desiste se a contagem parar de crescer
+    prontos, desde = -1, time.monotonic()
+    while True:
+        fim, agora = lua('return (TESTE_AUTO.fim and "sim" or "nao") .. " " .. #TESTE_AUTO.linhas').split()
+        if fim == "sim":
             break
+        if int(agora) != prontos:
+            prontos, desde = int(agora), time.monotonic()
+        elif time.monotonic() - desde > 240:
+            raise NaoRodou(f"os cenarios pararam depois do {prontos}o")
         time.sleep(1)
-    else:
-        raise NaoRodou("os cenarios nao terminaram a tempo")
     # Mostra ja o que os cenarios deram: as partes de baixo (menu e fotos) podem falhar sem levar isto junto
     linhas = json.loads(lua("return JSON.encode(TESTE_AUTO.linhas)"))
     for linha in linhas:

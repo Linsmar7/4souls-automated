@@ -36,14 +36,20 @@ local LOOTS = ARGS[5] == "loots" and { "004a27", "01700c", "023ffc", "03f9eb", "
 local TESOUROS = ARGS[5] == "tesouros" and {}
 local USOS_TESOUROS = { "treasureDice", "rechargeItems", "rechargeItemPick", "rechargeOtherItem", "rechargeOtherOwnItem", "mayRechargeItem", "mayRechargeOwnItems", "killTarget", "killMonsterAt", "bibleKill", "pandoraRoll", "chaosMonster", "chaosItem", "destroyInPlay", "chaosSoul", "chaosSoulPick", "shovelMonster", "shovelPick", "flushMonsters", "flushTreasures", "mustDiscardShopItem", "discardShopCard", "lootTwoTopOne", "theChestSoul", "admirerAsk", "admirerGive", "reduceNextDamage", "hatShield", "jarSpend", "rerollAllOf", "manualAsk", "manualPick", "decoyAsk", "decoyPick", "undefinedAsk", "undefinedPick", "mayDiscardShopItem", "mayDiscardShopPick", "friendBall", "friendBallCatch", "friendBallDrop", "clickerAsk", "clickerPick", "crystalPick", "candlePick", "eternalD6", "rollReaction", "magicSkinStart", "magicSkinRoll", "rechargeOwnCharacter", "stealPlayerItem", "stealPlayerItemPick", "contractPick", "contractDestroy", "donatePick", "donateTo", "donateDone", "mayRechargeSelf", "roboSpider", "hurtRoller", "hurtRollerNow", "rerollRollerItem", "rerollRollerPick", "mayLootThenDiscard", "mayPlaceTopMonster", "hourglass", "hourglassPick", "fingerSwap", "fingerMine", "fingerDone", "cookieStart", "cookieItem", "cookieAdd", "toothPick", "toothDestroy", "restock", "restockPick", "goatHead", "goatDiscard", "goatDone", "shadowPick", "shadowDestroy" }
 -- "monstros": os monstros conferidos na etapa 8d se revezam nos espacos e no topo do baralho, e as bombas ajudam a mata-los.
--- 8d1: do 1o ao 99o em ordem de nome
+-- Do 1o ao 99o em ordem de nome (8d1); do 100o ao fim, e os 35 eventos (8d2)
 local MONSTROS8D = ARGS[5] == "monstros" and {
     "0203de", "6d54bd", "7b3f82", "6c5a93", "2a4389", "885eb1", "853f2c", "110fa9", "a28f54", "4346c2", "bebd38", "8437ac", "8b5bcc", "6e0fcb", "5f8f00", "4c505d", "08b04f",
     "545a98", "41445c", "be90fb", "5d70ad", "a5bd44", "583908", "f9a269", "76f94c", "411ed6", "588b10", "b9664e", "dc87c4", "1bbe39", "a41518", "610985", "2b6f3f", "716be3",
     "49fe22", "a82bb7", "713bbd", "c81874", "56b488", "8aec20", "7d7490", "f43e6c", "cd520b", "021536", "d7ebe8", "f0baa7", "2269e1", "e9b551", "a099c7", "a0bbdd", "d9859d",
     "b1918c", "27b894", "a88cfa", "ad2dc1", "fa258e", "9bf212", "d6a9a9", "599c7d", "bc3287", "819b23", "89bcb1", "b09eae", "5d7ecd", "6459f8", "1d90f2", "c90503", "d47ce6",
     "707f6b", "d40082", "bf2184", "384f02", "b14f19", "12225d", "1623b6", "fc7368", "6f8f7e", "b080e7", "efa0f2", "cca464", "7d6d63", "f198c7", "725374", "1bbbee", "d5bfdb",
-    "d457a2", "54ac5a", "2196fc", "de2275", "c8a342", "f4bb15", "657de3", "7dda0b", "a546cc", "6ccf23", "75f5ab", "f0b63e", "2bea83", "8aa375" }
+    "d457a2", "54ac5a", "2196fc", "de2275", "c8a342", "f4bb15", "657de3", "7dda0b", "a546cc", "6ccf23", "75f5ab", "f0b63e", "2bea83", "8aa375",
+    "3d2b30", "5abe2d", "77b382", "c6a697", "0b8284", "6c91ec", "f53ca6", "9fe9a7", "2d8495", "17c5c1", "9aa582", "602b4c", "6cbb45", "80dfc3", "d6ec0d", "123428", "6ef387",
+    "38cf60", "be93fc", "d1db09", "8e9ce3", "45c819", "12a90b", "2b135d", "31d3d6", "d41fb9", "91d04a", "c89dbb", "f4f3cd", "0689fc", "e68cc9", "933247", "0e753c", "80914b",
+    "689c91", "7853da", "7a9393", "8754d5", "a8e826", "ae9fce", "dd98c3", "b8681c", "4b8ca1", "9604ef", "e6f216", "c5df93", "82a433", "096f51", "2f5aff", "fcce35", "f47858",
+    "97f9c8", "4f5178", "e40983", "837058", "01306f", "238453", "501c75", "027f04", "9c8b15", "011710", "12fbcd", "a720f4", "a97f41", "1f2d03", "c6f940", "0f2873", "4d32c2",
+    "ae8e24", "5f1a44", "5b14f1", "fce680", "afd3ae", "614f19", "61ebe6", "a48cce", "3217a3", "19e9ea", "b8763d", "e89a29", "ecc36e", "986c5d", "57a712", "afe57a", "f7773b",
+    "64e792", "8af2a0", "bde067", "a0f6af", "8853c0", "28219e", "e8c3be", "27049c", "80e52a", "b985c0", "6d97a6", "22b47f", "2c8ef1", "062603" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -232,7 +238,7 @@ local function partida(semente)
 
     local usos = {} -- modo itens: quantas vezes cada tipo de efeito novo agiu
     if ITENS7 or INICIAIS or LOOTS or TESOUROS then
-        for _, nome in ipairs(TESOUROS and USOS_TESOUROS or LOOTS and { "lootLikeHand", "cancelItemOrLoot", "cancelLoot", "rerollRollId", "magicianNumber", "foolEndTurn", "blackHeartProtect", "strengthBuff", "placeTopMonsterAt",
+        for _, nome in ipairs(TESOUROS and USOS_TESOUROS or LOOTS and { "lootLikeHand", "cancelItemOrLoot", "cancelLoot", "rerollRollId", "magicianNumber", "theFoolEndTurn", "blackHeartProtect", "strengthBuff", "placeTopMonsterAt",
             "discardSlotCard", "ehwazReplaceMonsters", "emergencyContact", "revivePlace", "rerollItemGuid", "copyTapAbilityOf", "devilDestroyOwnThenSteal", "devilStealPick", "destroySoulGuid", "lostSoul",
             "freeFirstShopBuyThisTurn", "goldenKey", "theSunExtraTurn", "setGoldTrinketTarget", "numberMarkerApply", "giveCardToLeftPlayer", "putHandCardTopLoot", "discardDownToCard" } or INICIAIS and { "discardPick", "lootThenDiscard", "preventNextDamage", "abyssPick", "markedDieHit", "stealFromShopPick", "glitchCopy", "bookShareLoot", "gello",
             "cancelOwnAttack", "cancelStackItem", "classicRollPick", "classicChooser", "hauntDie", "millDeckPick", "raiseDiscardPick", "vireDeath", "linkedSouls", "mantleProtect", "rechargeCharacter",
@@ -243,10 +249,12 @@ local function partida(semente)
         end
     end
 
-    if MONSTROS8D then -- quantas vezes cada monstro da lista morreu
+    if MONSTROS8D then -- quantas vezes cada monstro da lista morreu, ou cada evento foi resolvido
         for _, g in ipairs(MONSTROS8D) do usos[g] = 0 end
         local resolver = FS4.MonsterDeaths.resolve
         FS4.MonsterDeaths.resolve = function(morte) if usos[morte.guid] then usos[morte.guid] = usos[morte.guid] + 1 end return resolver(morte) end
+        local resolverEvento = FS4.MonsterEvents.resolve
+        FS4.MonsterEvents.resolve = function(slot, ...) local g = (FS4.Combat.getMonsterInfo(slot) or {}).guid if usos[g] then usos[g] = usos[g] + 1 end return resolverEvento(slot, ...) end
     end
 
     local function jogaBomba(cor)
@@ -518,7 +526,7 @@ end
 if MONSTROS8D then
     local mortos, faltam = 0, {}
     for _, g in ipairs(MONSTROS8D) do if usosTotal[g] > 0 then mortos = mortos + 1 else faltam[#faltam + 1] = g end end
-    print("monstros que morreram: " .. mortos .. " de " .. #MONSTROS8D .. "; nenhuma vez: " .. table.concat(faltam, " "))
+    print("monstros mortos e eventos resolvidos: " .. mortos .. " de " .. #MONSTROS8D .. "; nenhuma vez: " .. table.concat(faltam, " "))
 end
 print(string.format("%d partida(s), %d falha(s)", ULTIMA - PRIMEIRA + 1, total))
 if total > 0 then error("alguma regra quebrou; repita com a mesma semente e 'detalhe'", 0) end
