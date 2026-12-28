@@ -23,7 +23,7 @@ local function mao(cor) return Player[cor].getHandObjects() end
 local function pegar(guid, pos, rotY)
     local rot = { 0, rotY or 180, 0 }
     local o = getObjectFromGUID(guid)
-    if o then o.setRotation(rot) o.setPosition(pos) return o end
+    if o then o.setLock(false) o.setRotation(rot) o.setPosition(pos) return o end
     for _, d in ipairs(getObjects()) do
         if d.type == "Deck" or d.type == "Bag" then
             for _, c in ipairs(d.getObjects()) do
@@ -45,7 +45,15 @@ local function darItem(cor, slot, guid)
     esperar(3)
     return o
 end
-local function tirar(guid) pegar(guid, { 0, 3, 60 }) esperar(2.5) end
+-- Guarda a carta fora da mesa, presa e longe das outras, para nao virar um monte com elas
+local guardadas = 0
+local function guardar(guid)
+    guardadas = guardadas + 1
+    local o = pegar(guid, { guardadas * 5 - 40, 3, 60 })
+    o.setLock(true)
+    return o
+end
+local function tirar(guid) guardar(guid) esperar(2.5) end
 local function esvaziarMao(cor)
     for _ = 1, 15 do
         local c = mao(cor)[1]
@@ -54,6 +62,20 @@ local function esvaziarMao(cor)
         esperar(0.6)
     end
     error("a mao nao esvaziou", 0)
+end
+local function porMonstro(slot, guid)
+    local s = FS4.Config.MONSTER_SLOTS[slot]
+    pegar(guid, { s.pos.x, 2.6, s.pos.z }) esperar(4)
+end
+local function escolher(i) FS4_UI_ChoicePick(Player.Blue, nil, "fs4_choice_btn_Blue_" .. i) esperar(1) end
+-- Ataca o topo dos Monstros, com a carta escolhida pelo teste no lugar da sorteada
+local function atacarTopo(guid)
+    local carta = guardar(guid) esperar(1)
+    local comprar = FS4.TableAPI.drawTopToPosition
+    FS4.TableAPI.drawTopToPosition = function(_, pos, rot, f) carta.setLock(false) carta.setRotation(rot) carta.setPosition({ pos.x, 2.6, pos.z }) f(carta) end
+    local certo, erro = pcall(FS4.Combat.attackTopDeck, "Blue", 1)
+    FS4.TableAPI.drawTopToPosition = comprar
+    if not certo then error(erro, 0) end
 end
 -- Recomeca o turno do Azul com dois jogadores, sem Salas
 local function recomecar()
@@ -116,6 +138,89 @@ local CENARIOS = {
         math.random = sorteio
         FS4.Stack.resolveTop("Blue") esperar(1.5)
         eq(antes - FS4.Combat.getMonsterInfo(1).vida, espadinha, "dano")
+    end },
+    { "Filas: a ultima escolha e o ultimo alvo da fila fecham sem erro", function()
+        porMonstro(1, MONSTRO)
+        local antes = FS4.Combat.getMonsterInfo(1).vida
+        for _, n in ipairs({ "A", "B" }) do FS4.CardEngine.openTargetPicker("Blue", n, { kind = "dealDamage", amount = 1 }, "chooseMonster") end
+        for _ = 1, 2 do FS4.CardEngine.applyPickedTarget("Blue", "m", 1) esperar(1) end
+        eq(antes - FS4.Combat.getMonsterInfo(1).vida, 2, "dano dos dois alvos")
+        eq(S.pendingTargets.Blue, nil, "alvo aberto")
+        for _, n in ipairs({ "A", "B" }) do FS4.CardEngine.openChoiceModal("Blue", n, { { label = "1c", kind = "gainCoins", amount = 1 } }) end
+        for _ = 1, 2 do escolher(1) end
+        eq(S.pendingChoices.Blue, nil, "escolha aberta")
+        tirar(MONSTRO)
+    end },
+    { "Olhar cartas: duas janelas em fila fecham sem erro", function()
+        for _, d in ipairs({ "LOOT", "TREASURE" }) do FS4.DeckLook.open("Blue", { title = "Teste", deckKey = d, amount = 2, dests = { "KEEP" } }) end
+        esperar(2)
+        for _ = 1, 2 do
+            eq(S.looks.Blue ~= nil, true, "janela de olhar cartas")
+            FS4_UI_LookConfirm(Player.Blue, nil, "fs4_look_ok_Blue") esperar(3)
+        end
+        eq(S.looks.Blue, nil, "janela aberta")
+    end },
+    { "O Instavel: descartar item da Loja troca a carta do slot", function()
+        FS4.Shop.refillEmptySlots("teste", true) esperar(4)
+        local antes = FS4.Shop.getCardInSlot(2).getGUID()
+        FS4.CardEngine.runEffectDef(FS4.CardsDB["a26af7"].efeitos[1], "Blue", "O Instavel")
+        escolher(2) escolher(2) esperar(4)
+        local nova = FS4.Shop.getCardInSlot(2)
+        eq(nova ~= nil and nova.getGUID() ~= antes, true, "slot 2 com carta nova")
+    end },
+    { "Pequena Assombracao vai para o Vermelho quando o Azul morre", function()
+        local o = darItem("Blue", 4, "0141a7")
+        FS4.CardEngine.dealNonCombatDamageToPlayer("Blue", 9, "teste") esperar(4)
+        eq(FS4.CardButtons.findCardOwner(o), "Red", "novo dono")
+        tirar("0141a7")
+    end },
+    { "Pedro nao pode ser atacado e o ataque nao e gasto", function()
+        porMonstro(1, "689c91")
+        FS4.Combat.startAttack(1, "Blue") esperar(1)
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(S.attacksRemaining, 1, "ataques")
+        tirar("689c91")
+    end },
+    { "Atacar o topo e revelar Pedro cancela o ataque", function()
+        atacarTopo("689c91") esperar(4)
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(S.attacksRemaining, 0, "ataques")
+        tirar("689c91")
+    end },
+    { "Atacar o topo e passar a vez na mesma hora nao leva a luta junto", function()
+        atacarTopo(MONSTRO) esperar(0.3)
+        FS4_UI_EndTurn(Player.Blue) esperar(7)
+        eq(S.activeColor, "Red", "vez")
+        eq(FS4.Combat.isActive(), false, "luta")
+        FS4.Combat.startAttack(1, "Red")
+        eq(FS4.Combat.getCurrent().attackerColor, "Red", "o proximo jogador ataca")
+    end },
+    { "Trocar a Sala no fim do turno nao abre brecha para atacar", function()
+        porMonstro(1, MONSTRO)
+        S.roomsEnabled = true
+        FS4.Rooms.revealInitialRoom(true) esperar(3)
+        S.monsterDiedThisTurn = true
+        FS4_UI_EndTurn(Player.Blue) esperar(0.5)
+        eq(S.pendingRoomChoice ~= nil, true, "pergunta da Sala")
+        FS4_UI_RoomSwap(Player.Blue)
+        for _ = 1, 60 do
+            if S.activeColor ~= "Blue" then break end
+            FS4.Combat.startAttack(1, "Blue")
+            eq(FS4.Combat.isActive(), false, "luta no fim do turno")
+            esperar(0.1)
+        end
+        esperar(4)
+        eq(S.activeColor, "Red", "vez")
+        eq(FS4.Combat.isActive(), false, "luta depois")
+        S.roomsEnabled = false
+        tirar(MONSTRO)
+    end },
+    { "Chifre curvo jogado da mao: a espadinha acompanha em 1,5 s", function()
+        local c = pegar("d50cd2", { 0, 3, 0 }) esperar(1)
+        FS4.CardButtons.playLootFromHand(c, "Blue") esperar(1.5)
+        FS4.Stack.resolveTop("Blue") esperar(1.5)
+        eq(mostra("Blue", "Ataque"), "2", "espadinha")
+        tirar("d50cd2")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()

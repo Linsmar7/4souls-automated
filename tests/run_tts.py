@@ -12,6 +12,7 @@ Usa a linha de comando oficial do TTS 2.0 (tts.exe), que precisa de Settings > O
 O save de teste tem nome proprio. O save do usuario nunca e lido nem alterado.
 O proprio TTS grava os TS_AutoSave* enquanto a mesa de teste esta aberta: a primeira rodada, a partir do menu
 principal, copia os que existiam para dist/autosaves_antes. Para devolve-los, feche o jogo e copie de volta.
+Para testar outro save compilado (ex.: uma versao antiga), indique o arquivo em SAVE.
 Saida: 0 passou, 1 falhou, 2 nao deu para rodar.
 """
 import argparse
@@ -86,7 +87,7 @@ def esperar_mesa(antes: str | None) -> None:
 
 
 def carregar(mutacao: str | None, trocar: bool) -> Path:
-    save = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    save = json.loads(Path(os.environ.get("SAVE", OUTPUT_PATH)).read_text(encoding="utf-8"))
     if mutacao:
         velho, novo, _ = MUTACOES[mutacao]
         if velho not in save["LuaScript"]:
@@ -164,7 +165,7 @@ def foto(nome: str, *visao: str) -> None:
 
 def rodar(filtro: str | None) -> int:
     lua(f"TESTE_SO = {json.dumps(filtro) if filtro else 'nil'}\n" + (HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
-    for _ in range(200):
+    for _ in range(400):
         if lua('return TESTE_AUTO.fim and "sim" or "nao"') == "sim":
             break
         time.sleep(1)
