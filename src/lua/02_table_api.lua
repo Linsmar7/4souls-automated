@@ -444,7 +444,7 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- Slots do jogador (PONTOS[cor][1..14])
+    -- Espacos do jogador: PONTOS[cor][1] personagem, 2 item inicial, 3..14 itens, 15 e 16 maldicoes, 17..20 almas
     -- Prefere slots 4..14 para nao sobrescrever personagem/item inicial (1..3)
     -- ------------------------------------------------------------------------
     -- Uma carta a caminho ainda nao ocupa o espaco: sem reservar, dois tesouros ganhos juntos caiam no
@@ -465,6 +465,18 @@ do
             end
         end
         return nil
+    end
+
+    -- A carta em um espaco da mesa do jogador, ou nil (vazio, ou um monte)
+    function TableAPI.cardAtSpot(playerColor, idx)
+        local pt = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][idx]
+        local card = pt and TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35) or nil
+        return TableAPI.isValid(card) and card.tag == "Card" and card or nil
+    end
+
+    -- Deixa a carta em pe (recarregada) no angulo da mesa do dono
+    function TableAPI.standUp(card, playerColor)
+        card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[playerColor].rotY, TableAPI.sideZ(card) }, false, false)
     end
 
     function TableAPI.findFreeItemSlot(playerColor)

@@ -81,12 +81,18 @@ do
         return "EVENTO", info, name
     end
 
+    -- Mais n ataques neste turno
+    function Combat.addAttacks(n)
+        local d = FS4.State.data
+        d.attacksMax = (tonumber(d.attacksMax) or 1) + n
+        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + n
+    end
+
     -- Ataque adicional que so vale contra um destes monstros (Rushar o Chefe!)
     function Combat.requireAttackOn(guids, color, cardName)
         local d = FS4.State.data
         if #guids == 0 or d.activeColor ~= color then return true end
-        d.attacksMax = (tonumber(d.attacksMax) or 1) + 1
-        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + 1
+        Combat.addAttacks(1)
         d.mustAttackGuids = guids
         FS4.Notifier.notify({
             category = "MONSTRO",
@@ -104,8 +110,7 @@ do
         local d = FS4.State.data
         local color = d.activeColor
         if d.phase == "FIM" or not FS4.Config.isValidPlayerColor(color) then return end
-        d.attacksMax = (tonumber(d.attacksMax) or 1) + count
-        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + count
+        Combat.addAttacks(count)
         local key = required and "mustAttackDeck" or "mayAttackDeck"
         d[key] = (tonumber(d[key]) or 0) + count
         FS4.Notifier.notify({
@@ -140,7 +145,6 @@ do
         if deck + #players == 0 or color ~= d.activeColor or (tonumber(d.attacksRemaining) or 0) > deck + #players
            or FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return false end
         local isPlayer = target ~= nil and target ~= "DECK"
-        if d.unlimitedTopDeckAttacksThisTurn and not isPlayer then return false end
         if (target == "DECK" and deck > 0) or (isPlayer and FS4.PlayerFights.isOwed(target)) then return false end
         if deck > 0 then
             FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque que resta so vale contra o baralho de monstros.")
@@ -353,7 +357,7 @@ do
 
     function Combat.hasAttackLeft(color)
         local d = FS4.State.data
-        return (tonumber(d.attacksRemaining) or 0) > 0 or d.unlimitedTopDeckAttacksThisTurn or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(color)
+        return (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(color)
     end
 
     -- Modificador de dado de UM monstro neste turno: do jogador, do proprio monstro, de todos e da Sala
@@ -439,7 +443,7 @@ do
             end
             local target = Combat.getCurrent().targetColor
             if target then FS4.PlayerFights.onPlayerAttacked(target) end
-            if (FS4.State.data.attacksRemaining or 0) > 0 and not (fromDeck and FS4.State.data.freeDeckAttacks) and (target or not FS4.State.data.unlimitedTopDeckAttacksThisTurn)
+            if (FS4.State.data.attacksRemaining or 0) > 0 and not (fromDeck and FS4.State.data.freeDeckAttacks)
                and not FS4.TreasuresExtra.hasUnlimitedAttacks(attackerColor) then
                 FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
             end

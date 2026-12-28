@@ -294,6 +294,9 @@ do
         end
     end
 
+    -- Empate na Preguica ou na Inveja: o jogador ativo escolheu
+    FS4.CardEngine.KINDS.awardBonusSoul = function(effect, color) return BonusSouls.awardByGuid(effect.soulGuid, color, effect.soulReason) end
+
     -- A cada segundo: a condicao de uma alma pode chegar por um caminho que nao avisa (item trocado, carta dada,
     -- Sala que bloqueava almas saindo). So confere quando algo que elas contam mudou
     local lastSeen = nil

@@ -91,7 +91,6 @@ do
             goldTrinketLinkedGuid = {},
             rewardMultiplierThisTurn = 1,
             coinGainCountThisTurn = {},
-            unlimitedTopDeckAttacksThisTurn = false,
             silencedExceptColor = nil,
             eternalItemsThisTurn = {},
             holyCardPreventDeath = {},
@@ -331,7 +330,6 @@ do
         State.data.headlessBuff = false
         State.data.rewardMultiplierThisTurn = 1
         State.data.coinGainCountThisTurn = {}
-        State.data.unlimitedTopDeckAttacksThisTurn = false
         State.data.silencedExceptColor = nil
         State.data.eternalItemsThisTurn = {}
         State.data.holyCardPreventDeath = {}

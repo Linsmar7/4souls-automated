@@ -18,7 +18,9 @@ FS4 = FS4 or {}
 
 do
     local Effects = {}
-    local KINDS = FS4.CardEngine.KINDS
+    local CardEngine = FS4.CardEngine
+    local KINDS = CardEngine.KINDS
+    local Common = FS4.Common
 
     local function active() return FS4.State.data.activeColor end
 
@@ -225,6 +227,56 @@ do
 
     KINDS.damageRandomOther = function(effect, color, cardName)
         FS4.MonstersExtra.damageRandomPlayer(cardName, effect.amount, tostring(effect.desc), color)
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
+    -- DANO EM MONSTROS, ESPACOS E ATAQUE
+    -- ------------------------------------------------------------------------
+    KINDS.damageAllMonsters = function(effect, color, cardName)
+        local amount, hit = CardEngine.amountOf(effect), 0
+        for i = 1, 5 do
+            local kind, _, name = FS4.Combat.classifyMonsterSlot(i)
+            if kind == "MONSTRO" and i ~= effect.excludeSlotId
+                and FS4.Combat.hitMonster({ slotId = i, amount = amount, color = color, source = cardName, name = name, silent = true }) then
+                hit = hit + 1
+            end
+        end
+        if hit == 0 and effect.excludeSlotId then return true end
+        Common.say("MONSTRO", cardName .. ": -" .. amount .. " HP em " .. hit .. " monstro(s)!", "Dano em area aplicado a todos os monstros ativos na mesa.", color)
+        FS4.HUD.refreshCombat()
+        return true
+    end
+
+    KINDS.damageCombatMonster = function(effect, color, cardName)
+        local amount, fight = CardEngine.amountOf(effect), FS4.Combat.isActive() and FS4.Combat.getCurrent() or {}
+        if fight.slotId and FS4.Combat.hitMonster({ slotId = fight.slotId, amount = amount, color = color, source = cardName, name = fight.monsterName, inFight = true }) then return true end
+        Common.say("LOOT", cardName .. " resolvida (" .. amount .. " dano)", "Sem combate ativo — clique direito no botao 'Atacar' de um monstro ou ajuste a vida do alvo.", color)
+        return true
+    end
+
+    KINDS.expandMonsterSlots = function(effect, color, cardName)
+        local count = FS4.MonsterSlots.expand(CardEngine.amountOf(effect))
+        Common.say("MONSTRO", cardName .. ": Slots de Monstros expandidos para " .. count .. "!", "Efeito automatico de " .. cardName .. ".", color)
+        return true
+    end
+
+    -- Atacar o topo do baralho: o jogador escolheu em que espaco a carta entra
+    KINDS.attackTopCoverSlot = function(effect, color) return FS4.Combat.attackTopDeck(color, effect.slotId, effect.turn) end
+
+    KINDS.cancelCombatAndExtraAttack = function(effect, color, cardName)
+        if not FS4.Combat.isActive() then return true end
+        local fight = FS4.Combat.getCurrent()
+        if effect.monsterOnly and fight.targetColor then
+            FS4.Notifier.warnPlayer(color, cardName, "So cancela um ataque a um monstro.")
+            return true
+        end
+        local attacker, d = fight.attackerColor or color, FS4.State.data
+        FS4.Combat.endCombat("Cancelado por " .. cardName, true)
+        FS4.Stack.fizzleCombatRolls("Ataque cancelado por " .. cardName)
+        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        Common.say("MONSTRO", cardName .. ": ataque cancelado (+1 ataque extra)!", Common.label(attacker) .. " pode atacar novamente neste turno.", attacker)
+        FS4.HUD.refreshAll()
         return true
     end
 

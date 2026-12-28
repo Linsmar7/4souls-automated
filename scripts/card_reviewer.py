@@ -224,7 +224,7 @@ Responda APENAS com um objeto JSON válido (sem markdown, sem explicação fora 
     {{
       "mode": "simple",
       "trigger": "onResolve | onActivate | onTurnStart | onTurnEnd | onMonsterKilled | onAnyMonsterDeath | onCombatDamageTaken | onMissedAttackRoll | onItemActivated | onPlayerDeath | onOtherPlayerDeath | onTakeDamage | onDestroyed | passive",
-      "kind": "gainCoins | loseCoins | stealCoins | doubleCoins | drawLoot | gainTreasure | dealDamage | damageSelf | damageCombatMonster | damageAllMonsters | damageAllPlayers | preventDamage | healPlayer | addTempLife | rechargeChosenItem | rechargeAll | destroyChosenItem | rerollItem | extraLootPlay | extraShopBuy | extraAttack | shopDiscount | combatRollBonus | firstRollOfTurnBonus | firstAttackDamageBonus | attackerNextRollPenalty | cancelNextOnStack | rerollNextOnStack | reminder",
+      "kind": "gainCoins | loseCoins | stealCoins | doubleCoins | drawLoot | gainTreasure | dealDamage | damageSelf | damageCombatMonster | damageAllMonsters | damageAllPlayers | preventDamage | healPlayer | addTempLife | rechargeChosenItem | rechargeAll | chaosItem | rerollAnyItem | extraLootPlay | extraShopBuy | extraAttack | shopDiscount | combatRollBonus | firstRollOfTurnBonus | firstAttackDamageBonus | attackerNextRollPenalty | cancelItemOrLoot | rerollNextOnStack | reminder",
       "target": "self | chooseMonsterOrPlayer | chooseMonster | choosePlayer | chooseOtherPlayer | activePlayer | allPlayers | otherPlayers | combatMonster",
       "amount": 1,
       "desc": "Resumo curto do efeito"

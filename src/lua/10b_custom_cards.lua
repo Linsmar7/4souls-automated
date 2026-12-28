@@ -8,6 +8,7 @@ FS4 = FS4 or {}
 
 do
     local Custom = {}
+    local KINDS = FS4.CardEngine.KINDS
 
     function Custom.getCounters(guid)
         if not guid then return 0 end
@@ -626,4 +627,50 @@ do
     Custom.turnCardIntoSoul = turnCardIntoSoul
     Custom.giveCardToOtherPlayer = giveCardToOtherPlayer
     FS4.CustomCards = Custom
+
+    -- ------------------------------------------------------------------------
+    -- RESOLVER NA PILHA: ATIVAR (girar a carta) E PAGAR ($)
+    -- A regra e a que a carta tinha ao ser ativada (effect.ruleGuid): a copia pode acabar com a Pilha aberta
+    -- ------------------------------------------------------------------------
+    local function ruleOf(effect) return effect.ruleGuid or FS4.CardEngine.ruleGuid(effect.cardGuid) end
+
+    local function catalogName(rule)
+        local name = rule and FS4.CardsDB[rule] and FS4.CardsDB[rule].nome
+        return name ~= "" and name or nil
+    end
+
+    KINDS.resolveCardActivation = function(effect, color, cardName)
+        local guid, rule = effect.cardGuid, ruleOf(effect)
+        local db, def, card = FS4.CardsDB[rule], Custom.DEFS[rule], FS4.Common.cardOf(guid)
+        local name = catalogName(rule) or (card and FS4.TableAPI.getCardDisplayName(card, "Item")) or cardName
+        if def and def.onActivate then
+            def.onActivate({ guid = guid, obj = card, ownerColor = color, name = name })
+            return true
+        end
+        local ran = false
+        for _, ef in ipairs(FS4.CardEngine.markedEffects(guid, db and db.efeitos or {})) do
+            if ef.trigger == "onActivate" and FS4.CardEngine.runEffectDef(FS4.CardEngine.withGuid(ef, guid), color, name) then ran = true end
+        end
+        if ran then return true end
+        if PERSONAGENS[guid] or (db and db.tipo == "PERSONAGEM") then return FS4.CardEngine.activateCharacter(color, card) end
+        FS4.Common.say("TRIGGER", name .. " ativada (" .. FS4.Common.label(color) .. ")", "Habilidade ativada resolvida da Pilha.", color)
+        return true
+    end
+
+    KINDS.resolvePaidAbility = function(effect, color, cardName)
+        local guid, rule = effect.cardGuid, ruleOf(effect)
+        local def = Custom.DEFS[rule]
+        local paid = def and def.paid and def.paid[tonumber(effect.payIndex) or 1]
+        if not paid then return false end
+        local name = catalogName(rule) or cardName
+        if paid.handler then
+            paid.handler({ guid = guid, ownerColor = color, name = name })
+        elseif paid.rollTable then
+            -- Chave Mestre e Vagabundo Explosivo podem rolar 3 vezes
+            for _ = 1, effect.times or 1 do FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = paid.rollTable, sourceCardGuid = guid }, color, name) end
+        elseif paid.effect then
+            return FS4.CardEngine.runEffectDef(FS4.CardEngine.withGuid(paid.effect, guid), color, name)
+        end
+        return true
+    end
 end

@@ -18,7 +18,7 @@ for (const f of files) fs.readFileSync(dir + f, "utf8").split("\n").forEach((l, 
 });
 let n = 0;
 for (const [k, q] of Object.entries(usados)) {
-  const lido = new RegExp(`(==|~=) "${k}"|hasBoardEffect\\([^)]*"${k}"|KINDS\\.${k}\\b|DEFS_KIND\\["${k}"\\]`).test(src);
+  const lido = new RegExp(`(==|~=) "${k}"|(hasBoardEffect|sumPassives)\\([^)]*"${k}"|KINDS\\.${k}\\b|DEFS_KIND\\["${k}"\\]`).test(src);
   if (!lido) { n++; console.log(k.padEnd(26), [...q].slice(0, 6).join(" ; ")); }
 }
 console.log("\n" + n + " efeitos sem execucao");

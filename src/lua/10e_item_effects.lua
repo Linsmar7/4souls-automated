@@ -10,8 +10,17 @@ do
     local KINDS = CardEngine.KINDS
     local KEEPERS_SACK = "6a71c9"
 
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
+    local Common = FS4.Common
+    local say, label, colorName, plain, valid, nameOf, cardOf = Common.say, Common.label, Common.colorName, Common.plain, Common.valid, Common.nameOf, Common.cardOf
+
+    -- Itens nao eternos de todos os jogadores (maldicoes tambem), os de first na frente
+    local function destroyableItems(first)
+        local list, owners = {}, { first }
+        for _, c in ipairs(Common.playersOrColors()) do if c ~= first then table.insert(owners, c) end end
+        for _, owner in ipairs(owners) do
+            for _, it in ipairs(FS4.Combat.getDestroyableItems(owner)) do table.insert(list, { guid = it.guid, name = it.name, ownerColor = owner }) end
+        end
+        return list
     end
 
     local function itemLabel(it, color)
@@ -23,7 +32,7 @@ do
     -- ------------------------------------------------------------------------
     KINDS.glassCannon = function(effect, color, cardName)
         local opts = {}
-        for _, it in ipairs(CardEngine.collectDestroyableItems(color)) do
+        for _, it in ipairs(destroyableItems(color)) do
             if it.guid ~= effect.cannonGuid then
                 table.insert(opts, { label = "Destruir: " .. itemLabel(it, color), kind = "glassCannonShot", targetGuid = it.guid, itemOwnerColor = it.ownerColor, cannonGuid = effect.cannonGuid })
             end
@@ -59,7 +68,7 @@ do
     -- ------------------------------------------------------------------------
     KINDS.diplopia = function(effect, color, cardName)
         local opts = {}
-        for _, it in ipairs(CardEngine.collectDestroyableItems(color)) do
+        for _, it in ipairs(destroyableItems(color)) do
             local db = FS4.CardsDB[CardEngine.ruleGuid(it.guid)]
             if db and it.guid ~= effect.cardGuid and (db.subtipo == "PASSIVO" or db.subtipo == "TRINKET") and db.tipo ~= "MALDICAO" then
                 table.insert(opts, { label = "Copiar: " .. itemLabel(it, color), kind = "becomeCopy", targetGuid = it.guid, cardGuid = effect.cardGuid })
@@ -180,6 +189,91 @@ do
             local card = getObjectFromGUID(guid)
             if FS4.TableAPI.isValid(card) then pcall(CardEngine.refreshCopyNote, card) pcall(function() card.clearButtons() end) end
         end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- DESTRUIR, RECARREGAR E ENTREGAR
+    -- ------------------------------------------------------------------------
+    -- Destroi um item. false = algo trocou a destruicao por outra coisa (Sacola do Almoco)
+    function CardEngine.destroyItem(guid, owner, name)
+        if CardEngine.tryInterceptDestroy(guid, owner, name) then return false end
+        local card = cardOf(guid)
+        if card then FS4.TableAPI.discardCard(card, "TREASURE", false) end
+        CardEngine.onCardDestroyed(guid, owner, name)
+        return true
+    end
+
+    KINDS.destroyCardGuid = function(effect, color, cardName)
+        local owner = effect.itemOwnerColor or color
+        local name = nameOf(cardOf(effect.targetGuid), "Item")
+        if CardEngine.destroyItem(effect.targetGuid, owner, name) then
+            say("TRIGGER", cardName .. ": destruiu " .. name .. " (" .. colorName(owner) .. ")", "Item nao-eterno destruido e enviado ao Descarte de Tesouros.", owner)
+        end
+        return true
+    end
+
+    KINDS.rechargeCardGuid = function(effect, color, cardName)
+        local card = cardOf(effect.targetGuid)
+        if not card then return false end
+        FS4.TableAPI.standUp(card, effect.itemOwnerColor or color)
+        say("TRIGGER", cardName .. ": recarregou " .. nameOf(card, "Item"), "Item escolhido recarregado automaticamente por " .. cardName .. ".", color)
+        return true
+    end
+
+    KINDS.rechargeSelf = function(effect, color, cardName)
+        local card = cardOf(effect.cardGuid)
+        if card then
+            FS4.TableAPI.standUp(card, color)
+            say("TRIGGER", cardName .. " recarregado (" .. label(color) .. ")", "Efeito automatico de recarga de " .. cardName .. ".", color)
+        end
+        return true
+    end
+
+    -- Itens que ativam, na mesa deste jogador (personagem e maldicao nao sao itens)
+    local function rechargeable(color)
+        local list = {}
+        for _, c in ipairs(CardEngine.scanPlayerBoard(color)) do
+            if valid(c.obj) and CardEngine.isRechargeableItem(c.realGuid) then table.insert(list, c) end
+        end
+        return list
+    end
+
+    KINDS.rechargeAll = function(_, color, cardName)
+        local items = rechargeable(color)
+        for _, c in ipairs(items) do FS4.TableAPI.standUp(c.obj, color) end
+        say("TRIGGER", cardName .. ": recarregou " .. #items .. " item(ns) de " .. label(color), "Efeito automatico de " .. cardName .. ".", color)
+        return true
+    end
+
+    -- Um item desativado de qualquer jogador; os de quem escolhe vem primeiro
+    KINDS.rechargeChosenItem = function(effect, color, cardName)
+        cardName = plain(cardName)
+        local opts, owners = {}, { color }
+        for _, c in ipairs(Common.playersOrColors()) do if c ~= color then table.insert(owners, c) end end
+        for _, owner in ipairs(owners) do
+            for _, c in ipairs(rechargeable(owner)) do
+                if FS4.CardButtons.isCardTapped(c.obj, owner) then
+                    table.insert(opts, { label = "Recarregar: " .. c.name .. (owner == color and "" or (" (" .. colorName(owner) .. ")")),
+                        kind = "rechargeCardGuid", targetGuid = c.realGuid, itemOwnerColor = owner })
+                end
+            end
+        end
+        if not opts[1] then
+            say("TRIGGER", cardName .. ": nenhum item virado para recarregar", "Todos os itens na mesa ja estao recarregados.", color)
+            return true
+        end
+        if #opts == 1 and opts[1].itemOwnerColor == color then return KINDS.rechargeCardGuid(opts[1], color, cardName) end
+        return CardEngine.openChoiceModal(color, cardName .. " — Escolha Item", opts)
+    end
+
+    KINDS.transferCardGuidToPlayer = function(effect, _, cardName)
+        local card, dest = cardOf(effect.targetGuid), effect.destColor
+        if card and FS4.Config.isValidPlayerColor(dest) then
+            FS4.TableAPI.sendItemTo(card, dest)
+            say("TRIGGER", cardName .. " entregue para " .. label(dest), "Carta transferida para a mesa de " .. label(dest) .. ".", dest)
+            Wait.time(function() FS4.CardButtons.refreshAll() end, 0.7)
+        end
+        return true
     end
 
     -- ------------------------------------------------------------------------

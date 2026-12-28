@@ -366,7 +366,7 @@ do
     KINDS.rerollAnyItem = function(_, color, cardName)
         local opts = {}
         for _, it in ipairs(FS4.ItemAsks.itemsInPlay(color)) do
-            table.insert(opts, { label = "Rerolar: " .. it.label, kind = "rerollItemGuid", targetGuid = it.guid, itemOwnerColor = it.ownerColor, slotId = it.slotId, any = true })
+            table.insert(opts, { label = "Rerolar: " .. it.label, kind = "rerollItemGuid", targetGuid = it.guid, itemOwnerColor = it.ownerColor, slotId = it.slotId })
         end
         if not opts[1] then
             FS4.Notifier.warnPlayer(color, plain(cardName), "Nao ha item nao eterno em jogo para rerolar.")
@@ -379,7 +379,7 @@ do
     KINDS.rerollItemGuid = function(effect, color, cardName)
         cardName = plain(cardName)
         local it = inPlay(effect.targetGuid, color)
-        if not it then return CardEngine.executeEffect({ kind = effect.any and "rerollAnyItem" or "rerollItem" }, color, cardName) end
+        if not it then return CardEngine.executeEffect({ kind = "rerollAnyItem" }, color, cardName) end
         if it.ownerColor and CardEngine.tryInterceptDestroy(it.guid, it.ownerColor, it.name) then return true end
         FS4.TableAPI.discardCard(getObjectFromGUID(it.guid), "TREASURE", false)
         say("LOJA", cardName .. ": rerolou " .. it.label, "O item foi destruido e o topo dos tesouros entra no lugar.", color)
