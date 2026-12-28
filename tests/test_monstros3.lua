@@ -38,7 +38,7 @@ local function bomba(M, s, n) M.G.FS4.CardEngine.openTargetPicker("Blue", "Bomba
 local function dadoMonstro(M, m) local t = M.G.FS4.Stack.peek() eq(t and t.type, "ROLAGEM", m or "o jogador ativo rola") eq(t.rollSource ~= "COMBATE", true, "nao e ataque") eq(t.ownerColor, "Blue", "quem rola") end
 local function salva(M) M.G.FS4.State.deserialize(M.G.FS4.State.serialize()) end
 local function vira(M) M.G.FS4_UI_EndTurn(M.Player[M.G.FS4.State.data.activeColor]) M.passar(6) end
-local function mata(M, s, cor) M.G.FS4.Combat.hitMonster({ slotId = s, amount = 99, color = cor or "Blue", source = "teste", name = "alvo", triggers = true }) end
+local function mata(M, s, cor) M.G.FS4.Combat.hitMonster({ slotId = s, amount = 99, color = cor or "Blue", source = "teste", name = "alvo" }) end
 local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
 local function daAlma(M, c, guid, i) local p = M.G.PONTOS[c][i or 17] M.trazer(guid, { p[1], 1.9, p[3] }, 180) M.passar(1) end
 local function escolha(M, c) return M.G.FS4.State.data.pendingChoices[c or "Blue"] end

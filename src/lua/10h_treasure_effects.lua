@@ -178,6 +178,7 @@ do
 
     -- Nomes usados no cadastro (os gatilhos da Pilha so levam kind, amount e cardGuid)
     KINDS.rechargeOtherItem = function(e, color, name) return KINDS.rechargeItems({ except = e.cardGuid, amount = 1, rechargeIfNone = true }, color, name) end -- Bateria
+    KINDS.rechargeOwnItem = function(_, color, name) return KINDS.rechargeItems({ amount = 1, own = true }, color, name) end                                            -- Cocozinho Encantado
     KINDS.rechargeOtherOwnItem = function(e, color, name) return KINDS.rechargeItems({ except = e.cardGuid, amount = 1, own = true }, color, name) end          -- Bauzinho
     KINDS.mayRechargeItem = function(e, color, name) return KINDS.rechargeItems({ amount = 1, optional = true }, color, name) end                             -- Bateria Bebe, O Habito
     KINDS.mayRechargeOwnItems = function(e, color, name) return KINDS.rechargeItems({ amount = e.amount or 2, optional = true, own = true }, color, name) end  -- 9 Volts
@@ -192,7 +193,7 @@ do
     KINDS.killMonsterAt = function(effect, color, cardName)
         for _, m in ipairs(monsterSlots()) do
             if m.slotId == effect.slotId and m.guid == effect.targetGuid then
-                return FS4.Combat.hitMonster({ slotId = m.slotId, amount = 99, color = color, source = plain(cardName), name = m.name, triggers = true }) ~= nil
+                return FS4.Combat.hitMonster({ slotId = m.slotId, amount = 99, color = color, source = plain(cardName), name = m.name }) ~= nil
             end
         end
         warn(color, cardName, "O monstro escolhido ja saiu do espaco.")

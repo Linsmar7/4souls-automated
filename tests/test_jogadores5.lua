@@ -39,7 +39,7 @@ local function rola(M, n) M.dado = n M.G.FS4.Combat.rollAttackDie("Blue") M.dado
 local function ataca(M, n) rola(M, n) resolve(M, n) end
 local function salva(M) M.G.onSave() M.G.FS4.State.deserialize(M.G.JSON.decode(M.G.JSON.encode(M.G.FS4.State.serialize()))) M.passar(0.2) end
 local function vira(M) M.G.FS4_UI_EndTurn(M.Player[D(M).activeColor]) M.passar(6) end
-local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo", triggers = true }) end
+local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo" }) end
 local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
 local function escolha(M, c) return D(M).pendingChoices[c or "Blue"] end
 local function mira(M, c) return D(M).pendingTargets[c or "Blue"] end
@@ -170,7 +170,7 @@ T("Assombracao: vale para carta que rola na hora", function(M, FS4)
     por(M, 1, ASSOMBRA) M.dado = { 2, 5 } efeito(M, "Blue", { kind = "woodenNickelRoll" }) M.dado = nil eq(moedas(M, "Blue"), b + 4, "espera") salva(M) opta(M, "5", "Red") resolve(M) eq(moedas(M, "Blue"), b + 9, "+5")
 end)
 T("Assombracao: recompensa por dado, Mumia, Transbordar e A Fera", function(M, FS4)
-    por(M, 1, ASSOMBRA) por(M, 2, "d1db09") M.dado = { 1, 3 } bate(M, 2, 99) M.passar(4) eq(escolha(M, "Red") ~= nil, true, "Mumia") opta(M, "1", "Red") while pilha(M) > 0 do resolve(M) end M.passar(2) eq(FS4.DeckLook.deckOrder("MONSTER").d1db09 ~= nil, true, "voltou ao baralho") M.dado = nil
+    por(M, 1, ASSOMBRA) por(M, 2, "d1db09") M.dado = { 1, 3 } bate(M, 2, 99) M.passar(4) eq(escolha(M, "Red") ~= nil, true, "Mumia") opta(M, "1", "Red") while pilha(M) > 0 do resolve(M) end M.passar(2) eq(FS4.Combat.getMonsterInfo(2).guid, "d1db09", "voltou ao topo, e a reposicao do espaco compra ela") M.dado = nil
     por(M, 2, "22b47f") M.dado = { 1, 5, 6, 5 } luta(M, 2) M.dado = nil eq(pilha(M), 2, "um de cada") opta(M, "Usar 5", topo(M).ownerColor == "Blue" and "Red" or "Blue") resolve(M) opta(M, "1", topo(M).ownerColor == "Blue" and "Red" or "Blue") local quem = topo(M).ownerColor resolve(M) eq(D(M).skipNextTurn[quem], true, "pula") eq(D(M).skipNextTurn[quem == "Blue" and "Red" or "Blue"], nil, "o outro nao")
     M.passar(3) D(M).skipNextTurn = {} por(M, 2, "0203de") M.dado = { 1, 6, 4, 4 } luta(M, 2) M.dado = nil eq(alvo(M), "0203de", "luta") local r1 = topo(M) rola(M, 6) eq(topo(M), r1, "o ataque espera os dados")
     while pilha(M) > 0 do local d = topo(M).ownerColor local e = d == "Blue" and "Red" or "Blue" if escolha(M, e) then opta(M, "6", e) end resolve(M) end M.passar(1) eq((vida(M, "Blue") == 0) ~= (vida(M, "Red") == 0), true, "so o menor (4) morre")

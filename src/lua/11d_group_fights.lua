@@ -58,7 +58,7 @@ do
     local function findMonster(test)
         for i = 1, 5 do
             local info = FS4.Combat.getMonsterInfo(i)
-            if info and info.ocupado and info.guid and (tonumber(info.vida) or 0) > 0 and test(def(info.guid)) then return info.guid, i end
+            if info and info.ocupado and info.guid and (tonumber(info.vida) or 0) > 0 and test(def(info.guid), info.guid) then return info.guid, i end
         end
         return nil
     end
@@ -475,7 +475,7 @@ do
     function Group.onAttackDeclared(color, guid)
         local d = D()
         if color ~= d.activeColor then return end
-        if def(guid).mustBeAttacked then d.forcedMonsterAttacked = true end
+        if def(guid).mustBeAttacked then d.forcedAttacked[guid] = true end
         local rivals = d.rivals
         if not rivals[1] then return end
         d.rivals = {}
@@ -487,23 +487,15 @@ do
         end
     end
 
-    -- Recompensa escrita no banco como efeito de morte ("role: ganhe Xc"). No Keeper Encantado o dado e de outro jogador
-    local REWARD_ROLLS = { rollGainCoins = true, rollGainLoots = true }
-    local NOT_A_REWARD = { ["54ac5a"] = true }
-
-    -- O monstro morreu. rivals = escolhidos da Rivalidade neste ataque; winner ja recebeu a dele
-    function Group.onMonsterDied(guid, name, winner, rivals, dbEntry)
+    -- O monstro morreu (death: 10l_monster_deaths.lua). rivals = escolhidos da Rivalidade neste ataque; winner ja recebeu a dele
+    function Group.onMonsterDied(death, rivals)
+        local guid, name = death.guid, death.name
         dropVotes(function(v) return v.guid == guid end)
         local d, wait = D(), 0
         for _, rival in ipairs(rivals or {}) do
-            if rival ~= winner and dbEntry then
+            if rival ~= death.winner and death.card then
                 wait = wait + 0.9
-                Wait.time(function()
-                    FS4.Combat.payRewards(rival, dbEntry.recompensas, name)
-                    for _, ef in ipairs(dbEntry.efeitos or {}) do
-                        if ef.trigger == "onMonsterDeath" and REWARD_ROLLS[ef.kind] and not NOT_A_REWARD[guid] then FS4.CardEngine.runEffectDef(ef, rival, name) end
-                    end
-                end, wait)
+                Wait.time(function() FS4.MonsterDeaths.payReward(rival, death.card, name, FS4.MonsterDeaths.rewardTimes(death)) end, wait)
             end
         end
         for i = #d.deathBonuses, 1, -1 do
@@ -580,20 +572,20 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- KRAMPUS: o jogador ativo deve atacar isso uma vez a cada turno, se possivel
+    -- KRAMPUS, OS CAVALEIROS: o jogador ativo deve atacar isso uma vez a cada turno, se possivel
     -- ------------------------------------------------------------------------
     -- MANUAL DO MONSTRO: o monstro escolhido, uma vez
     function Group.getForcedMonster(color)
         local d = D()
         local book, bookName = FS4.Treasures.getBookTarget()
-        if d.forcedMonsterAttacked and not book or color ~= d.activeColor or not isAlive(color) then return nil end
+        if color ~= d.activeColor or not isAlive(color) then return nil end
         -- Um ataque que so vale contra o baralho ou contra um jogador nao serve
-        local free = (tonumber(d.attacksRemaining) or 0) - (tonumber(d.mustAttackDeck) or 0) - #FS4.PlayerFights.getOwed()
+        local free = (tonumber(d.attacksRemaining) or 0) - FS4.Combat.countDeckAttacks() - #FS4.PlayerFights.getOwed()
         if free <= 0 and not FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return nil end
         if not FS4.Rooms.canPayAttack(color) then return nil end
         if book then return book, bookName end
-        local guid = findMonster(function(rule) return rule.mustBeAttacked end)
-        return guid, guid and FS4.CardsDB[guid].nome
+        local guid = findMonster(function(rule, g) return rule.mustBeAttacked and not d.forcedAttacked[g] end)
+        return guid, guid and (def(guid).name or FS4.CardsDB[guid].nome)
     end
 
     -- Recusa declarar outro alvo antes. Entre alvos obrigatorios, o jogador escolhe a ordem
@@ -601,7 +593,7 @@ do
         local guid, name = Group.getForcedMonster(color)
         if not guid or targetGuid == guid then return false end
         for _, other in ipairs(D().mustAttackGuids or {}) do if other == targetGuid then return false end end
-        if targetGuid and not D().forcedMonsterAttacked and def(targetGuid).mustBeAttacked then return false end
+        if targetGuid and not D().forcedAttacked[targetGuid] and def(targetGuid).mustBeAttacked then return false end
         FS4.Notifier.warnPlayer(color, "Ataque " .. name .. " primeiro", "Voce deve atacar " .. name .. " uma vez neste turno.")
         return true
     end
@@ -632,7 +624,7 @@ do
     -- ROLAGENS DE MONSTRO E EVENTO QUE APLICAM NA HORA (Stack.rollThen): effect.roll e o resultado
     -- ------------------------------------------------------------------------
     KINDS.roll16TopDeck = function(effect)
-        FS4.MonstersExtra.onReturnRoll(effect.cardGuid, effect.roll, effect.forColor ~= nil)
+        FS4.MonstersExtra.onReturnRoll(effect.cardGuid, effect.roll)
         return true
     end
 
@@ -642,14 +634,12 @@ do
     end
 
     KINDS.beastRoll = function(effect, color)
-        local c = FS4.Combat.getCurrent()
-        if not c.beastRolls then return false end
-        c.beastRolls[color] = effect.roll
-        local count = 0
-        for _ in pairs(c.beastRolls) do count = count + 1 end
+        local rolls, count = D().beastRolls, 0
+        if not rolls then return false end
+        rolls[color] = effect.roll
+        for _ in pairs(rolls) do count = count + 1 end
         if count < effect.players then return true end
-        local rolls = c.beastRolls
-        c.beastRolls = nil
+        D().beastRolls = nil
         FS4.MonstersExtra.onBeastRolls(rolls)
         return true
     end

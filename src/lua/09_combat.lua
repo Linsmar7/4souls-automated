@@ -33,15 +33,14 @@ do
 
     local function getMonsterDisplayName(info)
         if not info then return "Monstro" end
+        local face = info.guid and FS4.MonstersExtra.getDef(info.guid).name -- Os Cavaleiros: a outra face de A Fera!
+        if face then return face end
         if info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] and FS4.CardsDB[info.guid].nome and FS4.CardsDB[info.guid].nome ~= "" then
             return FS4.CardsDB[info.guid].nome
         end
         if info.name and info.name ~= "" then return info.name end
         local card = info.guid and getObjectFromGUID(info.guid) or nil
         if FS4.TableAPI.isValid(card) and card.getName() ~= "" then return card.getName() end
-        if info.stats and info.stats.especial == "cavaleiros_fera" then
-            return "Os Cavaleiros / A Fera"
-        end
         return "Monstro (Slot " .. tostring(info.slotId or "?") .. ")"
     end
 
@@ -296,27 +295,44 @@ do
         return true
     end
 
-    -- Ataque adicional que so vale contra o topo do baralho (Gaper)
-    function Combat.requireDeckAttack(color, cardName)
+    -- Ataque adicional do jogador ativo que so vale contra o topo do baralho.
+    -- required = "deve": a vez nao passa sem ele; senao, "pode"
+    function Combat.grantDeckAttack(source, required)
         local d = FS4.State.data
+        local color = d.activeColor
         if d.phase == "FIM" or not FS4.Config.isValidPlayerColor(color) then return end
         d.attacksMax = (tonumber(d.attacksMax) or 1) + 1
         d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + 1
-        d.mustAttackDeck = (tonumber(d.mustAttackDeck) or 0) + 1
+        local key = required and "mustAttackDeck" or "mayAttackDeck"
+        d[key] = (tonumber(d[key]) or 0) + 1
         FS4.Notifier.notify({
             category = "MONSTRO",
-            title = cardName .. " (6): +1 ataque OBRIGATORIO no baralho!",
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " deve atacar o topo do baralho de monstros antes de encerrar o turno.",
+            title = source .. (required and ": +1 ataque OBRIGATORIO no baralho!" or ": +1 ataque no baralho"),
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. (required and " deve atacar o topo do baralho de monstros antes de encerrar o turno."
+                or " pode atacar o topo do baralho de monstros mais uma vez."),
             color = color
         })
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+    end
+
+    -- Ataques que so valem contra o topo do baralho, obrigatorios ou nao
+    function Combat.countDeckAttacks()
+        local d = FS4.State.data
+        return (tonumber(d.mustAttackDeck) or 0) + (tonumber(d.mayAttackDeck) or 0)
+    end
+
+    local function spendDeckAttack()
+        local d = FS4.State.data
+        for _, key in ipairs({ "mustAttackDeck", "mayAttackDeck" }) do
+            if (tonumber(d[key]) or 0) > 0 then d[key] = d[key] - 1 return end
+        end
     end
 
     -- So restam ataques com alvo certo (baralho, jogador da Luxuria de Sangue!): nao podem ser gastos em outro
     -- target = "DECK", a cor do jogador atacado, ou nil (monstro, item, Sala)
     local function owesReservedAttack(color, target)
         local d = FS4.State.data
-        local deck, players = tonumber(d.mustAttackDeck) or 0, FS4.PlayerFights.getOwed()
+        local deck, players = Combat.countDeckAttacks(), FS4.PlayerFights.getOwed()
         if target == "DECK" and d.freeDeckAttacks then return false end -- Chave de ouro
         if deck + #players == 0 or color ~= d.activeColor or (tonumber(d.attacksRemaining) or 0) > deck + #players
            or FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return false end
@@ -324,7 +340,7 @@ do
         if d.unlimitedTopDeckAttacksThisTurn and not isPlayer then return false end
         if (target == "DECK" and deck > 0) or (isPlayer and FS4.PlayerFights.isOwed(target)) then return false end
         if deck > 0 then
-            FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque adicional do Gaper so vale contra o baralho de monstros.")
+            FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque adicional que resta so vale contra o baralho de monstros.")
         else
             FS4.Notifier.warnPlayer(color, "Ataque " .. FS4.Config.getPlayerLabel(players[1]), "O ataque adicional da Luxuria de Sangue! so vale contra o jogador escolhido.")
         end
@@ -593,12 +609,8 @@ do
         local mod = 0
         if not c.itemGuid and not c.targetColor then
             local guid, hp = c.monsterGuid, tonumber(c.monsterHP) or 2
-            mod = Combat.getMonsterRollMod(c.attackerColor, guid) + FS4.TreasuresExtra.getMonsterRollMod()
+            mod = Combat.getMonsterRollMod(c.attackerColor, guid) + FS4.TreasuresExtra.getMonsterRollMod() + FS4.MonstersExtra.getLowLifeMod(guid, hp, "roll")
             if headlessBuffed(guid) then mod = mod + 1 end
-            -- Modificadores de dado por HP do monstro (Larry Jr., Mascara da Infamia, Tripinhas)
-            if guid == "de2275" and hp <= 2 then mod = mod + 1
-            elseif guid == "123428" and hp <= 1 then mod = mod + 2
-            elseif guid == "01306f" and hp <= 2 then mod = mod - 1 end
         end
         return math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + mod))
     end
@@ -613,13 +625,12 @@ do
             return roll and (FS4.TreasuresExtra.modifyCombatDamageDealt(c.targetColor, roll, atk)) or atk
         end
         atk = math.max(0, atk - (headlessBuffed(guid) and 1 or 0))
-        if (guid == "8b5bcc" or guid == "cca464") and (tonumber(c.monsterHP) or 2) <= 1 then atk = atk + 1 end
-        if (guid == "a546cc" or guid == "e6f216") and roll == 1 then atk = atk * 2 end
-        if guid == "bf2184" and roll == 2 then atk = atk + 1 end
+        atk = atk + FS4.MonstersExtra.getLowLifeMod(guid, tonumber(c.monsterHP) or 2, "atk")
         if FS4.Rooms and FS4.Rooms.getMonsterAttackBonus then
             atk = atk + math.max(0, tonumber((FS4.Rooms.getMonsterAttackBonus())) or 0)
         end
-        return atk + FS4.TreasuresExtra.getMonsterAttackBonus() + FS4.MonstersExtra.getMonstersAtkMod(guid)
+        atk = atk + FS4.TreasuresExtra.getMonsterAttackBonus() + FS4.MonstersExtra.getMonstersAtkMod(guid)
+        return FS4.MonstersExtra.changeDamageByRoll(guid, roll, atk)
     end
 
     -- Dado e ataque do alvo como a luta vai usar (barra de combate)
@@ -653,6 +664,7 @@ do
             FS4.TreasuresExtra.onDeclareAttack(attackerColor)
         end
         FS4.Treasures.onAttackDeclared(guid)
+        if not fromDeck then FS4.MonstersExtra.onAnyAttackDeclared(attackerColor) end -- no topo, ja reagiu antes de revelar
         FS4.GroupFights.onAttackDeclared(attackerColor, guid)
     end
 
@@ -788,13 +800,11 @@ do
     -- DANO EM MONSTRO: toda fonte (ataque, bomba, area, clique direito) passa por aqui
     -- hit e so dados, para poder esperar na Pilha a rolagem de O Duque das Moscas:
     --   slotId, amount (99 = efeito que mata: nao e dano), color, source, name
-    --   triggers = o monstro reage a este dano; inFight = e golpe da luta (recompensa de quem ataca)
+    --   inFight = e golpe da luta (recompensa de quem ataca)
     --   silent = sem aviso proprio (dano em area avisa uma vez so); combat = { roll, needed, note } quando vem do ataque
     -- Devolve o resultado do contador, ou { pending = true } se o dano ficou esperando a rolagem
     -- ------------------------------------------------------------------------
     local KILL = 99
-    -- "Ao sofrer dano DE COMBATE": bombas e outros efeitos nao disparam (Mordizita, Luxuria)
-    local COMBAT_DAMAGE_ONLY = { ["0b8284"] = true, ["f4bb15"] = true }
 
     local function fightingThis(hit, guid)
         local c = Combat.getCurrent()
@@ -816,10 +826,6 @@ do
         })
     end
 
-    -- "Jogador atacante" e o jogador ativo da luta, mesmo quando quem feriu so ataca junto.
-    -- A Cabeca do Keeper fala de quem causou o dano
-    local HURTS_THE_DEALER = { ["545a98"] = true }
-
     local function afterCombatHit(hit, res)
         local c = Combat.getCurrent()
         local color, k = hit.color, hit.combat
@@ -840,15 +846,9 @@ do
                 FS4.HUD.refreshAll()
             end
         elseif res.morreu then
-            if Combat.handleMonsterDefeated(c, res.guid, res.stats, color) ~= false then
-                FS4.MonstersExtra.onKilledByAttackRoll(res.guid, k.roll)
-            end
-        else
-            -- Dispara efeitos do monstro ao sofrer dano de combate (ex: Mordizita / Parabite: -1 na proxima rolagem!)
-            if FS4.CardEngine and FS4.CardEngine.onMonsterCombatDamaged then
-                FS4.CardEngine.onMonsterCombatDamaged(res.guid, c.monsterName, HURTS_THE_DEALER[res.guid] and color or c.attackerColor)
-            end
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            Combat.handleMonsterDefeated(c, res.guid, res.stats, color, k.roll)
+        elseif FS4.HUD and FS4.HUD.refreshAll then
+            FS4.HUD.refreshAll()
         end
         FS4.TreasuresExtra.onCombatDamageDealt(color, c.slotId, nil, k.roll)
     end
@@ -867,10 +867,16 @@ do
         if res.morreu then
             local c = hit.inFight and fightingThis(hit, res.guid) and Combat.getCurrent() or nil
             Combat.handleMonsterDefeated({ slotId = hit.slotId, attackerColor = c and c.attackerColor or hit.color, monsterGuid = res.guid, monsterName = c and c.monsterName or hit.name }, res.guid, res.stats, hit.color)
-        elseif hit.triggers and hit.amount > 0 and not COMBAT_DAMAGE_ONLY[res.guid] then
-            FS4.CardEngine.onMonsterCombatDamaged(res.guid, hit.name, hit.color)
         end
         if FS4.HUD and FS4.HUD.refreshCombat then FS4.HUD.refreshCombat() end
+    end
+
+    -- O monstro continua vivo no slot e, se o dano e da luta, ela continua? Devolve os dados dele
+    local function stillThere(slotId, guid, hit)
+        local info = Combat.getMonsterInfo(slotId)
+        local alive = info and info.ocupado and info.guid == guid and (tonumber(info.vida) or 0) > 0
+        if not alive or (hit and hit.combat and not fightingThis(hit, guid)) then return nil end
+        return info
     end
 
     local function applyHit(hit)
@@ -884,8 +890,13 @@ do
         end
         local res = damageTarget(hit.itemGuid and Combat.getCurrent() or { slotId = hit.slotId, attackerColor = hit.color }, hit.amount)
         if not res then return nil end
-        FS4.Treasures.onDamageDealt(hit.combat and hit.color or FS4.PlayerFights.getCredit(hit.color, hit.source, "dealDamage"), hit.amount)
+        local dealer = hit.combat and hit.color or FS4.PlayerFights.getCredit(hit.color, hit.source, "dealDamage") -- nil: a fonte e um monstro ou Sala
+        FS4.Treasures.onDamageDealt(dealer, hit.amount)
         if hit.combat then afterCombatHit(hit, res) else afterEffectHit(hit, res) end
+        if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
+            FS4.MonsterEffects.onDamageTaken({ guid = res.guid, name = hit.name, amount = hit.amount, dealer = dealer, combat = hit.combat ~= nil,
+                roll = hit.combat and hit.combat.roll, died = res.morreu and not stillThere(hit.slotId, res.guid) })
+        end
         FS4.MonstersExtra.onDamaged(hit.slotId, res, askMonsterRoll)
         return res
     end
@@ -901,14 +912,6 @@ do
             end
         end
         return applyHit(hit)
-    end
-
-    -- O monstro continua vivo no slot e, se o dano e da luta, ela continua? Devolve os dados dele
-    local function stillThere(slotId, guid, hit)
-        local info = Combat.getMonsterInfo(slotId)
-        local alive = info and info.ocupado and info.guid == guid and (tonumber(info.vida) or 0) > 0
-        if not alive or (hit and hit.combat and not fightingThis(hit, guid)) then return nil end
-        return info
     end
 
     -- Dano que esperou a votacao de O Acoite
@@ -1039,14 +1042,7 @@ do
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         -- Triggers ao declarar ataque no monstro (ex: Orgulho: escolhe jogador para descartar 2 loots)
-        local mDb = info.guid and FS4.CardsDB and FS4.CardsDB[info.guid] or nil
-        if mDb and type(mDb.efeitos) == "table" and FS4.CardEngine and FS4.CardEngine.runEffectDef then
-            for _, ef in ipairs(mDb.efeitos) do
-                if ef.trigger == "onAttackDeclared" then
-                    FS4.CardEngine.runEffectDef(ef, attackerColor, monsterName)
-                end
-            end
-        end
+        FS4.MonsterEffects.run("onAttackDeclared", { guid = info.guid, name = monsterName })
         return true
     end
 
@@ -1097,12 +1093,12 @@ do
         FS4.Rooms.payAttackTax(attackerColor)
         FS4.State.data.peekedAttack = nil
         FS4.State.data.deckAttackedThisTurn = true
+        FS4.MonstersExtra.onAnyAttackDeclared(attackerColor)
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
         FS4.MonsterSlots.draw(slotId, function(card, realSlot)
             if not FS4.TableAPI.isValid(card) then return end
             -- Atacar o baralho cumpre a obrigacao, seja qual for a carta revelada
-            local owed = tonumber(FS4.State.data.mustAttackDeck) or 0
-            if owed > 0 and FS4.State.data.turnNumber == turn then FS4.State.data.mustAttackDeck = owed - 1 end
+            if FS4.State.data.turnNumber == turn then spendDeckAttack() end
 
             FS4.Notifier.notify({
                 category = "MONSTRO",
@@ -1261,12 +1257,12 @@ do
             table.insert(bonusSources, b[2] .. " (+" .. tostring(b[1]) .. ")")
         end
 
-        -- Aplica penalidade acumulada na proxima rolagem (ex: Mordizita / Parabite: -1 por dano de combate!)
-        local penalty = isHelper and 0 or tonumber(FS4.State.data.nextAttackRollPenalty) or 0
-        if penalty > 0 then
-            passiveBonus = passiveBonus - penalty
-            table.insert(bonusSources, "Penalidade de monstro (-" .. tostring(penalty) .. ")")
-            FS4.State.data.nextAttackRollPenalty = 0
+        -- So a proxima jogada do jogador ativo (Mordizita -1, Minhoca Redonda +1)
+        local nextMod = isHelper and 0 or tonumber(FS4.State.data.nextAttackRollMod) or 0
+        if nextMod ~= 0 then
+            passiveBonus = passiveBonus + nextMod
+            table.insert(bonusSources, "Efeito de monstro (" .. (nextMod > 0 and "+" or "") .. tostring(nextMod) .. ")")
+            FS4.State.data.nextAttackRollMod = 0
         end
 
         local tempRollBonus = (FS4.State.data.tempRollBonusByColor and tonumber(FS4.State.data.tempRollBonusByColor[rollerColor])) or 0
@@ -1361,6 +1357,91 @@ do
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
+    -- Acerto: o jogador causa o dano de combate dele no alvo
+    local function playerStrikes(c, attackerColor, finalVal, rollNeeded, isFirstRollOfTurn)
+        local baseAtk, atkBonus, atkSources = getPlayerAttack(attackerColor, isFirstRollOfTurn)
+        local playerAtk, dmgNotes = FS4.TreasuresExtra.modifyCombatDamageDealt(attackerColor, finalVal, baseAtk)
+        local extraDmgNote = (atkBonus ~= 0)
+            and (" [" .. (atkBonus > 0 and "+" or "") .. tostring(atkBonus) .. " ATK: " .. table.concat(atkSources, ", ") .. "]") or ""
+        if #dmgNotes > 0 then extraDmgNote = extraDmgNote .. " [" .. table.concat(dmgNotes, ", ") .. "]" end
+
+        if c.targetColor then return hitPlayer(c, attackerColor, playerAtk, finalVal, rollNeeded, extraDmgNote) end
+        Combat.hitMonster({ slotId = c.slotId, itemGuid = c.itemGuid, amount = playerAtk, color = attackerColor, name = c.monsterName,
+            combat = { roll = finalVal, needed = rollNeeded, note = extraDmgNote } })
+    end
+
+    -- Erro: o alvo causa o dano de combate dele no jogador (respeitando Peso Morto em 1, Campeoes Sombrios e escudos)
+    local function targetStrikes(c, attackerColor, finalVal, rollNeeded, isHelper)
+        local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
+        local monsterAtk, immuneBy = FS4.TreasuresExtra.modifyCombatDamageTaken(attackerColor, finalVal, effectiveMonsterAtk(c, finalVal))
+        -- Hornfel: o dano de combate no jogador ativo e prevenido antes de qualquer escudo
+        local redirected = not isHelper and monsterAtk > 0 and FS4.MonstersExtra.redirectsDamage(c)
+        if redirected then monsterAtk = 0 end
+        local rawMonsterAtk = monsterAtk
+        if monsterAtk > 0 and FS4.CardEngine and FS4.CardEngine.consumeDamagePrevention then
+            monsterAtk = FS4.CardEngine.consumeDamagePrevention(attackerColor, monsterAtk, tostring(c.monsterName))
+        end
+        local vidaCounter = FS4.TableAPI.getPlayerCounter(attackerColor, "Vida")
+        local ok, res = false, nil
+        if FS4.TableAPI.isValid(vidaCounter) and monsterAtk > 0 then
+            ok, res = pcall(FS4.PlayerFights.withKiller, c.targetColor, function()
+                return vidaCounter.call("FS4_causarDanoJogador", { dano = monsterAtk })
+            end)
+        end
+
+        if ok and type(res) == "table" and res.ok then
+            FS4.Notifier.notify({
+                category = "MORTE",
+                title = "ERRO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+) • " .. attackerLabel .. " -" .. tostring(monsterAtk) .. " Vida",
+                reason = "Motivo: " .. tostring(c.monsterName) .. " contra-atacou " .. attackerLabel ..
+                         " (Vida: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
+                color = attackerColor
+            })
+
+            if res.morreu and not isHelper then
+                Combat.endCombat("Jogador derrotado em combate", true)
+            else
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+            if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
+                FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
+            end
+            if c.targetColor then
+                FS4.Treasures.onDamageDealt(c.targetColor, monsterAtk)
+                FS4.TreasuresExtra.onCombatDamageDealt(c.targetColor, nil, attackerColor)
+            end
+            if c.monsterGuid then
+                FS4.MonsterEffects.onDamageDealt({ guid = c.monsterGuid, name = c.monsterName, amount = monsterAtk, roll = finalVal, victim = attackerColor, toAttacker = not isHelper })
+            end
+        elseif rawMonsterAtk > 0 and monsterAtk == 0 then
+            FS4.Notifier.notify({
+                category = "TRIGGER",
+                title = "ERRO (" .. tostring(finalVal) .. ") • Dano prevenido em " .. attackerLabel .. "!",
+                reason = "Motivo: Escudo de prevencao absorveu todo o dano (" .. tostring(rawMonsterAtk) .. ") de " .. tostring(c.monsterName) .. ".",
+                color = attackerColor
+            })
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        end
+
+        if redirected then
+            FS4.MonstersExtra.damageRandomPlayer(c.monsterName, 1, "o dano de combate no jogador ativo foi prevenido.")
+        elseif rawMonsterAtk == 0 then
+            FS4.Notifier.notify({
+                category = "MONSTRO",
+                title = "ERRO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+) • sem dano",
+                reason = immuneBy and ("Motivo: " .. immuneBy .. " evita o dano de combate em rolagens de " .. tostring(finalVal) .. ".")
+                         or ("Motivo: " .. tostring(c.monsterName) .. " nao causa dano neste ataque (ATK 0)."),
+                color = attackerColor
+            })
+        end
+
+        -- Triggers ao errar rolagem de ataque (ex: Tenia, Olho Rosa em rolagem 1!)
+        if FS4.CardEngine and FS4.CardEngine.onMissedAttackRoll then
+            FS4.CardEngine.onMissedAttackRoll(attackerColor, finalVal, c, monsterAtk > 0)
+        end
+        if c.monsterGuid and not isHelper then FS4.MonsterEffects.run("onAttackMissed", { guid = c.monsterGuid, name = c.monsterName, roll = finalVal }) end
+    end
+
     -- attackerColor = quem fez ESTA jogada (o jogador ativo ou alguem que ataca junto)
     resolveAttackRoll = function(c, stackItem, finalVal, attackerColor, isHelper)
         -- "Jogada de ataque do turno" e a do jogador ativo; a de quem ataca junto nao entra na conta
@@ -1427,113 +1508,19 @@ do
             or (mGuid == "c5df93" and (finalVal == 4 or finalVal == 5))
             or (mGuid == "411ed6" and finalVal ~= 2)
         if FS4.MonstersExtra.dodgesAttackRoll(c) then immuneHit = true end
-        local forcedHit = not isHelper and mGuid == "41445c" and finalVal == 1
 
-        local isHit = finalVal >= rollNeeded or forcedHit
-        if isHit and not immuneHit then
-            -- ACERTOU O MONSTRO!
-            local baseAtk, atkBonus, atkSources = getPlayerAttack(attackerColor, isFirstRollOfTurn)
-            local playerAtk, dmgNotes = FS4.TreasuresExtra.modifyCombatDamageDealt(attackerColor, finalVal, baseAtk)
-            local extraDmgNote = (atkBonus ~= 0)
-                and (" [" .. (atkBonus > 0 and "+" or "") .. tostring(atkBonus) .. " ATK: " .. table.concat(atkSources, ", ") .. "]") or ""
-            if #dmgNotes > 0 then extraDmgNote = extraDmgNote .. " [" .. table.concat(dmgNotes, ", ") .. "]" end
-
-            if c.targetColor then return hitPlayer(c, attackerColor, playerAtk, finalVal, rollNeeded, extraDmgNote) end
-            Combat.hitMonster({ slotId = c.slotId, itemGuid = c.itemGuid, amount = playerAtk, color = attackerColor, name = c.monsterName,
-                combat = { roll = finalVal, needed = rollNeeded, note = extraDmgNote } })
-        elseif isHit then
+        local isHit = finalVal >= rollNeeded
+        if isHit and immuneHit then
             FS4.Notifier.notify({
                 category = "MONSTRO",
                 title = tostring(c.monsterName) .. " IMUNE na rolagem " .. tostring(finalVal) .. "!",
                 reason = "Motivo: Habilidade passiva de " .. tostring(c.monsterName) .. " impede dano nesta rolagem.",
                 color = attackerColor
             })
-        else
-            -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando Peso Morto em 1, Campeoes Sombrios, Monstros especiais e Escudo!)
-            local monsterAtk, immuneBy = FS4.TreasuresExtra.modifyCombatDamageTaken(attackerColor, finalVal, effectiveMonsterAtk(c, finalVal))
-            -- Hornfel: o dano de combate no jogador ativo e prevenido antes de qualquer escudo
-            local redirected = not isHelper and monsterAtk > 0 and FS4.MonstersExtra.redirectsDamage(c)
-            if redirected then monsterAtk = 0 end
-            local rawMonsterAtk = monsterAtk
-            if monsterAtk > 0 and FS4.CardEngine and FS4.CardEngine.consumeDamagePrevention then
-                monsterAtk = FS4.CardEngine.consumeDamagePrevention(attackerColor, monsterAtk, tostring(c.monsterName))
-            end
-            local vidaCounter = FS4.TableAPI.getPlayerCounter(attackerColor, "Vida")
-            local ok, res = false, nil
-            if FS4.TableAPI.isValid(vidaCounter) and monsterAtk > 0 then
-                ok, res = pcall(FS4.PlayerFights.withKiller, c.targetColor, function()
-                    return vidaCounter.call("FS4_causarDanoJogador", { dano = monsterAtk })
-                end)
-            end
-
-            if ok and type(res) == "table" and res.ok then
-                FS4.Notifier.notify({
-                    category = "MORTE",
-                    title = "ERRO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+) • " .. attackerLabel .. " -" .. tostring(monsterAtk) .. " Vida",
-                    reason = "Motivo: " .. tostring(c.monsterName) .. " contra-atacou " .. attackerLabel ..
-                             " (Vida: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
-                    color = attackerColor
-                })
-
-                if res.morreu and not isHelper then
-                    Combat.endCombat("Jogador derrotado em combate", true)
-                else
-                    if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-                end
-                if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
-                    FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
-                end
-                if c.targetColor then
-                    FS4.Treasures.onDamageDealt(c.targetColor, monsterAtk)
-                    FS4.TreasuresExtra.onCombatDamageDealt(c.targetColor, nil, attackerColor)
-                end
-                -- Efeitos do monstro ao causar dano de combate ao jogador (Escolex, O Inchado, Cogumelo, Gordo Encantado, Keeper Encantado, Redondinho, Fantasma Vermelho, Minhoca Redonda)
-                if (mGuid == "f0baa7" or mGuid == "6459f8") and FS4.CardEngine then
-                    FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = 1 }, attackerColor, c.monsterName)
-                elseif (mGuid == "91d04a" or (mGuid == "dc87c4" and not isHelper)) and FS4.CardEngine then
-                    -- O Inchado: cada jogador nao ativo
-                    for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
-                        if pColor ~= c.attackerColor then
-                            FS4.CardEngine.dealNonCombatDamageToPlayer(pColor, 1, c.monsterName)
-                        end
-                    end
-                elseif mGuid == "54ac5a" and FS4.CardEngine then
-                    FS4.CardEngine.executeEffect({ kind = "loseCoins", amount = 2 }, attackerColor, c.monsterName)
-                elseif mGuid == "096f51" and FS4.CardEngine then
-                    FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, attackerColor, c.monsterName)
-                elseif mGuid == "e9b551" and FS4.CardEngine then
-                    FS4.CardEngine.openTargetPicker(c.attackerColor, c.monsterName .. " — 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseOtherPlayer")
-                elseif mGuid == "2bea83" then
-                    FS4.State.data.tempRollBonusByColor = FS4.State.data.tempRollBonusByColor or {}
-                    FS4.State.data.tempRollBonusByColor[c.attackerColor] = (tonumber(FS4.State.data.tempRollBonusByColor[c.attackerColor]) or 0) + 1
-                end
-            elseif rawMonsterAtk > 0 and monsterAtk == 0 then
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "ERRO (" .. tostring(finalVal) .. ") • Dano prevenido em " .. attackerLabel .. "!",
-                    reason = "Motivo: Escudo de prevencao absorveu todo o dano (" .. tostring(rawMonsterAtk) .. ") de " .. tostring(c.monsterName) .. ".",
-                    color = attackerColor
-                })
-                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-            end
-
-            if redirected then
-                FS4.MonstersExtra.damageRandomPlayer(c.monsterName, 1)
-            elseif rawMonsterAtk == 0 then
-                FS4.Notifier.notify({
-                    category = "MONSTRO",
-                    title = "ERRO (" .. tostring(finalVal) .. " vs " .. tostring(rollNeeded) .. "+) • sem dano",
-                    reason = immuneBy and ("Motivo: " .. immuneBy .. " evita o dano de combate em rolagens de " .. tostring(finalVal) .. ".")
-                             or ("Motivo: " .. tostring(c.monsterName) .. " nao causa dano neste ataque (ATK 0)."),
-                    color = attackerColor
-                })
-            end
-
-            -- Triggers ao errar rolagem de ataque (ex: Tenia, Olho Rosa em rolagem 1!)
-            if FS4.CardEngine and FS4.CardEngine.onMissedAttackRoll then
-                FS4.CardEngine.onMissedAttackRoll(attackerColor, finalVal, c, monsterAtk > 0)
-            end
+        elseif isHit or (not isHelper and FS4.MonstersExtra.isAlsoHitOn(mGuid, finalVal)) then
+            playerStrikes(c, attackerColor, finalVal, rollNeeded, isFirstRollOfTurn)
         end
+        if not isHit then targetStrikes(c, attackerColor, finalVal, rollNeeded, isHelper) end
 
         -- Cocozinhos: depois do dano da 2a jogada de ataque do turno, o ataque e cancelado
         if not isHelper and FS4.State.data.attackRollsThisTurn == 2 and FS4.MonstersExtra.cancelsSecondRoll(mGuid)
@@ -1545,9 +1532,9 @@ do
     end
 
     -- Acha o monstro no banco pelo GUID; copias coladas na mesa ganham GUID novo, entao tenta pelo nome
-    local function findMonsterEntry(guid, combatGuid, name)
+    local function findMonsterEntry(guid, name)
         local db = FS4.CardsDB or {}
-        local entry = (guid and db[guid]) or (combatGuid and db[combatGuid])
+        local entry = guid and db[guid]
         if entry then return entry end
         for _, e in pairs(db) do
             if e.tipo == "MONSTRO" and e.nome == name then return e end
@@ -1558,25 +1545,23 @@ do
     -- ------------------------------------------------------------------------
     -- MONSTRO DERROTADO: ALMA/DESCARTE + RECOMPENSAS + REPOSICAO DO SLOT
     -- ------------------------------------------------------------------------
-    -- "O jogador que o matou" (Preguica, Negro Ossudo): quem deu o golpe, mesmo atacando junto. A recompensa nao entra
-    local PUNISHES_KILLER = { ["9604ef"] = true, ["8e9ce3"] = true }
-    local PUNISHMENTS = { discardAllHand = true, damageSelf = true }
-
-    -- killerColor = quem deu o golpe final (nil = quem ataca)
-    function Combat.handleMonsterDefeated(combatData, monsterGuid, stats, killerColor)
+    -- killerColor = quem deu o golpe final (nil = quem ataca); attackRoll = a jogada de ataque cujo dano matou
+    -- false = o monstro evitou a morte
+    function Combat.handleMonsterDefeated(combatData, monsterGuid, stats, killerColor, attackRoll)
         local slotId = combatData.slotId
         local attackerColor = combatData.attackerColor
+        monsterGuid = monsterGuid or combatData.monsterGuid
         killerColor = FS4.Config.isValidPlayerColor(killerColor) and killerColor or attackerColor
-        local attackerLabel = FS4.Config.getPlayerLabel(killerColor)
         local monsterName = combatData.monsterName or ("Monstro (Slot " .. tostring(slotId) .. ")")
         local slot = FS4.Config.MONSTER_SLOTS[slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
         -- Livro de regras: recompensa (passo 3) e alma (passo 5) sao do jogador ativo, nao importa quem matou.
         -- Ultra Greed muda so a recompensa
         local soulWinner = FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) and FS4.State.data.activeColor or killerColor
-        local winner = FS4.MonstersExtra.killerGetsRewards(monsterGuid or combatData.monsterGuid) and killerColor or soulWinner
+        local winner = FS4.MonstersExtra.killerGetsRewards(monsterGuid) and killerColor or soulWinner
 
-        if (monsterGuid or combatData.monsterGuid) == HEADLESS_GUID then
+        if FS4.MonstersExtra.replacesDeath(monsterGuid, slotId, stats) then return false end
+        if monsterGuid == HEADLESS_GUID then
             local d = FS4.State.data
             if not d.headlessRevived and FS4.TableAPI.isValid(counter) then
                 d.headlessRevived = true
@@ -1597,7 +1582,7 @@ do
         end
 
         FS4.State.data.monsterDiedThisTurn = true
-        FS4.MonstersExtra.onMonsterDying(monsterGuid or combatData.monsterGuid)
+        FS4.MonstersExtra.onMonsterDying(monsterGuid)
         local fight = Combat.getCurrent()
         local rivals = fight.active and fight.slotId == slotId and fight.rivals or nil
         -- So encerra a luta se o monstro morto era o que estava sendo atacado
@@ -1616,43 +1601,13 @@ do
             end, 0.35)
         end
 
-        local dbEntry = findMonsterEntry(monsterGuid, combatData.monsterGuid, monsterName)
-        if dbEntry and type(dbEntry.recompensas) == "table" and (
-            (dbEntry.recompensas.moedas or 0) > 0
-            or (dbEntry.recompensas.loots or 0) > 0
-            or (dbEntry.recompensas.tesouros or 0) > 0
-        ) then
-            Combat.payRewards(winner, dbEntry.recompensas, monsterName)
-            -- Fecha o painel de um monstro anterior que ja foi coletado e ficou aberto
-            local old = FS4.State.data.pendingReward
-            if type(old) == "table" and old.claimed then FS4.State.data.pendingReward = nil end
-        else
-            FS4.State.data.pendingReward = {
-                playerColor = winner,
-                monsterName = monsterName,
-                slotId = slotId
-            }
-            FS4.Notifier.notify({
-                category = "MONSTRO",
-                title = monsterName .. " DERROTADO! (" .. attackerLabel .. ")",
-                reason = "Motivo: Monstro chegou a 0 HP. Alma/descarte processados; colete a recompensa especial no painel rapido.",
-                color = attackerColor
-            })
-        end
-
+        local card = findMonsterEntry(monsterGuid, monsterName)
         if FS4.CardEngine and FS4.CardEngine.onMonsterKilled then
             FS4.CardEngine.onMonsterKilled(killerColor, monsterName)
         end
-        -- Efeitos proprios do monstro ao morrer (onMonsterDeath em cards_db.json!)
-        if dbEntry and type(dbEntry.efeitos) == "table" and FS4.CardEngine and FS4.CardEngine.runEffectDef then
-            for _, ef in ipairs(dbEntry.efeitos) do
-                if ef.trigger == "onMonsterDeath" then
-                    local punished = PUNISHES_KILLER[monsterGuid or combatData.monsterGuid] and PUNISHMENTS[ef.kind]
-                    FS4.CardEngine.runEffectDef(ef, punished and killerColor or attackerColor, monsterName)
-                end
-            end
-        end
-        FS4.GroupFights.onMonsterDied(monsterGuid or combatData.monsterGuid, monsterName, winner, rivals, dbEntry)
+        local death = { guid = monsterGuid, name = monsterName, slotId = slotId, card = card, winner = winner, killer = killerColor, roll = attackRoll, died = true }
+        FS4.MonsterDeaths.resolve(death)
+        FS4.GroupFights.onMonsterDied(death, rivals)
         if FS4.Rooms and FS4.Rooms.onMonsterKilled then
             FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
         end

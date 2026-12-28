@@ -52,7 +52,7 @@ local function rola(M, n) M.dado = n M.G.FS4.Combat.rollAttackDie("Blue") M.dado
 local function ataca(M, n) rola(M, n) resolve(M, n) end
 local function salva(M) M.G.onSave() M.G.FS4.State.deserialize(M.G.JSON.decode(M.G.JSON.encode(M.G.FS4.State.serialize()))) M.passar(0.2) end
 local function vira(M) M.G.FS4_UI_EndTurn(M.Player[D(M).activeColor]) M.passar(6) end
-local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo", triggers = true }) end
+local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo" }) end
 local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
 local function escolha(M, c) return D(M).pendingChoices[c or "Blue"] end
 local function mira(M, c) return D(M).pendingTargets[c or "Blue"] end

@@ -282,7 +282,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -782,7 +782,17 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 dano em cada monstro",
+        "kind": "damageAllMonsters",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "09a6f6": {
     "descricao": "No final de seu turno, ponha um ponto nisto.\nPagar: Remova 2 pontos disto: Recarregue cada item que um jogador controla",
@@ -948,9 +958,9 @@
     "descricao": "Cada vez que isso sofre dano de combate, o jogador atacante recebe -1 em sua próxima rolagem de ataque neste turno.",
     "efeitos": [
       {
-        "amount": 1,
+        "amount": -1,
         "desc": "Atacante -1 na proxima rolagem",
-        "kind": "attackerNextRollPenalty",
+        "kind": "nextAttackRollMod",
         "mode": "simple",
         "target": "self",
         "trigger": "onCombatDamageTaken"
@@ -1102,7 +1112,7 @@
         "kind": "gainCoins",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -1236,7 +1246,7 @@
       {
         "amount": 1,
         "desc": "+1 ataque no deck de monstros",
-        "kind": "extraAttack",
+        "kind": "mayAttackDeck",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -1288,7 +1298,7 @@
         "desc": "Recarregue cada item que possui",
         "kind": "rechargeAll",
         "mode": "simple",
-        "target": "self",
+        "target": "activePlayer",
         "trigger": "onMonsterDeath"
       }
     ],
@@ -1407,7 +1417,17 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 2
+    "vida": 2,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cura 1 ao causar dano",
+        "kind": "healThisMonster",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "1309d2": {
     "descricao": "Cada vez que você sofrer dano, ganhe 1c",
@@ -1584,7 +1604,7 @@
         "kind": "monsterTempAtkPlus",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -1851,8 +1871,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "+1 ataque no deck de monstros",
-        "kind": "extraAttack",
+        "desc": "+1 ataque obrigatorio no deck de monstros",
+        "kind": "mustAttackDeck",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -2435,7 +2455,7 @@
         "kind": "gainCoins",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -2744,7 +2764,17 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 1
+    "vida": 1,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "+1 na proxima jogada de ataque neste turno",
+        "kind": "nextAttackRollMod",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "2c574e": {
     "descricao": "Ganha +1 de vida",
@@ -4246,7 +4276,7 @@
         "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -4643,7 +4673,7 @@
         "kind": "dealDamage",
         "mode": "simple",
         "target": "otherPlayers",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       },
       {
         "amount": 1,
@@ -4651,7 +4681,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -4762,7 +4792,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -5044,7 +5074,7 @@
         "kind": "monsterTempAtkPlus",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -5140,7 +5170,7 @@
         "kind": "dealDamage",
         "mode": "simple",
         "target": "otherPlayers",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -5333,11 +5363,11 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Atacante perde 2c ao causar dano",
+        "desc": "Quem causou o dano perde 2c",
         "kind": "loseCoins",
         "mode": "simple",
-        "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "target": "dealer",
+        "trigger": "onDamageTaken"
       },
       {
         "amount": 1,
@@ -5345,7 +5375,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -5372,7 +5402,23 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
+      },
+      {
+        "amount": 2,
+        "desc": "Quem sofreu o dano perde 2c",
+        "kind": "loseCoins",
+        "mode": "simple",
+        "target": "victim",
+        "trigger": "onDamageDealt"
+      },
+      {
+        "amount": 1,
+        "desc": "Outro jogador rola e ganha Xc",
+        "kind": "rollGainCoins",
+        "mode": "simple",
+        "target": "chooseOtherPlayer",
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -5637,7 +5683,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -5705,7 +5751,7 @@
         "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -5856,7 +5902,31 @@
       "ONLY_MULTIPLAYER"
     ],
     "tipo": "MONSTRO",
-    "vida": 5
+    "vida": 5,
+    "efeitos": [
+      {
+        "mode": "rollTable",
+        "trigger": "onDamageDealt",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Monstro II (1-3): 1 dano no jogador a direita",
+            "kind": "dealDamage",
+            "max": 3,
+            "min": 1,
+            "target": "rightPlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Monstro II (4-6): 1 dano no jogador a esquerda",
+            "kind": "dealDamage",
+            "max": 6,
+            "min": 4,
+            "target": "leftPlayer"
+          }
+        ]
+      }
+    ]
   },
   "5b14f1": {
     "descricao": "Role-\n1-2: Ganhe 1 loot\n3-4: Ganhe 2 loot\n5-6: Ganhe 3 loot",
@@ -5975,8 +6045,8 @@
       },
       {
         "amount": 1,
-        "desc": "+1 ataque adicional",
-        "kind": "extraAttack",
+        "desc": "+1 ataque adicional obrigatorio",
+        "kind": "extraMandatoryAttack",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -6046,7 +6116,7 @@
         "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -6358,7 +6428,15 @@
         "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
+      },
+      {
+        "amount": 1,
+        "desc": "Quem sofreu o dano descarta 1 loot",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "victim",
+        "trigger": "onDamageDealt"
       }
     ],
     "enviadaTTS": true,
@@ -6482,7 +6560,7 @@
         "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -6881,12 +6959,42 @@
     "descricao": "Cada vez que isso sofrer dano o jogador ativo rola-\n1-2: Você sofre 1 de dano.\n3-4: O jogador à sua esquerda sofre 1 de dano\n5-6: O jogador à sua direita sofre 1 de dano ROLE- Ganhe Xc +1, onde X é o resultado da rolagem",
     "efeitos": [
       {
+        "mode": "rollTable",
+        "trigger": "onDamageTaken",
+        "rollTable": [
+          {
+            "amount": 1,
+            "desc": "Ameixa Bebe (1-2): 1 dano em voce",
+            "kind": "dealDamage",
+            "max": 2,
+            "min": 1,
+            "target": "self"
+          },
+          {
+            "amount": 1,
+            "desc": "Ameixa Bebe (3-4): 1 dano no jogador a esquerda",
+            "kind": "dealDamage",
+            "max": 4,
+            "min": 3,
+            "target": "leftPlayer"
+          },
+          {
+            "amount": 1,
+            "desc": "Ameixa Bebe (5-6): 1 dano no jogador a direita",
+            "kind": "dealDamage",
+            "max": 6,
+            "min": 5,
+            "target": "rightPlayer"
+          }
+        ]
+      },
+      {
         "amount": 1,
         "desc": "Role d6 e ganhe Xc",
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -6967,11 +7075,11 @@
         "trigger": "onAttackDeclared"
       },
       {
-        "amount": 1,
+        "amount": 3,
         "desc": "Mate ate 3 outros jogadores",
-        "kind": "killPlayer",
+        "kind": "killUpTo",
         "mode": "simple",
-        "target": "chooseOtherPlayer",
+        "target": "self",
         "trigger": "onMonsterDeath"
       }
     ],
@@ -7112,8 +7220,8 @@
       },
       {
         "amount": 1,
-        "desc": "+1 ataque extra",
-        "kind": "extraAttack",
+        "desc": "+1 ataque no deck de monstros",
+        "kind": "mayAttackDeck",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -7297,7 +7405,17 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cura 1 ao causar dano",
+        "kind": "healThisMonster",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "713b35": {
     "descricao": "Ganhe 5c",
@@ -7332,7 +7450,7 @@
         "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -7366,7 +7484,18 @@
       "ONLY_MULTIPLAYER"
     ],
     "tipo": "MONSTRO",
-    "vida": 2
+    "vida": 2,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "O mesmo dano no jogador a direita do ativo",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "rightPlayer",
+        "trigger": "onDamageTaken",
+        "amountExpr": "damage"
+      }
+    ]
   },
   "725374": {
     "almas": 1,
@@ -7375,8 +7504,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "+1 ataque no deck de monstros",
-        "kind": "extraAttack",
+        "desc": "+1 ataque obrigatorio no deck de monstros",
+        "kind": "mustAttackDeck",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -8217,7 +8346,7 @@
         "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       },
       {
         "amount": 2,
@@ -8690,7 +8819,18 @@
       "ONLY_MULTIPLAYER"
     ],
     "tipo": "MONSTRO",
-    "vida": 1
+    "vida": 1,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "O mesmo dano no jogador a esquerda",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "leftPlayer",
+        "trigger": "onAttackerDamaged",
+        "amountExpr": "damage"
+      }
+    ]
   },
   "834919": {
     "descricao": "Rerole novamente um item.\n(destrua esse item e substitua-o pela carta do topo do deck de tesouros.)",
@@ -9006,7 +9146,7 @@
         "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -9215,13 +9355,13 @@
           {
             "amount": 1,
             "desc": "Dingle (5-6): Dingle sofre 1 dano",
-            "kind": "damageCombatMonster",
+            "kind": "damageThisMonster",
             "max": 6,
             "min": 5,
             "target": "self"
           }
         ],
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamagedByActive"
       }
     ],
     "enviadaTTS": true,
@@ -9545,7 +9685,7 @@
         "desc": "1 dano a quem matou",
         "kind": "damageSelf",
         "mode": "simple",
-        "target": "self",
+        "target": "killer",
         "trigger": "onMonsterDeath"
       },
       {
@@ -9554,7 +9694,7 @@
         "kind": "rollGainLoots",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -9700,7 +9840,17 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 4
+    "vida": 4,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 dano em cada jogador nao ativo",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "otherPlayers",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "91e2f0": {
     "descricao": "No final de cada turno, o jogador ativo descarta uma carta de loot.",
@@ -9913,7 +10063,7 @@
         "desc": "Quem matou descarta a mao",
         "kind": "discardAllHand",
         "mode": "simple",
-        "target": "self",
+        "target": "killer",
         "trigger": "onMonsterDeath"
       }
     ],
@@ -10685,7 +10835,7 @@
         "kind": "tempMonsterRollMod",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -11396,7 +11546,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -11762,7 +11912,7 @@
         "kind": "loseCoins",
         "mode": "simple",
         "target": "allPlayers",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -12369,7 +12519,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -12635,7 +12785,15 @@
         "kind": "drawLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
+      },
+      {
+        "amount": 1,
+        "desc": "Cura 1 quando o atacante erra",
+        "kind": "healThisMonster",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackMissed"
       }
     ],
     "enviadaTTS": true,
@@ -13353,7 +13511,7 @@
         "kind": "gainTreasure",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -13890,7 +14048,17 @@
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
-    "vida": 5
+    "vida": 5,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Cada jogador passa a mao para a esquerda",
+        "kind": "passHandsLeft",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterDeath"
+      }
+    ]
   },
   "cd60a2": {
     "descricao": "Na próxima vez que um jogador iria pegar um loot, ele pilhará do topo do deck de descarte em vez disso",
@@ -14412,7 +14580,7 @@
         "kind": "rollGainCoins",
         "mode": "simple",
         "target": "self",
-        "trigger": "onMonsterDeath"
+        "trigger": "monsterReward"
       }
     ],
     "enviadaTTS": true,
@@ -14553,7 +14721,7 @@
         "kind": "dealDamage",
         "mode": "simple",
         "target": "choosePlayer",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -14658,12 +14826,12 @@
     "descricao": "Cada vez que isso sofrer dano, a próxima jogada de ataque neste turno tem -2",
     "efeitos": [
       {
-        "amount": 2,
+        "amount": -2,
         "desc": "Proxima jogada de ataque tem -2",
-        "kind": "attackerNextRollPenalty",
+        "kind": "nextAttackRollMod",
         "mode": "simple",
         "target": "self",
-        "trigger": "onCombatDamageTaken"
+        "trigger": "onDamageTaken"
       }
     ],
     "enviadaTTS": true,
@@ -15054,7 +15222,17 @@
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 dano em cada outro jogador",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "otherPlayers",
+        "trigger": "onAttackerDamaged"
+      }
+    ]
   },
   "dd19cb": {
     "descricao": "Recarregue um item",
@@ -15953,7 +16131,17 @@
       "REQUIEM"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 dano em outro jogador",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "chooseOtherPlayer",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "ea787b": {
     "descricao": "Coloque a carta do topo de cada deck na pilhas de descarte",
@@ -16331,7 +16519,18 @@
       "ONLY_MULTIPLAYER"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "O mesmo dano no jogador a esquerda do ativo",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "leftPlayer",
+        "trigger": "onDamageTaken",
+        "amountExpr": "damage"
+      }
+    ]
   },
   "efb121": {
     "descricao": "Ao ganhar loot, exceto no estágio de loot, ganhe +1 loot",
@@ -16416,10 +16615,10 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "2 dano em jogador nao ativo",
-        "kind": "dealDamage",
+        "desc": "2 dano em um jogador nao ativo sorteado",
+        "kind": "damageRandomOther",
         "mode": "simple",
-        "target": "chooseOtherPlayer",
+        "target": "self",
         "trigger": "onMonsterDeath"
       }
     ],
@@ -16458,7 +16657,17 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Quem sofreu o dano descarta 1 loot",
+        "kind": "forceDiscardLoot",
+        "mode": "simple",
+        "target": "victim",
+        "trigger": "onDamageDealt"
+      }
+    ]
   },
   "f0cea2": {
     "descricao": "Ganhe 2c",
@@ -17248,11 +17457,11 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Outro jogador recarrega 1 item",
-        "kind": "rechargeChosenItem",
+        "desc": "Outro jogador recarrega 1 item que possui",
+        "kind": "rechargeOwnItem",
         "mode": "simple",
         "target": "chooseOtherPlayer",
-        "trigger": "onMonsterDeath"
+        "trigger": "afterMonsterRewards"
       }
     ],
     "enviadaTTS": true,
@@ -17538,7 +17747,18 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 4
+    "vida": 4,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ferido por um 6: 1 dano no jogador a esquerda do ativo",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "leftPlayer",
+        "trigger": "onDamageTaken",
+        "rollNumber": 6
+      }
+    ]
   },
   "fc7b93": {
     "descricao": "Os jogadores têm +1 de vida.",

@@ -152,14 +152,6 @@ do
             onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "+1 Loot ao derrotar monstro" }
         },
 
-        -- TRIGGERS DE MONSTROS AO SOFRER DANO DE COMBATE
-        ["parabite"] = {
-            onCombatDamageTaken = { kind = "attackerNextRollPenalty", amount = 1, desc = "Cada vez que sofre dano de combate, o atacante recebe -1 na proxima rolagem de ataque neste turno" }
-        },
-        ["mordizita"] = {
-            onCombatDamageTaken = { kind = "attackerNextRollPenalty", amount = 1, desc = "Cada vez que sofre dano de combate, o atacante recebe -1 na proxima rolagem de ataque neste turno" }
-        },
-
         -- TRIGGERS AO MORRER
         ["trapos de lázaro"] = {
             onPlayerDeath = { kind = "gainTreasure", amount = 1, desc = "Trapos de Lazaro: ao morrer, ganha +1 Tesouro gratis!" }
@@ -600,7 +592,9 @@ do
         if not expr or expr == "" or expr == "fixed" then
             return tonumber(effect.amount) or 1
         end
-        if expr == "handCount" then
+        if expr == "damage" then
+            return tonumber(effect.damage) or 0 -- o dano que disparou o efeito (10k_monster_effects.lua)
+        elseif expr == "handCount" then
             return FS4.TableAPI.getHandCount(ownerColor)
         elseif expr == "monsterSlots" then
             return tonumber(FS4.State.data.monsterSlotsCount) or FS4.Config.DEFAULT_MONSTER_SLOTS
@@ -1963,30 +1957,6 @@ do
             })
             return true
 
-        elseif kind == "rollGainCoins" then
-            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
-            local d6 = effect.roll
-            FS4.TableAPI.changeCoins(ownerColor, d6)
-            FS4.Notifier.notify({
-                category = "LOJA",
-                title = cardName .. " (Recomp. d6=" .. tostring(d6) .. "): +" .. tostring(d6) .. "c!",
-                reason = "Motivo: Recompensa variavel de " .. cardName .. " para " .. label .. ".",
-                color = ownerColor
-            })
-            return true
-
-        elseif kind == "rollGainLoots" then
-            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
-            local d6 = effect.roll
-            FS4.TableAPI.drawLootToPlayer(ownerColor, d6)
-            FS4.Notifier.notify({
-                category = "LOOT",
-                title = cardName .. " (Recomp. d6=" .. tostring(d6) .. "): +" .. tostring(d6) .. " Loot!",
-                reason = "Motivo: Recompensa variavel de " .. cardName .. " para " .. label .. ".",
-                color = ownerColor
-            })
-            return true
-
         elseif kind == "greedWipeRichest" then
             local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
             local maxC = -1
@@ -1996,7 +1966,7 @@ do
             end
             local opts = {}
             for _, c in ipairs(players) do
-                if FS4.TableAPI.getCoins(c) == maxC and #opts < 4 then
+                if FS4.TableAPI.getCoins(c) == maxC then
                     table.insert(opts, { label = FS4.Config.getColorName(c) .. " (" .. tostring(maxC) .. "c -> 0c)", kind = "wipeCoinsOfColor", targetColor = c })
                 end
             end
@@ -2018,19 +1988,6 @@ do
                 reason = "Motivo: Evento Ganancia zerou as moedas do jogador mais rico.",
                 color = tc
             })
-            return true
-
-        elseif kind == "monsterTempAtkPlus" then
-            if FS4.Combat and FS4.Combat.isActive() and not FS4.Combat.getCurrent().targetColor then
-                local c = FS4.Combat.getCurrent()
-                c.monsterAtk = (tonumber(c.monsterAtk) or 1) + amount
-                FS4.Notifier.notify({
-                    category = "MONSTRO",
-                    title = cardName .. ": +" .. tostring(amount) .. " ATK (agora " .. tostring(c.monsterAtk) .. ")!",
-                    reason = "Motivo: Efeito ao sofrer dano de " .. cardName .. ".",
-                    color = ownerColor
-                })
-            end
             return true
 
         elseif kind == "reminder" then
@@ -2059,6 +2016,11 @@ do
                 if c ~= ownerColor then table.insert(out, c) end
             end
             return out
+        elseif targetMode == "leftPlayer" then
+            return { FS4.Combat.playersAfter(ownerColor)[1] }
+        elseif targetMode == "rightPlayer" then
+            local others = FS4.Combat.playersAfter(ownerColor)
+            return { others[#others] }
         elseif targetMode == "activePlayer" then
             return { FS4.State.data.activeColor or ownerColor }
         end
@@ -2323,7 +2285,7 @@ do
             local handled = FS4.StarterItems.applyToMonster(eff, m, ownerColor, cardName)
             if handled ~= nil then return handled end
             local dmg = (eff.kind == "killMonster") and 99 or resolveAmount(eff, ownerColor)
-            return FS4.Combat.hitMonster({ slotId = m.slotId, amount = dmg, color = ownerColor, source = cardName, name = m.rawName, triggers = true }) ~= nil
+            return FS4.Combat.hitMonster({ slotId = m.slotId, amount = dmg, color = ownerColor, source = cardName, name = m.rawName }) ~= nil
         elseif targetType == "p" then
             local p = pt.players and pt.players[idx]
             if not p then return false end
@@ -2638,50 +2600,6 @@ do
             end
         end
         return totalBonus, sources
-    end
-
-    function CardEngine.onMonsterCombatDamaged(monsterGuid, monsterName, attackerColor)
-        local dbEntry = monsterGuid and FS4.CardsDB and FS4.CardsDB[monsterGuid] or nil
-        local matched = false
-        if dbEntry and type(dbEntry.efeitos) == "table" then
-            for _, ef in ipairs(dbEntry.efeitos) do
-                if ef.trigger == "onCombatDamageTaken" then
-                    matched = true
-                    if ef.kind == "attackerNextRollPenalty" then
-                        local pen = tonumber(ef.amount) or 1
-                        FS4.State.data.nextAttackRollPenalty = (tonumber(FS4.State.data.nextAttackRollPenalty) or 0) + pen
-                        FS4.Notifier.notify({
-                            category = "TRIGGER",
-                            title = tostring(monsterName) .. ": -" .. tostring(pen) .. " na proxima rolagem!",
-                            reason = "Motivo: " .. tostring(ef.desc or "Efeito ao sofrer dano de combate."),
-                            color = attackerColor
-                        })
-                    else
-                        local own = withGuid(ef, monsterGuid)
-                        own.monsterGuid, own.monsterName = monsterGuid, monsterName
-                        CardEngine.runEffectDef(own, attackerColor, tostring(monsterName))
-                    end
-                end
-            end
-        end
-        if not matched then
-            local rule = BOARD_RULES[normName(monsterName)]
-            if rule and rule.onCombatDamageTaken then
-                local eff = rule.onCombatDamageTaken
-                if eff.kind == "attackerNextRollPenalty" then
-                    local pen = tonumber(eff.amount) or 1
-                    FS4.State.data.nextAttackRollPenalty = (tonumber(FS4.State.data.nextAttackRollPenalty) or 0) + pen
-                    FS4.Notifier.notify({
-                        category = "TRIGGER",
-                        title = tostring(monsterName) .. ": -" .. tostring(pen) .. " na proxima rolagem de ataque!",
-                        reason = "Motivo: " .. tostring(eff.desc or "Efeito do monstro ao sofrer dano de combate."),
-                        color = attackerColor
-                    })
-                else
-                    CardEngine.executeEffect(eff, attackerColor, tostring(monsterName))
-                end
-            end
-        end
     end
 
     function CardEngine.onMonsterKilled(playerColor, monsterName)

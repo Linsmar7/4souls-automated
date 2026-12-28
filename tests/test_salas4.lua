@@ -49,7 +49,7 @@ local function resolve(M, n) local t = topo(M) if not t then error("Pilha vazia"
 local function rola(M, n) M.dado = n M.G.FS4.Combat.rollAttackDie("Blue") M.dado = nil end
 local function salva(M) M.G.onSave() M.G.FS4.State.deserialize(M.G.JSON.decode(M.G.JSON.encode(M.G.FS4.State.serialize()))) end
 local function vira(M) M.G.FS4_UI_EndTurn(M.Player[D(M).activeColor]) M.passar(6) end
-local function mata(M, s, cor) M.G.FS4.Combat.hitMonster({ slotId = s, amount = 99, color = cor or "Blue", source = "teste", name = "alvo", triggers = true }) end
+local function mata(M, s, cor) M.G.FS4.Combat.hitMonster({ slotId = s, amount = 99, color = cor or "Blue", source = "teste", name = "alvo" }) end
 local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
 local function daAlma(M, c, guid, i) local p = M.G.PONTOS[c][i or 17] M.trazer(guid, { p[1], 1.9, p[3] }, 180) M.passar(1) end
 local function escolha(M, c) return D(M).pendingChoices[c or "Blue"] end
@@ -275,7 +275,7 @@ end)
 T("Sem Almas: nao ganha alma de monstro; o monstro vai para o descarte", function(M, FS4)
     daMaldicao(M, "Blue", SEMALMAS) por(M, 1, COM_ALMA, 1) luta(M) rola(M, 6) resolve(M) M.passar(6) eq(almas(M, "Blue"), 0, "alma") eq(info(M, 1).ocupado and info(M, 1).guid ~= COM_ALMA, true, "slot reposto") eq(FS4.TableAPI.withCard(COM_ALMA, "MONSTER", function() end), true, "no descarte")
 end)
-T("Sem Almas: o outro jogador continua ganhando", function(M) daMaldicao(M, "Red", SEMALMAS) por(M, 1, COM_ALMA, 1) mata(M, 1) M.passar(6) eq(almas(M, "Blue"), 1, "Blue") end)
+T("Sem Almas: o outro jogador continua ganhando", function(M) daMaldicao(M, "Red", SEMALMAS) por(M, 1, COM_ALMA2, 1) mata(M, 1) M.passar(6) eq(almas(M, "Blue"), 1, "Blue") end)
 T("Vespera de Todas as Bencaos: ninguem ganha a alma do monstro", function(M) sala(M, "081a9a") por(M, 1, COM_ALMA, 1) mata(M, 1) M.passar(6) eq(almas(M, "Blue"), 0, "Blue") end)
 T("Sem Almas: carta que viraria alma nao vira", function(M, FS4) daMaldicao(M, "Blue", SEMALMAS) M.darItem("Blue", 4, ATIVO1) M.passar(1) FS4.CustomCards.turnCardIntoSoul(ATIVO1, "Blue", "teste") M.passar(2) eq(almas(M, "Blue"), 0, "alma") eq(temNaMesa(M, "Blue", ATIVO1), true, "continua na mesa") end)
 T("Sem Almas: o dono morre e ela vai para o outro jogador", function(M) daMaldicao(M, "Blue", SEMALMAS) daVida(M, "Blue", 1) M.G.FS4.CardEngine.dealNonCombatDamageToPlayer("Blue", 1, "teste") M.passar(3) eq(temNaMesa(M, "Red", SEMALMAS), true, "Red") eq(temNaMesa(M, "Blue", SEMALMAS), false, "Blue") end)

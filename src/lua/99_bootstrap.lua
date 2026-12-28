@@ -382,6 +382,10 @@ do
 
     function concluirDerrotaMonstro(params)
         local ok = false
+        -- Os Cavaleiros abrem um espaco so para eles (Indomavel), em vez de ocupar o do Dogma
+        if type(params) == "table" and type(params.plano) == "table" and params.plano.dogma and params.sucesso and params.origem then
+            params.origem = FS4.MonstersExtra.getHorsemenSpot(params.origem) or params.origem
+        end
         if type(_orig_concluirDerrotaMonstro) == "function" then
             ok = _orig_concluirDerrotaMonstro(params)
         end
@@ -394,7 +398,7 @@ do
                 FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
             end
             if FS4.MonstersExtra and FS4.MonstersExtra.onMonsterKilled then
-                FS4.MonstersExtra.onMonsterKilled(plano.guid or params.guid, plano.cor or FS4.State.data.activeColor)
+                FS4.MonstersExtra.onMonsterKilled(plano.guid or params.guid, plano.cor or FS4.State.data.activeColor, plano.tipo == "alma")
             end
             if plano.tipo == "alma" and plano.cor then
                 local label = FS4.Config.getPlayerLabel(plano.cor)

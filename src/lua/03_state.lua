@@ -24,7 +24,7 @@ do
             mandatoryAttacksRemaining = 0,
             mandatoryAttackReason = nil,
             attackRollsThisTurn = 0,
-            nextAttackRollPenalty = 0,
+            nextAttackRollMod = 0,   -- so a proxima jogada de ataque do jogador ativo (Mordizita -1, Minhoca Redonda +1)
             rollsByColorThisTurn = {},
             blackHeartMark = {},
             monsterRollModByColor = {},
@@ -33,14 +33,16 @@ do
             monsterAtkModByGuid = {},
             monsterSearches = {},    -- procuras no baralho de monstros esperando escolha (Espreitador, Mestre da Chuva)
             mustAttackDeck = 0,      -- ataques obrigatorios ao topo do baralho (Gaper)
+            mayAttackDeck = 0,       -- ataques adicionais que so valem contra o topo do baralho (Aranha Grande)
             -- Cartas com varios jogadores na luta (11d_group_fights.lua)
             askSeq = 0,              -- numera as perguntas, para uma janela velha nao responder uma nova
             scourgeVotes = {},       -- danos em O Acoite esperando votacao; a primeira e a que esta aberta
             attackRedirect = nil,    -- ataque declarado esperando o dono da Sobra de Olho da Mamae
             absentOwnerTurn = 0,     -- turno em que o dono da Sobra de Olho nao estava sentado para responder
             rivals = {},             -- quem ataca junto no proximo ataque (Rivalidade Entre Irmaos)
+            beastRolls = nil,        -- [color] = resultado: rolagens de A Fera! que ja sairam
             deathBonuses = {},       -- { guid, color }: 1 tesouro se o monstro morrer neste turno (Irmas Vis)
-            forcedMonsterAttacked = false, -- Krampus ja foi atacado neste turno
+            forcedAttacked = {},     -- [guid] = true: monstro que deve ser atacado todo turno e ja foi (Krampus, Os Cavaleiros)
             -- Jogador ataca jogador (11e_player_fights.lua)
             duelSources = {},        -- efeitos que permitem atacar jogadores, na ordem em que entraram em jogo
             mustAttackPlayers = {},  -- cores com um ataque adicional obrigatorio (evento Luxuria de Sangue!)
@@ -200,7 +202,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "reduceNextDamage", "hatShield", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "forcedAttacked", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "reduceNextDamage", "hatShield", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         for k, fields in pairs({ treasureKeep = { "balls", "crystal", "telepathy" }, treasureTurn = { "blank", "candles", "lastRolls", "monsterShield", "granted" } }) do
@@ -281,7 +283,7 @@ do
         State.data.mustAttackGuids = nil
         State.data.bossRushOpen = nil
         State.data.attackRollsThisTurn = 0
-        State.data.nextAttackRollPenalty = 0
+        State.data.nextAttackRollMod = 0
         State.data.rollsByColorThisTurn = {}
         State.data.blackHeartMark = {}
         State.data.monsterRollModByColor = {}
@@ -289,11 +291,13 @@ do
         State.data.monsterRollModAll = 0
         State.data.monsterAtkModByGuid = {}
         State.data.mustAttackDeck = 0
+        State.data.mayAttackDeck = 0
         State.data.scourgeVotes = {}
         State.data.attackRedirect = nil
         State.data.rivals = {}
         State.data.deathBonuses = {}
-        State.data.forcedMonsterAttacked = false
+        State.data.beastRolls = nil
+        State.data.forcedAttacked = {}
         State.data.mustAttackPlayers = {}
         State.data.bloodlustTargets = {}
         State.data.bloodlustPicks = {}
