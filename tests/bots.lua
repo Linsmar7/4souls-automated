@@ -32,6 +32,9 @@ local LOOTS = ARGS[5] == "loots" and { "004a27", "01700c", "023ffc", "03f9eb", "
     "8e088d", "8ff53f", "92f3dd", "9bf3bd", "9c0403", "9c171e", "9dcf56", "a0caea", "a1c887", "a50474", "a8f306", "a9801f", "b6535a", "b81489", "b8a42f", "bb75c6",
     "c4d22a", "c4f47a", "c68ee3", "c95391", "cc3472", "ccbb2b", "cebd49", "d31c42", "d37f86", "d3dd21", "d4873e", "d50cd2", "d70b39", "dae66c", "db0835", "debc2d",
     "e037a9", "e53888", "e638e6", "ead2d0", "efb121", "f2b378", "f4e55a", "f72dbb", "f7aa68", "0792fd", "4ff95c", "3e5afa", "1309d2" }
+-- "tesouros": os 208 tesouros da etapa 8c se revezam entre os jogadores (5 para cada um), que os usam mais, tambem em resposta
+local TESOUROS = ARGS[5] == "tesouros" and {}
+local USOS_TESOUROS = { "treasureDice", "rechargeItems", "rechargeItemPick", "rechargeOtherItem", "rechargeOtherOwnItem", "mayRechargeItem", "mayRechargeOwnItems", "killTarget", "killMonsterAt", "bibleKill", "pandoraRoll", "chaosMonster", "chaosItem", "destroyInPlay", "chaosSoul", "chaosSoulPick", "shovelMonster", "shovelPick", "flushMonsters", "flushTreasures", "mustDiscardShopItem", "discardShopCard", "lootTwoTopOne", "theChestSoul", "admirerAsk", "admirerGive", "reduceNextDamage", "hatShield", "jarSpend", "rerollAllOf", "manualAsk", "manualPick", "decoyAsk", "decoyPick", "undefinedAsk", "undefinedPick", "mayDiscardShopItem", "mayDiscardShopPick", "friendBall", "friendBallCatch", "friendBallDrop", "clickerAsk", "clickerPick", "crystalPick", "candlePick", "eternalD6", "rollReaction", "magicSkinStart", "magicSkinRoll", "rechargeOwnCharacter", "stealPlayerItem", "stealPlayerItemPick", "contractPick", "contractDestroy", "donatePick", "donateTo", "donateDone", "mayRechargeSelf", "roboSpider", "hurtRoller", "hurtRollerNow", "rerollRollerItem", "rerollRollerPick", "mayLootThenDiscard", "mayPlaceTopMonster", "hourglass", "hourglassPick", "fingerSwap", "fingerMine", "fingerDone", "cookieStart", "cookieItem", "cookieAdd", "toothPick", "toothDestroy", "restock", "restockPick", "goatHead", "goatDiscard", "goatDone", "shadowPick", "shadowDestroy" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -174,8 +177,10 @@ local function partida(semente)
                 return true
             end
             local pd = d.pendingDeaths[c]
-            if pd then
-                if not pd.destroyedItem and #pd.items > 0 then anota(c .. " morto: destroi item") G.FS4_UI_DeathDestroyItem(pessoa(c), nil, "fs4_death_item_" .. c .. "_" .. r(1, math.min(4, #pd.items)))
+            -- Sombra: quem escolhe o item e outro jogador; o morto paga o loot e espera
+            local espera = pd and FS4.Treasures.isShadowChoosing(c)
+            if pd and not (espera and (pd.discardedLoot or #pd.loots == 0)) then
+                if not pd.destroyedItem and #pd.items > 0 and not espera then anota(c .. " morto: destroi item") G.FS4_UI_DeathDestroyItem(pessoa(c), nil, "fs4_death_item_" .. c .. "_" .. r(1, math.min(4, #pd.items)))
                 elseif not pd.discardedLoot and #pd.loots > 0 then anota(c .. " morto: descarta loot") G.FS4_UI_DeathDiscardLoot(pessoa(c), nil, "fs4_death_loot_" .. c .. "_" .. r(1, math.min(4, #pd.loots)))
                 else anota(c .. " morto: encerra") G.FS4_UI_DeathEndTurn(pessoa(c), nil, "x_" .. c) end
                 return true
@@ -215,8 +220,8 @@ local function partida(semente)
     end
 
     local usos = {} -- modo itens: quantas vezes cada tipo de efeito novo agiu
-    if ITENS7 or INICIAIS or LOOTS then
-        for _, nome in ipairs(LOOTS and { "lootLikeHand", "cancelItemOrLoot", "cancelLoot", "rerollRollId", "magicianNumber", "foolEndTurn", "blackHeartProtect", "strengthBuff", "placeTopMonsterAt",
+    if ITENS7 or INICIAIS or LOOTS or TESOUROS then
+        for _, nome in ipairs(TESOUROS and USOS_TESOUROS or LOOTS and { "lootLikeHand", "cancelItemOrLoot", "cancelLoot", "rerollRollId", "magicianNumber", "foolEndTurn", "blackHeartProtect", "strengthBuff", "placeTopMonsterAt",
             "discardSlotCard", "ehwazReplaceMonsters", "emergencyContact", "revivePlace", "rerollItemGuid", "copyTapAbilityOf", "devilDestroyOwnThenSteal", "devilStealPick", "destroySoulGuid", "lostSoul",
             "freeFirstShopBuyThisTurn", "goldenKey", "theSunExtraTurn", "setGoldTrinketTarget", "numberMarkerApply", "giveCardToLeftPlayer", "putHandCardTopLoot", "discardDownToCard" } or INICIAIS and { "discardPick", "lootThenDiscard", "preventNextDamage", "abyssPick", "markedDieHit", "stealFromShopPick", "glitchCopy", "bookShareLoot", "gello",
             "cancelOwnAttack", "cancelStackItem", "classicRollPick", "classicChooser", "hauntDie", "millDeckPick", "raiseDiscardPick", "vireDeath", "linkedSouls", "mantleProtect", "rechargeCharacter",
@@ -232,7 +237,7 @@ local function partida(semente)
         local d, c = D(), D().activeColor
         if janelas() then return end
         -- Modo iniciais: qualquer jogador usa personagem e itens iniciais em resposta, com a Pilha ou a luta aberta
-        if INICIAIS and (FS4.Stack.count() > 0 or FS4.Combat.isActive()) and FS4.Stack.count() < 6 and r(1, 4) == 1 then
+        if (INICIAIS or TESOUROS) and (FS4.Stack.count() > 0 or FS4.Combat.isActive()) and FS4.Stack.count() < 6 and r(1, 4) == 1 then
             local quem = escolhe(jog)
             local x = cartaNo(quem, ({ 1, 9, 10, 11, 12 })[r(1, 5)])
             if x and x.tag == "Card" then
@@ -273,7 +278,7 @@ local function partida(semente)
         end
         acoes = acoes + 1
         local dado = r(1, 10)
-        if (ITENS7 or INICIAIS) and r(1, 2) == 1 then dado = 4 end
+        if (ITENS7 or INICIAIS or TESOUROS) and r(1, 2) == 1 then dado = 4 end
         if LOOTS and r(1, 2) == 1 and FS4.TableAPI.getHandCount(c) < 14 then
             daLoot(c)
             d.lootPlaysRemaining = math.max(d.lootPlaysRemaining, 1)
@@ -295,7 +300,7 @@ local function partida(semente)
             if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = LOOTS and r(1, 3) > 1 and mao[#mao] or escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
         elseif dado <= 5 then
             local i = r(1, 14)
-            if ITENS7 and r(1, 3) > 1 then i = r(9, 13) elseif INICIAIS and r(1, 4) > 1 then i = ({ 1, 2, 9, 10, 11, 12 })[r(1, 6)] end
+            if (ITENS7 or TESOUROS) and r(1, 3) > 1 then i = r(9, 13) elseif INICIAIS and r(1, 4) > 1 then i = ({ 1, 2, 9, 10, 11, 12 })[r(1, 6)] end
             local x = cartaNo(c, i)
             if x and x.tag == "Card" then
                 local paga = nil
@@ -372,6 +377,18 @@ local function partida(semente)
         D().lootPlaysRemaining = 1 -- os loots que ficam na mesa (Moeda Falsificada...) contaram como jogados
         M.passar(3)
     end
+    if TESOUROS then
+        if not TESOUROS[1] then
+            for g, carta in G.pairs(FS4.CardsDB) do if carta.tipo == "TESOURO" then table.insert(TESOUROS, g) end end
+            table.sort(TESOUROS)
+        end
+        for i = 1, NJOG * 5 do
+            local g = TESOUROS[((semente - 1) * 21 + i - 1) % #TESOUROS + 1]
+            if not (M.obj(g) and FS4.CardButtons.findCardOwner(M.obj(g))) then M.darItem(jog[i % #jog + 1], 9 + math.floor((i - 1) / NJOG), g) end
+        end
+        for _, c in ipairs(jog) do FS4.TableAPI.changeCoins(c, 8, true, true) end
+        M.passar(3)
+    end
     if INICIAIS then
         local function tira(c, i) local x = cartaNo(c, i) if x then x.setPosition({ 70 + i * 4, 2, 60 }) M.passar(1) end end
         for i, c in ipairs(jog) do
@@ -386,7 +403,7 @@ local function partida(semente)
         M.passar(3)
     end
     if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
-    for _, c in ipairs(jog) do if not GRUPO and not ITENS7 and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
+    for _, c in ipairs(jog) do if not GRUPO and not ITENS7 and not TESOUROS and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
     conferir()
 
     local parado, ultimo, passos = 0, "", 0
@@ -450,7 +467,7 @@ for s = PRIMEIRA, ULTIMA do
     end
 end
 for regra, sementes in pairs(regras) do print("RESUMO: " .. regra .. " -> " .. #sementes .. " partida(s), sementes " .. table.concat(sementes, " ")) end
-if ITENS7 or INICIAIS or LOOTS then
+if ITENS7 or INICIAIS or LOOTS or TESOUROS then
     local t = {}
     for k, n in pairs(usosTotal) do t[#t + 1] = k .. " " .. n end
     table.sort(t)

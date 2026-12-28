@@ -792,12 +792,12 @@ end
 
 function FS4_UI_DeathEndTurn(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
-    if color then FS4.Combat.closeDeathAssistant(color, true) end
+    if color and not FS4.Treasures.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, true) end
 end
 
 function FS4_UI_DeathClose(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
-    if color then FS4.Combat.closeDeathAssistant(color, false) end
+    if color and not FS4.Treasures.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, false) end
 end
 
 -- Draft de 3 Personagens Aleatorios (individual por cor!)

@@ -1993,10 +1993,7 @@ do
     -- byShadow = a escolha veio do dono de Sombra (838851)
     function Combat.destroyItemForDeath(playerColor, index, byShadow)
         local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[playerColor]
-        if not byShadow and FS4.Treasures.isShadowChoosing(playerColor) then
-            FS4.Notifier.warnPlayer(playerColor, "Sombra escolhe o item", FS4.Config.getPlayerLabel(pd.shadow) .. " decide qual item voce destroi.")
-            return false
-        end
+        if not byShadow and FS4.Treasures.waitsForShadow(playerColor) then return false end
         if not pd or not pd.items or not pd.items[index] or pd.itemPaid then return false end -- clique duplo: a pena e uma so
         local target = pd.items[index]
         if pd.giveTo and not FS4.CardEngine.hasBoardGuid(playerColor, target.guid) then

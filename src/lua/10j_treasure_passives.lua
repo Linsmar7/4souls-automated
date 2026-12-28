@@ -521,6 +521,13 @@ do
         return false
     end
 
+    -- true (com aviso) = o morto nao pode escolher o item nem fechar o painel antes do dono de Sombra
+    function Treasures.waitsForShadow(victim)
+        if not Treasures.isShadowChoosing(victim) then return false end
+        FS4.Notifier.warnPlayer(victim, "Sombra escolhe o item", label(deathOf(victim).shadow) .. " decide qual item voce destroi.")
+        return true
+    end
+
     -- Antes da pena (o painel do morto acabou de abrir)
     function Treasures.onDeath(dead)
         local pd = deathOf(dead)
