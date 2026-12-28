@@ -283,6 +283,10 @@ do
         if not ok then done() end
     end
     Look.takeFromDeck = takeFromDeck
+    Look.deckOrder = deckOrder
+
+    -- Segura as compras deste baralho enquanto um efeito mexe nele (delta +1 segura, -1 solta)
+    function Look.hold(deckKey, delta) busy[deckKey] = math.max(0, (busy[deckKey] or 0) + delta) end
 
     local function runSteps(steps, done)
         local i = 0

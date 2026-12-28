@@ -67,7 +67,7 @@ do
         if FS4.Stack and FS4.Stack.count() > 0 then return "Resolva a Pilha" end
         if FS4.Combat and FS4.Combat.isActive() then return "Role o ataque" end
         if type(d.pendingRoomChoice) == "table" then return "Troque ou mantenha a Sala" end
-        if (tonumber(d.mandatoryAttacksRemaining) or 0) > 0 then return "Ataque obrigatorio!" end
+        if (tonumber(d.mandatoryAttacksRemaining) or 0) > 0 or FS4.Combat.getRequiredTarget() then return "Ataque obrigatorio!" end
         local left = {}
         if (tonumber(d.lootPlaysRemaining) or 0) > 0 then table.insert(left, "jogue Loot") end
         if (tonumber(d.shopBuysRemaining) or 0) > 0 then table.insert(left, "compre") end
@@ -119,7 +119,7 @@ do
             local roomNote = (d.roomsEnabled and d.monsterDiedThisTurn) and "  •  Sala!" or ""
             local atkRem = math.max(0, tonumber(d.attacksRemaining) or 0)
             local atkMax = math.max(1, tonumber(d.attacksMax) or 1)
-            local mandNote = ((tonumber(d.mandatoryAttacksRemaining) or 0) > 0) and " (Obrig.!)" or ""
+            local mandNote = ((tonumber(d.mandatoryAttacksRemaining) or 0) > 0 or FS4.Combat.getRequiredTarget()) and " (Obrig.!)" or ""
             setVal(
                 "fs4_counters_text",
                 "Loot " .. tostring(math.max(0, tonumber(d.lootPlaysRemaining) or 0)) .. "/" .. tostring(d.lootPlaysMax) ..

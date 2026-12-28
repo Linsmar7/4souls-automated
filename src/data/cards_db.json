@@ -2366,6 +2366,15 @@
   },
   "27049c": {
     "descricao": "Revele as cartas do topo do deck de monstros até revelar 2 cartas de chefe. Coloque-os em um ou mais slots de monstros que não estão sendo atacados e o restante em descarte. O jogador ativo deve fazer um ataque adicional em um deles neste turno.",
+    "efeitos": [
+      {
+        "desc": "revela ate 2 chefes; ataque adicional obrigatorio em um deles",
+        "kind": "bossRush",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ],
     "enviadaTTS": true,
     "exp": "FOUR_SOULS",
     "nome": "Rushar o Chefe!",
@@ -6941,41 +6950,36 @@
     "descricao": "Escolha outro jogador. Role-\n1-2: Roube 5c dele.\n3-4: Roube uma carta de loot aleatória dele.\n5: Roube um item não eterno que ele possui.\n6: Roube um alma que ele possui.",
     "efeitos": [
       {
-        "mode": "rollTable",
-        "rollTable": [
+        "desc": "escolha outro jogador e role",
+        "kind": "rollAgainstTarget",
+        "mode": "simple",
+        "table": [
           {
             "amount": 5,
-            "desc": "Traicao (1-2): roube 5c",
             "kind": "stealCoins",
             "max": 2,
-            "min": 1,
-            "target": "chooseOtherPlayer"
+            "min": 1
           },
           {
             "amount": 1,
-            "desc": "Traicao (3-4): roube 1 loot",
             "kind": "stealRandomLoot",
             "max": 4,
-            "min": 3,
-            "target": "chooseOtherPlayer"
+            "min": 3
           },
           {
             "amount": 1,
-            "desc": "Traicao (5): roube 1 item nao-eterno",
-            "kind": "destroyChosenItem",
+            "kind": "stealChosenItem",
             "max": 5,
-            "min": 5,
-            "target": "self"
+            "min": 5
           },
           {
             "amount": 1,
-            "desc": "Traicao (6): roube 1 alma",
-            "kind": "judgementDestroySoul",
+            "kind": "stealChosenSoul",
             "max": 6,
-            "min": 6,
-            "target": "self"
+            "min": 6
           }
         ],
+        "target": "chooseOtherPlayer",
         "trigger": "onResolve"
       }
     ],
@@ -11788,9 +11792,8 @@
             "target": "self"
           },
           {
-            "amount": 1,
-            "desc": "Bau Amaldicoado: item do Guppy / +1 Tesouro",
-            "kind": "gainTreasure",
+            "desc": "procura 1 item do Guppy no baralho de tesouro",
+            "kind": "searchGuppy",
             "max": 6,
             "min": 6,
             "target": "self"
@@ -16957,20 +16960,41 @@
             "desc": "Descartou Demonio da Troca",
             "kind": "reminder",
             "label": "Descartar (nada)",
+            "onClose": true,
             "target": "self"
           },
           {
-            "amount": 2,
-            "desc": "Demonio da Troca (+2 Loot, lembre -1 HP)",
-            "kind": "drawLoot",
-            "label": "Sofra 1 dano -> +2 Loot",
+            "effects": [
+              {
+                "amount": 2,
+                "kind": "drawLoot",
+                "target": "self"
+              },
+              {
+                "amount": 1,
+                "kind": "damageSelf",
+                "target": "self"
+              }
+            ],
+            "kind": "sequence",
+            "label": "2 Loot e sofra 1 de dano",
             "target": "self"
           },
           {
-            "amount": 1,
-            "desc": "Demonio da Troca (+1 Tesouro/Guppy, -2 HP)",
-            "kind": "gainTreasure",
-            "label": "Sofra 2 dano -> Item Guppy",
+            "effects": [
+              {
+                "amount": 2,
+                "kind": "damageSelf",
+                "target": "self"
+              },
+              {
+                "desc": "procura 1 item do Guppy no baralho de tesouro",
+                "kind": "searchGuppy",
+                "target": "self"
+              }
+            ],
+            "kind": "sequence",
+            "label": "Sofra 2 de dano -> item do Guppy",
             "target": "self"
           }
         ],

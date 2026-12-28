@@ -123,6 +123,221 @@ do
         return CardEngine.executeEffect({ kind = "secondHandPick", destColor = dest, page = 0 }, victim, cardName)
     end
 
+    -- ------------------------------------------------------------------------
+    -- EVENTOS DE MONSTRO (Bau Amaldicoado, Demonio da Troca, Traicao!, Rushar o Chefe!)
+    -- ------------------------------------------------------------------------
+    KINDS.sequence = function(effect, color, cardName)
+        for _, ef in ipairs(effect.effects or {}) do CardEngine.runEffectDef(ef, color, cardName) end
+        return true
+    end
+
+    local function shuffleTreasures()
+        local deck = FS4.TableAPI.getDeckObject("TREASURE")
+        if FS4.TableAPI.isValid(deck) and deck.tag == "Deck" then deck.shuffle() end
+    end
+
+    -- Tesouros com a marca do Guppy (a Bola de Pelo e loot e nao fica neste baralho)
+    local GUPPY_ITEMS = { ["33bd1b"] = true, ["79568f"] = true, ["975ef5"] = true, ["c4d942"] = true, ["de9ea1"] = true, ["e2eef2"] = true }
+
+    -- Procura um item do Guppy no baralho de tesouro (quem procura escolhe qual) e embaralha
+    KINDS.searchGuppy = function(_, color, cardName)
+        FS4.TableAPI.ensureDeckAvailable("TREASURE", function()
+            local opts = {}
+            for guid in pairs((FS4.DeckLook.deckOrder("TREASURE"))) do
+                if GUPPY_ITEMS[guid] then
+                    table.insert(opts, { label = "Ganhar: " .. FS4.CardsDB[guid].nome, kind = "gainGuppy", targetGuid = guid, onClose = true })
+                end
+            end
+            if #opts == 0 then
+                shuffleTreasures()
+                say("LOJA", cardName .. ": nenhum item do Guppy no baralho", "O baralho de tesouro foi embaralhado.", color)
+                return
+            end
+            table.sort(opts, function(a, b) return a.label < b.label end)
+            CardEngine.openChoiceModal(color, cardName .. " — Procurar item do Guppy", opts)
+        end)
+        return true
+    end
+
+    KINDS.gainGuppy = function(effect, color, cardName)
+        cardName = cardName:gsub(" — Procurar item do Guppy$", "")
+        FS4.TableAPI.ensureDeckAvailable("TREASURE", function()
+            -- A carta saiu do baralho enquanto a janela estava aberta: procura de novo
+            if not FS4.DeckLook.deckOrder("TREASURE")[effect.targetGuid] then return KINDS.searchGuppy({}, color, cardName) end
+            local slot = FS4.TableAPI.findFreeItemSlot(color)
+            FS4.DeckLook.hold("TREASURE", 1)
+            FS4.DeckLook.takeFromDeck("TREASURE", effect.targetGuid, function(card)
+                card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
+                card.setRotationSmooth(slot.rot, false, false)
+                say("LOJA", FS4.Config.getPlayerLabel(color) .. " ganhou " .. FS4.CardsDB[effect.targetGuid].nome, cardName .. " procurou no baralho de tesouro e embaralhou.", color)
+                FS4.BonusSouls.onTreasureGained(color)
+            end, function()
+                shuffleTreasures()
+                FS4.DeckLook.hold("TREASURE", -1)
+                FS4.HUD.refreshAll()
+            end)
+        end)
+        return true
+    end
+
+    -- Alvo ja escolhido (ownerColor); quem escolheu (casterColor) rola, e a tabela age sobre o alvo
+    KINDS.rollAgainstTarget = function(effect, victim, cardName)
+        local rows = {}
+        for i, row in ipairs(effect.table or {}) do
+            rows[i] = { min = row.min, max = row.max, kind = "applyToTarget", victimColor = victim, effect = row }
+        end
+        return CardEngine.runEffectDef({ mode = "rollTable", rollTable = rows }, effect.casterColor or victim, cardName .. " contra " .. FS4.Config.getColorName(victim))
+    end
+
+    KINDS.applyToTarget = function(effect, color, cardName)
+        return CardEngine.applyEffectToPlayer(color, effect.victimColor, effect.effect, cardName)
+    end
+
+    KINDS.stealChosenItem = function(effect, victim, cardName)
+        local thief, opts = effect.casterColor, {}
+        for _, it in ipairs(FS4.Combat.getDestroyableItems(victim)) do
+            local db = FS4.CardsDB[it.guid]
+            if not db or db.tipo ~= "MALDICAO" then
+                table.insert(opts, { label = "Roubar: " .. it.name, kind = "transferCardGuidToPlayer", targetGuid = it.guid, destColor = thief, onClose = true })
+            end
+        end
+        if #opts == 0 then
+            say("TRIGGER", cardName .. ": " .. FS4.Config.getPlayerLabel(victim) .. " nao tem item para roubar", "So itens nao eternos podem ser roubados.", thief)
+            return true
+        end
+        return CardEngine.openChoiceModal(thief, cardName .. " — Roubar 1 item", opts)
+    end
+
+    -- Almas do jogador, inclusive as que ficaram empilhadas no ultimo espaco
+    local function soulsOf(color)
+        local list = {}
+        for idx = 17, 20 do
+            local pt = PONTOS[color][idx]
+            local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.2)
+            if FS4.TableAPI.isValid(obj) then
+                if obj.tag == "Deck" then
+                    for _, info in ipairs(obj.getObjects()) do
+                        table.insert(list, { guid = info.guid, name = FS4.CardsDB[info.guid] and FS4.CardsDB[info.guid].nome or info.name, pile = obj })
+                    end
+                else
+                    table.insert(list, { guid = obj.getGUID(), name = FS4.TableAPI.getCardDisplayName(obj, "Alma"), card = obj })
+                end
+            end
+        end
+        return list
+    end
+
+    KINDS.stealChosenSoul = function(effect, victim, cardName)
+        local thief, opts = effect.casterColor, {}
+        for _, soul in ipairs(soulsOf(victim)) do
+            table.insert(opts, { label = "Roubar: " .. soul.name, kind = "stealSoulGuid", targetGuid = soul.guid, victimColor = victim, onClose = true })
+        end
+        if #opts == 0 then
+            say("TRIGGER", cardName .. ": " .. FS4.Config.getPlayerLabel(victim) .. " nao tem alma para roubar", "Nenhuma alma na mesa.", thief)
+            return true
+        end
+        if #opts == 1 then return CardEngine.executeEffect(opts[1], thief, cardName) end
+        return CardEngine.openChoiceModal(thief, cardName .. " — Roubar 1 alma", opts)
+    end
+
+    KINDS.stealSoulGuid = function(effect, thief)
+        local reason = "Alma roubada de " .. FS4.Config.getPlayerLabel(effect.victimColor) .. "."
+        for _, soul in ipairs(soulsOf(effect.victimColor)) do
+            if soul.guid == effect.targetGuid then
+                if soul.card then return FS4.BonusSouls.awardCard(soul.card, thief, reason) end
+                local p = soul.pile.getPosition()
+                soul.pile.takeObject({ guid = soul.guid, position = { p.x, p.y + 2, p.z }, smooth = false, callback_function = function(card)
+                    FS4.BonusSouls.awardCard(card, thief, reason)
+                end })
+                return true
+            end
+        end
+        return false
+    end
+
+    -- Rushar o Chefe!: tira do topo tudo o que vier antes do 2o chefe; os chefes esperam no topo do
+    -- baralho ate o jogador escolher os slots (se a partida for salva no meio, nada se perde)
+    local function isBoss(guid)
+        local db, base = FS4.CardsDB[guid], type(MONSTROS) == "table" and MONSTROS[guid] or nil
+        return db ~= nil and db.tipo == "MONSTRO" and base ~= nil and (tonumber(base.almas) or 0) >= 1
+    end
+
+    KINDS.bossRush = function(effect, color, cardName)
+        local bosses = effect.bosses or {}
+        FS4.TableAPI.ensureDeckAvailable("MONSTER", function(deck)
+            local order, byPos = FS4.DeckLook.deckOrder("MONSTER"), {}
+            for guid, i in pairs(order) do byPos[i] = guid end
+            local rest, found = {}, {}
+            for _, guid in ipairs(byPos) do
+                if #bosses + #found >= 2 then break end
+                table.insert(isBoss(guid) and found or rest, guid)
+            end
+            for _, guid in ipairs(found) do table.insert(bosses, guid) end
+
+            FS4.DeckLook.hold("MONSTER", 1)
+            local i = 0
+            local function nextCard()
+                i = i + 1
+                if rest[i] then
+                    return FS4.DeckLook.takeFromDeck("MONSTER", rest[i], function(card) FS4.TableAPI.discardCard(card, "MONSTER", true) end, nextCard)
+                end
+                local names = {}
+                for _, guid in ipairs(bosses) do table.insert(names, FS4.CardsDB[guid].nome) end
+                say("MONSTRO", cardName .. ": " .. (#names > 0 and table.concat(names, " e ") or "nenhum chefe") .. "!",
+                    tostring(#rest) .. " carta(s) reveladas foram para o descarte.", color)
+                -- Espera o Evento sair do slot antes de oferecer os lugares
+                Wait.time(function() KINDS.bossRushAsk({ bosses = bosses, index = 1 }, color, cardName) end, 0.8)
+            end
+            nextCard()
+        end)
+        return true
+    end
+
+    KINDS.bossRushAsk = function(effect, color, cardName)
+        local guid = effect.bosses[effect.index]
+        local function finish()
+            FS4.State.data.bossRushOpen = nil
+            FS4.DeckLook.hold("MONSTER", -1)
+            for i = 1, 5 do FS4.Combat.refillSlot(i) end
+        end
+        if not guid then
+            finish()
+            return FS4.Combat.requireAttackOn(effect.bosses, color, cardName)
+        end
+        local fighting = FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId or nil
+        local opts = {}
+        for i = 1, math.min(5, math.max(1, tonumber(FS4.State.data.monsterSlotsCount) or 2)) do
+            if i ~= fighting then
+                local k, _, name = FS4.Combat.classifyMonsterSlot(i)
+                table.insert(opts, { label = "Slot " .. i .. (k == "VAZIO" and " (vazio)" or (": cobrir " .. tostring(name))), kind = "bossRushPlace",
+                    slotId = i, bosses = effect.bosses, index = effect.index, rushName = cardName, onClose = true })
+            end
+        end
+        if #opts == 0 then
+            finish()
+            FS4.Notifier.warnPlayer(color, "Sem slot livre", "Os chefes ficaram no topo do baralho de Monstros.")
+            return true
+        end
+        FS4.State.data.bossRushOpen = true
+        return CardEngine.openChoiceModal(color, cardName .. " — Onde colocar " .. FS4.CardsDB[guid].nome, opts)
+    end
+
+    KINDS.bossRushPlace = function(effect, color)
+        local slot = FS4.Config.MONSTER_SLOTS[effect.slotId]
+        local counter = getObjectFromGUID(slot.counterGuid)
+        if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("activateZone") end) end
+        FS4.DeckLook.takeFromDeck("MONSTER", effect.bosses[effect.index], function(card)
+            card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
+            card.setRotationSmooth({ 0, 180, 0 }, false, false)
+        end, function()
+            Wait.time(function()
+                KINDS.bossRushAsk({ bosses = effect.bosses, index = effect.index + 1 }, color, effect.rushName)
+                FS4.HUD.refreshAll()
+            end, 0.6)
+        end)
+        return true
+    end
+
     -- Incubo, 2a opcao: ganha 1 loot e poe 1 carta da mao no topo do baralho
     KINDS.incubusLoot = function(_, color, cardName)
         FS4.TableAPI.drawLootToPlayer(color, 1, function()

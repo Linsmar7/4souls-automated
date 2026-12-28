@@ -277,8 +277,10 @@ function MESA.nova(opcoes)
         d.vez = (d.vez or 0) + 1
         local vez = d.vez
         if not suave then d.pos = vetor(p) if not d.travado then pousar(o) end return end
+        d.viagem = vez
         Wait.time(function()
             if d.morto or d.vez ~= vez then return end
+            d.viagem = nil
             d.pos = vetor(p)
             if not d.travado then pousar(o) end
         end, TEMPO_SUAVE)
@@ -318,7 +320,7 @@ function MESA.nova(opcoes)
     function METODO.flip(o) o._d.rot = vetor({ o._d.rot.x, o._d.rot.y, (o._d.rot.z + 180) % 360 }) return true end
     function METODO.setVelocity() return true end
     METODO.setAngularVelocity, METODO.setColorTint, METODO.highlightOn, METODO.highlightOff = METODO.setVelocity, METODO.setVelocity, METODO.setVelocity, METODO.setVelocity
-    function METODO.setLock(o, v) o._d.travado = v == true if not v and ehCarta(o) then pousar(o) end return true end
+    function METODO.setLock(o, v) o._d.travado = v == true if not v and ehCarta(o) and (not o._d.viagem or o._d.viagem ~= o._d.vez) then pousar(o) end return true end -- destravar nao interrompe um movimento suave
     function METODO.getLock(o) return o._d.travado == true end
     function METODO.drop(o) o.held_by_color = nil end
     function METODO.isSmoothMoving() return false end

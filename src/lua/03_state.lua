@@ -232,6 +232,8 @@ do
         State.data.attacksDeclaredThisTurn = 0
         State.data.mandatoryAttacksRemaining = 0
         State.data.mandatoryAttackReason = nil
+        State.data.mustAttackGuids = nil
+        State.data.bossRushOpen = nil
         State.data.attackRollsThisTurn = 0
         State.data.nextAttackRollPenalty = 0
         State.data.rollsByColorThisTurn = {}

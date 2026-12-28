@@ -267,6 +267,8 @@ do
             local reason = FS4.State.data.mandatoryAttackReason or "Voce ainda tem 1 ataque OBRIGATORIO para fazer neste turno!"
             return true, reason
         end
+        local boss = FS4.Combat.getRequiredTarget()
+        if boss then return true, "Rushar o Chefe!: voce DEVE atacar " .. boss .. " (ou o outro chefe revelado) neste turno!" end
 
         if (tonumber(FS4.State.data.attacksDeclaredThisTurn) or 0) == 0 then
             -- Maldicao Luxuria de Sangue (00df77)

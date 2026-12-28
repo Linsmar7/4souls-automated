@@ -131,8 +131,9 @@ def lua_value(v) -> str:
 
 
 def look_fields(ef: dict) -> list:
-    """Campos dos efeitos de olhar cartas (10d_deck_look.lua)."""
-    return [f"{k}={lua_value(ef[k])}" for k in ("deckKey", "decks", "look", "public", "before", "after") if k in ef]
+    """Campos dos efeitos de olhar cartas (10d_deck_look.lua) e dos eventos (10e_item_effects.lua)."""
+    keys = ("deckKey", "decks", "look", "public", "before", "after", "effects", "table", "onClose")
+    return [f"{k}={lua_value(ef[k])}" for k in keys if k in ef]
 
 
 def serialize_effect_lua(ef: dict) -> str:
