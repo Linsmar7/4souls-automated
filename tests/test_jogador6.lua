@@ -206,7 +206,7 @@ T("Rivalidade: outro ataca junto o jogador; o proprio atacado nao ataca a si mes
     D(M).attacksRemaining = 1 rivaliza(M, "Red") atacaJ(M, "Red") ataca(M, 6) eq(pilha(M), 0, "Red nao rola")
 end, TRES)
 T("Krampus: atacar jogador nao cumpre e ele vem primeiro; a Luxuria pode vir antes", function(M) por(M, 1, KRAMPUS) por(M, 2, SEREIA) clica(M) eq(lutando(M), false, "Krampus primeiro") por(M, 3, COMUM) evento(M, 3) atacaJ(M, "Red") eq(emLuta(M), "Red", "devidos em qualquer ordem") eq(preso(M), true, "Krampus continua") M.G.FS4.Combat.endCombat("x", true) luta(M, 1) eq(alvo(M), KRAMPUS, "Krampus") end)
-T("Gaper e Luxuria: cada ataque devido tem o seu alvo", function(M, FS4) FS4.Combat.grantDeckAttack("Gaper", true) evento(M) eq(D(M).attacksRemaining, 3, "ataques") D(M).attacksRemaining = 2 por(M, 1, SEREIA) luta(M, 1) eq(lutando(M), false, "monstro nao") clica(M) eq(emLuta(M), "Red", "Red") FS4.Combat.endCombat("x", true) clica(M) eq(lutando(M), false, "o do baralho nao") end)
+T("Gaper e Luxuria: cada ataque devido tem o seu alvo", function(M, FS4) FS4.Combat.grantDeckAttack("Gaper", true, 1) evento(M) eq(D(M).attacksRemaining, 3, "ataques") D(M).attacksRemaining = 2 por(M, 1, SEREIA) luta(M, 1) eq(lutando(M), false, "monstro nao") clica(M) eq(emLuta(M), "Red", "Red") FS4.Combat.endCombat("x", true) clica(M) eq(lutando(M), false, "o do baralho nao") end)
 
 -- Bordas ----------------------------------------------------------------------------------------------------------------------
 T("Bordas: salvar e carregar no meio da luta", function(M) por(M, 1, SEREIA) clica(M) rola(M, 6) salva(M) eq(emLuta(M), "Red", "luta") resolve(M, 6) eq(vida(M, "Red"), 1, "acertou") ataca(M, 6) eq(vida(M, "Red"), 0, "morreu") eq(lutando(M), false, "acabou") end)

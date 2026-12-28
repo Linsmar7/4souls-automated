@@ -184,7 +184,7 @@ local function deitado(M, o, c) local d = math.abs((o.getRotation().y - M.G.FS4.
 T("Olho da Mae Sagrado: quem rolar 2 recarrega um item; sem item virado nao trava", function(M, FS4)
     por(M, 1, OLHOS) FS4.MonstersExtra.onAnyRollResolved("Red", 2) eq(escolha(M, "Red"), nil, "nada virado")
     local o = M.darItem("Red", 4, ATIVO1) local p = M.darItem("Red", 5, ATIVO2) M.passar(2) for _, x in ipairs({ o, p }) do x.setRotation({ 0, FS4.Config.COLOR_INFO.Red.rotY + 90, 0 }) end
-    FS4.MonstersExtra.onAnyRollResolved("Red", 3) eq(escolha(M, "Red"), nil, "3 nao") FS4.MonstersExtra.onAnyRollResolved("Red", 2) eq(#escolha(M, "Red").choices, 2, "opcoes") FS4.CardEngine.pickChoice("Red", 1) M.passar(1)
+    FS4.MonstersExtra.onAnyRollResolved("Red", 3) eq(escolha(M, "Red"), nil, "3 nao") FS4.MonstersExtra.onAnyRollResolved("Red", 2) eq(#escolha(M, "Red").choices, 3, "os 2 itens e a recusa: a carta diz pode") FS4.CardEngine.pickChoice("Red", 1) M.passar(1)
     eq((deitado(M, o, "Red") and 1 or 0) + (deitado(M, p, "Red") and 1 or 0), 1, "um recarregado")
 end)
 T("Olho da Mamae: morto, o jogador ativo pode olhar a mao de alguem, mesmo se outro matou", function(M, FS4)

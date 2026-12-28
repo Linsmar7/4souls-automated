@@ -3,85 +3,6 @@
 -- 8d1: do 1o ao 99o em ordem de nome (A Fera! ate Monstro).
 -- Uso: python tests/run_real.py test_monstros8d.lua [parte do nome, ou 1/4, 2/4...]
 -- ============================================================================
-local COMUM, COMUM2, HUSH = "89bcb1", "c90503", "f198c7" -- sem texto: Gordo e Gordo Palido (vida 4, ataque 1), Hush (vida 8)
-local FILTRO = ARGS[1]
-local PARTE, PARTES = tostring(FILTRO):match("^(%d+)/(%d+)$")
-PARTE, PARTES = tonumber(PARTE), tonumber(PARTES)
-local ok, falhas, contagem = 0, 0, 0
-
-local function T(nome, f, jogadores)
-    -- "2/4" roda so a segunda de quatro partes: quatro partes ao mesmo tempo terminam bem antes no Lua do jogo
-    if PARTE then
-        contagem = contagem + 1
-        if contagem % PARTES ~= PARTE % PARTES then return end
-    elseif FILTRO and not nome:find(FILTRO, 1, true) then return end
-    local M = MESA.nova({ jogadores = jogadores })
-    M.comecar("Blue") M.porMonstro(1, COMUM2) M.porMonstro(2, COMUM) M.passar(2.5)
-    local certo, e = pcall(f, M, M.G.FS4)
-    if certo then M.passar(3) end
-    if certo and #M.erros > 0 then certo, e = false, M.erros[1] end
-    if certo then ok = ok + 1 else falhas = falhas + 1 end
-    print((certo and "ok    " or "FALHA ") .. nome .. (certo and "" or "  -> " .. tostring(e)))
-end
-local function eq(a, b, m) if a ~= b then error((m or "valor") .. " = " .. tostring(a) .. ", esperado " .. tostring(b), 2) end end
-
-local TRES, QUATRO = { "Blue", "Red", "Green" }, { "Blue", "Red", "Green", "Yellow" } -- a esquerda de Blue e Red; a direita, o ultimo
-local function D(M) return M.G.FS4.State.data end
-local function vida(M, c) return M.G.FS4.TableAPI.getLife(c) end
-local function daVida(M, c, v) M.contador(c, "Vida").call("setValue", v) M.passar(0.3) end
-local function moedas(M, c) return M.G.FS4.TableAPI.getCoins(c) end
-local function mao(M, c) return #M.Player[c].getHandObjects() end
-local function info(M, s) return M.G.FS4.Combat.getMonsterInfo(s) end
-local function hp(M, s) return info(M, s).vida end
-local longe = 0
-local function por(M, s, guid, vidaM) -- troca a carta do espaco, sem deixar outra embaixo
-    local antes = info(M, s) if antes.ocupado and M.obj(antes.guid) then longe = longe + 1 M.obj(antes.guid).setPosition({ 60 + 5 * (longe % 20), 2, 60 }) end
-    M.porMonstro(s, guid) M.passar(2.5) eq(info(M, s).guid, guid, "preparo do espaco " .. s) if vidaM then info(M, s).counter.call("setValue", vidaM) M.passar(0.2) end
-end
-local function luta(M, s, c) M.G.FS4.Combat.startAttack(s or 1, c or "Blue") M.passar(0.2) end
-local function lutando(M) return M.G.FS4.Combat.isActive() end
-local function alvo(M) return lutando(M) and D(M).combat.monsterGuid or nil end
-local function topo(M) return M.G.FS4.Stack.peek() end
-local function pilha(M) return M.G.FS4.Stack.count() end
-local function resolve(M, n) local t = topo(M) if not t then error("Pilha vazia", 2) end if n then t.rollBase, t.rollMod = n, 0 end M.G.FS4.Stack.resolveTop("Blue") M.passar(0.4) end
-local function rola(M, n) M.dado = n M.G.FS4.Combat.rollAttackDie("Blue") M.dado = nil M.passar(0.1) end
-local function ataca(M, n) rola(M, n) resolve(M, n) end
-local function salva(M) M.G.onSave() M.G.FS4.State.deserialize(M.G.JSON.decode(M.G.JSON.encode(M.G.FS4.State.serialize()))) M.passar(0.2) end
-local function vira(M) M.G.FS4_UI_EndTurn(M.Player[D(M).activeColor]) M.passar(6) end
-local function bate(M, s, n, cor) return M.G.FS4.Combat.hitMonster({ slotId = s, amount = n, color = cor or "Blue", source = "teste", name = "alvo" }) end
-local function almas(M, c) return M.G.FS4.TableAPI.countPlayerSouls(c) end
-local function escolha(M, c) return D(M).pendingChoices[c or "Blue"] end
-local function mira(M, c) return D(M).pendingTargets[c or "Blue"] end
-local function opta(M, texto, c) c = c or "Blue"
-    for _ = 1, 12 do
-        local e = escolha(M, c) or error("sem janela para " .. c, 2)
-        for i, o in ipairs(e.choices) do if o.label:find(texto, 1, true) then M.G.FS4.CardEngine.pickChoice(c, i) M.passar(0.8) return end end
-        if e.choices[#e.choices].kind ~= "choicePage" then break end
-        M.G.FS4.CardEngine.pickChoice(c, #e.choices)
-    end
-    error("sem opcao '" .. texto .. "'", 2) end
-local function aponta(M, quem, c) local t = mira(M, c) or error("sem alvo para " .. tostring(c or "Blue"), 2)
-    for i, p in ipairs(t.players) do if p.color == quem then M.G.FS4.CardEngine.applyPickedTarget(c or "Blue", "p", i) M.passar(0.5) return end end
-    error("nao da para escolher " .. quem, 2) end
-local function item(M, c, g, i) M.darItem(c, i or 4, g) M.passar(1) end
-local function preso(M, c) return (M.G.FS4.TurnEngine.checkMandatoryAttackBlock(c or "Blue")) end
-local function efeito(M, c, e) M.G.FS4.CardEngine.executeEffect(e, c, "teste") M.passar(1) end
-local function noTopo(M, g) M.trazer(g, { 60, 2, 60 }) M.passar(1) M.G.FS4.TableAPI.putInDeck(M.obj(g), "MONSTER", false) M.passar(1) end
-local function atacaTopo(M, s) M.G.FS4.Combat.attackTopDeck("Blue", s or 2) M.passar(4) end
-local function tesouros(M, c) local n = 0 for i = 3, 14 do local p = M.G.PONTOS[c][i] if M.G.FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.35) then n = n + 1 end end return n end
-
-local function poeMao(M, c, n) while mao(M, c) < n do M.G.FS4.TableAPI.drawLootToPlayer(c, 1) M.passar(2) end end
-local function dado(M, c, n) M.dado = n M.G.FS4_onDiceRolled({ color = c, value = n }) M.dado = nil M.passar(0.2) resolve(M) end -- rolagem comum
-local function precisa(M) return (M.G.FS4.Combat.getShownStats(M.G.FS4.Combat.getCurrent())) end
-local function ataque(M) return select(2, M.G.FS4.Combat.getShownStats(M.G.FS4.Combat.getCurrent())) end
-local function slots(M) return M.G.FS4.MonsterSlots.count() end
--- Mata com o golpe final de uma jogada de ataque de valor n
-local function mataNoAtaque(M, guid, n) por(M, 1, guid, 1) luta(M) ataca(M, n) M.passar(4) end
-local function morre(M, guid, cor) por(M, 1, guid, 1) bate(M, 1, 1, cor) M.passar(4) end
-local function vidas(M, a, b, c, m) eq(vida(M, "Blue"), a, (m or "") .. " Blue") eq(vida(M, "Red"), b, (m or "") .. " Red") if c then eq(vida(M, "Green"), c, (m or "") .. " Green") end end
-local function todosCom(M, n) for _, c in ipairs(D(M).activePlayers) do daVida(M, c, n) end end
-local function dadoDoAtivo(M, n) local t = topo(M) eq(t and t.type, "ROLAGEM", "rola") eq(t.ownerColor, "Blue", "quem rola") resolve(M, n) end
-
 -- Numeros ----------------------------------------------------------------------------------------------------------------------
 -- { vida, dado, ataque, almas, moedas, loots, tesouros, recompensa por dado } impressos na carta
 local CARTAS = {
@@ -112,23 +33,10 @@ local CARTAS = {
     ["f0b63e"]={1,4,1,0,4,0,0,""}, ["2bea83"]={1,5,1,0,4,0,0,""}, ["8aa375"]={4,4,1,1,6,0,0,""}
 }
 T("Numeros: vida, dado, ataque, alma e recompensa das 99 cartas, no cadastro e no script base", function(M, FS4)
-    for guid, n in pairs(CARTAS) do
-        local c, base = FS4.CardsDB[guid], M.G.MONSTROS[guid]
-        local r, porDado = c.recompensas or {}, ""
-        for _, ef in ipairs(c.efeitos or {}) do if ef.trigger == "monsterReward" then porDado = ef.kind end end
-        for i, v in ipairs({ c.vida, tonumber((tostring(c.rolagem or 0):gsub("%D", ""))) or 0, c.ataque, c.almas or 0, r.moedas or 0, r.loots or 0, r.tesouros or 0, porDado }) do eq(v, n[i], c.nome .. " " .. guid .. " campo " .. i) end
-        -- O ataque da luta vem do cadastro (o script base diz 1 no Ganancioso Encantado, e a carta diz 0)
-        if not base.especial then for i, campo in pairs({ "vida", "rolagem", [4] = "almas" }) do eq(base[campo], n[i], c.nome .. " " .. guid .. " base " .. campo) end end
-    end
+    confereNumeros(M, FS4, CARTAS)
     por(M, 1, "27b894") luta(M) eq(ataque(M), 0, "Ganancioso Encantado")
 end)
-T("Cartas sem texto: ataque comum, erro fere, acerto fere, morte paga", function(M)
-    for _, g in ipairs({ "6d54bd", "885eb1", "853f2c", "8437ac", "a5bd44", "583908", "c81874", "89bcb1", "c90503", "d47ce6", "6f8f7e", "f198c7", "8aa375" }) do
-        local n = CARTAS[g] D(M).activeColor, D(M).phase, D(M).attacksRemaining = "Blue", "ACAO", 3 D(M).attacksMax = 3 todosCom(M, 9)
-        por(M, 1, g, 2) if g == COMUM then por(M, 2, HUSH) end
-        local c = moedas(M, "Blue") luta(M) ataca(M, 1) eq(vida(M, "Blue"), 9 - n[3], g .. " erro") ataca(M, 6) eq(hp(M, 1), 1, g .. " acerto") ataca(M, 6) M.passar(4) eq(lutando(M), false, g .. " morto") eq(moedas(M, "Blue"), c + n[5], g .. " moedas") eq(pilha(M), 0, g .. " nada a mais")
-    end
-end)
+T("Cartas sem texto: ataque comum, erro fere, acerto fere, morte paga", function(M, FS4) confereSemTexto(M, FS4, CARTAS, { "6d54bd", "885eb1", "853f2c", "8437ac", "a5bd44", "583908", "c81874", "89bcb1", "c90503", "d47ce6", "6f8f7e", "f198c7", "8aa375" }) end)
 T("Mama Gurdy: ao morrer rola e ganha X loots", function(M) local n = mao(M, "Blue") M.dado = 3 morre(M, "657de3") M.dado = nil eq(mao(M, "Blue"), n + 3, "loots") end)
 
 -- Ao sofrer dano ----------------------------------------------------------------------------------------------------------------
@@ -281,5 +189,4 @@ end)
 T("Krampus e Os Cavaleiros juntos: um ataque para cada", function(M, FS4) por(M, 2, "2196fc") porCavaleiros(M) D(M).attacksRemaining = 2 luta(M, 2) FS4.Combat.endCombat("x", true) D(M).phase = "ACAO" eq(preso(M), true, "falta o outro") luta(M, 1) FS4.Combat.endCombat("x", true) eq(preso(M), false, "os dois") end)
 T("Zerar o mais rico: empate de 5 jogadores lista os 5", function(M, FS4) for _, c in ipairs(D(M).activePlayers) do FS4.TableAPI.changeCoins(c, 50 - moedas(M, c)) end efeito(M, "Blue", { kind = "greedWipeRichest" }) opta(M, FS4.Config.getColorName("Teal")) eq(moedas(M, "Teal"), 0, "o 5o da lista") end, { "Blue", "Red", "Green", "Yellow", "Teal" })
 
-print(ok .. " ok, " .. falhas .. " falhas")
-if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end
+resumo()

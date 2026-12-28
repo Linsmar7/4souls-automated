@@ -145,6 +145,8 @@ def main() -> int:
         # Ensaio do teste que roda dentro do TTS: o mesmo arquivo, no Global da mesa simulada
         chunks.append((nome, f"CENARIOS={lua(ler(HERE / nome))}\n" + ENSAIO))
         nome = None
+    if nome and nome.startswith("test_monstros8d"):
+        chunks.append(("apoio_monstros.lua", ler(HERE / "apoio_monstros.lua")))
     if nome:
         chunks.append((nome, ler(HERE / nome)))
     if not moon:

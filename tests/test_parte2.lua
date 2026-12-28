@@ -27,7 +27,7 @@ local function itensDe(M, c) -- guids nos lugares 4 a 14
     end
     return t
 end
-local function evento(M, slot, guid) M.porMonstro(slot, guid) M.passar(2) M.G.FS4.Combat.resolveEventSlot(slot, "Blue") end
+local function evento(M, slot, guid) M.porMonstro(slot, guid) M.passar(2) M.G.FS4.MonsterEvents.resolve(slot, "Blue") end
 local function resolve(M, dado) M.dado = nil local top = M.G.FS4.Stack.peek() if not top then error("nada na Pilha", 2) end if dado then top.rollBase = dado end M.G.FS4.Stack.resolveTop("Blue") end
 local function janela(M, c) return M.G.FS4.State.data.pendingChoices[c] end
 local escolhe
@@ -175,7 +175,8 @@ T("Traicao!: rolou 6 com duas almas, quem rouba escolhe", function(M, FS4)
     eq(FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.2).getGUID(), "7853da", "alma roubada") eq(FS4.TableAPI.countPlayerSouls("Green"), 1, "Green")
 end, TRES)
 T("Traicao!: vale o resultado mudado e nada para roubar nao da erro", function(M, FS4)
-    evento(M, 1, TRAICAO) mira(M, "Blue", "Red") FS4.Stack.peek().rollBase = 4 FS4.Stack.modifyTopRoll(1, "Blue")
+    evento(M, 1, TRAICAO) M.passar(0.5) -- um alvo so: a escolha obrigatoria nao abre janela
+    FS4.Stack.peek().rollBase = 4 FS4.Stack.modifyTopRoll(1, "Blue")
     local m = maoDe(M, "Red") FS4.Stack.resolveTop("Blue") M.passar(1)
     eq(maoDe(M, "Red"), m, "4+1 = item, nao loot") eq(janela(M, "Blue"), nil, "sem itens")
 end)
