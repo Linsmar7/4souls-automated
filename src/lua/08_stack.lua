@@ -96,6 +96,9 @@ do
     function Stack.formatRollValue(item)
         local base = tonumber(item.rollBase) or 1
         local mod = tonumber(item.rollMod) or 0
+        if item.dice then -- Assombracao Amaldicoada: falta escolher qual dos dois vale
+            return table.concat(item.dice, " ou ") .. (mod ~= 0 and (" (" .. (mod > 0 and "+" or "") .. tostring(mod) .. ")") or "")
+        end
         local finalVal = clampRoll(base + mod)
         if mod == 0 then
             return tostring(finalVal)
@@ -185,9 +188,11 @@ do
             cardName = entry.cardName,
             effect = entry.effect,
             monsterRoll = entry.monsterRoll,
-            fightRoll = entry.fightRoll, -- "join" = rola para entrar na luta; "helper" = ataque de quem entrou
+            fightRoll = entry.fightRoll, -- "join" = rola para entrar na luta; "helper" = ataque de quem entrou; "declare" = efeito da declaracao
+            rollEffect = entry.rollEffect, -- efeito que recebe o resultado em .roll (Stack.rollThen)
             deductedLootPlay = entry.deductedLootPlay == true
         }
+        FS4.GroupFights.splitDice(item)
 
         table.insert(d.stack, item)
         d.stackOpenByColor[item.ownerColor] = true -- abre so para quem agiu; os demais usam o botao Pilha
@@ -202,18 +207,47 @@ do
             color = item.ownerColor
         })
 
-        -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
+        Stack.startAutoResolve(item)
+
+        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        return item
+    end
+
+    -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
+    function Stack.startAutoResolve(item)
+        if item.dice or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
         local isCombatRoll = item.type == "ROLAGEM" and (
             item.rollSource == "COMBATE"
             or item.combatSlotId ~= nil
             or (FS4.Combat and FS4.Combat.isActive() and item.rollSource == "JOGADOR" and item.ownerColor == FS4.Combat.getCurrent().attackerColor)
         )
-        if isCombatRoll and pos == 1 and (tonumber(d.combatRollAutoSec) or 0) > 0 then
-            scheduleCombatAutoResolve(item.id, item.ownerColor)
-        end
+        if isCombatRoll then scheduleCombatAutoResolve(item.id, item.ownerColor) end
+    end
 
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-        return item
+    -- Carta que rola um dado e aplica na hora: executa effect com o resultado em effect.roll.
+    -- Com a Assombracao Amaldicoada em jogo, a rolagem espera na Pilha ate alguem escolher o dado.
+    -- roller = quem rola; color = quem recebe o efeito
+    function Stack.rollThen(roller, color, cardName, effect, fightRoll)
+        local own = {}
+        for k, v in pairs(effect) do own[k] = v end
+        if not FS4.GroupFights.getDiceChooser(roller) then
+            own.roll = math.random(1, 6)
+            return FS4.CardEngine.executeEffect(own, color, cardName)
+        end
+        own.forColor = color
+        Stack.push({
+            type = "ROLAGEM",
+            ownerColor = roller,
+            title = tostring(cardName) .. " (d6)",
+            details = "Motivo: Rolagem de " .. tostring(cardName) .. ".",
+            rollBase = math.random(1, 6),
+            rollMod = 0,
+            rollSource = "CARD_ROLL",
+            rollEffect = own,
+            cardName = cardName,
+            fightRoll = fightRoll
+        })
+        return true
     end
 
     local function isTrinketCard(guid, cardObj)
@@ -293,6 +327,7 @@ do
             return nil
         end
 
+        if not FS4.GroupFights.isRollReady(items[#items], clickedByColor) then return nil end
         local item = table.remove(items)
         local whoOwner = FS4.Config.getPlayerLabel(item.ownerColor)
         local whoClicked = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or whoOwner
@@ -318,6 +353,10 @@ do
             -- Gancho de Tabela de Dado d6 dinamica (configurada no Revisor HTML!)
             if item.rollSource == "CARD_ROLL" and type(item.rollTable) == "table" and FS4.CardEngine and FS4.CardEngine.resolveRollTable then
                 FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.resolveRollTable(item.rollTable, finalVal, item.ownerColor, item.cardName or item.title) end)
+            end
+            if item.rollEffect then
+                item.rollEffect.roll = finalVal
+                FS4.Notifier.guard(item.title, function() FS4.CardEngine.executeEffect(item.rollEffect, item.rollEffect.forColor, item.cardName) end)
             end
             -- Gancho de Eventos com Rolagem (ex: Bau Sombrio / Bau)
             if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
@@ -452,6 +491,10 @@ do
         resolvingAll = true
         local function step()
             if Stack.count() == 0 then
+                resolvingAll = false
+                return
+            end
+            if not FS4.GroupFights.isRollReady(Stack.peek(), clickedByColor) then
                 resolvingAll = false
                 return
             end
@@ -676,17 +719,27 @@ do
         local oldBase = tonumber(top.rollBase) or 1
         local newBase = math.random(1, 6)
         top.rollBase = newBase
+        FS4.GroupFights.splitDice(top)
         local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Jogador"
 
         FS4.Notifier.notify({
             category = "PILHA",
             title = "Reroll: " .. tostring(oldBase) .. " -> " .. Stack.formatRollValue(top),
-            reason = "Motivo: " .. who .. " rerolou o dado no topo da Pilha (novo d6 = " .. tostring(newBase) .. ").",
+            reason = "Motivo: " .. who .. " rerolou o dado no topo da Pilha (novo d6 = " .. Stack.formatRollValue(top) .. ").",
             color = clickedByColor or top.ownerColor
         })
 
+        FS4.GroupFights.sync()
         if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
         return true
+    end
+
+    -- Uma carta escolheu o resultado: nao ha mais dado nem bonus a decidir
+    function Stack.setRollResult(item, value)
+        item.rollBase = math.min(6, math.max(1, tonumber(value) or 1))
+        item.rollMod = 0
+        item.dice, item.chooser, item.diceKey = nil, nil, nil
+        FS4.GroupFights.sync()
     end
 
     -- ------------------------------------------------------------------------

@@ -270,6 +270,8 @@ do
         if not FS4.Config.isValidPlayerColor(color) then return false, nil end
         -- Se o jogador morreu neste turno (vida <= 0), morte encerra o turno normalmente
         if FS4.TableAPI.getLife(color) <= 0 then return false, nil end
+        local waiting = FS4.GroupFights.getPassBlock(color)
+        if waiting then return true, waiting end
         -- "Se puder": sem moedas para a Taxa para os Grandiosos, nao ha como atacar
         if not FS4.Rooms.canPayAttack(color) then return false, nil end
         if FS4.State.data.peekedAttack == color and FS4.Combat.hasAttackLeft(color) then
@@ -291,14 +293,10 @@ do
                and FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, "00df77") then
                 return true, "Maldicao Luxuria de Sangue: voce DEVE atacar neste turno antes de passar a vez!"
             end
-            -- Krampus (2196fc) ativo na mesa
-            for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
-                local mc = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-                if FS4.TableAPI.isValid(mc) and mc.getGUID() == "2196fc" then
-                    return true, "Krampus esta na mesa: voce DEVE atacar Krampus neste turno!"
-                end
-            end
         end
+        -- Krampus: atacar outro monstro nao cumpre; sem ataque sobrando, nao prende
+        local _, forced = FS4.GroupFights.getForcedMonster(color)
+        if forced then return true, forced .. " esta na mesa: voce DEVE atacar " .. forced .. " neste turno!" end
         return false, nil
     end
 
@@ -321,6 +319,7 @@ do
         if FS4.Stack and FS4.Stack.fizzleCombatRolls then
             FS4.Stack.fizzleCombatRolls("Fim do turno")
         end
+        FS4.GroupFights.onTurnEnding()
         FS4.State.data.phase = "FIM"
 
         -- 1. Triggers manuais + triggers automaticos de cartas na mesa + Sala ativa no fim do turno

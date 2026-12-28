@@ -117,6 +117,8 @@ local function recomecar()
     end
     S.started, S.turnNumber, S.activeColor, S.activePlayers = true, (S.turnNumber or 0) + 10, "Blue", { "Blue", "Red" }
     S.roomsEnabled, S.phase, S.monsterDiedThisTurn, S.pendingRoomChoice = false, "ACAO", false, nil
+    -- Pilha e janelas que sobraram do cenario anterior
+    S.stack, S.pendingChoices, S.pendingTargets, S.pendingChoiceQueue, S.pendingTargetQueue = {}, {}, {}, {}, {}
     FS4.State.resetTurnCounters()
     esperar(1.5)
 end
@@ -411,6 +413,89 @@ local CENARIOS = {
         FS4.TableAPI.discardCard(m, "MONSTER", false) esperar(3)
         eq(FS4.CardEngine.hasBoardGuid("Red", "6fd940"), true, "Vermelho recebeu")
         tirar("6fd940") tirar("a0bbdd") tirarItens("Blue")
+    end },
+    { "O Acoite: chicote previne; recuar da 1 loot e o dano entra no contador", function()
+        porMonstro(1, "12a90b")
+        FS4.Combat.startAttack(1, "Blue") atacar(6)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 3, "o dano espera a votacao")
+        escolher(1) FS4_UI_ChoicePick(Player.Red, nil, "fs4_choice_btn_Red_1") esperar(1.5)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 3, "chicote") eq(mostra("Red", "Vida"), "1", "coracao do Vermelho")
+        local n = #mao("Blue")
+        atacar(6) escolher(2) FS4_UI_ChoicePick(Player.Red, nil, "fs4_choice_btn_Red_2") esperar(2.5)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 2, "recuar") eq(#mao("Blue"), n + 1, "loot")
+        FS4.Combat.endCombat("teste", true) tirar("12a90b")
+    end },
+    { "Assombracao Amaldicoada: dois dados, o Vermelho escolhe, a rerrolagem tambem", function()
+        porMonstro(1, "bebd38")
+        FS4_onDiceRolled({ color = "Blue", value = 2 }) esperar(0.5)
+        local t = FS4.Stack.peek()
+        for _ = 1, 40 do if t.dice then break end FS4.Stack.rerollTop("Blue") esperar(0.2) end
+        eq(#t.dice, 2, "dados")
+        FS4.Stack.resolveTop("Red") -- se ninguem esta na cadeira do Vermelho, vale o primeiro dado
+        if FS4.Stack.count() > 0 then
+            local b = t.dice[2]
+            FS4_UI_ChoicePick(Player.Red, nil, "fs4_choice_btn_Red_2") esperar(1)
+            eq(t.rollBase, b, "dado escolhido") FS4.Stack.resolveTop("Blue")
+        end
+        esperar(1)
+        eq(FS4.Stack.peek() ~= t, true, "saiu da Pilha") eq(S.pendingChoices.Red, nil, "janela")
+        tirar("bebd38")
+    end },
+    { "Irmas Vis: o outro jogador ataca junto e ganha 1 tesouro quando ela morre", function()
+        porMonstro(1, "1bbbee") vidaMonstro(1, 2)
+        FS4.Combat.startAttack(1, "Blue") atacar(6)
+        eq(FS4.Stack.peek().ownerColor, "Red", "o Vermelho rola")
+        resolver(6) esperar(8)
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(#FS4.Combat.getDestroyableItems("Red") >= 1, true, "tesouro do Vermelho")
+        eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
+        tirar("1bbbee") tirarItens("Blue") tirarItens("Red")
+    end },
+    { "Ultra Greed: quem ataca junto e mata leva as 40 moedas e a alma", function()
+        porMonstro(1, "9c8b15") vidaMonstro(1, 2)
+        local b, r = FS4.TableAPI.getCoins("Blue"), FS4.TableAPI.getCoins("Red")
+        FS4.Combat.startAttack(1, "Blue") atacar(6) resolver(6) esperar(6)
+        eq(FS4.TableAPI.getCoins("Red"), r + 40, "moedas do Vermelho") eq(FS4.TableAPI.getCoins("Blue"), b, "moedas do Azul")
+        eq(FS4.TableAPI.countPlayerSouls("Red"), 1, "alma")
+        tirar("9c8b15") FS4.TableAPI.changeCoins("Red", -40)
+    end },
+    { "Sobra de Olho da Mamae: o Vermelho muda o alvo do ataque do Azul", function()
+        darItem("Red", 4, "3003de")
+        porMonstro(1, MONSTRO) porMonstro(2, "c8a342")
+        FS4.Combat.startAttack(1, "Blue") esperar(1)
+        eq(FS4.Combat.isActive(), false, "espera a resposta")
+        FS4_UI_ChoicePick(Player.Red, nil, "fs4_choice_btn_Red_2") esperar(1)
+        eq(S.combat.monsterGuid, "c8a342", "novo alvo")
+        FS4.Combat.endCombat("teste", true) tirar("3003de") tirar(MONSTRO) tirar("c8a342")
+    end },
+    { "Rivalidade Entre Irmaos: girar, escolher, atacar junto e ganhar tambem", function()
+        local o = darItem("Blue", 4, "398bf0")
+        porMonstro(1, "c8a342") vidaMonstro(1, 2)
+        FS4.CardButtons.handleActivateClick(o, "Blue") esperar(1)
+        if FS4.Stack.count() > 0 then FS4.Stack.resolveTop("Blue") esperar(1) end
+        FS4_UI_TargetPick(Player.Blue, nil, "fs4_target_p_Blue_1") esperar(1)
+        local b, r = FS4.TableAPI.getCoins("Blue"), FS4.TableAPI.getCoins("Red")
+        FS4.Combat.startAttack(1, "Blue") atacar(6) resolver(6) esperar(6)
+        eq(FS4.TableAPI.getCoins("Blue"), b + 7, "moedas do Azul") eq(FS4.TableAPI.getCoins("Red"), r + 7, "moedas do Vermelho")
+        tirar("398bf0") tirar("c8a342")
+    end },
+    { "Krampus: segura a vez ate ser atacado, e atacar outro nao serve", function()
+        porMonstro(1, "2196fc") porMonstro(2, MONSTRO)
+        FS4_UI_EndTurn(Player.Blue) esperar(2)
+        eq(S.activeColor, "Blue", "a vez")
+        FS4.Combat.startAttack(2, "Blue") eq(FS4.Combat.isActive(), false, "outro alvo")
+        FS4.Combat.startAttack(1, "Blue") eq(FS4.Combat.isActive(), true, "Krampus")
+        FS4.Combat.endCombat("teste", true)
+        FS4_UI_EndTurn(Player.Blue) esperar(7)
+        eq(S.activeColor, "Red", "a vez passou")
+        tirar("2196fc") tirar(MONSTRO)
+    end },
+    { "Cavaleiro Sem-Cabeca: evita a morte e o contador volta para 2", function()
+        porMonstro(1, "be90fb") vidaMonstro(1, 1)
+        S.headlessRevived = false
+        FS4.Combat.startAttack(1, "Blue") atacar(6) esperar(1)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 2, "vida") eq(FS4.Combat.isActive(), true, "a luta segue")
+        FS4.Combat.endCombat("teste", true) tirar("be90fb")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()

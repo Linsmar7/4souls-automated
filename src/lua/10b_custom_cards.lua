@@ -104,6 +104,37 @@ do
         return true
     end
 
+    -- Cartas que rolam um dado e aplicam (Stack.rollThen): effect.roll e o resultado
+    FS4.CardEngine.KINDS.contestWinnerRoll = function(effect, color, cardName)
+        local coins = effect.roll * 4
+        FS4.TableAPI.changeCoins(color, coins)
+        FS4.Notifier.notify({ category = "LOJA", title = cardName .. " (" .. tostring(effect.roll) .. "): +" .. tostring(coins) .. "c!", reason = "Motivo: Destruiu Ganhador do Concurso e ganhou 4x" .. tostring(effect.roll) .. " = " .. tostring(coins) .. "c.", color = color })
+        return true
+    end
+
+    FS4.CardEngine.KINDS.pandoraRoll = function(effect, color, cardName)
+        local roll = effect.roll
+        if roll == 1 then FS4.TableAPI.changeCoins(color, 1)
+        elseif roll == 2 then FS4.TableAPI.changeCoins(color, 6)
+        elseif roll == 3 then FS4.CardEngine.openTargetPicker(color, cardName .. " (3: Matar Monstro)", { kind = "killMonster", amount = 99 }, "chooseMonster")
+        elseif roll == 4 then FS4.TableAPI.drawLootToPlayer(color, 3)
+        elseif roll == 5 then FS4.TableAPI.changeCoins(color, 9)
+        else Custom.turnCardIntoSoul(effect.cardGuid, color, cardName) end
+        FS4.Notifier.notify({ category = "LOJA", title = cardName .. " rolou " .. tostring(roll) .. "!", reason = "Motivo: Caixa de Pandora destruida e resolvida.", color = color })
+        return true
+    end
+
+    FS4.CardEngine.KINDS.bookOfVirtuesRoll = function(effect, color)
+        local roll = effect.roll
+        if roll >= 5 then
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(roll) .. "): 1 dano!", reason = "Motivo: Rolou 5-6 — escolha monstro ou jogador para causar 1 dano.", color = color })
+            FS4.CardEngine.openTargetPicker(color, "Livro da Virtude (5-6): 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseMonsterOrPlayer")
+        else
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(roll) .. "): sem dano extra", reason = "Motivo: Precisava de 5-6.", color = color })
+        end
+        return true
+    end
+
     -- Helper: transforma carta em Alma e move para a area de Almas do dono
     local function turnCardIntoSoul(cardGuid, ownerColor, cardName)
         if FS4.BonusSouls.isSoulBlocked(ownerColor) then return false end
@@ -283,14 +314,7 @@ do
         ["fa1f3f"] = { hasCounters = true }, -- Fundo do Poco
         ["f1a911"] = { -- Ganhador do Concurso
             paid = {{ label = "Destruir (d6x4c)", costType = "destroySelf", cost = 1, desc = "Ganhe 4x dado em moedas", handler = function(ctx)
-                local d6 = math.random(1, 6)
-                FS4.TableAPI.changeCoins(ctx.ownerColor, d6 * 4)
-                FS4.Notifier.notify({
-                    category = "LOJA",
-                    title = ctx.name .. " (" .. tostring(d6) .. "): +" .. tostring(d6 * 4) .. "c!",
-                    reason = "Motivo: Destruiu Ganhador do Concurso e ganhou 4x" .. tostring(d6) .. " = " .. tostring(d6 * 4) .. "c.",
-                    color = ctx.ownerColor
-                })
+                FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "contestWinnerRoll" })
             end }}
         },
         ["3280f2"] = { -- Jarro de Moscas
@@ -477,14 +501,7 @@ do
             onActivate = function(ctx)
                 local card = getObjectFromGUID(ctx.guid)
                 if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
-                local d6 = math.random(1, 6)
-                if d6 == 1 then FS4.TableAPI.changeCoins(ctx.ownerColor, 1)
-                elseif d6 == 2 then FS4.TableAPI.changeCoins(ctx.ownerColor, 6)
-                elseif d6 == 3 then FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " (3: Matar Monstro)", { kind = "killMonster", amount = 99 }, "chooseMonster")
-                elseif d6 == 4 then FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 3)
-                elseif d6 == 5 then FS4.TableAPI.changeCoins(ctx.ownerColor, 9)
-                else turnCardIntoSoul(ctx.guid, ctx.ownerColor, ctx.name) end
-                FS4.Notifier.notify({ category = "LOJA", title = ctx.name .. " rolou " .. tostring(d6) .. "!", reason = "Motivo: Caixa de Pandora destruida e resolvida.", color = ctx.ownerColor })
+                FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "pandoraRoll", cardGuid = ctx.guid })
             end
         },
         ["b1b42e"] = { -- Caixa!
@@ -634,7 +651,7 @@ do
         ["398bf0"] = { -- Rivalidade Entre Irmaos
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " — Escolha outro jogador", { kind = "reminder", desc = "Rivalidade Entre Irmaos: o jogador escolhido ataca junto no proximo ataque e tambem ganha as recompensas se o monstro morrer!" }, "chooseOtherPlayer")
+                FS4.GroupFights.askRival(ctx.ownerColor, ctx.name)
             end
         },
         ["3dcef8"] = { -- Anima Sola
@@ -676,13 +693,7 @@ do
             active = false,
             paid = {
                 { label = "Trigger Dano", desc = "Ao causar dano de combate: role d6 (5-6: 1 dano)", costType = "free", fn = function(ctx)
-                    local d6 = math.random(1, 6)
-                    if d6 >= 5 then
-                        FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): 1 dano!", reason = "Motivo: Rolou 5-6 — escolha monstro ou jogador para causar 1 dano.", color = ctx.ownerColor })
-                        FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Livro da Virtude (5-6): 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseMonsterOrPlayer")
-                    else
-                        FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): sem dano extra", reason = "Motivo: Precisava de 5-6.", color = ctx.ownerColor })
-                    end
+                    FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "bookOfVirtuesRoll" })
                 end }
             }
         },

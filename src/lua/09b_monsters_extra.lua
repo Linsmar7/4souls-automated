@@ -58,14 +58,14 @@ do
         ["9bf212"] = { rollNum = 4, kind = "activeMonstersAtkMod", amount = 1, desc = "Gaper Amaldicoado: ao rolar 4, monstros ativos ganham +1 ATK" },
         ["b09eae"] = { rollNum = 5, kind = "discardLootRoller", amount = 1, desc = "Gordo Amaldicoado: ao rolar 5, descarta 1 Loot" },
         ["c89dbb"] = { rollNum = 1, kind = "drawLootRoller", amount = 1, onDeath = "spawnCurse", desc = "O Mestre da Chuva: ao rolar 1, ganha 1 loot; ao morrer, revela Maldicao" },
-        ["bebd38"] = { onAnyRoll = "roll2LeftChooses", desc = "Assombracao Amaldicoada: rola 2 dados, esquerda escolhe" },
+        ["bebd38"] = { twoDiceRolls = true, desc = "Assombracao Amaldicoada: rola 2 dados, esquerda escolhe" },
 
         -- Gatilhos ao declarar ataque
         ["0203de"] = { onDeclare = "beastLowestDies", desc = "A Fera!: todos rolam, menor resultado morre" },
-        ["1bbbee"] = { onDeclare = "sistersVis", desc = "Irmas Vis: jogador ativo escolhe aliado para atacar junto" },
+        ["1bbbee"] = { picksHelper = true, desc = "Irmas Vis: jogador ativo escolhe aliado para atacar junto" },
         ["5d70ad"] = { onDeclare = "whipperRoll", desc = "Chicoteador: ao declarar ataque, rola 1-2 -> 1 dano" },
         ["7d7490"] = { onDeclare = "dogmaDiscardOthers", desc = "Dogma: descarta outros monstros; ao morrer, invoca Os Cavaleiros" },
-        ["2196fc"] = { passive = "mustAttackKrampus", desc = "Krampus: deve atacar 1x no turno se possivel" },
+        ["2196fc"] = { mustBeAttacked = true, desc = "Krampus: deve atacar 1x no turno se possivel" },
         ["75f5ab"] = { passive = "pvpPlus4", onTurnEnd = "megaSatanWinCheck", desc = "Mega Satan: PvP +4; unico vivo no fim do turno vence" },
         ["7b3f82"] = { passive = "pvpPlus4", desc = "A Sereia: PvP +4" },
 
@@ -73,7 +73,7 @@ do
         ["08b04f"] = { cannotBeAttacked = true, monstersAtkMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1 de ataque; morre quando outro monstro morrer" },
         ["689c91"] = { cannotBeAttacked = true, monstersRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
         ["a82bb7"] = { otherMonstersRollMod = 1, onDeath = "sixthFromTop", desc = "Delirio: outros monstros +1 dado; volta ao deck ao morrer" },
-        ["12a90b"] = { onMonsterDamaged = "scourgeVote", desc = "O Acoite: votacao chicote vs recuar" },
+        ["12a90b"] = { votesOnDamage = true, desc = "O Acoite: votacao chicote vs recuar" },
         ["12fbcd"] = { onMonsterDealsDamage = "healSelf1", desc = "Verruga: cura 1 ao causar dano" },
         ["707f6b"] = { onMonsterDealsDamage = "healSelf1", desc = "Gordao: cura 1 ao causar dano" },
         ["2a4389"] = { attackRoll = 3, attackRollEffect = "stealRandomLoot", desc = "Anel de Moscas: rolagem 3 rouba 1 loot" },
@@ -84,10 +84,10 @@ do
         ["82a433"] = { onMonsterDealsDamage = "splashLeft", desc = "Raiva Rastejante: dano causado tambem atinge jogador a esquerda" },
         ["7853da"] = { attackRoll = 1, attackRollEffect = "allMonstersRollPlus1", desc = "Pernas Longas do Papai: rolagem 1 de ataque -> monstros +1 dado" },
         ["7d6d63"] = { redirectsCombatDamage = true, desc = "Hornfel: previne e causa 1 dano a jogador aleatorio" },
-        ["9c8b15"] = { killerGetsRewards = true, onAfterAttackRoll = "ultraGreedAllAttack", desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
+        ["9c8b15"] = { killerGetsRewards = true, allPlayersAttack = true, desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
         ["b080e7"] = { attackerItemDamage = 1, desc = "Gurdy Jr.: ativar item causa 1 dano ao atacante" },
         ["b14f19"] = { anyItemDamage = 1, desc = "Gorfador Psi Amaldicoado: ativar item causa 1 dano" },
-        ["be90fb"] = { onFirstDeath = "headlessHorsemanRevive", desc = "Cavaleiro Sem-Cabeca: evita 1a morte, cura 2 HP" },
+        ["be90fb"] = { evadesFirstDeath = true, desc = "Cavaleiro Sem-Cabeca: evita 1a morte, cura 2 HP" },
         ["c8a342"] = { attackRoll = 1, attackRollEffect = "healSelf2", desc = "Larvao: rolagem 1 de ataque cura 2 coracoes" },
         ["411ed6"] = { cancelsSecondAttackRoll = true, desc = "Cocozinhos: a 2a jogada de ataque do turno cancela o ataque" },
         ["d41fb9"] = { rollPreventsDamage = true, desc = "O Duque das Moscas: ao sofrer dano, rola 1 previne" },
@@ -198,16 +198,7 @@ do
             elseif def.onDeath == "giveSoulToOther" and MExtra.givesSoulAway(deadGuid, active) then
                 MExtra.askSoulWinner(deadGuid, active)
             elseif def.onDeath == "roll16TopDeck" then
-                local d6 = math.random(1, 6)
-                if d6 == 1 or d6 == 6 then
-                    local obj = getObjectFromGUID(deadGuid)
-                    local mPos = FS4.Config.DECKS.MONSTER.pos
-                    if FS4.TableAPI.isValid(obj) then
-                        obj.setPositionSmooth({ mPos.x, mPos.y + 1.5, mPos.z }, false, false)
-                        obj.setRotationSmooth({ 0, 180, 180 }, false, false)
-                    end
-                    FS4.Notifier.notify({ category = "MONSTRO", title = "Rolou " .. tostring(d6) .. ": monstro voltou ao topo do deck!", reason = def.desc })
-                end
+                FS4.Stack.rollThen(active, active, FS4.CardsDB[deadGuid].nome, { kind = "roll16TopDeck", cardGuid = deadGuid })
             elseif def.onDeath == "momsHeartWin" then
                 FS4.Notifier.notify({ category = "TURNO", title = "CORACAO DA MAMAE DERROTADO!", reason = def.desc, color = killerColor, duration = 5.0 })
             end
@@ -242,30 +233,47 @@ do
         end
     end
 
+    -- Mumia e Aranha Mumificada: com 1 ou 6, volta ao topo do baralho
+    function MExtra.onReturnRoll(guid, roll, waited)
+        if roll ~= 1 and roll ~= 6 then return end
+        local obj = getObjectFromGUID(guid)
+        local mPos = FS4.Config.DECKS.MONSTER.pos
+        if waited then
+            -- A rolagem esperou na Pilha: a carta ja esta no descarte
+            FS4.TableAPI.withCard(guid, "MONSTER", function(card) FS4.TableAPI.putInDeck(card, "MONSTER", false) end)
+        elseif FS4.TableAPI.isValid(obj) then
+            obj.setPositionSmooth({ mPos.x, mPos.y + 1.5, mPos.z }, false, false)
+            obj.setRotationSmooth({ 0, 180, 180 }, false, false)
+        end
+        FS4.Notifier.notify({ category = "MONSTRO", title = "Rolou " .. tostring(roll) .. ": monstro voltou ao topo do deck!", reason = MExtra.DEFS[guid].desc })
+    end
+
+    -- A Fera!: todos ja rolaram
+    function MExtra.onBeastRolls(rolls)
+        local minR = 7
+        for _, r in pairs(rolls) do minR = math.min(minR, r) end
+        for _, c in ipairs(getPlayers()) do
+            if rolls[c] == minR then FS4.CardEngine.dealNonCombatDamageToPlayer(c, 99, "A Fera!") end
+        end
+        FS4.Notifier.notify({ category = "MORTE", title = "A Fera!: menor rolagem (" .. tostring(minR) .. ") morreu!", reason = MExtra.DEFS["0203de"].desc })
+    end
+
+    function MExtra.onWhipperRoll(color, roll)
+        if roll > 2 then return end
+        FS4.CardEngine.dealNonCombatDamageToPlayer(color, 1, "Chicoteador")
+        FS4.Notifier.notify({ category = "MORTE", title = "Chicoteador (" .. tostring(roll) .. "): 1 dano em " .. FS4.Config.getColorName(color), reason = MExtra.DEFS["5d70ad"].desc, color = color })
+    end
+
     -- Chamado quando um ataque e declarado contra um monstro especifico
     function MExtra.onDeclareAttack(monsterGuid, attackerColor)
         local def = monsterGuid and MExtra.DEFS[monsterGuid] or nil
         if not def or not def.onDeclare then return end
         if def.onDeclare == "beastLowestDies" then
             local pls = getPlayers()
-            local minR, rolls = 7, {}
-            for _, c in ipairs(pls) do
-                local r = math.random(1, 6)
-                rolls[c] = r
-                if r < minR then minR = r end
-            end
-            for _, c in ipairs(pls) do
-                if rolls[c] == minR then
-                    FS4.CardEngine.dealNonCombatDamageToPlayer(c, 99, "A Fera!")
-                end
-            end
-            FS4.Notifier.notify({ category = "MORTE", title = "A Fera!: menor rolagem (" .. tostring(minR) .. ") morreu!", reason = def.desc })
+            FS4.Combat.getCurrent().beastRolls = {}
+            for i, c in ipairs(pls) do FS4.Stack.rollThen(c, c, "A Fera!", { kind = "beastRoll", players = #pls }, "declare") end
         elseif def.onDeclare == "whipperRoll" then
-            local d6 = math.random(1, 6)
-            if d6 <= 2 then
-                FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, "Chicoteador")
-                FS4.Notifier.notify({ category = "MORTE", title = "Chicoteador (" .. tostring(d6) .. "): 1 dano em " .. FS4.Config.getColorName(attackerColor), reason = def.desc, color = attackerColor })
-            end
+            FS4.Stack.rollThen(FS4.State.data.activeColor or attackerColor, attackerColor, "Chicoteador", { kind = "whipperRoll" }, "declare")
         elseif def.onDeclare == "dogmaDiscardOthers" then
             for _, m in ipairs(getActiveMonsters()) do
                 local card = m.guid ~= monsterGuid and getObjectFromGUID(m.guid) or nil
@@ -306,6 +314,7 @@ do
     -- "Jogador atacante" e quem ataca ESTE monstro: parado em outro slot, ele nao reage
     -- ------------------------------------------------------------------------
     local function defOf(guid) return guid and MExtra.DEFS[guid] or {} end
+    MExtra.getDef = defOf
 
     -- Monstros em jogo: so a carta visivel de cada slot (a coberta nao esta em jogo)
     local function visibleGuids()
@@ -379,9 +388,20 @@ do
     -- Saiu de jogo (morreu, foi descartado ou coberto): se voltar, conta do comeco
     function MExtra.forgetAbsent()
         -- Durante a luta nao confere: alguem pode so ter levantado a carta para ler
-        if not FS4.State.data.nullAttackRolls or FS4.Combat.isActive() then return end
-        for _, g in ipairs(visibleGuids()) do if defOf(g).dodgesEvenAttackRolls then return end end
-        FS4.State.data.nullAttackRolls = nil
+        local d = FS4.State.data
+        if not (d.nullAttackRolls or d.headlessRevived) or FS4.Combat.isActive() then return end
+        local nullIn, headlessIn = false, false
+        for _, g in ipairs(visibleGuids()) do
+            nullIn = nullIn or defOf(g).dodgesEvenAttackRolls == true
+            headlessIn = headlessIn or defOf(g).evadesFirstDeath == true
+        end
+        if not nullIn then d.nullAttackRolls = nil end
+        -- Cavaleiro Sem-Cabeca: fora de jogo, a proxima vez dele volta a ser a primeira
+        if d.headlessRevived and not headlessIn then
+            local card = getObjectFromGUID("be90fb")
+            local held = FS4.TableAPI.isValid(card) and (card.held_by_color or "") ~= ""
+            if not held then d.headlessRevived, d.headlessBuff = false, false end
+        end
     end
 
     function MExtra.cancelsSecondRoll(guid) return defOf(guid).cancelsSecondAttackRoll == true end

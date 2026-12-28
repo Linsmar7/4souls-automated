@@ -1,14 +1,16 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas ou jogadores] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
 local PRIMEIRA, ULTIMA = tonumber(ARGS[1]) or 1, tonumber(ARGS[2]) or tonumber(ARGS[1]) or 5
 local TURNOS, NJOG = tonumber(ARGS[3]) or 12, tonumber(ARGS[4]) or 2
-local DETALHE = ARGS[5] == "detalhe"
+local DETALHE = ARGS[5] == "detalhe" or ARGS[6] == "detalhe"
 -- "salas": cada partida usa uma Sala da etapa 4 o tempo todo, e as cinco Maldicoes comecam na mesa
 local SALAS = ARGS[5] == "salas" and { "1d3d23", "37ced0", "45657e", "8064c8", "9231a8", "ca240a", "6b1bc9", "6f4e00" }
+-- "jogadores": os monstros da etapa 5 abrem a partida e vao para o topo do baralho; Sobra de Olho e Rivalidade ja na mesa
+local GRUPO = ARGS[5] == "jogadores" and { "12a90b", "bebd38", "1bbbee", "9c8b15", "2196fc", "be90fb" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -225,8 +227,18 @@ local function partida(semente)
         end
         M.passar(3)
     end
+    if GRUPO then
+        for i = #GRUPO, 1, -1 do
+            local g = GRUPO[(i + semente) % #GRUPO + 1]
+            if i <= 2 then M.porMonstro(i, g) else M.trazer(g, { 60, 2, 60 }) M.passar(0.5) FS4.TableAPI.putInDeck(M.obj(g), "MONSTER", false) end
+            M.passar(1)
+        end
+        M.darItem(jog[semente % #jog + 1], 12, "3003de")
+        M.darItem(jog[(semente + 1) % #jog + 1], 13, "398bf0")
+        M.passar(3)
+    end
     if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
-    for _, c in ipairs(jog) do if #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
+    for _, c in ipairs(jog) do if not GRUPO and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
     conferir()
 
     local parado, ultimo, passos = 0, "", 0

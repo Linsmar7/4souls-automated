@@ -2044,8 +2044,9 @@ do
             return true
 
         elseif kind == "crookedPennyTarget" then
-            local tgt = targetColor or ownerColor
-            local d6 = math.random(1, 6)
+            local tgt = ownerColor
+            if not effect.roll then return FS4.Stack.rollThen(effect.casterColor or ownerColor, tgt, cardName, effect) end
+            local d6 = effect.roll
             local cur = FS4.TableAPI.getCoins(tgt)
             if d6 <= 3 then
                 FS4.TableAPI.changeCoins(tgt, cur)
@@ -2075,8 +2076,7 @@ do
         elseif kind == "setTopRoll" then
             local top = FS4.Stack and FS4.Stack.peek() or nil
             if top and top.type == "ROLAGEM" then
-                top.rollBase = math.min(6, math.max(1, tonumber(effect.amount) or 1))
-                top.rollMod = 0
+                FS4.Stack.setRollResult(top, effect.amount)
                 if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
                 FS4.Notifier.notify({
                     category = "PILHA",
@@ -2341,8 +2341,7 @@ do
             local val = math.min(6, math.max(1, tonumber(effect.amount) or 6))
             local top = FS4.Stack and FS4.Stack.peek() or nil
             if top and top.type == "ROLAGEM" then
-                top.rollBase = val
-                top.rollMod = 0
+                FS4.Stack.setRollResult(top, val)
                 FS4.Notifier.notify({
                     category = "PILHA",
                     title = cardName .. ": rolagem alterada para " .. tostring(val) .. "!",
@@ -2441,7 +2440,8 @@ do
             return true
 
         elseif kind == "woodenNickelRoll" then
-            local d6 = math.random(1, 6)
+            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
+            local d6 = effect.roll
             FS4.TableAPI.changeCoins(ownerColor, d6)
             FS4.Notifier.notify({
                 category = "TRIGGER",
@@ -2682,7 +2682,8 @@ do
             return true
 
         elseif kind == "rollGainCoins" then
-            local d6 = math.random(1, 6)
+            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
+            local d6 = effect.roll
             FS4.TableAPI.changeCoins(ownerColor, d6)
             FS4.Notifier.notify({
                 category = "LOJA",
@@ -2693,7 +2694,8 @@ do
             return true
 
         elseif kind == "rollGainLoots" then
-            local d6 = math.random(1, 6)
+            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
+            local d6 = effect.roll
             FS4.TableAPI.drawLootToPlayer(ownerColor, d6)
             FS4.Notifier.notify({
                 category = "LOOT",
@@ -2871,12 +2873,35 @@ do
         for i, ch in ipairs(pc and pc.choices or {}) do
             -- Fechar no X equivale a esta opcao (ex: devolver ao topo a carta olhada)
             if ch.onClose then return CardEngine.pickChoice(playerColor, i) end
+            if ch.mustChoose then
+                FS4.Notifier.warnPlayer(playerColor, "Escolha obrigatoria", tostring(pc.cardName) .. ". Escolha uma opcao para continuar.")
+                return
+            end
         end
         FS4.State.data.pendingChoices[playerColor] = nil
         if FS4.HUD and FS4.HUD.refreshChoiceForColor then
             FS4.HUD.refreshChoiceForColor(playerColor)
         end
         openNextChoice(playerColor)
+    end
+
+    -- Fecha as janelas deste jogador (abertas ou na fila) que deixaram de valer
+    function CardEngine.dropWindows(color, isStale)
+        local d = FS4.State.data
+        for _, name in ipairs({ "pendingChoiceQueue", "pendingTargetQueue" }) do
+            local queue = d[name][color] or {}
+            for i = #queue, 1, -1 do if isStale(queue[i]) then table.remove(queue, i) end end
+        end
+        if d.pendingChoices[color] and isStale(d.pendingChoices[color]) then
+            d.pendingChoices[color] = nil
+            if FS4.HUD and FS4.HUD.refreshChoiceForColor then FS4.HUD.refreshChoiceForColor(color) end
+            openNextChoice(color)
+        end
+        if d.pendingTargets[color] and isStale(d.pendingTargets[color]) then
+            d.pendingTargets[color] = nil
+            if FS4.HUD and FS4.HUD.refreshTargetForColor then FS4.HUD.refreshTargetForColor(color) end
+            openNextTarget(color)
+        end
     end
 
     function CardEngine.resolveRollTable(rollTable, finalVal, ownerColor, cardName)

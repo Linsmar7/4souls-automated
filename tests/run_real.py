@@ -42,7 +42,7 @@ local M = MESA.nova({})
 local f
 if setfenv then f = setfenv(assert(loadstring(CENARIOS, "=cenarios_tts.lua")), M.G) else f = assert(load(CENARIOS, "=cenarios_tts.lua", "t", M.G)) end
 M.passar(3) f()
-for _ = 1, 600 do if M.G.TESTE_AUTO.fim then break end M.passar(1) end
+for _ = 1, 1500 do if M.G.TESTE_AUTO.fim then break end M.passar(1) end
 for _, l in ipairs(M.G.TESTE_AUTO.linhas) do print(l) end
 for _, e in ipairs(M.erros) do print("ERRO DE SCRIPT " .. e) end
 if not M.G.TESTE_AUTO.fim or M.G.TESTE_AUTO.falhas > 0 or #M.erros > 0 then error("cenarios do TTS falharam no ensaio", 0) end

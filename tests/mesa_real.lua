@@ -463,7 +463,8 @@ function MESA.nova(opcoes)
         env.math = {}
         for k, v in pairs(math) do env.math[k] = v end
         env.math.random = function(a, b)
-            if M.dado and a == 1 and b == 6 then return M.dado end
+            if a == 1 and b == 6 and type(M.dado) == "table" and M.dado[1] then return table.remove(M.dado, 1) end -- um valor por dado
+            if type(M.dado) == "number" and a == 1 and b == 6 then return M.dado end
             return aleatorio(a, b)
         end
         env.math.randomseed = function() end

@@ -165,7 +165,7 @@ def foto(nome: str, *visao: str) -> None:
 
 def rodar(filtro: str | None) -> int:
     lua(f"TESTE_SO = {json.dumps(filtro) if filtro else 'nil'}\n" + (HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
-    for _ in range(400):
+    for _ in range(1000):
         if lua('return TESTE_AUTO.fim and "sim" or "nao"') == "sim":
             break
         time.sleep(1)

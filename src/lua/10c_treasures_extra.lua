@@ -156,15 +156,7 @@ do
         ["733347"] = { -- Feijao Branco
             active = true,
             onActivate = function(ctx)
-                local d6 = math.random(1, 6)
-                if d6 == 6 then
-                    local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
-                    local rotY = (FS4.Config.COLOR_INFO[ctx.ownerColor] and FS4.Config.COLOR_INFO[ctx.ownerColor].rotY) or 180
-                    if FS4.TableAPI.isValid(obj) then obj.setRotationSmooth({ 0, rotY, 0 }, false, false) end
-                    FS4.Notifier.notify({ category = "TRIGGER", title = "Feijao Branco (6!): recarregado!", reason = "Motivo: Rolou 6 — Feijao Branco recarregou automaticamente.", color = ctx.ownerColor })
-                else
-                    FS4.Notifier.notify({ category = "TRIGGER", title = "Feijao Branco (" .. tostring(d6) .. "): nao recarregou", reason = "Motivo: Precisava de 6 para recarregar.", color = ctx.ownerColor })
-                end
+                FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "whiteBeanRoll", cardGuid = ctx.guid })
             end
         },
         ["75976e"] = { -- Sacola da Amizade
@@ -609,9 +601,7 @@ do
         end
         -- Telepatia para Leigos (1b900e): rola d6 e guarda resultado para trocar proxima rolagem!
         if hasGuid(playerColor, "1b900e") then
-            local d6 = math.random(1, 6)
-            FS4.State.data.telepathyRoll = d6
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Telepatia para Leigos: guardou d6 = " .. tostring(d6), reason = "Motivo: Pode alterar sua proxima rolagem neste turno para " .. tostring(d6) .. ".", color = playerColor })
+            FS4.Stack.rollThen(playerColor, playerColor, "Telepatia para Leigos", { kind = "telepathyRoll" })
         end
         -- Mamae Assombrada (2da260): personagem nao recarrega na etapa de recarga!
         if hasGuid(playerColor, "2da260") and type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][1] then
@@ -727,16 +717,39 @@ do
     function TExtra.onDeclareAttack(attackerColor)
         -- Cerebro do Bob (4afd09): ao declarar ataque, rola d6 (1-2 monstro, 3-4 jogador, 5-6 voce)
         if hasGuid(attackerColor, "4afd09") then
-            local d6 = math.random(1, 6)
-            if d6 <= 2 then
-                FS4.CardEngine.openTargetPicker(attackerColor, "Cerebro do Bob (" .. tostring(d6) .. ") — 1 Dano em Monstro", { kind = "damageMonster", amount = 1 }, "chooseMonster")
-            elseif d6 <= 4 then
-                FS4.CardEngine.openTargetPicker(attackerColor, "Cerebro do Bob (" .. tostring(d6) .. ") — 1 Dano em Jogador", { kind = "dealDamage", amount = 1 }, "choosePlayer")
-            else
-                FS4.Notifier.notify({ category = "MORTE", title = "Cerebro do Bob rolou " .. tostring(d6) .. ": voce sofre 1 de dano", reason = "Motivo: Ao declarar um ataque, 5-6 no dado do Cerebro do Bob (nao e o dado do ataque).", color = attackerColor })
-                FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, "Cerebro do Bob")
-            end
+            FS4.Stack.rollThen(attackerColor, attackerColor, "Cerebro do Bob", { kind = "bobsBrainRoll" })
         end
+    end
+
+    -- Cartas que rolam um dado e aplicam (Stack.rollThen): effect.roll e o resultado
+    FS4.CardEngine.KINDS.bobsBrainRoll = function(effect, color)
+        local roll = effect.roll
+        if roll <= 2 then
+            FS4.CardEngine.openTargetPicker(color, "Cerebro do Bob (" .. tostring(roll) .. ") — 1 Dano em Monstro", { kind = "damageMonster", amount = 1 }, "chooseMonster")
+        elseif roll <= 4 then
+            FS4.CardEngine.openTargetPicker(color, "Cerebro do Bob (" .. tostring(roll) .. ") — 1 Dano em Jogador", { kind = "dealDamage", amount = 1 }, "choosePlayer")
+        else
+            FS4.Notifier.notify({ category = "MORTE", title = "Cerebro do Bob rolou " .. tostring(roll) .. ": voce sofre 1 de dano", reason = "Motivo: Ao declarar um ataque, 5-6 no dado do Cerebro do Bob (nao e o dado do ataque).", color = color })
+            FS4.CardEngine.dealNonCombatDamageToPlayer(color, 1, "Cerebro do Bob")
+        end
+        return true
+    end
+
+    FS4.CardEngine.KINDS.telepathyRoll = function(effect, color)
+        FS4.State.data.telepathyRoll = effect.roll
+        FS4.Notifier.notify({ category = "TRIGGER", title = "Telepatia para Leigos: guardou d6 = " .. tostring(effect.roll), reason = "Motivo: Pode alterar sua proxima rolagem neste turno para " .. tostring(effect.roll) .. ".", color = color })
+        return true
+    end
+
+    FS4.CardEngine.KINDS.whiteBeanRoll = function(effect, color)
+        if effect.roll == 6 then
+            local obj = effect.cardGuid and getObjectFromGUID(effect.cardGuid) or nil
+            if FS4.TableAPI.isValid(obj) then obj.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, 0 }, false, false) end
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Feijao Branco (6!): recarregado!", reason = "Motivo: Rolou 6 — Feijao Branco recarregou automaticamente.", color = color })
+        else
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Feijao Branco (" .. tostring(effect.roll) .. "): nao recarregou", reason = "Motivo: Precisava de 6 para recarregar.", color = color })
+        end
+        return true
     end
 
     function TExtra.onShopBuy(buyerColor)

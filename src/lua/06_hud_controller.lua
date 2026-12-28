@@ -562,6 +562,7 @@ do
         if FS4.CardEngine and FS4.CardEngine.checkGainedItems then FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems) end
         HUD.refreshTopBar()
         if FS4.MonstersExtra and FS4.MonstersExtra.forgetAbsent then FS4.MonstersExtra.forgetAbsent() end
+        if FS4.GroupFights then FS4.GroupFights.sync() end
         if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
         HUD.refreshCombat()
         if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end

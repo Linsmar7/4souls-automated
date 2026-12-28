@@ -33,6 +33,14 @@ do
             monsterAtkModByGuid = {},
             monsterSearches = {},    -- procuras no baralho de monstros esperando escolha (Espreitador, Mestre da Chuva)
             mustAttackDeck = 0,      -- ataques obrigatorios ao topo do baralho (Gaper)
+            -- Cartas com varios jogadores na luta (11d_group_fights.lua)
+            askSeq = 0,              -- numera as perguntas, para uma janela velha nao responder uma nova
+            scourgeVotes = {},       -- danos em O Acoite esperando votacao; a primeira e a que esta aberta
+            attackRedirect = nil,    -- ataque declarado esperando o dono da Sobra de Olho da Mamae
+            absentOwnerTurn = 0,     -- turno em que o dono da Sobra de Olho nao estava sentado para responder
+            rivals = {},             -- quem ataca junto no proximo ataque (Rivalidade Entre Irmaos)
+            deathBonuses = {},       -- { guid, color }: 1 tesouro se o monstro morrer neste turno (Irmas Vis)
+            forcedMonsterAttacked = false, -- Krampus ja foi atacado neste turno
             copiedItems = {},
             looks = {},
             lookQueue = {},
@@ -164,7 +172,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -249,6 +257,11 @@ do
         State.data.monsterRollModAll = 0
         State.data.monsterAtkModByGuid = {}
         State.data.mustAttackDeck = 0
+        State.data.scourgeVotes = {}
+        State.data.attackRedirect = nil
+        State.data.rivals = {}
+        State.data.deathBonuses = {}
+        State.data.forcedMonsterAttacked = false
         State.data.copiedItems = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}

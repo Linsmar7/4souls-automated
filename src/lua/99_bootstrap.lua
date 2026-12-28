@@ -57,6 +57,7 @@ do
         Wait.time(function()
             FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
             FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
+            FS4.Notifier.guard("Luta com varios jogadores", FS4.GroupFights.sync)
         end, 1, -1)
 
         Wait.frames(function()

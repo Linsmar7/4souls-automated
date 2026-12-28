@@ -136,7 +136,7 @@ do
 
     KINDS.interventionCancel = function(effect, color, cardName)
         if not interventionValid(effect, color) then return false end
-        FS4.Combat.cancelDeckAttack(color)
+        FS4.Combat.cancelDeckAttack(color, effect.monsterGuid)
         say("MONSTRO", label(color) .. " cancelou o ataque", cardName .. ". O monstro fica no slot e o ataque do turno foi usado.", color)
         return true
     end
@@ -272,7 +272,7 @@ do
     end
 
     KINDS.joinAttack = function(_, color, cardName)
-        if not FS4.Combat.addHelper(color) then return false end
+        if not FS4.Combat.addHelper(color, "gus") then return false end
         say("MONSTRO", label(color) .. " ataca junto!", cardName .. ": deve atacar depois de cada jogada de ataque do jogador ativo.", color)
         return true
     end
