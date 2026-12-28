@@ -94,6 +94,7 @@ do
             FS4.Notifier.warnPlayer(playerColor, "Cor invalida", "Sente em uma cor de jogador para comprar na loja.")
             return false
         end
+        if FS4.TurnEngine.warnTurnOver(playerColor) then return false end
 
         local card = Shop.getCardInSlot(slotId)
         if not FS4.TableAPI.isValid(card) then
@@ -201,6 +202,7 @@ do
             FS4.Notifier.warnPlayer(playerColor, "Cor invalida", "Sente em uma cor de jogador para comprar.")
             return false
         end
+        if FS4.TurnEngine.warnTurnOver(playerColor) then return false end
 
         local basePrice = math.max(0, tonumber(FS4.State.data.shopPrice) or FS4.Config.DEFAULT_SHOP_PRICE)
         local discount, discSources = 0, {}

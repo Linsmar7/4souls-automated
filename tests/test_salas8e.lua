@@ -247,6 +247,31 @@ T("Alma de Inveja e da Preguica: 3a alma e 4 itens; em empate o ativo escolhe en
     bonus(M, "b80341") for i, g in ipairs({ ITEM_A, ITEM_B, ITEM_C, "e2eef2" }) do item(M, "Red", g, 3 + i) end M.passar(3) eq(#mira(M).players, 2, "Blue e Green") aponta(M, "Blue") M.passar(3) eq(almas(M, "Blue"), 1, "Blue")
 end, TRES)
 
+-- Turno pulado: nos 1,1 s ate a vez passar, ninguem age, e nada passa para o turno seguinte -------------------------------------
+local LIVRE = "7b3f82" -- A Sereia: em jogo, deixa atacar jogadores
+local function pulando(M)
+    por(M, 2, LIVRE) encheLoja(M) daMoedas(M, "Red", 20) daMoedas(M, "Blue", 20) poeMao(M, "Red", 1)
+    D(M).skipNextTurn.Red = true M.G.FS4_UI_EndTurn(M.Player.Blue)
+    for _ = 1, 80 do if D(M).activeColor == "Red" then break end M.passar(0.1) end
+    eq(D(M).activeColor, "Red", "preparo: a janela do turno pulado")
+end
+local function semRestos(M)
+    M.passar(8) eq(D(M).activeColor ~= "Red", true, "a vez passou") eq(lutando(M), false, "luta") eq(pilha(M), 0, "Pilha")
+    luta(M, 1, D(M).activeColor) eq(lutando(M), true, "quem joga agora ataca normalmente")
+end
+for _, caso in ipairs({
+    { "atacar um espaco", function(M, FS4) luta(M, 1, "Red") eq(lutando(M), false, "luta") rola(M, 6) eq(pilha(M), 0, "rolagem") end },
+    { "atacar o topo", function(M, FS4) FS4.Combat.attackTopDeck("Red", 1) eq(D(M).deckAttackedThisTurn == true, false, "ataque") eq(escolha(M, "Red"), nil, "janela") end },
+    { "atacar jogador", function(M, FS4) FS4.Combat.startPlayerAttack("Blue", "Red") eq(lutando(M), false, "luta") FS4.PlayerFights.openAttackMenu("Red") semJanela(M, "Red") end },
+    { "comprar da Loja", function(M, FS4) eq(FS4.Shop.buySlot(1, "Red"), false, "compra") eq(moedas(M, "Red"), 20, "moedas") end },
+    { "comprar o topo", function(M, FS4) eq(FS4.Shop.buyTopDeck("Red"), false, "compra") eq(moedas(M, "Red"), 20, "moedas") end },
+    { "jogar loot", function(M, FS4) eq(FS4.Stack.canPlayLoot("Red"), false, "loot") end }
+}) do T("Turno pulado: nao da para " .. caso[1], function(M, FS4) pulando(M) caso[2](M, FS4) semRestos(M) end, TRES) end
+T("Turno pulado: nao da para pagar a Sala", function(M, FS4)
+    sala(M, "e3d4ba") pulando(M) paga(M, "e3d4ba", 1, "Red") eq(moedas(M, "Red"), 20, "moedas") eq(pilha(M), 0, "Pilha")
+end, TRES)
+T("Turno pulado: carregar no meio dele, com ataque obrigatorio na mesa, nao prende a vez", function(M) sala(M, "59c316") atacaTopo(M) M.G.FS4.Combat.endCombat("teste", true) pulando(M) salva(M) eq(preso(M, "Red"), false, "preso") end, TRES)
+
 T("Nomes e numeros do cadastro iguais aos impressos", function(M, FS4)
     for g, nome in pairs({ ["7597da"] = "Bum-Bo está solto!", ["259a08"] = "Sala de Dados!", ["85b08d"] = "Sala de Dados!!!!!", ["f22bf0"] = "Battle Royale!!!!", ["752abe"] = "Battle Royale!!!!!" }) do eq(FS4.CardsDB[g].nome, nome, g) end
     for _, g in ipairs({ "3471e4", "b93ee4", "1c6994", "141ed4" }) do for _, k in ipairs({ "vida", "ataque", "rolagem", "almas" }) do eq(FS4.CardsDB[g][k], nil, g .. " " .. k) end end

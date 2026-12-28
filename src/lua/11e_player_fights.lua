@@ -123,6 +123,7 @@ do
     local function isAttackWindow(entry) return entry.effect ~= nil and entry.effect.kind == "attackPlayer" end
 
     function Duel.openAttackMenu(color)
+        if FS4.TurnEngine.warnTurnOver(color) then return false end
         local targets = Duel.getTargets(color)
         if not targets[1] then
             FS4.Notifier.warnPlayer(color, "Ninguem para atacar", "Nenhuma carta em jogo permite atacar outro jogador agora.")

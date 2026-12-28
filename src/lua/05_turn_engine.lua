@@ -404,7 +404,10 @@ do
         -- Checa se este jogador deve PULAR o turno (Sala Assombracao b38e58 ou Evento Transbordar! 22b47f)
         if FS4.State.data.skipNextTurn and FS4.State.data.skipNextTurn[newColor] then
             FS4.State.data.skipNextTurn[newColor] = nil
-            FS4.State.data.endedTurnKey = startKey -- o turno pulado nao acontece: tambem nao tem efeitos de fim
+            -- O turno pulado nao acontece: ninguem ataca, compra nem joga loot ate a vez passar, e nao ha efeitos de fim
+            local d = FS4.State.data
+            d.endedTurnKey, d.phase = startKey, "FIM"
+            d.attacksRemaining, d.shopBuysRemaining, d.lootPlaysRemaining = 0, 0, 0
             FS4.Notifier.notify({
                 category = "TURNO",
                 title = FS4.Config.getPlayerLabel(newColor) .. " PULOU O TURNO!",
@@ -755,6 +758,14 @@ do
         if Player[clickerColor] and Player[clickerColor].host then return true end
         FS4.Notifier.warnPlayer(clickerColor, "Nao e sua vez", "So " .. FS4.Config.getPlayerLabel(ownerColor) .. " (ou o Host) pode fazer isso agora.")
         return false
+    end
+
+    -- Quem ja passou a vez nao ataca nem compra (a troca de Sala e o fim do turno levam alguns segundos), e quem
+    -- pulou o turno tambem nao. true = ja avisou
+    function TurnEngine.warnTurnOver(color)
+        if FS4.State.data.phase ~= "FIM" then return false end
+        FS4.Notifier.warnPlayer(color, "Turno terminando", "A vez ja foi passada: espere o proximo turno.")
+        return true
     end
 
     FS4.TurnEngine = TurnEngine

@@ -332,13 +332,6 @@ do
         return false
     end
 
-    -- Quem ja passou a vez nao declara mais ataques (a troca de Sala e o fim do turno levam alguns segundos)
-    local function warnTurnOver(color)
-        if FS4.State.data.phase ~= "FIM" then return false end
-        FS4.Notifier.warnPlayer(color, "Turno terminando", "A vez ja foi passada: espere o proximo turno para atacar.")
-        return true
-    end
-
     -- O jogador atacado morreu ou saiu da mesa: a luta acaba
     function Combat.endIfPlayerGone()
         local c = Combat.getCurrent()
@@ -472,7 +465,7 @@ do
             FS4.Notifier.warnPlayer(attackerColor, "Item fora da mesa", "O item precisa estar na mesa de um jogador para ser atacado.")
             return false
         end
-        if warnTurnOver(attackerColor) then return false end
+        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
         if owesReservedAttack(attackerColor) or FS4.GroupFights.blocksNewAttack(attackerColor) then return false end
         if FS4.GroupFights.owesForcedAttack(attackerColor, guid) or not FS4.Rooms.allowsAttack(attackerColor) then return false end
@@ -509,7 +502,7 @@ do
             FS4.Notifier.warnPlayer(attackerColor, "Nao e sua vez", "So o jogador da vez pode declarar um ataque.")
             return false
         end
-        if warnTurnOver(attackerColor) then return false end
+        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
         local roll = FS4.PlayerFights.getRoll(attackerColor, targetColor)
         if not roll then
@@ -774,7 +767,7 @@ do
 
         -- O monstro do topo chegou depois de a vez passar: fica no slot, sem luta
         if topDeckTurn and topDeckTurn ~= FS4.State.data.turnNumber then return false end
-        if warnTurnOver(attackerColor) then return false end
+        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
         if not topDeckTurn and (owesReservedAttack(attackerColor) or FS4.GroupFights.blocksNewAttack(attackerColor)) then return false end
         if FS4.MonstersExtra and not FS4.MonstersExtra.canBeAttacked(info.guid) then
@@ -858,7 +851,7 @@ do
             FS4.Notifier.warnPlayer(attackerColor, "Ataque cancelado", "O turno em que voce atacou o topo ja acabou.")
             return false
         end
-        if warnTurnOver(attackerColor) then return false end
+        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
         if FS4.GroupFights.blocksNewAttack(attackerColor) then return false end
         if owesReservedAttack(attackerColor, "DECK") then return false end

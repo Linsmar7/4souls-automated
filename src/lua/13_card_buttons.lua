@@ -436,7 +436,7 @@ do
         if ownerColor == "ROOM" then
             -- Livro: so o jogador ativo ativa habilidades de Salas
             ownerColor = FS4.State.data.activeColor
-            if not ownerColor or not FS4.TurnEngine.canAct(clickerColor, ownerColor) then return end
+            if not ownerColor or not FS4.TurnEngine.canAct(clickerColor, ownerColor) or FS4.TurnEngine.warnTurnOver(clickerColor) then return end
         elseif not FS4.Config.isValidPlayerColor(ownerColor) then
             ownerColor = FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or FS4.State.data.activeColor
         end
