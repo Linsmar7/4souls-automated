@@ -45,21 +45,23 @@ local function darItem(cor, slot, guid)
     esperar(3)
     return o
 end
--- Guarda a carta fora da mesa, presa e longe das outras, para nao virar um monte com elas
-local guardadas = {}
+-- Guarda a carta fora da mesa, presa e longe das outras, para nao virar um monte com elas.
+-- A vaga e conferida na mesa, sem lista a parte: de um monte guardado sobra uma carta solta quando se tira a outra
 local function vagaFora()
-    local n = 1
+    local postas, n = {}, 0
+    for _, o in ipairs(getObjects()) do
+        if o.type == "Card" or o.type == "Deck" then table.insert(postas, o.getPosition()) end
+    end
     while true do
-        local o, p = guardadas[n], { ((n - 1) % 20) * 5 - 47, 3, 60 + math.floor((n - 1) / 20) * 7 }
-        if o == nil or o.isDestroyed() or not o.getLock() or FS4.TableAPI.distXZ(o.getPosition(), p) > 1 then return n, p end
+        local p, livre = { (n % 20) * 5 - 47, 3, 60 + math.floor(n / 20) * 7 }, true
+        for _, q in ipairs(postas) do livre = livre and FS4.TableAPI.distXZ(q, p) > 2 end
+        if livre then return p end
         n = n + 1
     end
 end
 local function guardar(guid)
-    local n, p = vagaFora()
-    local o = pegar(guid, p)
+    local o = pegar(guid, vagaFora())
     o.setLock(true)
-    guardadas[n] = o
     return o
 end
 local function tirar(guid) guardar(guid) esperar(2.5) end
@@ -98,6 +100,21 @@ local function ordemMonstros()
     return t
 end
 local function escolher(i) FS4_UI_ChoicePick(Player.Blue, nil, "fs4_choice_btn_Blue_" .. i) esperar(1) end
+-- Escolhe pelo GUID da carta ou pelo texto inteiro da opcao, abrindo "Ver mais" ate achar: a janela mostra 4 opcoes por vez
+local function escolherOpcao(qual)
+    local vistas = {}
+    for _ = 1, 40 do
+        local mais = nil
+        for i, o in ipairs((S.pendingChoices.Blue or {}).choices or {}) do
+            if o.targetGuid == qual or o.label == qual then return escolher(i) end
+            if o.kind == "choicePage" then mais = i end
+            table.insert(vistas, o.label)
+        end
+        if not mais then break end
+        escolher(mais)
+    end
+    error("sem a opcao " .. qual .. " entre: " .. table.concat(vistas, ", "), 0)
+end
 -- Item no 1o espaco da Loja, reposto antes se ela ainda esta vazia
 local function itemDaLoja()
     if not FS4.Shop.getCardInSlot(1) then FS4.Shop.refillEmptySlots("teste", false) esperar(4) end
@@ -155,9 +172,8 @@ local function limparMesa()
         local tirou = false
         for _, o in ipairs(nosEspacos()) do
             if not INICIO.cartas[o.getGUID()] then
-                local n, p = vagaFora()
-                o.setPosition(p) o.setLock(true)
-                guardadas[n], tirou = o, true
+                o.setPosition(vagaFora()) o.setLock(true)
+                tirou = true
             end
         end
         for _, c in ipairs(FS4.Config.COLORS) do
@@ -989,14 +1005,12 @@ local CENARIOS = {
         tirarItens("Blue")
     end },
     { "Vamos Ir Mais Fundo!: monstros do descarte vao para o topo do baralho, o ultimo por cima", function()
-        for _, g in ipairs({ "7a9393", "f53ca6" }) do local o = guardar(g) o.setLock(false) FS4.TableAPI.discardCard(o, "MONSTER", false) esperar(2.5) end
+        for _, g in ipairs({ "7a9393", "9fe9a7", "f53ca6" }) do local o = guardar(g) o.setLock(false) FS4.TableAPI.discardCard(o, "MONSTER", false) esperar(2.5) end
         porMonstro(1, "062603")
         FS4.MonsterEvents.resolve(1, "Blue") esperar(4)
-        for _, nome in ipairs({ "Pernil", "Mosca", "Pronto" }) do
-            local achou = nil
-            for i, o in ipairs((S.pendingChoices.Blue or {}).choices or {}) do if o.label:find(nome, 1, true) then achou = achou or i end end
-            if achou then escolher(achou) esperar(2) else eq(nome, "Pronto", "opcao que falta") end -- sem mais monstros, termina sozinho
-        end
+        escolherOpcao("7a9393") esperar(2)
+        escolherOpcao("f53ca6") esperar(2)
+        if S.pendingChoices.Blue then escolherOpcao("Pronto, mais nenhum") esperar(1) end -- sem mais monstros no descarte, ja terminou
         local ordem = FS4.DeckLook.deckOrder("MONSTER")
         eq(ordem["7a9393"], (ordem["f53ca6"] or 0) + 1, "Mosca por cima do Pernil") eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
     end },
