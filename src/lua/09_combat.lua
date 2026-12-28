@@ -320,8 +320,8 @@ do
         d.mustAttackGuids = guids
         FS4.Notifier.notify({
             category = "MONSTRO",
-            title = cardName .. ": +1 ataque OBRIGATORIO em um dos chefes!",
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " deve atacar um deles antes de encerrar o turno.",
+            title = cardName .. ": +1 ataque OBRIGATORIO!",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " deve atacar " .. (#guids > 1 and "um dos monstros revelados" or "esse monstro") .. " antes de encerrar o turno.",
             color = color
         })
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
@@ -705,6 +705,7 @@ do
         if FS4.TreasuresExtra and FS4.TreasuresExtra.onDeclareAttack then
             FS4.TreasuresExtra.onDeclareAttack(attackerColor)
         end
+        FS4.Treasures.onAttackDeclared(guid)
         FS4.GroupFights.onAttackDeclared(attackerColor, guid)
     end
 

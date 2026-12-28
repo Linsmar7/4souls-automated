@@ -681,7 +681,7 @@ do
         FS4.Notifier.notify({
             category = "SISTEMA",
             title = FS4.Config.getPlayerLabel(playerColor) .. " escolheu " .. chosen.nome,
-            reason = "Motivo: Escolhido entre 3 opcoes visuais (Item inicial: " .. tostring(chosen.item) .. "). Os outros 2 voltaram para a bolsa.",
+            reason = "Motivo: Item inicial: " .. tostring(chosen.item) .. ".",
             color = playerColor
         })
         -- Se NAO for Eden, ja marca como pronto no draft de inicio de partida (Eden so fica pronto apos escolher o Tesouro!)
@@ -689,6 +689,19 @@ do
             CharDraft.markPlayerReadyInGameDraft(playerColor)
         end
         return true
+    end
+
+    CharDraft.getAvailable = getAvailableCharacters
+
+    -- Controle Remoto: troca personagem e item inicial no meio da partida
+    function CharDraft.swapCharacter(color, guid)
+        for _, opt in ipairs(getAvailableCharacters(color)) do
+            if opt.guid == guid then
+                FS4.State.data.pendingDrafts[color] = { options = { opt } }
+                return CharDraft.pickOption(color, 1)
+            end
+        end
+        return false
     end
 
     function CharDraft.closeDraft(playerColor)

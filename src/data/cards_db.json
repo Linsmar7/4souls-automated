@@ -5247,7 +5247,17 @@
       "REQUIEM",
       "T_ACTIVE"
     ],
-    "tipo": "TESOURO"
+    "tipo": "TESOURO",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Pode descartar 1 item da Loja",
+        "kind": "mayDiscardShopItem",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ]
   },
   "53083c": {
     "descricao": "Descarte uma carta de loot: Ganhe 3c",
@@ -8414,7 +8424,17 @@
       "REQUIEM",
       "T_ACTIVE"
     ],
-    "tipo": "TESOURO"
+    "tipo": "TESOURO",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Role: menos que os pontos destroi seus itens",
+        "kind": "magicSkinStart",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ]
   },
   "80dfc3": {
     "ataque": 1,
@@ -12451,6 +12471,14 @@
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
+      },
+      {
+        "amount": 1,
+        "desc": "Recarrega seu personagem",
+        "kind": "rechargeOwnCharacter",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTakeDamage"
       }
     ],
     "enviadaTTS": true,

@@ -62,6 +62,8 @@ do
             destroyDebts = {},       -- cores que destroem 1 item quando o turno delas acabar (Lemegeton)
             spiderDice = {},         -- donos da Aranha Mutante: cada um escolhe entre 4 dados na proxima rolagem
             compost = 0,             -- proximos loots que saem do descarte (Adubo)
+            treasureKeep = { balls = {}, crystal = {}, telepathy = {} }, -- Tesouros: dura entre turnos (10i)
+            treasureTurn = { blank = {}, candles = {}, lastRolls = {} }, -- Tesouros: ate o fim do turno (10i)
             handHidden = {},         -- [guid] = dono da carta escondida enquanto as maos estao reveladas (Olho do Guppy)
             handsBefore = nil,       -- Hands.hiding de antes do Olho do Guppy
             looks = {},
@@ -201,6 +203,10 @@ do
         for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "reduceNextDamage", "hatShield", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn", "shopItemsBought", "markedNumbers", "extraTurnQueue" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
+        for k, fields in pairs({ treasureKeep = { "balls", "crystal", "telepathy" }, treasureTurn = { "blank", "candles", "lastRolls" } }) do
+            if type(State.data[k]) ~= "table" then State.data[k] = {} end
+            for _, f in ipairs(fields) do if type(State.data[k][f]) ~= "table" then State.data[k][f] = {} end end
+        end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         if type(State.data.rollsByColorThisTurn) ~= "table" then State.data.rollsByColorThisTurn = {} end
@@ -298,6 +304,7 @@ do
         State.data.preventNextMonster = {}
         State.data.reduceNextDamage = {}
         State.data.hatShield = {}
+        State.data.treasureTurn = { blank = {}, candles = {}, lastRolls = {} }
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}
         State.data.tempAllRollsBonusByColor = {}

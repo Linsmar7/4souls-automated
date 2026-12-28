@@ -341,12 +341,15 @@ do
         FS4.Combat.refreshAttackCounters()
     end
 
+    Starter.stopCopying = stopCopying
+
     local function askGlitch(color)
         for _, guid in ipairs(glitchesOf(color)) do FS4.ItemAsks.askGlitch(color, guid, FS4.CardsDB[GLITCH].nome) end
     end
 
     -- Antes da recarga e dos efeitos de inicio de turno: a copia do turno passado acabou
     function Starter.beforeTurnStart(color)
+        FS4.Treasures.beforeTurnStart(color)
         for _, guid in ipairs(glitchesOf(color)) do
             FS4.ItemAsks.dropGlitch(guid)
             stopCopying(guid)
@@ -744,10 +747,11 @@ do
     function Starter.watch()
         watchSetAttacks()
         FS4.Loots.watchGold()
+        FS4.Treasures.watch()
         -- A copia do Glitch (Massa de Modelar) deixou de ser Glitch
         local d, gone = D(), {}
         for guid in pairs(d.glitchCopies) do
-            if (d.copiedItems[guid] or d.permanentCopies[guid] or guid) ~= GLITCH then table.insert(gone, guid) end
+            if (d.copiedItems[guid] or d.permanentCopies[guid] or guid) ~= GLITCH and not FS4.Treasures.keepsCopy(guid) then table.insert(gone, guid) end
         end
         for _, guid in ipairs(gone) do stopCopying(guid) end
     end

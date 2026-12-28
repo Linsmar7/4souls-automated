@@ -56,7 +56,7 @@ do
         end
         return list
     end
-    Treasures.monsterSlots = monsterSlots
+    Treasures.monsterSlots, Treasures.nothingToDo, Treasures.destroySelf, Treasures.onActivate = monsterSlots, nothingToDo, destroySelf, onActivate
 
     -- ------------------------------------------------------------------------
     -- DADOS NA PILHA: 20/20, Pe da Sorte, Dobrador de Colher, Mini Cogumelo, Divindade, Libra

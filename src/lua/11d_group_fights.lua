@@ -67,7 +67,7 @@ do
     -- JANELAS
     -- ------------------------------------------------------------------------
     local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true, bloodlustTarget = true,
-        phdAdjust = true, detonatorVote = true, auctionBid = true, divorceGive = true, debtDestroy = true, bargainAnswer = true, glitchCopy = true, classicChooser = true }
+        phdAdjust = true, detonatorVote = true, auctionBid = true, divorceGive = true, debtDestroy = true, bargainAnswer = true, glitchCopy = true, classicChooser = true, rollReaction = true }
 
     -- Tipo e chave da janela, se for uma das daqui
     local function identify(entry)
@@ -81,6 +81,8 @@ do
     local function pendingQuestions()
         local d, list = D(), {}
         for _, item in ipairs(d.stack or {}) do
+            FS4.Treasures.syncReaction(item)
+            if item.react then table.insert(list, FS4.Treasures.getReactionQuestion(item)) end
             if item.dice then
                 table.insert(list, { color = item.chooser, kind = "hauntDie", key = item.diceKey, open = function()
                     local opts, seen = {}, {}
@@ -195,11 +197,12 @@ do
     -- Com o dado decidido, o dono do P.h.d. pode somar ou tirar 1, uma vez por rolagem
     function Group.offerAdjust(item)
         item.adjustKey = not item.dice and not item.classicKey and canAdjust(item) and nextKey() or nil
+        FS4.Treasures.syncReaction(item)
     end
 
     -- Esta rolagem de carta precisa esperar na Pilha por uma escolha?
     function Group.needsRollChoice(roller)
-        return Group.getDiceChooser(roller) ~= nil or D().spiderDice[1] ~= nil or FS4.CardEngine.hasBoardGuid(roller, PHD) == true
+        return Group.getDiceChooser(roller) ~= nil or D().spiderDice[1] ~= nil or FS4.CardEngine.hasBoardGuid(roller, PHD) == true or FS4.Treasures.mayReact(roller)
     end
 
     -- Transforma a rolagem em 2 dados (Assombracao) ou 4 (Aranha, que vale no lugar da outra).
@@ -207,7 +210,7 @@ do
     function Group.splitDice(item)
         local spider = item.dice and item.spider or nil -- rerrolou antes da escolha: continuam 4 dados
         item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey = nil, nil, nil, nil, nil
-        item.classic, item.classicKey = nil, nil
+        item.classic, item.classicKey, item.react, item.reactDone = nil, nil, nil, nil
         -- O +1/-1 do P.h.d. era da rolagem antiga
         if item.phdMod then item.rollMod, item.phdMod = item.rollMod - item.phdMod, nil end
         if item.type ~= "ROLAGEM" then return end
@@ -233,7 +236,7 @@ do
 
     function Group.classicReroll(item, name)
         FS4.Stack.cancelAutoResolve(true)
-        item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey, item.classicKey = nil, nil, nil, nil, nil, nil
+        item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey, item.classicKey, item.react, item.reactDone = nil, nil, nil, nil, nil, nil, nil, nil
         if item.phdMod then item.rollMod, item.phdMod = item.rollMod - item.phdMod, nil end
         local dice, others = { math.random(1, 6), math.random(1, 6) }, FS4.Combat.playersAfter(item.ownerColor)
         item.rollBase, item.classic = dice[1], { name = name, dice = dice }
@@ -266,8 +269,11 @@ do
             for i = 2, 4 do dice[i] = math.random(1, 6) end
         end
         local bonus = FS4.Stack.takeRollBonus(color) -- Cancer, Imperatriz
-        for i, v in ipairs(dice) do dice[i] = math.min(6, math.max(1, v + bonus)) end
+        for i, v in ipairs(dice) do dice[i] = FS4.Treasures.instantValue(math.min(6, math.max(1, v + bonus))) end
         for _, v in ipairs(dice) do if isGood(v) then return v end end
+        if isGood(6) and FS4.CardEngine.hasBoardGuid(color, "85ec47") then -- Coracao Sagrado
+            for _, v in ipairs(dice) do if v == 1 then return 6 end end
+        end
         if FS4.CardEngine.hasBoardGuid(color, PHD) then
             for _, v in ipairs(dice) do
                 for _, near in ipairs({ v + 1, v - 1 }) do if near >= 1 and near <= 6 and isGood(near) then return near end end
@@ -290,7 +296,7 @@ do
     -- A Pilha pode resolver esta rolagem? Se ainda falta escolher o dado, avisa
     function Group.isRollReady(item, clickerColor)
         if item.adjustKey then
-            if not isSeated(item.ownerColor) then item.adjustKey = nil Group.sync() return true end
+            if not isSeated(item.ownerColor) then item.adjustKey = nil Group.sync() return Group.isRollReady(item, clickerColor) end
             FS4.Notifier.warnPlayer(clickerColor, "Esperando o P.h.d.", label(item.ownerColor) .. " pode somar ou tirar 1 desta rolagem.")
             Group.sync()
             return false
@@ -304,7 +310,7 @@ do
             Group.sync()
             return false
         end
-        if not item.dice then return true end
+        if not item.dice then return FS4.Treasures.isReactionDone(item, clickerColor) end
         if not isSeated(item.chooser) then
             settleDice(item, item.dice[1], label(item.chooser) .. " nao esta sentado: vale o primeiro dado.")
             Group.sync()
@@ -576,13 +582,16 @@ do
     -- ------------------------------------------------------------------------
     -- KRAMPUS: o jogador ativo deve atacar isso uma vez a cada turno, se possivel
     -- ------------------------------------------------------------------------
+    -- MANUAL DO MONSTRO: o monstro escolhido, uma vez
     function Group.getForcedMonster(color)
         local d = D()
-        if d.forcedMonsterAttacked or color ~= d.activeColor or not isAlive(color) then return nil end
+        local book, bookName = FS4.Treasures.getBookTarget()
+        if d.forcedMonsterAttacked and not book or color ~= d.activeColor or not isAlive(color) then return nil end
         -- Um ataque que so vale contra o baralho ou contra um jogador nao serve
         local free = (tonumber(d.attacksRemaining) or 0) - (tonumber(d.mustAttackDeck) or 0) - #FS4.PlayerFights.getOwed()
         if free <= 0 and not FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return nil end
         if not FS4.Rooms.canPayAttack(color) then return nil end
+        if book then return book, bookName end
         local guid = findMonster(function(rule) return rule.mustBeAttacked end)
         return guid, guid and FS4.CardsDB[guid].nome
     end
@@ -592,6 +601,7 @@ do
         local guid, name = Group.getForcedMonster(color)
         if not guid or targetGuid == guid then return false end
         for _, other in ipairs(D().mustAttackGuids or {}) do if other == targetGuid then return false end end
+        if targetGuid and not D().forcedMonsterAttacked and def(targetGuid).mustBeAttacked then return false end
         FS4.Notifier.warnPlayer(color, "Ataque " .. name .. " primeiro", "Voce deve atacar " .. name .. " uma vez neste turno.")
         return true
     end

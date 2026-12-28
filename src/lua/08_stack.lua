@@ -174,6 +174,7 @@ do
             title = entry.title or "Efeito",
             details = extraDetails,
             cardGuid = entry.cardGuid,
+            copyOf = entry.copyOf, -- copia de um loot: nao ha carta para descartar (Carta em Branco)
             rollBase = entry.rollBase,
             rollMod = rollModInit,
             rollSource = entry.rollSource,
@@ -209,12 +210,13 @@ do
         Stack.startAutoResolve(item)
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        if item.type == "LOOT" and item.cardGuid then FS4.Treasures.onLootPlayed(item) end
         return item
     end
 
     -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
     function Stack.startAutoResolve(item)
-        if item.dice or item.classicKey or item.adjustKey or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
+        if item.dice or item.classicKey or item.adjustKey or item.react or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
         local isCombatRoll = item.type == "ROLAGEM" and (
             item.rollSource == "COMBATE"
             or item.combatSlotId ~= nil
@@ -230,6 +232,7 @@ do
         guard(name, FS4.CardEngine.onAnyRollResolved, roller, value)
         guard(name, FS4.TreasuresExtra.onAnyRollResolved, roller, value, isAttack)
         guard(name, FS4.MonstersExtra.onAnyRollResolved, roller, value)
+        guard(name, FS4.Treasures.onRollResolved, roller, tonumber(value))
         if tonumber(value) == 6 then guard(name, FS4.Rooms.recordSocialGoal, "sixes", 1) end
     end
 
@@ -240,7 +243,7 @@ do
         local own = {}
         for k, v in pairs(effect) do own[k] = v end
         if not FS4.GroupFights.needsRollChoice(roller) then
-            own.roll = clampRoll(math.random(1, 6) + (Stack.takeRollBonus(roller)))
+            own.roll = FS4.Treasures.instantValue(clampRoll(math.random(1, 6) + (Stack.takeRollBonus(roller))))
             local res = FS4.CardEngine.executeEffect(own, color, cardName)
             Stack.fireRollHooks(roller, own.roll, tostring(cardName))
             return res
@@ -379,6 +382,7 @@ do
 
         if item.type == "ROLAGEM" then
             local finalVal = clampRoll((tonumber(item.rollBase) or 1) + (tonumber(item.rollMod) or 0))
+            FS4.Treasures.onRollUsed(item.ownerColor)
             local textVal = Stack.formatRollValue(item)
             FS4.Notifier.notify({
                 category = "PILHA",

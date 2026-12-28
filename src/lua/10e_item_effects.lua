@@ -524,28 +524,53 @@ do
         end
     end
 
-    -- Sacola do Keeper: "quando voce ganhar ou comprar isto, ganhe 14c". Receber ou roubar nao e ganhar
-    local function checkKeepersSack(d)
-        local card = getObjectFromGUID(KEEPERS_SACK)
-        if not FS4.TableAPI.isValid(card) then d.gainedItems[KEEPERS_SACK] = nil return end
+    -- Sacola do Keeper e outras: "quando voce ganhar ou comprar isto, ganhe 14c". Receber ou roubar nao e ganhar
+    -- fn(dono, guid) roda uma vez, quando a carta entra em jogo na mesa de alguem. anyway = tambem vale para
+    -- quem a recebeu sem ganhar ("comeca com", "quando isto for jogado")
+    local ON_ENTER = {
+        [KEEPERS_SACK] = { fn = function(owner)
+            FS4.TableAPI.changeCoins(owner, 14)
+            say("LOJA", FS4.CardsDB[KEEPERS_SACK].nome .. ": +14c", FS4.Config.getPlayerLabel(owner) .. " ganhou ou comprou a carta.", owner)
+        end },
+        ["3888a4"] = { fn = function(owner, guid) -- Moeda do Keeper
+            FS4.CustomCards.setCounters(guid, 0)
+            FS4.TableAPI.changeCoins(owner, 9)
+            say("LOJA", FS4.CardsDB[guid].nome .. ": +9c", FS4.Config.getPlayerLabel(owner) .. " ganhou ou comprou a carta.", owner)
+        end },
+        ["fa1f3f"] = { fn = function(owner, guid) -- Fundo do Poco
+            local n = #FS4.Combat.getHandLootCards(owner)
+            FS4.CustomCards.setCounters(guid, n)
+            say("TRIGGER", FS4.CardsDB[guid].nome .. ": " .. n .. " ponto(s)", "Um por carta de loot na mao de " .. FS4.Config.getPlayerLabel(owner) .. ".", owner)
+        end },
+        ["79568f"] = { anyway = true, fn = function(owner, guid) -- Gato Morto
+            FS4.CustomCards.setCounters(guid, 9)
+            say("TRIGGER", FS4.CardsDB[guid].nome .. ": 9 pontos", "Este item comeca com 9 pontos.", owner)
+        end },
+        ["932532"] = { anyway = true, fn = function(owner, guid) -- Caixa do Keeper
+            FS4.Shop.changeSlotCount(2)
+            say("LOJA", FS4.CardsDB[guid].nome .. ": a Loja cresceu 2 espacos", "O maximo da mesa e de 5 espacos.", owner)
+        end }
+    }
+
+    local function checkEnter(d, guid, rule)
+        local card = getObjectFromGUID(guid)
+        if not FS4.TableAPI.isValid(card) then d.gainedItems[guid] = nil return end
         if (type(card.held_by_color) == "string" and card.held_by_color ~= "") or card.isSmoothMoving() then return end
         local owner = FS4.CardButtons.findCardOwner(card)
         if not FS4.Config.isValidPlayerColor(owner) then
             -- Unica carta do descarte: saiu de jogo, e o proximo ganho conta de novo
             local pile = FS4.TableAPI.getDiscardObject("TREASURE")
-            if FS4.TableAPI.isValid(pile) and pile.getGUID() == KEEPERS_SACK then d.gainedItems[KEEPERS_SACK] = nil end
+            if FS4.TableAPI.isValid(pile) and pile.getGUID() == guid then d.gainedItems[guid] = nil end
             return
         end
-        local before = d.gainedItems[KEEPERS_SACK]
-        d.gainedItems[KEEPERS_SACK] = owner
-        if before then return end
-        FS4.TableAPI.changeCoins(owner, 14)
-        say("LOJA", FS4.CardsDB[KEEPERS_SACK].nome .. ": +14c", FS4.Config.getPlayerLabel(owner) .. " ganhou ou comprou a carta.", owner)
+        local before = d.gainedItems[guid]
+        d.gainedItems[guid] = owner
+        if not before then rule.fn(owner, guid) end
     end
 
     -- A carta muda de dono sem ser ganha: os efeitos de "quando ganhar isto" nao disparam
     function CardEngine.receivedNotGained(guid, color)
-        if ON_GAIN[guid] or guid == KEEPERS_SACK then FS4.State.data.gainedItems[guid] = color end
+        if ON_GAIN[guid] or ON_ENTER[guid] and not ON_ENTER[guid].anyway then FS4.State.data.gainedItems[guid] = color end
     end
 
     function CardEngine.checkGainedItems()
@@ -554,7 +579,7 @@ do
         CardEngine.watchCopies()
         checkEntersDeactivated(d)
         if type(d.gainedItems) ~= "table" then d.gainedItems = {} end
-        checkKeepersSack(d)
+        for guid, rule in pairs(ON_ENTER) do checkEnter(d, guid, rule) end
         for guid, match in pairs(ON_GAIN) do
             for _, color in ipairs(d.activePlayers or {}) do
                 local has, entry = CardEngine.hasBoardGuid(color, guid)

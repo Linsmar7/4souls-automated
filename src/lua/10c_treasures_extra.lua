@@ -616,9 +616,6 @@ do
 
     function TExtra.onTurnStart(playerColor)
         FS4.State.data.saltyLemonadeActive = false
-        FS4.State.data.redCandleNum = nil
-        FS4.State.data.crystalBallNum = nil
-        FS4.State.data.crystalBallOwner = nil
         FS4.State.data.doubleLootColor = nil
         FS4.State.data.lastAttackRollVal = nil
 
@@ -700,24 +697,9 @@ do
     end
 
     function TExtra.onAnyRollResolved(rollerColor, finalVal, isAttackRoll)
-        -- Bola de Cristal (de60c0)
-        if FS4.State.data.crystalBallNum and tonumber(finalVal) == tonumber(FS4.State.data.crystalBallNum) then
-            local owner = FS4.State.data.crystalBallOwner or rollerColor
-            FS4.State.data.crystalBallNum = nil
-            FS4.TableAPI.drawLootToPlayer(owner, 3)
-            FS4.Notifier.notify({ category = "LOOT", title = "Bola de Cristal ACERTOU (" .. tostring(finalVal) .. "): +3 Loots!", reason = "Motivo: " .. FS4.Config.getPlayerLabel(owner) .. " acertou o numero previsto!", color = owner })
-        end
-        -- Vela Vermelha (768a68)
-        if FS4.State.data.redCandleNum and tonumber(finalVal) == tonumber(FS4.State.data.redCandleNum) then
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Vela Vermelha (" .. tostring(finalVal) .. "): cause 1 dano!", reason = "Motivo: Numero escolhido na Vela Vermelha foi rolado!", color = rollerColor })
-        end
         -- Limonada Salgada (1ca1e8)
         if FS4.State.data.saltyLemonadeActive and isAttackRoll and (finalVal == 1 or finalVal == 2) then
             FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, rollerColor, "Limonada Salgada")
-        end
-        -- Coracao Sagrado (85ec47): rolou 1 -> vira 6!
-        if finalVal == 1 and hasGuid(rollerColor, "85ec47") then
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Coracao Sagrado: 1 pode virar 6!", reason = "Motivo: Coracao Sagrado permite transformar 1 em 6.", color = rollerColor })
         end
         -- Gatilhos globais por numero para todos os jogadores na mesa
         for _, c in ipairs(getPlayers()) do
@@ -735,12 +717,6 @@ do
             end
             if finalVal == 4 and hasGuid(c, "9dcc0a") and c ~= rollerColor then
                 FS4.CardEngine.executeEffect({ kind = "victimGivesLoot", casterColor = c }, rollerColor, "Pano de Taro")
-            end
-            if finalVal == 1 and hasGuid(c, "d6a951") then
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Moeda Perdida do Pai (" .. FS4.Config.getColorName(c) .. "): pode forcar reroll!", reason = "Motivo: Alguem rolou 1.", color = c })
-            end
-            if finalVal == 5 and hasGuid(c, "f52fb7") then
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Pagina Perdida (" .. FS4.Config.getColorName(c) .. "): pode forcar reroll!", reason = "Motivo: Alguem rolou 5.", color = c })
             end
         end
     end
@@ -767,7 +743,7 @@ do
     end
 
     FS4.CardEngine.KINDS.telepathyRoll = function(effect, color)
-        FS4.State.data.telepathyRoll = effect.roll
+        FS4.State.data.treasureKeep.telepathy[color] = effect.roll
         FS4.Notifier.notify({ category = "TRIGGER", title = "Telepatia para Leigos: guardou d6 = " .. tostring(effect.roll), reason = "Motivo: Pode alterar sua proxima rolagem neste turno para " .. tostring(effect.roll) .. ".", color = color })
         return true
     end

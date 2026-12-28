@@ -287,7 +287,7 @@ do
         local boss, isDeck, isPlayer = FS4.Combat.getRequiredTarget()
         if isPlayer then return true, "Luxuria de Sangue!: voce DEVE atacar " .. boss .. " neste turno (botao Atacar Jogador)!" end
         if isDeck then return true, "Gaper morreu em um 6: voce DEVE atacar " .. boss .. " neste turno!" end
-        if boss then return true, "Rushar o Chefe!: voce DEVE atacar " .. boss .. " (ou o outro chefe revelado) neste turno!" end
+        if boss then return true, "Ataque obrigatorio: voce DEVE atacar " .. boss .. (#FS4.State.data.mustAttackGuids > 1 and " (ou o outro monstro revelado)" or "") .. " neste turno!" end
 
         if (tonumber(FS4.State.data.attacksDeclaredThisTurn) or 0) == 0 then
             -- Maldicao Luxuria de Sangue (00df77)

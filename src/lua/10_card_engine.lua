@@ -2784,12 +2784,13 @@ do
     function CardEngine.resolveLootOnStack(stackItem)
         if not stackItem or stackItem.type ~= "LOOT" then return false end
         local name = stackItem.title or ""
-        local dbEntry = (stackItem.cardGuid and FS4.CardsDB) and FS4.CardsDB[stackItem.cardGuid] or nil
+        local ruleCard = stackItem.cardGuid or stackItem.copyOf
+        local dbEntry = ruleCard and FS4.CardsDB[ruleCard] or nil
         if dbEntry then
             name = dbEntry.nome or name
             if type(dbEntry.efeitos) == "table" then
                 local ran = false
-                for _, ef in ipairs(CardEngine.markedEffects(stackItem.cardGuid, dbEntry.efeitos)) do
+                for _, ef in ipairs(CardEngine.markedEffects(ruleCard, dbEntry.efeitos)) do
                     if ef.trigger == "onResolve" then
                         local efCopy = {}
                         for k, v in pairs(ef) do efCopy[k] = v end
