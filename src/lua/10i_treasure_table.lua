@@ -208,14 +208,14 @@ do
         return modal(color, plain(cardName) .. " — Guardar qual monstro?", opts)
     end
     KINDS.friendBallCatch = function(effect, color, cardName)
-        local balls, card = D().treasureKeep.balls, nil
-        for _, m in ipairs(monsterSlots()) do if m.guid == effect.targetGuid and m.slotId == effect.slotId then card = getObjectFromGUID(m.guid) end end
-        if balls[effect.cardGuid] or not valid(card) or FS4.Loots.isAttacked(effect.slotId) then return KINDS.friendBall(effect, color, cardName) end
-        balls[effect.cardGuid] = { guid = effect.targetGuid, name = nameOf(card, "Monstro") }
-        card.setLock(true)
-        card.setPosition({ HOLD_POS.x + 4 * effect.slotId, HOLD_POS.y, HOLD_POS.z })
-        ballNote(effect.cardGuid, balls[effect.cardGuid])
-        say("MONSTRO", plain(cardName) .. ": guardou " .. balls[effect.cardGuid].name, "Esta embaixo da carta. Ative de novo para solta-lo.", color)
+        local balls = D().treasureKeep.balls
+        if balls[effect.cardGuid] or FS4.Loots.isAttacked(effect.slotId) or not FS4.Loots.withSlotCard(effect.slotId, effect.targetGuid, function(card)
+            balls[effect.cardGuid] = { guid = effect.targetGuid, name = nameOf(card, "Monstro") }
+            card.setLock(true)
+            card.setPosition({ HOLD_POS.x + 4 * effect.slotId, HOLD_POS.y, HOLD_POS.z })
+            ballNote(effect.cardGuid, balls[effect.cardGuid])
+            say("MONSTRO", plain(cardName) .. ": guardou " .. balls[effect.cardGuid].name, "Esta embaixo da carta. Ative de novo para solta-lo.", color)
+        end) then return KINDS.friendBall(effect, color, cardName) end
         Wait.time(function() FS4.Combat.refillSlot(effect.slotId) end, 0.6)
         return true
     end

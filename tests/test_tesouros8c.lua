@@ -748,5 +748,12 @@ T("Gravidez Demoniaca, Pochete, Ima, Mr. Boom e Lamina de Barbear", function(M)
 end)
 T("Ganhador do Concurso: 4c por ponto do dado", function(M) item(M, "Blue", "f1a911") moedasDe(M, "Blue", 0) M.dado = 3 paga(M, "Blue", "f1a911", 1) while pilha(M) > 0 do resolve(M) end M.dado = nil eq(moedas(M, "Blue"), 12, "3 x 4") eq(noDesc(M, "TREASURE", "f1a911"), true, "destruido") end)
 
+T("Monstro que cobre outro: Bola da Amizade e Aranha Robo tiram so o de cima", function(M)
+    local function cobre(g) noTopo(M, g) M.G.FS4.Combat.attackTopDeck("Blue", 1) M.passar(4) M.G.FS4.Combat.endCombat("x", true) M.G.FS4.Stack.fizzleCombatRolls("x") M.passar(1) eq(M.obj(g), nil, "preparo: virou monte") end
+    por(M, 1, COMUM, 4) por(M, 2, COMUM2, 4) cobre("9c8b15") item(M, "Blue", "77d4fb") ativa(M, "Blue", "77d4fb") opta(M, nomeDe(M, "9c8b15")) M.passar(3)
+    eq(escolha(M), nil, "nao pergunta de novo") eq(info(M, 1).guid, COMUM, "o de baixo aparece") eq(D(M).treasureKeep.balls["77d4fb"].guid, "9c8b15", "guardado")
+    cobre("6f8f7e") item(M, "Blue", "34f5df", 5) rolagem(M, "Red", 5) resolve(M) opta(M, nomeDe(M, "6f8f7e")) M.passar(3) eq(escolha(M), nil, "nao pergunta de novo") eq(info(M, 1).guid, COMUM, "o de baixo aparece") eq(noDesc(M, "MONSTER", "6f8f7e"), true, "descartado")
+end)
+
 print(ok .. " ok, " .. falhas .. " falhas")
 if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end

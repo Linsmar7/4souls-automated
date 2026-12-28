@@ -256,6 +256,27 @@ do
         return CardEngine.openChoiceModal(color, cardName .. " — Descartar Carta", opts)
     end
 
+    -- Entrega a carta de cima do espaco. Um monstro que cobre outro forma um monte com ele no TTS, e a carta
+    -- de dentro do monte nao existe para getObjectFromGUID. false = a carta de cima ja nao e guid
+    function Loots.withSlotCard(slotId, guid, callback)
+        local slot = FS4.Config.MONSTER_SLOTS[slotId]
+        local top = slot and FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS) or nil
+        if not valid(top) then return false end
+        if top.tag ~= "Deck" then
+            if guid and top.getGUID() ~= guid then return false end
+            callback(top)
+            return true
+        end
+        local info = FS4.Combat.getMonsterInfo(slotId)
+        guid = guid or (info and info.guid)
+        if not info or info.guid ~= guid then return false end
+        local p = top.getPosition()
+        top.takeObject({ guid = guid, position = { p.x, p.y + 2, p.z }, smooth = false, callback_function = function(card)
+            if valid(card) then callback(card) end
+        end })
+        return true
+    end
+
     KINDS.discardSlotCard = function(effect, color, cardName)
         cardName = plain(cardName)
         local fight = FS4.Combat.isActive() and FS4.Combat.getCurrent() or {}
@@ -266,12 +287,11 @@ do
             FS4.Rooms.swapRoom(color, "Motivo: " .. cardName .. " descartou a Sala ativa.")
             return true
         end
-        local slot = FS4.Config.MONSTER_SLOTS[effect.slotId]
-        local card = slot and FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS) or nil
         -- O monstro saiu ou foi atacado com a janela aberta: escolhe de novo
-        if not valid(card) or isAttacked(effect.slotId) or (effect.targetGuid and card.getGUID() ~= effect.targetGuid) then return again() end
-        say("MONSTRO", cardName .. ": descartou " .. nameOf(card, "Monstro"), label(color) .. " descartou a carta do espaco " .. effect.slotId .. ".", color)
-        FS4.TableAPI.discardCard(card, "MONSTER", false)
+        if isAttacked(effect.slotId) or not Loots.withSlotCard(effect.slotId, effect.targetGuid, function(card)
+            say("MONSTRO", cardName .. ": descartou " .. nameOf(card, "Monstro"), label(color) .. " descartou a carta do espaco " .. effect.slotId .. ".", color)
+            FS4.TableAPI.discardCard(card, "MONSTER", false)
+        end) then return again() end
         Wait.time(function() FS4.Combat.refillSlot(effect.slotId) end, 0.7)
         return true
     end

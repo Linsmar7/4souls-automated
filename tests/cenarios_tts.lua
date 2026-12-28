@@ -746,6 +746,57 @@ local CENARIOS = {
         escolher(1) esperar(1) escolher(1) esperar(2)
         eq(#mao("Blue"), 10, "mao") eq(S.pendingChoices.Blue, nil, "janela") esvaziarMao("Blue")
     end },
+    -- Etapa 8c: tesouros
+    { "Bola da Amizade: o monstro sai da mesa, fica guardado e volta para o espaco", function()
+        porMonstro(1, "9c8b15")
+        darItem("Blue", 4, "77d4fb")
+        FS4.CardEngine.KINDS.friendBall({ cardGuid = "77d4fb" }, "Blue", "Bola da Amizade") esperar(1)
+        for i, o in ipairs(S.pendingChoices.Blue.choices) do if o.targetGuid == "9c8b15" then escolher(i) break end end
+        esperar(3)
+        local m = getObjectFromGUID("9c8b15")
+        eq(m ~= nil, true, "a carta existe")
+        local p, s = m.getPosition(), FS4.Config.MONSTER_SLOTS[1].pos
+        eq(math.abs(p.x - s.x) + math.abs(p.z - s.z) > 3, true, "saiu do espaco")
+        eq(m.getLock(), true, "travado")
+        eq(getObjectFromGUID("77d4fb").getDescription():find(FS4.CardsDB["9c8b15"].nome, 1, true) ~= nil, true, "nome na descricao da Bola")
+        S.treasureKeep.balls = {} m.setLock(false) tirar("9c8b15") tirar("77d4fb")
+    end },
+    { "Terra Sagrada: a ultima carta descartada volta para a mao", function()
+        esvaziarMao("Blue")
+        for _, g in ipairs({ "494db9", "39d466" }) do local o = guardar(g) o.setLock(false) esperar(1) FS4.TableAPI.discardCard(o, "LOOT", false) esperar(3) end
+        FS4.ItemAsks.takeTopDiscard("Blue") esperar(2)
+        eq(#mao("Blue"), 1, "mao") eq(mao("Blue")[1].getGUID(), "39d466", "carta de cima") esvaziarMao("Blue")
+    end },
+    { "Reabastecer: descarta um item da Loja e outro entra no lugar", function()
+        local antes = FS4.Shop.getCardInSlot(1).getGUID()
+        FS4.CardEngine.KINDS.restock({}, "Blue", "Reabastecer") esperar(1)
+        escolher(1) esperar(3)
+        eq(FS4.Shop.getCardInSlot(1).getGUID() ~= antes, true, "carta nova na Loja")
+        eq(S.pendingChoices.Blue ~= nil, true, "pode continuar")
+    end },
+    { "Dois de Paus: 2 loots viram 4", function()
+        esvaziarMao("Red") S.doubleLootColor = "Red"
+        FS4.TableAPI.drawLootToPlayer("Red", 2, nil, true) esperar(5)
+        eq(#mao("Red"), 4, "mao") S.doubleLootColor = nil esvaziarMao("Red")
+    end },
+    { "Sombra e Papai Assombrado: painel do morto, item escolhido e carta entregue", function()
+        tirarItens("Red") tirarItens("Blue")
+        darItem("Blue", 4, "838851") darItem("Red", 4, "8b2bea") darItem("Red", 5, "ab06ff") darItem("Red", 6, "a6f499")
+        FS4.CardEngine.dealNonCombatDamageToPlayer("Red", 20, "teste") esperar(4)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("8b2bea")), "Blue", "Assombrada entregue antes da pena")
+        eq(tostring(UI.getValue("fs4_death_status_Red")):find("Sombra", 1, true) ~= nil, true, "o painel avisa quem escolhe")
+        local i = S.pendingChoices.Blue.choices[1].targetGuid == "a6f499" and 1 or 2
+        escolher(i) esperar(3)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("ab06ff")), "Red", "o outro item fica")
+        eq(S.pendingDeaths.Red.destroyedItem, true, "pena do item paga")
+        FS4.Combat.closeDeathAssistant("Red", false) for _, g in ipairs({ "838851", "8b2bea", "ab06ff" }) do tirar(g) end
+    end },
+    { "Alma Amaldicoada: no fim do turno vai para o outro jogador, com os pontos", function()
+        darItem("Blue", 4, "38091b") FS4.CustomCards.setCounters("38091b", 3)
+        FS4.Treasures.onOwnerTurnEnd("Blue") esperar(4)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("38091b")), "Red", "dono")
+        eq(FS4.CustomCards.getCounters("38091b"), 3, "pontos") FS4.CustomCards.setCounters("38091b", 0) tirar("38091b")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)
