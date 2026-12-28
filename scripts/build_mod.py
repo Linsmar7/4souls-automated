@@ -195,6 +195,9 @@ def sync_cards_db_lua_from_json() -> dict:
             parts.append(f'descricao="{lua_escape(e["descricao"])}"')
         if e.get("tipo") == "MONSTRO" and e.get("ataque") is not None:
             parts.append(f'ataque={int(e["ataque"])}')
+        # Itens que podem ser atacados (Saco de Pancadas) levam os numeros da luta
+        if e.get("tipo") == "TESOURO" and all(e.get(k) for k in ("vida", "rolagem", "ataque")):
+            parts.extend(f"{k}={int(e[k])}" for k in ("vida", "rolagem", "ataque"))
         if isinstance(e.get("recompensas"), dict):
             r = e["recompensas"]
             rparts = [f"{k}={int(r[k])}" for k in ("moedas", "loots", "tesouros", "almas") if r.get(k)]

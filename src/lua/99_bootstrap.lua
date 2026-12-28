@@ -51,6 +51,8 @@ do
             Wait.time(function() FS4.HUD.clearCache() FS4.HUD.refreshAll() end, sec)
         end
 
+        Wait.time(function() FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard) end, 1, -1)
+
         Wait.frames(function()
             FS4.HUD.refreshAll()
             if FS4.CardButtons and FS4.CardButtons.refreshAll then
@@ -62,6 +64,15 @@ do
                 reason = "HUD, Pilha, Salas e Botoes 3D nas cartas prontos! Solte Loots no campo de Descarte de Loots para empilhar."
             })
         end, 15)
+    end
+
+    -- Cura de fim de turno do script base (volta todos para 2) + bonus de vida das cartas
+    local _orig_encerrarTurnoIsaac = encerrarTurnoIsaac
+    function encerrarTurnoIsaac(...)
+        local res
+        if type(_orig_encerrarTurnoIsaac) == "function" then res = _orig_encerrarTurnoIsaac(...) end
+        FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)
+        return res
     end
 
     function onPlayerTurn(player, previous_player)
@@ -169,7 +180,7 @@ do
                 local pColor = params.cor
                 if FS4.TableAPI.isValid(upCard.obj) then FS4.TableAPI.discardCard(upCard.obj, "TREASURE", false) end
                 local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2) end) end
+                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2 + FS4.TreasuresExtra.getLifeBonus(pColor)) end) end
                 if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Vida Extra", true) end
                 FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
                 FS4.Notifier.notify({

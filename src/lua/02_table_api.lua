@@ -459,7 +459,8 @@ do
         return tonumber(counter.getVar("val")) or 0
     end
 
-    function TableAPI.changeCoins(playerColor, delta, skipPokerChip)
+    -- isRefund: devolve moeda perdida (nao conta como ganho)
+    function TableAPI.changeCoins(playerColor, delta, skipPokerChip, isRefund)
         delta = math.floor(tonumber(delta) or 0)
         if delta == 0 then return true end
 
@@ -472,7 +473,7 @@ do
         end
 
         -- Moeda Falsificada: ao ganhar c, ganhe +1c
-        if delta > 0 and FS4.State and FS4.State.data and FS4.State.data.started
+        if delta > 0 and not isRefund and FS4.State and FS4.State.data and FS4.State.data.started
            and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
             local hasFake, fakeCard = FS4.CardEngine.hasBoardEffect(playerColor, "counterfeitPenny")
             if hasFake then
@@ -484,6 +485,12 @@ do
                     color = playerColor
                 })
             end
+        end
+
+        -- Bum-Bo!: por ultimo, para converter o valor ja ajustado pelas cartas acima
+        if delta > 0 and not isRefund and FS4.State.data.started and FS4.TreasuresExtra
+           and FS4.TreasuresExtra.coinsToLevels(playerColor, delta) then
+            return true
         end
 
         local counter = TableAPI.getPlayerCounter(playerColor, "Moedas")

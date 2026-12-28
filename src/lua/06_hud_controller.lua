@@ -71,7 +71,7 @@ do
         local left = {}
         if (tonumber(d.lootPlaysRemaining) or 0) > 0 then table.insert(left, "jogue Loot") end
         if (tonumber(d.shopBuysRemaining) or 0) > 0 then table.insert(left, "compre") end
-        if (tonumber(d.attacksRemaining) or 0) > 0 then table.insert(left, "ataque") end
+        if (tonumber(d.attacksRemaining) or 0) > 0 or FS4.TreasuresExtra.hasUnlimitedAttacks(d.activeColor) then table.insert(left, "ataque") end
         if #left == 0 then return "Passe o turno", true end
         return "Pode: " .. table.concat(left, ", ")
     end
@@ -124,7 +124,7 @@ do
                 "fs4_counters_text",
                 "Loot " .. tostring(math.max(0, tonumber(d.lootPlaysRemaining) or 0)) .. "/" .. tostring(d.lootPlaysMax) ..
                 "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) ..
-                "  •  Ataque " .. tostring(atkRem) .. "/" .. tostring(atkMax) .. mandNote .. roomNote
+                "  •  Ataque " .. (FS4.TreasuresExtra.hasUnlimitedAttacks(activeColor) and "livre" or (tostring(atkRem) .. "/" .. tostring(atkMax))) .. mandNote .. roomNote
             )
             setAttr("fs4_btn_start", "active", "false")
             setAttr("fs4_btn_endturn", "active", "true")
@@ -264,12 +264,13 @@ do
         setAttr("fs4_combat_bar", "active", active and "true" or "false")
         if active then
             local attacker = FS4.Config.getPlayerLabel(c.attackerColor)
+            local needed, monsterAtk = FS4.Combat.getShownStats(c)
             setVal(
                 "fs4_combat_info",
                 attacker .. " vs " .. tostring(c.monsterName or "Monstro") ..
                 "  •  HP " .. tostring(c.monsterHP or "?") ..
-                "  •  Precisa " .. tostring(c.rollNeeded or 4) .. "+" ..
-                "  •  ATK " .. tostring(c.monsterAtk or 1)
+                "  •  Precisa " .. tostring(needed) .. "+" ..
+                "  •  ATK " .. tostring(monsterAtk)
             )
         end
     end
@@ -522,6 +523,7 @@ do
 
     local function refreshEverything()
         HUD.refreshTopBar()
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
         HUD.refreshCombat()
         if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
         HUD.refreshStack()

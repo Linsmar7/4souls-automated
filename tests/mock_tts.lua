@@ -7,7 +7,7 @@ function fresh(nodraft)
   FS4=nil; now=0; timers={}; objs={}; uicalls=0; scans=0; uis={}; swallowed={}; warns={}; timerErr={}
   onSave,onLoad,onPlayerTurn,onObjectDrop,onChat,processarMorteIsaac,concluirDerrotaMonstro=nil
   Time={time=0}; math.randomseed(1)
-  Wait={time=function(f,t) timers[#timers+1]={now+(t or 0),#timers,f} end}
+  Wait={time=function(f,t,n) local function g() f(); if n==-1 then timers[#timers+1]={now+t,#timers,g} end end; timers[#timers+1]={now+(t or 0),#timers,g} end}
   Wait.frames=function(f,n) Wait.time(f,(n or 1)/60) end
   UI={setAttribute=function(i,a,v) uicalls=uicalls+1; uis[i.."."..a]=v end,setValue=function(i,v) uicalls=uicalls+1; uis[i]=v end}
   Global={}; JSON={encode=function(x) return x end,decode=function(x) return x end}
@@ -19,7 +19,7 @@ function fresh(nodraft)
     Player[c]={color=c,seated=(c=="Blue" or c=="Red"),host=(c=="Blue"),steam_name=c,getHandObjects=function() return hands[c] end} end
   PERSONAGENS,ITENS,MONSTROS={bfb08b={nome="O Perdido",item="Manto Sagrado",itemGUID="ee1a69"}}, {}, {} -- GUID trocado, como no mod base
   -- Igual ao script base: cura todos e, 5 frames depois, inicia o turno
-  encerrarTurnoIsaac=function() end; iniciarTurnoIsaac=function() end
+  encerrarTurnoIsaac=function() for _,o in ipairs(objs) do if o.name=="Vida" then o.val=2 end end end; iniciarTurnoIsaac=function() end
   onPlayerTurn=function(p) if not Turns.enable or not p or not PONTOS[p.color] then return end; encerrarTurnoIsaac(); Wait.frames(function() iniciarTurnoIsaac(p.color) end,5) end
   PONTOS={}; local k=0
   for _,c in ipairs{"Red","Blue","Green","Yellow","Teal","Orange"} do k=k+1; PONTOS[c]={}; for i=1,20 do PONTOS[c][i]={i*4,1.5,100+k*10} end end

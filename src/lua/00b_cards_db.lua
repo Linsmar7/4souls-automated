@@ -59,7 +59,7 @@ FS4.CardsDB = {
     ["10cdb5"] = {nome="O D4", tipo="TESOURO", subtipo="ATIVO", descricao="Destrua isso. Se você fizer isso, escolha um jogador para rerolar todos os seus itens"},
     ["110acb"] = {nome="Fistula", tipo="ITEM_INICIAL", subtipo="PAGO", maldicaoAoMorrer="manter", descricao="Cada vez que você sofrer dano, coloque um ponto nisso.\nRemova 2 pontos: escolha um monstro para ter -1 de dado até o final do turno."},
     ["110fa9"] = {nome="Aranha Grande", tipo="MONSTRO", descricao="Quando ele morrer, o jogador ativo pode atacar o deck de monstro mais uma vez", ataque=1, recompensas={loots=1}, efeitos={{mode="simple",trigger="onMonsterDeath",kind="extraAttack",target="activePlayer",amount=1,desc="+1 ataque no deck de monstros"}}},
-    ["120f83"] = {nome="Saco de Pancadas", tipo="TESOURO", descricao="Você tem +2 de vida.\nEsse item pode ser atacado", recompensas={moedas=5}},
+    ["120f83"] = {nome="Saco de Pancadas", tipo="TESOURO", descricao="Você tem +2 de vida.\nEsse item pode ser atacado", vida=2, rolagem=5, ataque=1, recompensas={moedas=5}},
     ["12225d"] = {nome="Gorfador Psíquico", tipo="MONSTRO", descricao="Quando isso morrer, o jogador ativo recarrega cada item que possui.", ataque=1, recompensas={loots=1}, efeitos={{mode="simple",trigger="onMonsterDeath",kind="rechargeAll",target="self",amount=1,desc="Recarregue cada item que possui"}}},
     ["123428"] = {nome="Máscara da Infâmia", tipo="MONSTRO", descricao="Enquanto ele está com 1 coração tem +2 dado", ataque=1, recompensas={tesouros=1}},
     ["127898"] = {nome="Planetário", tipo="SALA", subtipo="PASSIVO", maldicaoAoMorrer="manter", descricao="No início do turno, o jogador ativo pode ganhar +1 tesouro."},

@@ -171,7 +171,7 @@ do
             local vc = FS4.TableAPI.getPlayerCounter(c, "Vida")
             if FS4.TableAPI.isValid(vc) then
                 local cur = tonumber(vc.getVar("val")) or 2
-                local targetHp = 2 + bonus
+                local targetHp = 2 + bonus + FS4.TreasuresExtra.getLifeBonus(c)
                 if cur < targetHp then
                     pcall(function() vc.call("setValue", targetHp) end)
                 end

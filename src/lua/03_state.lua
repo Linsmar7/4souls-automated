@@ -35,6 +35,8 @@ do
             tickUsedThisTurn = false,
             damageTakenThisTurn = {},
             tempLifeByColor = {},
+            lifeBonusByColor = {},   -- [color] = vida maxima extra ja somada (Saco de Pancadas)
+            itemDamage = {},         -- [guid] = dano em itens atacaveis, ate o fim do turno
             bittenLeafUsed = {},
             headlessRevived = false,
             headlessBuff = false,
@@ -236,6 +238,7 @@ do
         State.data.tickUsedThisTurn = false
         State.data.damageTakenThisTurn = {}
         State.data.tempLifeByColor = {}
+        State.data.itemDamage = {}
         State.data.bittenLeafUsed = {}
         State.data.headlessBuff = false
         State.data.rewardMultiplierThisTurn = 1

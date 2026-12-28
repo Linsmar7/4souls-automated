@@ -23,6 +23,7 @@ do
         if FS4.CardButtons and FS4.CardButtons.refreshCardByGuid then
             FS4.CardButtons.refreshCardByGuid(guid)
         end
+        if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
         return val
     end
 
@@ -427,7 +428,7 @@ do
         },
         ["44c24e"] = { hasCounters = true }, -- Gravidez Demoniaca
         ["63add9"] = { hasCounters = true }, -- Ultra Garoto de Carne
-        ["c35204"] = { hasCounters = true }, -- Bum-Bo!
+        ["c35204"] = { hasCounters = true, hasLevels = true }, -- Bum-Bo! (nivel; regras em 10c)
         ["4733e7"] = { -- Caixa de Pandora
             active = true,
             onActivate = function(ctx)
@@ -738,13 +739,12 @@ do
         },
 
         -- --------------------------------------------------------------------
-        -- 6 MALDICOES RESTANTES (registradas para auditoria e hooks de turno/combate)
+        -- 5 MALDICOES RESTANTES (registradas para auditoria e hooks de turno/combate)
         -- --------------------------------------------------------------------
         ["00df77"] = { curseRule = "mustAttack" },          -- Maldicao Luxuria de Sangue
         ["1eb7e5"] = { curseRule = "tapAllOnTurnEnd" },     -- Maldicao do Impulso
         ["6fd940"] = { curseRule = "noSouls" },             -- Maldicao dos Sem Almas
         ["811653"] = { curseRule = "rechargeMax1" },        -- Maldicao da Fadiga
-        ["abc178"] = { curseRule = "monsterAtkPlus1" },     -- Maldicao da Caca
         ["b00de2"] = { curseRule = "handLimit2" },          -- Maldicao das Maozinhas
     }
 

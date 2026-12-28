@@ -334,6 +334,7 @@ do
     function CardEngine.consumeDamagePrevention(targetColor, dmg, sourceName)
         dmg = tonumber(dmg) or 0
         if dmg <= 0 then return 0 end
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.capDamage then dmg = FS4.TreasuresExtra.capDamage(targetColor, dmg) end
 
         -- Folha Mordida: fora do proprio turno, previne todo dano (99 = efeito que mata, nao e dano)
         if dmg < 99 and FS4.State.data.activeColor ~= targetColor and CardEngine.hasBoardGuid(targetColor, BITTEN_LEAF) then
@@ -384,6 +385,7 @@ do
     -- Dispara efeitos quando uma carta/item e destruido (ex: Osso da Sorte -> +1 Tesouro)
     function CardEngine.onCardDestroyed(cardGuid, ownerColor, cardName)
         if not cardGuid or not FS4.Config.isValidPlayerColor(ownerColor) then return end
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.onItemDestroyed then FS4.TreasuresExtra.onItemDestroyed(cardGuid) end
         -- Sombra de Judas: ao ser destruida, X moedas e X loots (X = pontos nela)
         if cardGuid == "c7a9e6" and FS4.CustomCards then
             local pts = FS4.CustomCards.getCounters(cardGuid)
@@ -1369,7 +1371,7 @@ do
             local hit = 0
             for i = 1, 5 do
                 local k, info, mName = FS4.Combat.classifyMonsterSlot(i)
-                if k == "MONSTRO" and info then
+                if k == "MONSTRO" and info and i ~= effect.excludeSlotId then
                     local slot = FS4.Config.MONSTER_SLOTS[i]
                     local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
                     if FS4.TableAPI.isValid(counter) then
@@ -1385,6 +1387,7 @@ do
                     end
                 end
             end
+            if hit == 0 and effect.excludeSlotId then return true end
             FS4.Notifier.notify({
                 category = "MONSTRO",
                 title = cardName .. ": -" .. tostring(amount) .. " HP em " .. tostring(hit) .. " monstro(s)!",
@@ -1471,6 +1474,7 @@ do
                 if FS4.TableAPI.isValid(card) then
                     FS4.TableAPI.discardCard(card, "TREASURE", false)
                 end
+                CardEngine.onCardDestroyed(targetGuid, itemOwner, cName)
             end
             FS4.Notifier.notify({
                 category = "LOJA",
@@ -1920,7 +1924,7 @@ do
             if FS4.TableAPI.isValid(vc) then
                 local cur = tonumber(vc.getVar("val")) or 2
                 -- Curar nao passa da vida maxima (2 + vida ganha neste turno)
-                local maxLife = 2 + ((FS4.State.data.tempLifeByColor or {})[ownerColor] or 0)
+                local maxLife = 2 + FS4.TreasuresExtra.getLifeBonus(ownerColor) + ((FS4.State.data.tempLifeByColor or {})[ownerColor] or 0)
                 if cur < maxLife then pcall(function() vc.call("setValue", cur + 1) end) end
             end
             FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + 1
@@ -2602,7 +2606,7 @@ do
 
         elseif kind == "theFoolEndTurn" then
             if FS4.Combat and FS4.Combat.isActive() then
-                FS4.Combat.endCombat("Cancelado por 0. O Tolo", true)
+                FS4.Combat.endCombat("Cancelado por " .. tostring(cardName), true)
             end
             if FS4.Stack and FS4.Stack.clearAll then
                 FS4.Stack.clearAll(ownerColor)
@@ -2610,11 +2614,11 @@ do
             FS4.Notifier.notify({
                 category = "TURNO",
                 title = cardName .. ": Pilha cancelada e turno encerrado!",
-                reason = "Motivo: 0. O Tolo cancelou tudo que nao se resolveu e finalizou o turno.",
+                reason = "Motivo: " .. tostring(cardName) .. " cancelou tudo que nao se resolveu e finalizou o turno.",
                 color = ownerColor
             })
             Wait.time(function()
-                FS4.TurnEngine.passTurn(ownerColor)
+                FS4.TurnEngine.passTurn(ownerColor, effect.force == true)
             end, 0.45)
             return true
 
@@ -3202,7 +3206,7 @@ do
         if allowMonsters and FS4.Combat and FS4.Combat.classifyMonsterSlot then
             for i = 1, 5 do
                 local k, info, mName = FS4.Combat.classifyMonsterSlot(i)
-                if k == "MONSTRO" and info then
+                if k == "MONSTRO" and info and not (effect and effect.excludeSlotId == i) then
                     table.insert(monsters, {
                         slotId = i,
                         name = tostring(mName or ("Monstro " .. tostring(i))) .. " (" .. tostring(info.vida or "?") .. " HP)",

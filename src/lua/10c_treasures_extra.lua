@@ -27,6 +27,7 @@ do
 
     -- Helper: verifica se playerColor possui determinado GUID nos slots 1..14
     local function hasGuid(color, guid)
+        if not getObjectFromGUID(guid) then return false end -- fora da mesa (baralho/bolsa): evita varrer tudo
         return FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, guid)
     end
 
@@ -382,6 +383,207 @@ do
         ["e0d2d6"] = "Eutanasia",             ["f52fb7"] = "Pagina Perdida",
         ["f6cf06"] = "Olho Amaldicoado",      ["f9787b"] = "Cantil Vazio"
     }
+
+    -- ========================================================================
+    -- 3) ITENS E MALDICAO DE COMBATE
+    -- "Rolagem de N" e sempre o resultado final do dado, ja com modificadores.
+    -- ========================================================================
+    local BANDAID_BALL, DRY_BABY, THE_WIZ = "888900", "4796c8", "8f2d43"
+    local MIND_ON_FIRE, SOY_MILK, ABEL = "93e5b2", "98b824", "b613a0"
+    local HANDICAP_SIGN, EUTHANASIA, CURSED_EYE = "cc4974", "e0d2d6", "f6cf06"
+    local EMPTY_VESSEL, CURSE_OF_HUNT = "f9787b", "abc178"
+    local BUMBO, PUNCHING_BAG = "c35204", "120f83"
+
+    local function bumboLevel(color)
+        return hasGuid(color, BUMBO) and FS4.CustomCards.getCounters(BUMBO) or 0
+    end
+
+    -- "Monstros tem +/-X de dado no seu turno": vale pelo dono da vez, nao por quem rola
+    function TExtra.getMonsterRollMod()
+        local active = FS4.State.data.activeColor
+        if not FS4.Config.isValidPlayerColor(active) then return 0 end
+        local mod = 0
+        if hasGuid(active, THE_WIZ) then mod = mod + 1 end
+        if hasGuid(active, SOY_MILK) then mod = mod + 1 end
+        if hasGuid(active, HANDICAP_SIGN) then
+            local mine, most = FS4.TableAPI.countPlayerSouls(active), 0
+            for _, c in ipairs(getPlayers()) do most = math.max(most, FS4.TableAPI.countPlayerSouls(c)) end
+            mod = mod - math.max(0, most - mine)
+        end
+        return mod
+    end
+
+    -- Maldicao da Caca
+    function TExtra.getMonsterAttackBonus()
+        local active = FS4.State.data.activeColor
+        return FS4.Config.isValidPlayerColor(active) and hasGuid(active, CURSE_OF_HUNT) and 1 or 0
+    end
+
+    -- Lista de { valor, nome } somada ao ataque (luta e espadinha)
+    function TExtra.getAttackBonuses(color)
+        local list = {}
+        if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getHandCount(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
+        if bumboLevel(color) >= 10 then table.insert(list, { 1, "Bum-Bo! nivel 10+" }) end
+        return list
+    end
+
+    -- Lista de { valor, nome } somada a rolagem de ataque
+    function TExtra.getAttackRollBonuses(color)
+        local list = {}
+        if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getCoins(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
+        if (tonumber(FS4.State.data.attackRollsThisTurn) or 0) == 0 and bumboLevel(color) >= 1 then table.insert(list, { 2, "Bum-Bo! 1a rolagem" }) end
+        return list
+    end
+
+    function TExtra.hasUnlimitedAttacks(color)
+        return FS4.Config.isValidPlayerColor(color) and bumboLevel(color) >= 25
+    end
+
+    -- Dano de combate causado: soma antes de dobrar
+    function TExtra.modifyCombatDamageDealt(color, roll, dmg)
+        local notes = {}
+        if roll == 6 and hasGuid(color, CURSED_EYE) then
+            dmg = dmg + 3
+            table.insert(notes, "Olho Amaldicoado (+3)")
+        end
+        if roll == 6 and hasGuid(color, MIND_ON_FIRE) then
+            dmg = dmg * 2
+            table.insert(notes, "Mente em Chamas (x2)")
+        end
+        return dmg, notes
+    end
+
+    -- Dano de combate recebido; o 2o retorno e o item que zerou o dano
+    function TExtra.modifyCombatDamageTaken(color, roll, dmg)
+        if roll == 3 and hasGuid(color, BANDAID_BALL) then return 0, "Bola de Band-Aids" end
+        if roll == 1 and hasGuid(color, MIND_ON_FIRE) then dmg = dmg * 2 end
+        return dmg, nil
+    end
+
+    -- Bebe Ossudo (99 = efeito que mata, nao e dano)
+    function TExtra.capDamage(color, dmg)
+        if dmg > 1 and dmg < 99 and hasGuid(color, DRY_BABY) then
+            FS4.Notifier.notify({ category = "TRIGGER", title = "Bebe Ossudo: " .. tostring(dmg) .. " de dano vira 1!", reason = "Motivo: O dano que " .. FS4.Config.getPlayerLabel(color) .. " recebe e reduzido a 1.", color = color })
+            return 1
+        end
+        return dmg
+    end
+
+    -- slotId = monstro atacado (nil quando o alvo e um item)
+    function TExtra.onCombatDamageDealt(color, slotId)
+        if hasGuid(color, THE_WIZ) then
+            FS4.CardEngine.openTargetPicker(color, "O Magico — 1 Dano", { kind = "dealDamage", amount = 1, excludeSlotId = slotId, desc = "O Magico" }, "chooseMonsterOrPlayer")
+        end
+        if not slotId then return end
+        if hasGuid(color, SOY_MILK) then
+            FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1, excludeSlotId = slotId }, color, "Leite de Soja")
+        end
+        if hasGuid(color, ABEL) then
+            FS4.CardEngine.runEffectDef({
+                mode = "rollTable",
+                rollTable = { { min = 4, max = 6, kind = "dealDamage", amount = 1, target = "chooseMonsterOrPlayer", excludeSlotId = slotId, desc = "Abel" } }
+            }, color, "Abel")
+        end
+    end
+
+    -- Eutanasia: guarda a rolagem na propria luta, entao um novo ataque recomeca a sequencia
+    function TExtra.isEuthanasiaKill(combat, roll)
+        local repeated = combat.lastRoll == roll
+        combat.lastRoll = roll
+        return repeated and combat.itemGuid == nil and hasGuid(combat.attackerColor, EUTHANASIA) == true
+    end
+
+    function TExtra.endsTurnOnAttackRoll(color, roll)
+        return roll == 1 and hasGuid(color, CURSED_EYE) == true
+    end
+
+    -- Bum-Bo!: cada moeda que seria ganha vira 1 nivel. Devolve true se trocou.
+    function TExtra.coinsToLevels(color, amount)
+        if not FS4.Config.isValidPlayerColor(color) or not hasGuid(color, BUMBO) then return false end
+        local level = FS4.CustomCards.setCounters(BUMBO, FS4.CustomCards.getCounters(BUMBO) + amount)
+        FS4.Notifier.notify({ category = "TRIGGER", title = "Bum-Bo!: +" .. tostring(amount) .. " nivel (nivel " .. tostring(level) .. ")", reason = "Motivo: As moedas ganhas viram nivel (1+: +2 na 1a rolagem de ataque; 10+: +1 ataque; 25+: ataques livres).", color = color })
+        return true
+    end
+
+    -- Saco de Pancadas: +2 de vida maxima enquanto estiver na mesa do dono
+    function TExtra.getLifeBonus(color)
+        return tonumber((FS4.State.data.lifeBonusByColor or {})[color]) or 0
+    end
+
+    local function setLife(color, value)
+        local counter = FS4.TableAPI.getPlayerCounter(color, "Vida")
+        if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("setValue", value) end) end
+        return FS4.TableAPI.getLife(color) == value
+    end
+
+    local function bagIsHeld()
+        local bag = getObjectFromGUID(PUNCHING_BAG)
+        return bag ~= nil and type(bag.held_by_color) == "string" and bag.held_by_color ~= ""
+    end
+
+    function TExtra.syncLifeBonus()
+        local d = FS4.State.data
+        if not d.started or bagIsHeld() then return end
+        d.lifeBonusByColor = d.lifeBonusByColor or {}
+        for _, color in ipairs(FS4.Config.COLORS) do
+            local old = tonumber(d.lifeBonusByColor[color]) or 0
+            local new = hasGuid(color, PUNCHING_BAG) and 2 or 0
+            if new ~= old then
+                d.lifeBonusByColor[color] = new
+                local life = FS4.TableAPI.getLife(color)
+                if life > 0 and new > old then
+                    setLife(color, life + new - old)
+                elseif life > 0 then
+                    -- Livro de regras: perder vida maxima tira primeiro os coracoes vazios
+                    setLife(color, math.min(life, 2 + new + (tonumber((d.tempLifeByColor or {})[color]) or 0)))
+                end
+            end
+        end
+    end
+
+    -- O script base cura todos para 2 no fim do turno; aqui o bonus volta
+    function TExtra.restoreLifeBonus()
+        for _, color in ipairs(FS4.Config.COLORS) do
+            local bonus = TExtra.getLifeBonus(color)
+            if bonus > 0 and not setLife(color, 2 + bonus) then
+                -- Coracao ainda girando (o dono estava morto): tenta de novo quando ele parar
+                Wait.time(function()
+                    local life = FS4.TableAPI.getLife(color)
+                    if TExtra.getLifeBonus(color) == bonus and (life == 0 or life == 2) then setLife(color, 2 + bonus) end
+                end, 1.2)
+            end
+        end
+    end
+
+    -- Comprar, dar ou mover cartas a mao nao avisa o mod: confere 1x por segundo, so com estas cartas na mesa
+    function TExtra.watchBoard()
+        if not FS4.State.data.started then return end
+        FS4.TableAPI.withScanCache(function()
+            local bonusOn = false
+            for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v > 0 end
+            if bonusOn or getObjectFromGUID(PUNCHING_BAG) then TExtra.syncLifeBonus() end
+            if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end
+        end)
+    end
+
+    -- Itens que podem ser atacados: os numeros da luta vem do cards_db.json
+    function TExtra.isAttackableItem(guid)
+        return guid == PUNCHING_BAG
+    end
+
+    function TExtra.onItemDestroyed(guid)
+        if guid == BUMBO then FS4.CustomCards.setCounters(BUMBO, 0) end
+        if not TExtra.isAttackableItem(guid) then return end
+        if FS4.State.data.itemDamage then FS4.State.data.itemDamage[guid] = nil end
+        -- Livro de regras: a recompensa vai para o jogador ativo, mesmo destruido fora de um ataque
+        local db = FS4.CardsDB and FS4.CardsDB[guid]
+        local coins = db and db.recompensas and tonumber(db.recompensas.moedas) or 0
+        local active = FS4.State.data.activeColor
+        if coins > 0 and FS4.Config.isValidPlayerColor(active) then
+            FS4.TableAPI.changeCoins(active, coins)
+            FS4.Notifier.notify({ category = "LOJA", title = "Recompensa: +" .. tostring(coins) .. "c (" .. FS4.Config.getPlayerLabel(active) .. ")", reason = "Motivo: " .. tostring(db.nome) .. " foi destruido.", color = active })
+        end
+    end
 
     function TExtra.onTurnStart(playerColor)
         FS4.State.data.saltyLemonadeActive = false

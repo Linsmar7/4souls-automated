@@ -110,6 +110,8 @@ do
         local paidList = (cdef and type(cdef.paid) == "table") and cdef.paid or nil
         local hasCounters = (cdef and cdef.hasCounters == true)
 
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj) end
+
         -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
         if not isActive and not paidList and not hasCounters then
             pcall(function() obj.clearButtons() end)
@@ -121,16 +123,17 @@ do
         -- 1) Badge de Pontos/Contadores no canto superior direito da carta
         if hasCounters then
             local pts = FS4.CustomCards.getCounters(guid)
+            local level = cdef.hasLevels -- marcador de nivel: no vao acima da carta, sem cobrir o texto
             pcall(function()
                 obj.createButton({
                     click_function = "FS4_CB_CounterClick",
                     function_owner = Global,
-                    label = "Pts: " .. tostring(pts),
+                    label = (level and "Nv" or "Pts") .. ": " .. tostring(pts),
                     tooltip = "Clique esquerdo: +1 Ponto | Clique direito: -1 Ponto",
-                    position = { 0.58, 0.28, -1.18 },
+                    position = level and { 0, 0.28, -1.73 } or { 0.58, 0.28, -1.18 },
                     rotation = { 0, 0, 0 },
                     width = 560,
-                    height = 220,
+                    height = level and 170 or 220,
                     font_size = 130,
                     color = { 0.42, 0.24, 0.65, 0.96 },
                     font_color = { 1, 1, 1 }
@@ -204,6 +207,21 @@ do
             card.clearContextMenu()
             card.addContextMenuItem("▶ Ativar efeito", function(playerColor)
                 CardButtons.handleActivateClick(card, playerColor)
+            end)
+        end)
+    end
+
+    -- Itens que podem ser atacados (Saco de Pancadas): ataque pelo clique direito
+    function CardButtons.attachAttackContextMenu(card)
+        local guid = card.getGUID()
+        if activateAttached[guid] == card then return end
+        activateAttached[guid] = card
+        pcall(function()
+            card.clearContextMenu()
+            card.addContextMenuItem("▶ Atacar este item", function(playerColor)
+                if FS4.TurnEngine.canAct(playerColor, FS4.State.data.activeColor) then
+                    FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
+                end
             end)
         end)
     end
@@ -284,6 +302,7 @@ do
     -- EXECUCAO INTENCIONAL: ATIVAR (↷) E PAGAR ($) -> EMPILHA NA PILHA!
     -- ------------------------------------------------------------------------
     function CardButtons.refreshAll()
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
         FS4.TableAPI.withScanCache(refreshEverything)
     end
 
