@@ -496,14 +496,25 @@ do
     end
 
     -- Eutanasia: guarda a rolagem na propria luta, entao um novo ataque recomeca a sequencia
-    function TExtra.isEuthanasiaKill(combat, roll)
+    -- true = a jogada de ataque mata o monstro, sem precisar acertar
+    function TExtra.killsOnAttackRoll(combat, roll)
         local repeated = combat.lastRoll == roll
         combat.lastRoll = roll
-        return repeated and combat.itemGuid == nil and combat.targetColor == nil and hasGuid(combat.attackerColor, EUTHANASIA) == true
+        if not repeated or combat.itemGuid or combat.targetColor or not hasGuid(combat.attackerColor, EUTHANASIA) then return false end
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = "Eutanasia: " .. tostring(roll) .. " duas vezes seguidas!",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(combat.attackerColor) .. " repetiu o resultado e mata " .. tostring(combat.monsterName) .. ".",
+            color = combat.attackerColor
+        })
+        return true
     end
 
-    function TExtra.endsTurnOnAttackRoll(color, roll)
-        return roll == 1 and hasGuid(color, CURSED_EYE) == true
+    -- true = a jogada de ataque encerrou o turno
+    function TExtra.endTurnOnAttackRoll(color, roll)
+        if roll ~= 1 or not hasGuid(color, CURSED_EYE) then return false end
+        FS4.CardEngine.executeEffect({ kind = "theFoolEndTurn" }, color, "Olho Amaldicoado")
+        return true
     end
 
     -- Bum-Bo!: cada moeda que seria ganha vira 1 nivel. Devolve true se trocou.

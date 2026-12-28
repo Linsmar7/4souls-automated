@@ -457,7 +457,7 @@ do
         local cost = tonumber(pDef.cost) or 1
         -- A habilidade teria efeito agora? Senao, avisa antes de cobrar
         local refusal = pDef.refuse and pDef.refuse({ guid = guid, ownerColor = ownerColor, name = cardName })
-        if not refusal and costType == "destroySelf" and FS4.Combat.isEternal(obj) then refusal = "Um item eterno nao pode ser destruido." end
+        if not refusal and costType == "destroySelf" and FS4.PlayerCards.isEternal(obj) then refusal = "Um item eterno nao pode ser destruido." end
         if refusal then
             FS4.Notifier.warnPlayer(FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or ownerColor, cardName .. ": nada foi pago", refusal)
             return
@@ -485,7 +485,7 @@ do
             end
             FS4.CustomCards.addCounters(guid, -cost, cardName, ownerColor)
         elseif costType == "discardLoot" then
-            local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
+            local hand = FS4.PlayerCards.hand(ownerColor)
             if #hand < cost then
                 FS4.Notifier.warnPlayer(ownerColor, "Sem Loot na mao", "Voce precisa ter ao menos " .. tostring(cost) .. " carta de Loot na mao.")
                 return

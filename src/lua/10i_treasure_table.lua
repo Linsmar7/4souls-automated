@@ -33,7 +33,7 @@ do
     local nothingToDo, destroySelf, onActivate, monsterSlots = Treasures.nothingToDo, Treasures.destroySelf, Treasures.onActivate, Treasures.monsterSlots
 
     -- Itens nao eternos de um jogador, sem maldicoes
-    local function itemsOf(color) return FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color)) end
+    local function itemsOf(color) return FS4.PlayerCards.items(color) end
     Treasures.itemsOf = itemsOf
     local function findItem(color, guid)
         for _, it in ipairs(itemsOf(color)) do if it.guid == guid then return it end end

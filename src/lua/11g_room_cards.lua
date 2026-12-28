@@ -24,7 +24,7 @@ do
     -- Um item do proprio jogador. optional = "pode"
     KINDS.rerollOneOwn = function(effect, color, cardName)
         local opts = {}
-        for _, it in ipairs(FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color))) do
+        for _, it in ipairs(FS4.PlayerCards.items(color)) do
             table.insert(opts, { label = "Rerolar: " .. it.name, kind = "rerollItemsOf", picked = { it.guid }, mustChoose = not effect.optional, turnAsk = effect.turnAsk })
         end
         if not opts[1] then

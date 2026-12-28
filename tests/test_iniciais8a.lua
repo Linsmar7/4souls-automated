@@ -195,7 +195,7 @@ for _, g in ipairs({ "47bf66", "53e163", "a1c815" }) do
         local tem = {} for _, x in ipairs(meio) do tem[x] = true end for _, x in ipairs(antes) do if not tem[x] then faltam[#faltam + 1] = x end end
         FS4.CharDraft.pickEdenTreasure("Blue", 1) M.passar(4)
         local fim, eternos = lista(), 0 eq(#fim, #antes - 1, "voltaram 2")
-        for _, x in ipairs(faltam) do local o = M.obj(x) if o then eternos = eternos + (FS4.Combat.isEternal(o) and 1 or 0) end end eq(eternos, 1, "eterno")
+        for _, x in ipairs(faltam) do local o = M.obj(x) if o then eternos = eternos + (FS4.PlayerCards.isEternal(o) and 1 or 0) end end eq(eternos, 1, "eterno")
         -- O baralho fica igual, com as duas cartas novas na ponta que nao e o topo
         local topoAntes = antes[1] ~= meio[1] and 1 or 0
         for i = 1, #meio do eq(fim[topoAntes == 1 and i or i + 2], meio[i], "ordem na posicao " .. i) end

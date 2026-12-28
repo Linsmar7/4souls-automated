@@ -82,7 +82,7 @@ do
         ["9c8b15"] = { killerGetsRewards = true, allPlayersAttack = true, desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
         ["b080e7"] = { attackerItemDamage = 1, desc = "Gurdy Jr.: ativar item causa 1 dano ao atacante" },
         ["b14f19"] = { anyItemDamage = 1, desc = "Gorfador Psi Amaldicoado: ativar item causa 1 dano" },
-        ["be90fb"] = { evadesFirstDeath = true, desc = "Cavaleiro Sem-Cabeca: evita 1a morte, cura 2 HP" },
+        ["be90fb"] = { evadesFirstDeath = { life = 2, roll = 1, atk = -1 }, desc = "Cavaleiro Sem-Cabeca: na 1a vez que morreria, cura 2 e fica com +1 dado e -1 ataque ate o fim do turno" },
         ["411ed6"] = { immuneOn = { 1, 3, 4, 5, 6 }, cancelsSecondAttackRoll = true, desc = "Cocozinhos: so sofre dano com 2; a 2a jogada de ataque do turno cancela o ataque" },
         ["d41fb9"] = { rollPreventsDamage = true, desc = "O Duque das Moscas: ao sofrer dano, rola 1 previne" },
         ["d6a9a9"] = { rollsAt1HP = "globin", desc = "Globin: ao atingir 1 HP, 1-4 sofre 1 dano / 5-6 cura 2" },
@@ -232,10 +232,8 @@ do
     end
 
     -- Os Cavaleiros: em vez de morrer, ganham 1 ponto e curam tudo; com 4, viram A Fera!
-    -- true = a morte foi trocada por outra coisa
-    function MExtra.replacesDeath(guid, slotId, stats)
-        local def, active = defOf(guid), FS4.State.data.activeColor
-        if not def.pointsToFlip then return false end
+    local function gainPointInstead(def, guid, slotId, stats)
+        local active = FS4.State.data.activeColor
         if FS4.MonsterSlots.isAttacked(slotId) then
             FS4.Combat.endCombat(def.name .. " cancelaram o ataque")
             FS4.Stack.fizzleCombatRolls(def.name .. " cancelaram o ataque")
@@ -252,6 +250,34 @@ do
         end
         FS4.HUD.refreshAll()
         return true
+    end
+
+    -- Cavaleiro Sem-Cabeca: so na 1a vez. headlessRevived e headlessBuff ficam salvos na partida
+    local function surviveOnce(def, guid, slotId, color)
+        local d, survive = FS4.State.data, def.evadesFirstDeath
+        local counter = getObjectFromGUID(FS4.Config.MONSTER_SLOTS[slotId].counterGuid)
+        if d.headlessRevived or not FS4.TableAPI.isValid(counter) then
+            d.headlessRevived, d.headlessBuff = false, false
+            return false
+        end
+        d.headlessRevived, d.headlessBuff = true, true
+        counter.call("setValue", survive.life)
+        FS4.Combat.syncMonsterHP()
+        FS4.Notifier.notify({
+            category = "MONSTRO",
+            title = "Cavaleiro Sem-Cabeca evitou a morte!",
+            reason = "Motivo: Na 1a vez que morreria, cura 2 de vida e fica com +1 dado e -1 ataque ate o fim do turno.",
+            color = color
+        })
+        FS4.HUD.refreshAll()
+        return true
+    end
+
+    -- true = a morte foi trocada por outra coisa
+    function MExtra.replacesDeath(guid, slotId, stats, attackerColor)
+        local def = defOf(guid)
+        if def.pointsToFlip then return gainPointInstead(def, guid, slotId, stats) end
+        return def.evadesFirstDeath ~= nil and surviveOnce(def, guid, slotId, attackerColor)
     end
 
     -- Dogma morreu: Os Cavaleiros saem da reserva, embaixo da mesa. Devolve o lugar deles, ou nil se ja estao em jogo
@@ -326,10 +352,13 @@ do
         return mod
     end
 
-    -- Mudanca de dado ("roll") ou de ataque ("atk") do proprio monstro quando esta com pouca vida
-    function MExtra.getLowLifeMod(guid, hp, stat)
-        local low = defOf(guid).lowLife
-        return low and hp <= low.hp and low[stat] or 0
+    -- Mudanca de dado ("roll") ou de ataque ("atk") que a regra do proprio monstro faz nele:
+    -- com pouca vida, ou depois de evitar a morte (ate o fim do turno)
+    function MExtra.getOwnMod(guid, hp, stat)
+        local def, mod = defOf(guid), 0
+        if def.lowLife and hp <= def.lowLife.hp then mod = def.lowLife[stat] or 0 end
+        if def.evadesFirstDeath and FS4.State.data.headlessBuff == true then mod = mod + def.evadesFirstDeath[stat] end
+        return mod
     end
 
     -- Dano que o monstro causa no erro com este resultado. roll = nil: valor sem os efeitos que dependem do dado
@@ -366,7 +395,7 @@ do
         local nullIn, headlessIn = false, false
         for _, g in ipairs(visibleGuids()) do
             nullIn = nullIn or defOf(g).dodgesEvenAttackRolls == true
-            headlessIn = headlessIn or defOf(g).evadesFirstDeath == true
+            headlessIn = headlessIn or defOf(g).evadesFirstDeath ~= nil
         end
         if not nullIn then d.nullAttackRolls = nil end
         -- Cavaleiro Sem-Cabeca: fora de jogo, a proxima vez dele volta a ser a primeira
@@ -378,7 +407,6 @@ do
     end
 
     function MExtra.cancelsSecondRoll(guid) return defOf(guid).cancelsSecondAttackRoll == true end
-    function MExtra.rollsToPreventDamage(guid) return defOf(guid).rollPreventsDamage == true end
 
     -- Hornfel so previne o dano no jogador ativo
     function MExtra.redirectsDamage(c)
@@ -395,12 +423,61 @@ do
         FS4.CardEngine.dealNonCombatDamageToPlayer(victim, amount, name)
     end
 
-    -- Depois de qualquer dano. ask(nome, motivo, dados) empilha a rolagem do jogador ativo
-    function MExtra.onDamaged(slotId, res, ask)
+    -- ------------------------------------------------------------------------
+    -- O JOGADOR ATIVO ROLA POR UMA HABILIDADE DO MONSTRO
+    -- monsterRoll = { kind, slotId, guid, hit } fica na Pilha (e no save) e volta em onAbilityRoll
+    -- ------------------------------------------------------------------------
+    local function askRoll(name, reason, monsterRoll)
+        local roller = FS4.State.data.activeColor
+        if not FS4.Config.isValidPlayerColor(roller) then return false end
+        FS4.Stack.push({
+            type = "ROLAGEM",
+            ownerColor = roller,
+            title = name .. " (d6)",
+            details = "Motivo: " .. reason,
+            rollBase = math.random(1, 6),
+            rollMod = 0,
+            rollSource = "MONSTER_ABILITY",
+            monsterRoll = monsterRoll
+        })
+        return true
+    end
+
+    -- O Duque das Moscas: o dano (hit) espera o dado. true = esta esperando
+    function MExtra.askToPreventDamage(hit, info)
+        return defOf(info.guid).rollPreventsDamage == true and askRoll(FS4.Combat.monsterNameOf(info),
+            "Ia sofrer " .. tostring(hit.amount) .. " de dano: com 1, o dano e prevenido.", { kind = "preventOn1", slotId = hit.slotId, guid = info.guid, hit = hit })
+    end
+
+    -- Depois de qualquer dano. Globin: ao chegar a 1 de vida
+    function MExtra.onDamaged(slotId, res)
         local kind = defOf(res.guid).rollsAt1HP
-        if kind and res.vidaAntes > 1 and res.vidaDepois == 1 and FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) then
-            ask(FS4.CardsDB[res.guid].nome, "Chegou a 1 de vida. 1-4: sofre 1 de dano; 5-6: cura 2.", { kind = kind, slotId = slotId, guid = res.guid })
+        if kind and res.vidaAntes > 1 and res.vidaDepois == 1 then
+            askRoll(FS4.CardsDB[res.guid].nome, "Chegou a 1 de vida. 1-4: sofre 1 de dano; 5-6: cura 2.", { kind = kind, slotId = slotId, guid = res.guid })
         end
+    end
+
+    local ON_ABILITY_ROLL = {}
+
+    function ON_ABILITY_ROLL.preventOn1(mr, roll, name)
+        if roll ~= 1 then return FS4.Combat.applyDelayedHit(mr.hit, mr.guid) end
+        FS4.Notifier.notify({
+            category = "MONSTRO",
+            title = name .. " (1): preveniu " .. tostring(mr.hit.amount) .. " de dano!",
+            reason = "Motivo: O jogador ativo rolou 1.",
+            color = FS4.State.data.activeColor
+        })
+    end
+
+    function ON_ABILITY_ROLL.globin(mr, roll, name)
+        local source = name .. " (" .. tostring(roll) .. ")"
+        if roll > 4 then return FS4.Combat.healMonster(mr.slotId, 2, source) end
+        FS4.Combat.applyDelayedHit({ slotId = mr.slotId, amount = 1, color = FS4.State.data.activeColor, source = source, name = name }, mr.guid)
+    end
+
+    function MExtra.onAbilityRoll(mr, roll)
+        local info = FS4.Combat.stillThere(mr.slotId, mr.guid, mr.hit)
+        if info then ON_ABILITY_ROLL[mr.kind](mr, roll, FS4.Combat.monsterNameOf(info)) end
     end
 
     -- Alguem ativou um ITEM (girar ou pagar $; personagem e sala nao sao itens)

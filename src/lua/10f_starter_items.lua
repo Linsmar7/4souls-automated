@@ -62,7 +62,7 @@ do
         cardName = plain(cardName)
         local left, gone, hand = tonumber(effect.amount) or 1, {}, {}
         for _, g in ipairs(effect.done or {}) do gone[g] = true end
-        for _, h in ipairs(FS4.Combat.getHandLootCards(color)) do if not gone[h.guid] then table.insert(hand, h) end end
+        for _, h in ipairs(FS4.PlayerCards.hand(color)) do if not gone[h.guid] then table.insert(hand, h) end end
 
         -- "Descarte 1, entao ganhe 1": a segunda parte acontece mesmo sem ter o que descartar
         local discarded = {}
@@ -96,7 +96,7 @@ do
 
     KINDS.discardPick = function(effect, color, cardName)
         local inHand = false
-        for _, h in ipairs(FS4.Combat.getHandLootCards(color)) do inHand = inHand or h.guid == effect.targetGuid end
+        for _, h in ipairs(FS4.PlayerCards.hand(color)) do inHand = inHand or h.guid == effect.targetGuid end
         local rest = { amount = effect.amount, done = effect.done, after = effect.after, isCost = effect.isCost }
         if inHand then -- senao a carta saiu da mao com a janela aberta: pergunta de novo
             CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = effect.targetGuid }, color, plain(cardName))
@@ -250,7 +250,7 @@ do
     -- ------------------------------------------------------------------------
     -- ABISMO: destrua um item seu; se destruir, 1 ponto
     -- ------------------------------------------------------------------------
-    local function ownItems(color) return FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color)) end
+    local function ownItems(color) return FS4.PlayerCards.items(color) end
 
     KINDS.abyss = function(effect, color, cardName)
         local opts = {}
@@ -510,7 +510,7 @@ do
     local function isTriggered(item)
         if item.monsterRoll then return true end
         local card = item.cardGuid and getObjectFromGUID(item.cardGuid)
-        if item.type == "TRIGGER" then return valid(card) and not FS4.Combat.isEternal(card) end
+        if item.type == "TRIGGER" then return valid(card) and not FS4.PlayerCards.isEternal(card) end
         if item.rollSource ~= "CARD_ROLL" then return false end
         if not triggeredByName then
             triggeredByName = {}
@@ -600,7 +600,7 @@ do
         FS4.Stack.cancelTop(color, it)
         -- A habilidade era "previna este dano": sem ela, o dano acontece
         local mr = it.monsterRoll
-        if mr and mr.kind == "preventOn1" then FS4.Combat.onMonsterAbilityRoll(mr, 6) end
+        if mr and mr.kind == "preventOn1" then FS4.MonstersExtra.onAbilityRoll(mr, 6) end
         FS4.GroupFights.sync()
         return true
     end

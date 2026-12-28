@@ -275,7 +275,7 @@ T("Carta Santa: evita a morte e encerra a vez de quem morreria", function(M)
 end)
 
 T("Algiz: os itens do escolhido nao podem ser destruidos ate o fim do turno", function(M)
-    item(M, "Red", SACO, 4) usa(M, "92f3dd") aponta(M, "Red") eq(#M.G.FS4.Combat.getDestroyableItems("Red"), 0) vira(M) eq(#M.G.FS4.Combat.getDestroyableItems("Red") > 0, true)
+    item(M, "Red", SACO, 4) usa(M, "92f3dd") aponta(M, "Red") eq(#M.G.FS4.PlayerCards.destroyable("Red"), 0) vira(M) eq(#M.G.FS4.PlayerCards.destroyable("Red") > 0, true)
 end)
 
 T("Calo, Costela, Olho Rosa e Bateria AAA", function(M)
@@ -302,7 +302,7 @@ T("Moeda ensanguentada, Osso da sorte, Moeda da sorte e Dedao", function(M)
 end)
 
 T("Carrapato e eterno, e so a primeira morte do turno cura e da ataque", function(M)
-    item(M, "Blue", "595985", 5) eq(M.G.FS4.Combat.isEternal(M.obj("595985")), true) por(M, 1, COMUM, 1) por(M, 2, COMUM2, 1) fere(M, "Blue", 1)
+    item(M, "Blue", "595985", 5) eq(M.G.FS4.PlayerCards.isEternal(M.obj("595985")), true) por(M, 1, COMUM, 1) por(M, 2, COMUM2, 1) fere(M, "Blue", 1)
     local v, a = vida(M, "Blue"), D(M).attacksRemaining bate(M, 1, 5) M.passar(2) eq(vida(M, "Blue"), v + 1) eq(D(M).attacksRemaining, a + 1) bate(M, 2, 5) M.passar(2) eq(D(M).attacksRemaining, a + 1, "segunda morte")
 end)
 

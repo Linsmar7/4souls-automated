@@ -203,7 +203,7 @@ do
             if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
                 local guid = obj.getGUID()
                 local isCharacter = type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil
-                if not isCharacter and not FS4.Combat.isCurse(guid, "", obj) and FS4.CardButtons.isCardTapped(obj, color) then
+                if not isCharacter and not FS4.PlayerCards.isCurse(guid, "", obj) and FS4.CardButtons.isCardTapped(obj, color) then
                     table.insert(list, { guid = guid, name = FS4.TableAPI.getCardDisplayName(obj, "Item") })
                 end
             end
@@ -234,7 +234,7 @@ do
     -- DESCARTAR ATE TER X CARTAS (Maldicao das Maozinhas): o jogador escolhe uma por vez
     -- ------------------------------------------------------------------------
     KINDS.discardDownTo = function(effect, color, cardName)
-        local hand = FS4.Combat.getHandLootCards(color)
+        local hand = FS4.PlayerCards.hand(color)
         if #hand <= effect.limit then return true end
         if not effect.isRule and FS4.CardEngine.hasBoardEffect(color, "greedProtection") then
             say("TRIGGER", "Costela do Greed impediu descarte de " .. label(color) .. "!", "Habilidades nao podem fazer descartar loot (" .. cardName .. ").", color)
@@ -249,7 +249,7 @@ do
 
     KINDS.discardDownToCard = function(effect, color, cardName)
         cardName = cardName:gsub(" — Descarte ate ter .*$", "")
-        local hand = FS4.Combat.getHandLootCards(color)
+        local hand = FS4.PlayerCards.hand(color)
         if #hand <= effect.limit then return true end
         local inHand = false
         for _, h in ipairs(hand) do inHand = inHand or h.guid == effect.targetGuid end

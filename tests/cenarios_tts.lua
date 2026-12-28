@@ -380,7 +380,7 @@ local CENARIOS = {
         eq(agora[6 - andou], "a82bb7", "posicao do Delirio")
         eq(agora[7 - andou], antes[6], "a carta seguinte")
         -- A recompensa sao 2 tesouros: cada um no seu espaco, e nao um em cima do outro
-        eq(#FS4.Combat.getDestroyableItems("Blue"), 2, "tesouros na mesa")
+        eq(#FS4.PlayerCards.destroyable("Blue"), 2, "tesouros na mesa")
         tirarItens("Blue")
     end },
     { "Gurdy Jr.: girar um item fere quem o ataca", function()
@@ -461,8 +461,8 @@ local CENARIOS = {
         resolver(3) esperar(10)
         eq(FS4.Combat.isActive(), false, "luta")
         eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma do jogador ativo") eq(FS4.TableAPI.countPlayerSouls("Red"), 0, "alma de quem matou")
-        eq(#FS4.Combat.getDestroyableItems("Red") >= 1, true, "tesouro do Vermelho")
-        eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
+        eq(#FS4.PlayerCards.destroyable("Red") >= 1, true, "tesouro do Vermelho")
+        eq(#FS4.PlayerCards.destroyable("Blue") >= 1, true, "tesouro do Azul")
         eq(FS4.Rooms.getActiveRoomGuid() ~= nil and FS4.Rooms.getActiveRoomGuid() ~= "6f4e00", true, "Sala nova")
         S.roomsEnabled = false
         tirar("6f4e00") tirarItens("Blue") tirarItens("Red")
@@ -534,8 +534,8 @@ local CENARIOS = {
         eq(FS4.Stack.peek().ownerColor, "Red", "o Vermelho rola")
         resolver(6) esperar(8)
         eq(FS4.Combat.isActive(), false, "luta")
-        eq(#FS4.Combat.getDestroyableItems("Red") >= 1, true, "tesouro do Vermelho")
-        eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
+        eq(#FS4.PlayerCards.destroyable("Red") >= 1, true, "tesouro do Vermelho")
+        eq(#FS4.PlayerCards.destroyable("Blue") >= 1, true, "tesouro do Azul")
         tirar("1bbbee") tirarItens("Blue") tirarItens("Red")
     end },
     { "Ultra Greed: quem ataca junto e mata leva as 40 moedas, e a alma e do jogador ativo", function()

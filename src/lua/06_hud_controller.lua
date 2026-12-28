@@ -784,8 +784,8 @@ function FS4_UI_DeathRefresh(player, _, id)
     if color and FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[color] then
         local pd = FS4.State.data.pendingDeaths[color]
         pd.items = FS4.Combat.getDeathItems(color)
-        if pd.giveTo then pd.items = FS4.Combat.withoutCurses(pd.items) end
-        pd.loots = FS4.Combat.getHandLootCards(color)
+        if pd.giveTo then pd.items = FS4.PlayerCards.withoutCurses(pd.items) end
+        pd.loots = FS4.PlayerCards.hand(color)
         FS4.HUD.refreshDeathForColor(color)
     end
 end

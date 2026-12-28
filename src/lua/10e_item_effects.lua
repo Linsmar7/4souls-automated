@@ -18,7 +18,7 @@ do
         local list, owners = {}, { first }
         for _, c in ipairs(Common.playersOrColors()) do if c ~= first then table.insert(owners, c) end end
         for _, owner in ipairs(owners) do
-            for _, it in ipairs(FS4.Combat.getDestroyableItems(owner)) do table.insert(list, { guid = it.guid, name = it.name, ownerColor = owner }) end
+            for _, it in ipairs(FS4.PlayerCards.destroyable(owner)) do table.insert(list, { guid = it.guid, name = it.name, ownerColor = owner }) end
         end
         return list
     end
@@ -102,7 +102,7 @@ do
         for idx = 2, 14 do
             local pt = PONTOS[color][idx]
             local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
-            if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and FS4.Combat.isEternal(obj) and not seen[obj.getGUID()] then
+            if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and FS4.PlayerCards.isEternal(obj) and not seen[obj.getGUID()] then
                 local guid = obj.getGUID()
                 local db = FS4.CardsDB[guid]
                 seen[guid] = true
@@ -282,7 +282,7 @@ do
     -- O dono escolhe 1 item dele para destruir (Dente de Monstro, Sombra da Guerra)
     KINDS.destroyItem = function(effect, color, cardName)
         local opts = {}
-        for _, it in ipairs(FS4.Combat.getDestroyableItems(color)) do
+        for _, it in ipairs(FS4.PlayerCards.destroyable(color)) do
             table.insert(opts, { label = "Destruir: " .. it.name, kind = "destroyCardGuid", targetGuid = it.guid, itemOwnerColor = color, mustChoose = effect.mustChoose })
         end
         if #opts == 0 then
@@ -295,7 +295,7 @@ do
     -- Alvo ja escolhido: a vitima e ownerColor e o ladrao e casterColor
     KINDS.stealRandomLoot = function(effect, victim, cardName)
         local thief = effect.casterColor or victim
-        local hand = FS4.Combat.getHandLootCards(victim)
+        local hand = FS4.PlayerCards.hand(victim)
         if #hand == 0 or thief == victim then
             say("LOOT", cardName .. ": " .. FS4.Config.getPlayerLabel(victim) .. " sem cartas na mao", "Nada para roubar.", thief)
             return true
@@ -306,7 +306,7 @@ do
     -- A vitima (ownerColor) escolhe qual carta entregar
     KINDS.victimGivesLoot = function(effect, victim, cardName)
         local dest = effect.casterColor or effect.destColor
-        if #FS4.Combat.getHandLootCards(victim) == 0 or dest == victim then
+        if #FS4.PlayerCards.hand(victim) == 0 or dest == victim then
             say("LOOT", cardName .. ": " .. FS4.Config.getPlayerLabel(victim) .. " sem cartas na mao", "Nada para dar.", dest)
             return true
         end
@@ -385,7 +385,7 @@ do
 
     KINDS.stealChosenItem = function(effect, victim, cardName)
         local thief, opts = effect.casterColor, {}
-        for _, it in ipairs(FS4.Combat.getDestroyableItems(victim)) do
+        for _, it in ipairs(FS4.PlayerCards.destroyable(victim)) do
             local db = FS4.CardsDB[it.guid]
             if not db or db.tipo ~= "MALDICAO" then
                 table.insert(opts, { label = "Roubar: " .. it.name, kind = "transferCardGuidToPlayer", targetGuid = it.guid, destColor = thief, onClose = true })
@@ -427,7 +427,7 @@ do
             if what == "soul" then
                 has = #soulsOf(p) > 0
             else
-                for _, it in ipairs(FS4.Combat.getDestroyableItems(p)) do if not FS4.Combat.isCurse(it.guid, it.name) then has = true end end
+                for _, it in ipairs(FS4.PlayerCards.destroyable(p)) do if not FS4.PlayerCards.isCurse(it.guid, it.name) then has = true end end
             end
             if p ~= color and has then table.insert(victims, p) end
         end
@@ -620,7 +620,7 @@ do
             say("LOJA", FS4.CardsDB[guid].nome .. ": +9c", FS4.Config.getPlayerLabel(owner) .. " ganhou ou comprou a carta.", owner)
         end },
         ["fa1f3f"] = { fn = function(owner, guid) -- Fundo do Poco
-            local n = #FS4.Combat.getHandLootCards(owner)
+            local n = #FS4.PlayerCards.hand(owner)
             FS4.CustomCards.setCounters(guid, n)
             say("TRIGGER", FS4.CardsDB[guid].nome .. ": " .. n .. " ponto(s)", "Um por carta de loot na mao de " .. FS4.Config.getPlayerLabel(owner) .. ".", owner)
         end },

@@ -128,7 +128,7 @@ do
     KINDS.rerollOwnItems = function(effect, color, cardName)
         local picked, isPicked, opts = effect.picked or {}, {}, {}
         for _, guid in ipairs(picked) do isPicked[guid] = true end
-        for _, it in ipairs(FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color))) do
+        for _, it in ipairs(FS4.PlayerCards.items(color)) do
             if not isPicked[it.guid] then
                 local more = { it.guid }
                 for _, guid in ipairs(picked) do table.insert(more, guid) end

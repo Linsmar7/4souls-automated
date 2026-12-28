@@ -92,7 +92,7 @@ T("Sacola: fim do seu turno descarta 1 loot a escolha", function(M, FS4)
 end)
 T("Sacola: sem loot, sofre 2 de dano antes da cura do fim do turno", function(M) item(M, "Blue", SACOLA) semLoot(M, "Blue") daVida(M, "Blue", 4) local visto M.G.FS4.CardEngine.onPlayerTookDamage, visto = (function(f) return function(c, n) if c == "Blue" then D(M).teste = n end return f(c, n) end end)(M.G.FS4.CardEngine.onPlayerTookDamage) M.G.FS4_UI_EndTurn(M.Player.Blue) M.passar(6) eq(D(M).teste, 2, "dano") eq(D(M).activeColor, "Red", "vez") end)
 T("Sacola: nao age no fim do turno dos outros", function(M) item(M, "Red", SACOLA) local h = mao(M, "Red") vira(M) eq(escolha(M, "Red"), nil, "janela") eq(mao(M, "Red") >= h, true, "mao") end)
-T("Sacola: e eterna, nao pode ser destruida nem roubada", function(M, FS4) item(M, "Blue", SACOLA) for _, it in ipairs(FS4.Combat.getDestroyableItems("Blue")) do if it.guid == SACOLA then error("destruivel") end end end)
+T("Sacola: e eterna, nao pode ser destruida nem roubada", function(M, FS4) item(M, "Blue", SACOLA) for _, it in ipairs(FS4.PlayerCards.destroyable("Blue")) do if it.guid == SACOLA then error("destruivel") end end end)
 
 T("Sacola: sozinha no descarte, o proximo ganho da 14c de novo", function(M, FS4)
     for _ = 1, 40 do local d = FS4.TableAPI.getDiscardObject("TREASURE") if not d then break end d.setPosition({ 70, 2, 70 }) M.passar(1) end
@@ -132,7 +132,7 @@ T("Massa: girar a carta que virou passiva nao ativa nada", function(M) item(M, "
 -- Heranca -----------------------------------------------------------------------------------------------------------------
 T("Heranca: copia um item eterno seu e nao fica eterna", function(M, FS4)
     item(M, "Blue", HERANCA) item(M, "Blue", FACA, 5) item(M, "Blue", ENXOFRE, 6) item(M, "Red", SACOLA) local a = ataque(M, "Blue") ativa(M, "Blue", HERANCA) for _, o in ipairs(escolha(M).choices) do if o.label:find("Enxofre") or o.label:find("Sacola") then error("nao pode: " .. o.label) end end
-    opta(M, "Faca") M.passar(1) eq(ataque(M, "Blue"), a + 1, "ataque") local achou for _, it in ipairs(FS4.Combat.getDestroyableItems("Blue")) do if it.guid == HERANCA then achou = true end end eq(achou, true, "pode ser destruida") vira(M) vira(M) while pilha(M) > 0 do resolve(M) end eq(FS4.CardEngine.ruleGuid(HERANCA), FACA, "continua valendo")
+    opta(M, "Faca") M.passar(1) eq(ataque(M, "Blue"), a + 1, "ataque") local achou for _, it in ipairs(FS4.PlayerCards.destroyable("Blue")) do if it.guid == HERANCA then achou = true end end eq(achou, true, "pode ser destruida") vira(M) vira(M) while pilha(M) > 0 do resolve(M) end eq(FS4.CardEngine.ruleGuid(HERANCA), FACA, "continua valendo")
 end)
 T("Heranca: copia a Sacola sem ganhar 14c", function(M, FS4) item(M, "Blue", HERANCA) item(M, "Blue", SACOLA, 5) M.passar(2) local b = moedas(M, "Blue") ativa(M, "Blue", HERANCA) opta(M, "Sacola") M.passar(3) eq(moedas(M, "Blue"), b, "moedas") daMoedas(M, "Blue", 9) M.clicarBotao(M.obj(HERANCA), "4c", "Blue") resolve(M) M.passar(3) eq(dono(M, HERANCA), "Red", "deu a copia") eq(dono(M, SACOLA), "Blue", "a Sacola fica") end)
 

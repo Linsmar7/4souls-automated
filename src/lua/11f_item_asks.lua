@@ -44,8 +44,8 @@ do
     -- Itens nao eternos de um jogador (Maldicao fica na mesa dele, mas nao e item)
     local function itemsOf(color)
         local list = {}
-        for _, it in ipairs(FS4.Combat.getDestroyableItems(color)) do
-            if not FS4.Combat.isCurse(it.guid, it.name) then table.insert(list, { guid = it.guid, name = it.name, ownerColor = color }) end
+        for _, it in ipairs(FS4.PlayerCards.destroyable(color)) do
+            if not FS4.PlayerCards.isCurse(it.guid, it.name) then table.insert(list, { guid = it.guid, name = it.name, ownerColor = color }) end
         end
         return list
     end
@@ -55,7 +55,7 @@ do
         for i = 1, 5 do
             local card = FS4.Shop.getCardInSlot(i)
             if FS4.TableAPI.isValid(card) and card.tag == "Card" then
-                table.insert(list, { guid = card.getGUID(), name = FS4.TableAPI.getCardDisplayName(card, "Item da Loja"), slotId = i, eternal = FS4.Combat.isEternal(card) })
+                table.insert(list, { guid = card.getGUID(), name = FS4.TableAPI.getCardDisplayName(card, "Item da Loja"), slotId = i, eternal = FS4.PlayerCards.isEternal(card) })
             end
         end
         return list
@@ -227,7 +227,7 @@ do
         cardName = cardName:gsub(" — .*$", "")
         if not FS4.Config.isValidPlayerColor(taker) or taker == victim then return false end
         local coins = math.floor(FS4.TableAPI.getCoins(victim) / 2)
-        local loots = math.floor(#FS4.Combat.getHandLootCards(victim) / 2)
+        local loots = math.floor(#FS4.PlayerCards.hand(victim) / 2)
         if coins > 0 then
             FS4.TableAPI.changeCoins(victim, -coins)
             FS4.TableAPI.changeCoins(taker, coins, false, true) -- receber nao e ganhar
@@ -241,7 +241,7 @@ do
     local function giveOptions(ask)
         local opts = {}
         if ask.loots > 0 then
-            for _, h in ipairs(FS4.Combat.getHandLootCards(ask.color)) do
+            for _, h in ipairs(FS4.PlayerCards.hand(ask.color)) do
                 if not ask.given[h.guid] then table.insert(opts, { label = "Dar: " .. h.name, kind = "divorceGive", key = ask.key, targetGuid = h.guid, mustChoose = true }) end
             end
             if opts[1] then return opts, ask.loots .. " loot(s)" end
@@ -257,7 +257,7 @@ do
         local ask = find("divorceGive", effect.key)
         if not ask or ask.color ~= color then return false end
         local isItem = ask.loots == 0
-        local still = findIn(isItem and itemsOf(color) or FS4.Combat.getHandLootCards(color), effect.targetGuid)
+        local still = findIn(isItem and itemsOf(color) or FS4.PlayerCards.hand(color), effect.targetGuid)
         ask.key = nextKey()
         if still and isItem then
             close(ask)
@@ -465,7 +465,7 @@ do
     -- Carta em jogo (mesa de um jogador ou Sala) com ponto, que nao seja eterna. Devolve carta e dono
     local function markedCard(guid)
         local card = getObjectFromGUID(guid)
-        if FS4.CustomCards.getCounters(guid) <= 0 or not FS4.TableAPI.isValid(card) or FS4.Combat.isEternal(card) then return nil end
+        if FS4.CustomCards.getCounters(guid) <= 0 or not FS4.TableAPI.isValid(card) or FS4.PlayerCards.isEternal(card) then return nil end
         local owner = FS4.CardButtons.findCardOwner(card)
         return owner and card or nil, owner
     end
@@ -520,7 +520,7 @@ do
     -- ------------------------------------------------------------------------
     KINDS.keeperSack = function(_, color, cardName)
         cardName = cardName:gsub(" — .*$", "")
-        local hand = FS4.Combat.getHandLootCards(color)
+        local hand = FS4.PlayerCards.hand(color)
         if not hand[1] or CardEngine.hasBoardEffect(color, "greedProtection") then
             say("TRIGGER", cardName .. ": " .. label(color) .. " nao pode descartar loot", "Sofre 2 de dano em vez disso.", color)
             return CardEngine.dealNonCombatDamageToPlayer(color, 2, cardName)
@@ -533,7 +533,7 @@ do
 
     KINDS.keeperSackDiscard = function(effect, color, cardName)
         -- A carta saiu da mao com a janela aberta: pergunta de novo
-        if not findIn(FS4.Combat.getHandLootCards(color), effect.targetGuid) then return KINDS.keeperSack({}, color, cardName) end
+        if not findIn(FS4.PlayerCards.hand(color), effect.targetGuid) then return KINDS.keeperSack({}, color, cardName) end
         return CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = effect.targetGuid }, color, (cardName:gsub(" — .*$", "")))
     end
 

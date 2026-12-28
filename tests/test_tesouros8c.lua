@@ -478,7 +478,7 @@ end)
 T("Terra Sagrada: a carta do topo do descarte", function(M)
     item(M, "Blue", "be894c") pontos(M, "be894c", 3) nMao(M, "Blue", 0)
     if M.G.FS4.TableAPI.getDiscardObject("LOOT") == nil then paga(M, "Blue", "be894c", 1) eq(pontos(M, "be894c"), 3, "descarte vazio nao cobra") end
-    descarta(M, "LOOT", "494db9") descarta(M, "LOOT", "39d466") paga(M, "Blue", "be894c", 1) resolve(M) M.passar(1.5) eq(mao(M, "Blue"), 1, "na mao") eq(M.G.FS4.Combat.getHandLootCards("Blue")[1].guid, "39d466", "a de cima")
+    descarta(M, "LOOT", "494db9") descarta(M, "LOOT", "39d466") paga(M, "Blue", "be894c", 1) resolve(M) M.passar(1.5) eq(mao(M, "Blue"), 1, "na mao") eq(M.G.FS4.PlayerCards.hand("Blue")[1].guid, "39d466", "a de cima")
 end)
 T("Tratamento Experimental: 6 vira alma, 1 mata", function(M)
     item(M, "Blue", "38b8e0") M.dado = 6 paga(M, "Blue", "38b8e0", 1) resolve(M) resolve(M) M.dado = nil M.passar(3) eq(almas(M, "Blue"), 1, "alma")

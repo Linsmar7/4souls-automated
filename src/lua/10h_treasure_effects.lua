@@ -214,7 +214,7 @@ do
     local BIBLE = { ["Mamãe!"] = true, ["Coração da Mamãe"] = true, ["Coração da Mamãe!"] = true, ["Ele vive!"] = true, ["Ele Vive!"] = true }
     local function hasCurse()
         for _, c in ipairs(everyone()) do
-            for _, e in ipairs(CardEngine.scanPlayerBoard(c)) do if FS4.Combat.isCurse(e.realGuid, e.name, e.obj) then return true end end
+            for _, e in ipairs(CardEngine.scanPlayerBoard(c)) do if FS4.PlayerCards.isCurse(e.realGuid, e.name, e.obj) then return true end end
         end
         return false
     end
@@ -440,7 +440,7 @@ do
     KINDS.admirerAsk = function(effect, giver, cardName)
         cardName = plain(cardName)
         local caster, opts = effect.casterColor, {}
-        for _, h in ipairs(FS4.Combat.getHandLootCards(giver)) do
+        for _, h in ipairs(FS4.PlayerCards.hand(giver)) do
             table.insert(opts, { label = "Dar: " .. h.name, kind = "admirerGive", targetGuid = h.guid, casterColor = caster, mustChoose = true })
         end
         if not opts[1] then warn(caster, cardName, label(giver) .. " nao tem carta de loot.") return true end
@@ -448,7 +448,7 @@ do
     end
     KINDS.admirerGive = function(effect, giver, cardName)
         local caster, inHand = effect.casterColor, nil
-        for _, h in ipairs(FS4.Combat.getHandLootCards(giver)) do if h.guid == effect.targetGuid then inHand = h end end
+        for _, h in ipairs(FS4.PlayerCards.hand(giver)) do if h.guid == effect.targetGuid then inHand = h end end
         if not inHand then return KINDS.admirerAsk({ casterColor = caster }, giver, cardName) end
         local card, silenced = getObjectFromGUID(effect.targetGuid), D().silencedExceptColor
         say("LOOT", plain(cardName) .. ": " .. label(giver) .. " deu " .. inHand.name, "Carta revelada; " .. label(caster) .. " deve joga-la se puder.", caster)
@@ -546,7 +546,7 @@ do
     end)
     KINDS.rerollAllOf = function(_, color, cardName)
         local picked = {}
-        for i, it in ipairs(FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color))) do picked[i] = it.guid end
+        for i, it in ipairs(FS4.PlayerCards.items(color)) do picked[i] = it.guid end
         return KINDS.rerollItemsOf({ picked = picked }, color, cardName)
     end
 
@@ -554,7 +554,7 @@ do
     KINDS.rerollItemsOf = function(effect, color, cardName)
         local isPicked, n = {}, 0
         for _, guid in ipairs(effect.picked) do isPicked[guid] = true end
-        for _, it in ipairs(FS4.Combat.getDestroyableItems(color)) do
+        for _, it in ipairs(FS4.PlayerCards.destroyable(color)) do
             if isPicked[it.guid] and not CardEngine.tryInterceptDestroy(it.guid, color, it.name) then
                 FS4.TableAPI.discardCard(getObjectFromGUID(it.guid), "TREASURE", false)
                 CardEngine.onCardDestroyed(it.guid, color, it.name)

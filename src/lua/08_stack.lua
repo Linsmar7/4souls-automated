@@ -445,8 +445,8 @@ do
                 FS4.Notifier.guard(item.title, function() FS4.CardEngine.executeEffect(item.rollEffect, item.rollEffect.forColor, item.cardName) end)
             end
             -- Habilidade de monstro que faz o jogador ativo rolar (O Duque das Moscas, Globin)
-            if item.monsterRoll and FS4.Combat and FS4.Combat.onMonsterAbilityRoll then
-                FS4.Notifier.guard(item.title or "Rolagem", function() FS4.Combat.onMonsterAbilityRoll(item.monsterRoll, finalVal) end)
+            if item.monsterRoll then
+                FS4.Notifier.guard(item.title or "Rolagem", function() FS4.MonstersExtra.onAbilityRoll(item.monsterRoll, finalVal) end)
             end
             -- Gancho de Combate + Sala ativa + cartas com trigger onRollNumber!
             if FS4.Combat and FS4.Combat.onRollResolved then

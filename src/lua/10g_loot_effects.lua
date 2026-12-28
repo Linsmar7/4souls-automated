@@ -113,7 +113,7 @@ do
 
     -- Descarta a mao toda; devolve quantas cartas sairam
     local function dropHand(color, cardName)
-        local hand = FS4.Combat.getHandLootCards(color)
+        local hand = FS4.PlayerCards.hand(color)
         if hand[1] and isShielded(color, cardName, "descartar loot") then return 0 end
         for _, h in ipairs(hand) do
             local card = getObjectFromGUID(h.guid)
@@ -153,7 +153,7 @@ do
     -- Pilulas: devolver ao topo do baralho uma carta da mao
     KINDS.putHandCardTopLoot = function(effect, color, cardName)
         local left, inHand = tonumber(effect.remainingPutBack) or 1, false
-        for _, h in ipairs(FS4.Combat.getHandLootCards(color)) do inHand = inHand or h.guid == effect.targetGuid end
+        for _, h in ipairs(FS4.PlayerCards.hand(color)) do inHand = inHand or h.guid == effect.targetGuid end
         if not inHand then return CardEngine.executeEffect({ kind = "promptPutHandTopLoot", amount = left }, color, cardName) end
         FS4.DeckLook.whenFree("LOOT", function()
             local card = getObjectFromGUID(effect.targetGuid)
@@ -420,7 +420,7 @@ do
     KINDS.copyTapAbility = function(effect, color, cardName)
         local opts = {}
         for _, it in ipairs(tapItems(color)) do
-            if not effect.notEternal or (it.guid ~= effect.cardGuid and it.rule ~= "c44ff2" and not FS4.Combat.isEternal(getObjectFromGUID(it.guid))) then
+            if not effect.notEternal or (it.guid ~= effect.cardGuid and it.rule ~= "c44ff2" and not FS4.PlayerCards.isEternal(getObjectFromGUID(it.guid))) then
                 table.insert(opts, { label = "Copiar: " .. it.label, kind = "copyTapAbilityOf", targetGuid = it.guid, notEternal = effect.notEternal, cardGuid = effect.cardGuid })
             end
         end
@@ -443,7 +443,7 @@ do
     end
 
     -- XV. O DIABO: destrua um item seu; se destruiu, roube um de um jogador ou da Loja
-    local function mine(color) return FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color)) end
+    local function mine(color) return FS4.PlayerCards.items(color) end
 
     KINDS.theDevilSwap = function(_, color, cardName)
         local opts = {}

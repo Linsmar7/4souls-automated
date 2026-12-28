@@ -1,5 +1,6 @@
 -- ============================================================================
--- 10n_curses.lua — Maldicoes: destruir uma que esta com um jogador
+-- 10n_curses.lua — Maldicoes: escolher quem recebe a que foi revelada, po-la na mesa dele e destruir uma em jogo.
+-- Ao morrer: 09d. O que cada maldicao faz: gatilhos do cadastro
 -- ============================================================================
 
 FS4 = FS4 or {}
@@ -9,21 +10,103 @@ do
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
     local say = Common.say
+    local Combat = FS4.Combat
 
-    -- Maldicoes em jogo, com o dono. Os espacos delas (15 e 16) vem primeiro; sem lugar neles, a carta fica entre os itens
-    local CURSE_SPOTS = { 15, 16, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
-    local function cursesInPlay()
-        local list, seen = {}, {}
-        for _, color in ipairs(Common.playersOrColors()) do
-            for _, spot in ipairs(CURSE_SPOTS) do
-                local card = FS4.TableAPI.cardAtSpot(color, spot)
-                local guid = card and card.getGUID()
-                if card and not seen[guid] then
-                    seen[guid] = true
-                    local name = Common.nameOf(card, "")
-                    if FS4.Combat.isCurse(guid, name, card) then table.insert(list, { guid = guid, name = name, owner = color }) end
-                end
+    -- ------------------------------------------------------------------------
+    -- QUEM RECEBE A MALDICAO: o jogador ativo escolhe, e pode escolher a si mesmo
+    -- ------------------------------------------------------------------------
+    function Combat.openCurseTargetPicker(slotId, clickedByColor)
+        local _, info, cardName = Combat.classifyMonsterSlot(slotId)
+        local activeColor = FS4.State.data.activeColor or clickedByColor
+        if not FS4.Config.isValidPlayerColor(activeColor) then
+            activeColor = clickedByColor or "Blue"
+        end
+
+        FS4.State.data.pendingCurse = {
+            slotId = slotId,
+            ownerColor = activeColor,
+            curseName = cardName or "Maldicao",
+            cardGuid = info and info.guid or nil
+        }
+
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = "Maldicao: " .. tostring(cardName) .. " — escolha o alvo",
+            reason = "Motivo: " .. FS4.Config.getPlayerLabel(activeColor) .. " deve escolher qual jogador recebe a Maldicao (pode escolher a si mesmo).",
+            color = activeColor
+        })
+
+        FS4.HUD.refreshCursePicker()
+        return true
+    end
+
+    -- Poe a Maldicao em um slot de Pilula/Maldicao (15..16) ou, sem espaco, em um slot livre da mesa
+    function Combat.placeCurse(card, targetColor)
+        local destPos, destRot = nil, { 0, (FS4.Config.COLOR_INFO[targetColor] and FS4.Config.COLOR_INFO[targetColor].rotY) or 0, 0 }
+        if type(PONTOS) == "table" and PONTOS[targetColor] then
+            destPos = FS4.TableAPI.freeSpot(targetColor, { 15, 16 })
+        end
+        if not destPos then
+            local free = FS4.TableAPI.findFreeItemSlot(targetColor)
+            if free then destPos, destRot = free.pos, free.rot end
+        end
+        if not destPos then return end
+        if card.tag == "Deck" then
+            card.takeObject({
+                position = { destPos.x, destPos.y + 0.6, destPos.z },
+                rotation = destRot,
+                smooth = true
+            })
+        else
+            card.setPositionSmooth({ destPos.x, destPos.y + 0.6, destPos.z }, false, false)
+            card.setRotationSmooth(destRot, false, false)
+        end
+    end
+
+    function Combat.applyCurseToTarget(targetColor, clickedByColor)
+        local pc = FS4.State.data.pendingCurse
+        if not pc then return false end
+        if not FS4.Config.isValidPlayerColor(targetColor) then return false end
+
+        local slot = FS4.Config.MONSTER_SLOTS[pc.slotId]
+        local curseName = pc.curseName or "Maldicao"
+        local chosenBy = FS4.Config.getPlayerLabel(pc.ownerColor or clickedByColor)
+        local targetLabel = FS4.Config.getPlayerLabel(targetColor)
+
+        FS4.State.data.pendingCurse = nil
+        FS4.HUD.refreshCursePicker()
+
+        if slot then
+            local card = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
+            if FS4.TableAPI.isValid(card) then
+                Combat.placeCurse(card, targetColor)
             end
+
+            -- Repoe o slot de Monstro apos mover a Maldicao
+            Wait.time(function() FS4.MonsterSlots.refill(pc.slotId) end, 0.65)
+        end
+
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = curseName .. " aplicada em " .. targetLabel,
+            reason = "Motivo: " .. chosenBy .. " escolheu " .. targetLabel .. " como alvo da Maldicao.",
+            color = targetColor
+        })
+        return true
+    end
+
+    function Combat.closeCursePicker()
+        FS4.State.data.pendingCurse = nil
+        FS4.HUD.refreshCursePicker()
+    end
+
+    -- ------------------------------------------------------------------------
+    -- DESTRUIR UMA MALDICAO
+    -- ------------------------------------------------------------------------
+    local function cursesInPlay()
+        local list = {}
+        for _, color in ipairs(Common.playersOrColors()) do
+            for _, curse in ipairs(FS4.PlayerCards.curses(color)) do table.insert(list, { guid = curse.guid, name = curse.name, owner = color }) end
         end
         return list
     end

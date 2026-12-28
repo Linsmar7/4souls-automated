@@ -355,7 +355,7 @@ do
                     if pt then
                         local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
                         -- Maldicao nao e item: fica como esta
-                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and not FS4.Combat.isCurse(obj.getGUID(), "", obj) then
+                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and not FS4.PlayerCards.isCurse(obj.getGUID(), "", obj) then
                             obj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(obj) }, false, false)
                         end
                     end

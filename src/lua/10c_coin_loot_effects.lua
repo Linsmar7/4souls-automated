@@ -196,7 +196,7 @@ do
     end
 
     KINDS.secondHandPick = function(effect, color, cardName)
-        local hand = FS4.Combat.getHandLootCards(color)
+        local hand = FS4.PlayerCards.hand(color)
         if #hand == 0 then return true end
         -- O painel tem 4 botoes: 3 cartas por pagina quando a mao nao cabe
         local perPage = (#hand <= 4) and 4 or 3
@@ -249,7 +249,7 @@ do
 
     KINDS.promptPutHandTopLoot = function(effect, color, cardName)
         local amount, opts = amountOf(effect), {}
-        for _, h in ipairs(FS4.Combat.getHandLootCards(color)) do
+        for _, h in ipairs(FS4.PlayerCards.hand(color)) do
             table.insert(opts, { label = "Topo Loot: " .. h.name, kind = "putHandCardTopLoot", targetGuid = h.guid, remainingPutBack = amount, mustChoose = true })
         end
         if not opts[1] then return true end

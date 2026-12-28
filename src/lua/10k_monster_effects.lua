@@ -34,7 +34,7 @@ do
     local PICKS_PLAYER = { choosePlayer = true, chooseOtherPlayer = true, chooseMonsterOrPlayer = true }
 
     local function isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
-    local function hasLoot(color) return #FS4.Combat.getHandLootCards(color) > 0 end
+    local function hasLoot(color) return #FS4.PlayerCards.hand(color) > 0 end
     local ONLY_IF = { dealDamage = isAlive, killPlayer = isAlive, lightBarrel = isAlive, splitDamage = isAlive, stealRandomLoot = hasLoot }
 
     local function candidates(ef, color)

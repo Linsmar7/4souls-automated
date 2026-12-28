@@ -139,7 +139,7 @@ do
     local function show(color, opts)
         local cards, data = {}, {}
         if opts.handOf then
-            for _, h in ipairs(FS4.Combat.getHandLootCards(opts.handOf)) do
+            for _, h in ipairs(FS4.PlayerCards.hand(opts.handOf)) do
                 if #cards < Look.MAX_CARDS then
                     local obj = getObjectFromGUID(h.guid)
                     table.insert(cards, { guid = h.guid, name = h.name })
@@ -507,7 +507,7 @@ do
     -- XXI. O Mundo
     KINDS.theWorldReveal = function(effect, color, cardName)
         for _, c in ipairs(FS4.State.data.activePlayers or {}) do
-            if c ~= color and #FS4.Combat.getHandLootCards(c) > 0 then
+            if c ~= color and #FS4.PlayerCards.hand(c) > 0 then
                 Look.open(color, { title = cardName .. " (" .. FS4.Config.getColorName(c) .. ")", handOf = c, dests = { "KEEP" } })
             end
         end

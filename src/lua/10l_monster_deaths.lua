@@ -9,8 +9,53 @@ FS4 = FS4 or {}
 do
     local Deaths = {}
     local KINDS = FS4.CardEngine.KINDS
+    local Combat = FS4.Combat
 
     local function rule(guid) return FS4.MonstersExtra.getDef(guid) end
+
+    -- ------------------------------------------------------------------------
+    -- RECOMPENSA
+    -- ------------------------------------------------------------------------
+    -- rewards: moedas, loots, tesouros. Dobra com o efeito do turno e com a Sala
+    function Combat.payRewards(playerColor, rewards, sourceName)
+        if not FS4.Config.isValidPlayerColor(playerColor) or type(rewards) ~= "table" then return end
+        local mult = math.max(1, tonumber(FS4.State.data.rewardMultiplierThisTurn) or 1)
+        if FS4.Rooms and FS4.Rooms.getRewardMultiplier then
+            mult = mult * math.max(1, tonumber(FS4.Rooms.getRewardMultiplier()) or 1)
+        end
+        local parts = {}
+
+        local moedas = (tonumber(rewards.moedas) or 0) * mult
+        if moedas > 0 then
+            FS4.TableAPI.changeCoins(playerColor, moedas)
+            table.insert(parts, "+" .. tostring(moedas) .. "c")
+        end
+
+        local loots = (tonumber(rewards.loots) or 0) * mult
+        if loots > 0 then
+            FS4.TableAPI.drawLootToPlayer(playerColor, loots)
+            table.insert(parts, "+" .. tostring(loots) .. " Loot")
+        end
+
+        local tesouros = (tonumber(rewards.tesouros) or 0) * mult
+        if tesouros > 0 then
+            for i = 1, tesouros do
+                Wait.time(function()
+                    FS4.Shop.gainTopDeck(playerColor, "Motivo: Recompensa de " .. tostring(sourceName or "Monstro") .. ".", i == 1 and tesouros or 0)
+                end, (i - 1) * 0.45)
+            end
+            table.insert(parts, "+" .. tostring(tesouros) .. " Tesouro")
+        end
+
+        if #parts > 0 then
+            FS4.Notifier.notify({
+                category = "LOJA",
+                title = "Recompensa: " .. table.concat(parts, ", ") .. " (" .. FS4.Config.getPlayerLabel(playerColor) .. ")",
+                reason = "Motivo: Recompensa automatica por derrotar " .. tostring(sourceName or "Monstro") .. ".",
+                color = playerColor
+            })
+        end
+    end
 
     -- Recompensa escrita como rolagem ("Role: ganhe Xc"), no cadastro com o gatilho monsterReward
     local function payRolledRewards(color, card, name, times)
@@ -23,7 +68,7 @@ do
     function Deaths.payReward(color, card, name, times)
         local fixed = {}
         for k, v in pairs(card.recompensas or {}) do fixed[k] = (tonumber(v) or 0) * (times or 1) end
-        FS4.Combat.payRewards(color, fixed, name)
+        Combat.payRewards(color, fixed, name)
         payRolledRewards(color, card, name, times)
     end
 
@@ -36,6 +81,27 @@ do
             reason = "Motivo: Monstro chegou a 0 HP. Alma/descarte processados; colete a recompensa especial no painel rapido.",
             color = color
         })
+    end
+
+    -- Botoes do painel rapido
+    function Combat.claimQuickReward(kind, amount, clickedByColor)
+        local pr = FS4.State.data.pendingReward
+        local targetColor = (pr and pr.playerColor) or clickedByColor or FS4.State.data.activeColor
+        local source = (pr and pr.monsterName) or "Monstro"
+        if pr then pr.claimed = true end
+
+        if kind == "moedas" then
+            Combat.payRewards(targetColor, { moedas = amount }, source)
+        elseif kind == "loots" then
+            Combat.payRewards(targetColor, { loots = amount }, source)
+        elseif kind == "tesouros" then
+            Combat.payRewards(targetColor, { tesouros = amount }, source)
+        end
+    end
+
+    function Combat.closeRewardPanel()
+        FS4.State.data.pendingReward = nil
+        FS4.HUD.refreshReward()
     end
 
     -- death: guid, name, slotId, card (cadastro), winner (quem ganha a recompensa), killer, roll (jogada de ataque que matou)
@@ -68,7 +134,7 @@ do
     local function passHandsLeft(name)
         local list, hands = players(), {}
         if #list < 2 then return end
-        for i, c in ipairs(list) do hands[i] = FS4.Combat.getHandLootCards(c) end
+        for i, c in ipairs(list) do hands[i] = FS4.PlayerCards.hand(c) end
         for i in ipairs(list) do
             for _, h in ipairs(hands[i]) do
                 local card = getObjectFromGUID(h.guid)
@@ -113,7 +179,7 @@ do
     KINDS.rollGainCoins = rollReward("moedas")
     KINDS.rollGainLoots = rollReward("loots")
     KINDS.rolledReward = function(effect, color, cardName)
-        FS4.Combat.payRewards(color, { [effect.what] = effect.roll * effect.times }, cardName .. " (d6 = " .. effect.roll .. ")")
+        Combat.payRewards(color, { [effect.what] = effect.roll * effect.times }, cardName .. " (d6 = " .. effect.roll .. ")")
         return true
     end
     KINDS.passHandsLeft = function(_, _, cardName) passHandsLeft(cardName) return true end

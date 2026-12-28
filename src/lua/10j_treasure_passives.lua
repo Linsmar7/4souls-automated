@@ -309,7 +309,7 @@ do
     -- INICIO E FIM DO TURNO DO DONO
     -- ------------------------------------------------------------------------
     local function nameOf(guid) return FS4.CardsDB[guid].nome end
-    local function hand(color) return FS4.Combat.getHandLootCards(color) end
+    local function hand(color) return FS4.PlayerCards.hand(color) end
     -- Destroi um item do proprio jogador. false = algo salvou o item
     local function destroyOwn(it, color, reason)
         if CardEngine.tryInterceptDestroy(it.guid, color, it.name) then return false end
@@ -572,7 +572,7 @@ do
         for i, it in ipairs(pd.items) do
             if it.guid == effect.targetGuid and findItem(effect.victimColor, it.guid) then return FS4.Combat.destroyItemForDeath(effect.victimColor, i, true) end
         end
-        pd.items = FS4.Combat.withoutCurses(FS4.Combat.getDeathItems(effect.victimColor))
+        pd.items = FS4.PlayerCards.withoutCurses(FS4.Combat.getDeathItems(effect.victimColor))
         pd.destroyedItem = #pd.items == 0
         return KINDS.shadowPick(effect, color, cardName)
     end

@@ -430,7 +430,7 @@ do
                 local stealOpts = {}
                 for _, pColor in ipairs(FS4.State.data.activePlayers or FS4.Config.COLORS) do
                     if pColor ~= ctx.ownerColor then
-                        local items = FS4.Combat and FS4.Combat.getDestroyableItems(pColor) or {}
+                        local items = FS4.PlayerCards.destroyable(pColor)
                         for _, it in ipairs(items) do
                             if #stealOpts < 4 then
                                 table.insert(stealOpts, { label = "Roubar: " .. it.name .. " (" .. FS4.Config.getColorName(pColor) .. ")", kind = "devilStealCardGuid", targetGuid = it.guid, victimColor = pColor })
@@ -585,7 +585,7 @@ do
                 if #players < 2 then return end
                 local hands = {}
                 for i, c in ipairs(players) do
-                    hands[i] = FS4.Combat and FS4.Combat.getHandLootCards(c) or {}
+                    hands[i] = FS4.PlayerCards.hand(c)
                 end
                 for i, _ in ipairs(players) do
                     local dest = players[(i % #players) + 1]
