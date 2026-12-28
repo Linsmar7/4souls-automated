@@ -470,28 +470,7 @@ do
         local dmg = math.max(1, tonumber(finalVal) or 1)
         local cName = tostring(cardName or "II. A Alta Sacerdotisa")
         if hpTarget.kind == "m" and hpTarget.slotId then
-            local slot = FS4.Config.MONSTER_SLOTS[hpTarget.slotId]
-            local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
-            if FS4.TableAPI.isValid(counter) then
-                local ok, res = pcall(function()
-                    return counter.call("FS4_causarDanoMonstro", { dano = dmg, atacante = ownerColor })
-                end)
-                if ok and type(res) == "table" and res.ok then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = cName .. " (" .. tostring(dmg) .. "): -" .. tostring(dmg) .. " HP em " .. tostring(hpTarget.name),
-                        reason = "Motivo: Dano igual ao numero rolado (" .. tostring(dmg) .. ") aplicado em " .. tostring(hpTarget.name) .. ".",
-                        color = ownerColor
-                    })
-                    if res.morreu and FS4.Combat and FS4.Combat.handleMonsterDefeated then
-                        FS4.Combat.handleMonsterDefeated({
-                            slotId = hpTarget.slotId,
-                            attackerColor = ownerColor,
-                            monsterName = hpTarget.name
-                        }, res.guid, res.stats)
-                    end
-                end
-            end
+            FS4.Combat.hitMonster({ slotId = hpTarget.slotId, amount = dmg, color = ownerColor, source = cName .. " (" .. tostring(dmg) .. ")", name = hpTarget.name })
         elseif hpTarget.kind == "p" and hpTarget.color then
             CardEngine.dealNonCombatDamageToPlayer(hpTarget.color, dmg, cName)
             FS4.Notifier.notify({
@@ -977,26 +956,8 @@ do
         elseif kind == "damageCombatMonster" then
             if FS4.Combat and FS4.Combat.isActive() then
                 local c = FS4.Combat.getCurrent()
-                local slot = FS4.Config.MONSTER_SLOTS[c.slotId]
-                local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
-                if FS4.TableAPI.isValid(counter) then
-                    local ok, res = pcall(function()
-                        return counter.call("FS4_causarDanoMonstro", { dano = amount, atacante = ownerColor })
-                    end)
-                    if ok and type(res) == "table" and res.ok then
-                        c.monsterHP = res.vidaDepois
-                        FS4.Notifier.notify({
-                            category = "MONSTRO",
-                            title = cardName .. ": -" .. tostring(amount) .. " HP em " .. tostring(c.monsterName),
-                            reason = "Motivo: Dano automatico de " .. cardName .. " (HP: " ..
-                                     tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
-                            color = ownerColor
-                        })
-                        if res.morreu then
-                            FS4.Combat.handleMonsterDefeated(c, res.guid, res.stats)
-                        end
-                        return true
-                    end
+                if c.slotId and FS4.Combat.hitMonster({ slotId = c.slotId, amount = amount, color = ownerColor, source = cardName, name = c.monsterName, inFight = true }) then
+                    return true
                 end
             end
             FS4.Notifier.notify({
@@ -1383,19 +1344,7 @@ do
             for i = 1, 5 do
                 local k, info, mName = FS4.Combat.classifyMonsterSlot(i)
                 if k == "MONSTRO" and info and i ~= effect.excludeSlotId then
-                    local slot = FS4.Config.MONSTER_SLOTS[i]
-                    local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
-                    if FS4.TableAPI.isValid(counter) then
-                        local ok, res = pcall(function()
-                            return counter.call("FS4_causarDanoMonstro", { dano = amount, atacante = ownerColor })
-                        end)
-                        if ok and type(res) == "table" and res.ok then
-                            hit = hit + 1
-                            if res.morreu and FS4.Combat and FS4.Combat.handleMonsterDefeated then
-                                FS4.Combat.handleMonsterDefeated({ slotId = i, attackerColor = ownerColor, monsterName = mName }, res.guid, res.stats)
-                            end
-                        end
-                    end
+                    if FS4.Combat.hitMonster({ slotId = i, amount = amount, color = ownerColor, source = cardName, name = mName, silent = true }) then hit = hit + 1 end
                 end
             end
             if hit == 0 and effect.excludeSlotId then return true end
@@ -3056,8 +3005,6 @@ do
         return CardEngine.executeEffect(effCopy, targetColor, cardName)
     end
 
-    -- "Ao sofrer dano DE COMBATE": bombas e outros efeitos nao disparam (Mordizita, Luxuria)
-    local COMBAT_DAMAGE_ONLY = { ["0b8284"] = true, ["f4bb15"] = true }
 
     local function applyTarget(ownerColor, targetType, idx)
         local pt = FS4.State.data.pendingTargets and FS4.State.data.pendingTargets[ownerColor]
@@ -3094,35 +3041,8 @@ do
                 if not info or not info.guid then return false end
                 return CardEngine.executeEffect({ kind = eff.kind, amount = eff.amount, monsterGuid = info.guid, monsterName = m.rawName }, ownerColor, cardName)
             end
-            local slot = FS4.Config.MONSTER_SLOTS[m.slotId]
-            local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
             local dmg = (eff.kind == "killMonster") and 99 or resolveAmount(eff, ownerColor)
-            if FS4.TableAPI.isValid(counter) then
-                local ok, res = pcall(function()
-                    return counter.call("FS4_causarDanoMonstro", { dano = dmg, atacante = ownerColor })
-                end)
-                if ok and type(res) == "table" and res.ok then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = cardName .. ": -" .. tostring(amount) .. " HP em " .. m.rawName,
-                        reason = "Motivo: " .. FS4.Config.getPlayerLabel(ownerColor) .. " escolheu " .. m.rawName ..
-                                 " como alvo de " .. cardName .. " (HP: " .. tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ").",
-                        color = ownerColor
-                    })
-                    if FS4.HUD and FS4.HUD.refreshCombat then FS4.HUD.refreshCombat() end
-                    if res.morreu and FS4.Combat and FS4.Combat.handleMonsterDefeated then
-                        FS4.Combat.handleMonsterDefeated({
-                            slotId = m.slotId,
-                            attackerColor = ownerColor,
-                            monsterName = m.rawName
-                        }, res.guid, res.stats)
-                    elseif not res.morreu and dmg > 0 and not COMBAT_DAMAGE_ONLY[res.guid] then
-                        CardEngine.onMonsterCombatDamaged(res.guid, m.rawName, ownerColor)
-                    end
-                    return true
-                end
-            end
-            return false
+            return FS4.Combat.hitMonster({ slotId = m.slotId, amount = dmg, color = ownerColor, source = cardName, name = m.rawName, triggers = true }) ~= nil
         elseif targetType == "p" then
             local p = pt.players and pt.players[idx]
             if not p then return false end
@@ -3493,23 +3413,8 @@ do
             if c.customEffects then
                 for _, ef in ipairs(c.customEffects) do
                     if ef.kind == "pinkEye" and finalVal == 1 and tookCombatDamage and combatData then
-                        local slot = FS4.Config.MONSTER_SLOTS[combatData.slotId]
-                        local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
-                        if FS4.TableAPI.isValid(counter) then
-                            local ok, res = pcall(function()
-                                return counter.call("FS4_causarDanoMonstro", { dano = 1, atacante = attackerColor })
-                            end)
-                            if ok and type(res) == "table" and res.ok then
-                                FS4.Notifier.notify({
-                                    category = "TRIGGER",
-                                    title = c.name .. ": devolveu 1 dano em " .. tostring(combatData.monsterName) .. "!",
-                                    reason = "Motivo: Olho Rosa disparou ao sofrer dano de combate em rolagem de ataque 1.",
-                                    color = attackerColor
-                                })
-                                if res.morreu and FS4.Combat and FS4.Combat.handleMonsterDefeated then
-                                    FS4.Combat.handleMonsterDefeated(combatData, res.guid, res.stats)
-                                end
-                            end
+                        if combatData.slotId then
+                            FS4.Combat.hitMonster({ slotId = combatData.slotId, amount = 1, color = attackerColor, source = c.name, name = combatData.monsterName, inFight = true })
                         end
                     elseif ef.kind == "tapeworm" then
                         CardEngine.openTargetPicker(attackerColor, c.name .. " (Errou Ataque)", {

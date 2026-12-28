@@ -184,6 +184,7 @@ do
             hpTarget = entry.hpTarget,
             cardName = entry.cardName,
             effect = entry.effect,
+            monsterRoll = entry.monsterRoll,
             deductedLootPlay = entry.deductedLootPlay == true
         }
 
@@ -321,6 +322,10 @@ do
             if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
                 FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onEventRollResolved(item, finalVal) end)
             end
+            -- Habilidade de monstro que faz o jogador ativo rolar (O Duque das Moscas, Globin)
+            if item.monsterRoll and FS4.Combat and FS4.Combat.onMonsterAbilityRoll then
+                FS4.Notifier.guard(item.title or "Rolagem", function() FS4.Combat.onMonsterAbilityRoll(item.monsterRoll, finalVal) end)
+            end
             -- Gancho de Combate + Sala ativa + cartas com trigger onRollNumber!
             if FS4.Combat and FS4.Combat.onRollResolved then
                 FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onRollResolved(item, finalVal) end)
@@ -405,6 +410,24 @@ do
             autoCloseIfEmpty()
         end
         return fizzled
+    end
+
+    -- Fim da luta: some o dano de combate que ainda esperava uma rolagem (O Duque das Moscas)
+    function Stack.dropPendingCombatDamage()
+        local items, dropped = Stack.getItems(), 0
+        for i = #items, 1, -1 do
+            local mr = items[i].monsterRoll
+            if mr and mr.hit and mr.hit.combat then
+                table.remove(items, i)
+                dropped = dropped + 1
+            end
+        end
+        if dropped > 0 then
+            Stack.cancelAutoResolve(true)
+            if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
+            autoCloseIfEmpty()
+        end
+        return dropped
     end
 
     -- Um efeito com erro sai da Pilha, avisa no log e nao trava os proximos

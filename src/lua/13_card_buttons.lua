@@ -69,6 +69,12 @@ do
 
     CardButtons.isActivatable = isActivatable
 
+    local function isItem(guid)
+        if type(PERSONAGENS) == "table" and PERSONAGENS[guid] then return false end
+        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        return db == nil or (db.tipo ~= "PERSONAGEM" and db.tipo ~= "SALA" and db.tipo ~= "MALDICAO")
+    end
+
     local function angleFromUpright(spin, ownerColor)
         local base = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
         local diff = math.abs((spin - base) % 360)
@@ -379,6 +385,7 @@ do
                 FS4.CardEngine.dealNonCombatDamageToPlayer(ownerColor, rRule.onItemActivatedDamage, "Sala: " .. tostring(rName))
             end
         end
+        if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
         -- Trigger Controle Quebrado (se nao for o personagem)
         if not (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) and FS4.CardEngine and FS4.CardEngine.onItemActivated then
             FS4.CardEngine.onItemActivated(ownerColor, obj)
@@ -452,6 +459,8 @@ do
                 FS4.TableAPI.discardCard(obj, "TREASURE", false)
             end
         end
+
+        if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
 
         -- 2) Empilha a habilidade paga na Pilha!
         FS4.Stack.push({

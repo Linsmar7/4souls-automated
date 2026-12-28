@@ -507,28 +507,7 @@ for mIdx = 1, 5 do
 
         if alt_click then
             -- Clique direito: 1 dano direto no monstro (ex: Bomba / carta de dano)
-            local counter = getObjectFromGUID(slotCfg.counterGuid)
-            if FS4.TableAPI.isValid(counter) then
-                local ok, res = pcall(function()
-                    return counter.call("FS4_causarDanoMonstro", { dano = 1, atacante = color })
-                end)
-                if ok and type(res) == "table" and res.ok then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = FS4.Config.getPlayerLabel(color) .. " causou 1 dano direto (Slot " .. tostring(slotId) .. ")",
-                        reason = "Motivo: Dano fora de rolagem (ex: Bomba/Item) — HP: " ..
-                                 tostring(res.vidaAntes) .. " -> " .. tostring(res.vidaDepois) .. ".",
-                        color = color
-                    })
-                    if res.morreu then
-                        FS4.Combat.handleMonsterDefeated({
-                            slotId = slotId,
-                            attackerColor = color,
-                            monsterName = "Monstro (Slot " .. tostring(slotId) .. ")"
-                        }, res.guid, res.stats)
-                    end
-                end
-            end
+            FS4.Combat.hitMonster({ slotId = slotId, amount = 1, color = color, source = FS4.Config.getPlayerLabel(color) .. " (dano direto)", name = "Monstro (Slot " .. tostring(slotId) .. ")" })
         else
             if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.startAttack(slotId, color) end
         end

@@ -54,6 +54,14 @@ local function guardar(guid)
     return o
 end
 local function tirar(guid) guardar(guid) esperar(2.5) end
+-- Itens ganhos como recompensa ocupam os espacos que os proximos cenarios usam
+local function tirarItens(cor)
+    for _, o in ipairs(getObjects()) do
+        local dono, espaco = nil, nil
+        if o.type == "Card" then dono, espaco = FS4.CardButtons.findCardOwner(o) end
+        if dono == cor and espaco >= 4 then tirar(o.getGUID()) end
+    end
+end
 local function esvaziarMao(cor)
     for _ = 1, 15 do
         local c = mao(cor)[1]
@@ -66,6 +74,19 @@ end
 local function porMonstro(slot, guid)
     local s = FS4.Config.MONSTER_SLOTS[slot]
     pegar(guid, { s.pos.x, 2.6, s.pos.z }) esperar(4)
+end
+local function vidaMonstro(slot, n) FS4.Combat.getMonsterInfo(slot).counter.call("setValue", n) esperar(0.5) end
+local function resolver(dado)
+    local t = FS4.Stack.peek()
+    if not t then error("nada na Pilha", 0) end
+    t.rollBase, t.rollMod = dado, 0
+    FS4.Stack.resolveTop("Blue") esperar(1.5)
+end
+local function atacar(dado) FS4.Combat.rollAttackDie("Blue") resolver(dado) end
+local function ordemMonstros()
+    local t = {}
+    for i, c in ipairs(FS4.TableAPI.getDeckObject("MONSTER").getObjects()) do t[i] = c.guid end
+    return t
 end
 local function escolher(i) FS4_UI_ChoicePick(Player.Blue, nil, "fs4_choice_btn_Blue_" .. i) esperar(1) end
 -- Ataca o topo dos Monstros, com a carta escolhida pelo teste no lugar da sorteada
@@ -221,6 +242,60 @@ local CENARIOS = {
         FS4.Stack.resolveTop("Blue") esperar(1.5)
         eq(mostra("Blue", "Ataque"), "2", "espadinha")
         tirar("d50cd2")
+    end },
+    -- Etapa 2: baralho de verdade, contador do monstro e giro da carta podem agir diferente da mesa simulada
+    { "Bau Amaldicoado: no 6, o item do Guppy escolhido chega a mesa e o baralho e embaralhado", function()
+        porMonstro(1, "afd3ae")
+        FS4.Combat.resolveEventSlot(1, "Blue") esperar(1)
+        resolver(6) esperar(1)
+        local alvo
+        for i, c in ipairs(S.pendingChoices.Blue.choices) do if c.targetGuid then alvo = c.targetGuid escolher(i) break end end
+        eq(alvo ~= nil, true, "ha item do Guppy para escolher")
+        esperar(6)
+        local item = getObjectFromGUID(alvo)
+        eq(item ~= nil and FS4.CardButtons.findCardOwner(item), "Blue", "dono do item")
+        tirar(alvo)
+    end },
+    { "Larvao: ataque 1 cura 2 no contador", function()
+        porMonstro(1, "c8a342") vidaMonstro(1, 1)
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(1)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 3, "vida")
+        FS4.Combat.endCombat("teste", true) tirar("c8a342")
+    end },
+    { "O Duque das Moscas: o dano espera a rolagem; 1 previne", function()
+        porMonstro(1, "d41fb9")
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(6)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 4, "esperando") resolver(1)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 4, "prevenido")
+        atacar(6) resolver(2)
+        eq(FS4.Combat.getMonsterInfo(1).vida, 3, "aplicado")
+        FS4.Combat.endCombat("teste", true) tirar("d41fb9")
+    end },
+    { "Delirio: morto, volta como a 6a carta do baralho", function()
+        porMonstro(1, "a82bb7") vidaMonstro(1, 1)
+        local antes = ordemMonstros()
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(6) esperar(14)
+        local agora = ordemMonstros()
+        -- Se havia um monstro coberto por ele, o slot nao e reposto e o baralho nao anda
+        local andou = FS4.Combat.getMonsterInfo(1).guid == antes[1] and 1 or 0
+        for i = 1, 5 - andou do eq(agora[i], antes[i + andou], "posicao " .. i) end
+        eq(agora[6 - andou], "a82bb7", "posicao do Delirio")
+        eq(agora[7 - andou], antes[6], "a carta seguinte")
+        tirarItens("Blue") -- a recompensa dele e um tesouro
+    end },
+    { "Gurdy Jr.: girar um item fere quem o ataca", function()
+        porMonstro(1, "b080e7")
+        local item = darItem("Blue", 4, "33bd1b")
+        FS4.Combat.startAttack(1, "Blue")
+        eq(FS4.Combat.isActive() and S.combat.monsterGuid, "b080e7", "luta")
+        eq(FS4.CardButtons.findCardOwner(item), "Blue", "dono do item")
+        local rot = FS4.Config.COLOR_INFO.Blue.rotY
+        FS4.CardButtons.onPlayerRotated(item, rot + 90, rot, "Blue") esperar(1.5)
+        eq(FS4.TableAPI.getLife("Blue"), 1, "vida")
+        FS4.Combat.endCombat("teste", true) FS4.Stack.clearAll("Blue") tirar("33bd1b") tirar("b080e7")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()

@@ -2,7 +2,8 @@
 -- Patch para os 5 contadores de Vida do Monstro (cura, consulta, dano e derrota)
 -- ============================================================================
 
-function FS4_curarMonstro()
+-- params.quanto cura so essa quantia (sem passar do maximo); sem ele, cura tudo
+function FS4_curarMonstro(params)
     if not initialized or rotating or discarding or not zone_unlocked then
         return { curado = false }
     end
@@ -23,8 +24,10 @@ function FS4_curarMonstro()
     local vidaMax = tonumber(stats.vida) or 0
     if vidaMax > 0 and val > 0 and val < vidaMax then
         local anterior = val
-        setValue(vidaMax)
-        return { curado = true, de = anterior, para = vidaMax }
+        local quanto = type(params) == "table" and tonumber(params.quanto) or vidaMax
+        local para = math.min(vidaMax, anterior + quanto)
+        setValue(para)
+        return { curado = true, de = anterior, para = para }
     end
 
     return { curado = false }

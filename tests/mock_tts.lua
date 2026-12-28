@@ -34,7 +34,7 @@ function fresh(nodraft)
      FS4_obterInfoMonstro=function() local t=top(); local st=t and MONSTROS[t.guid]; return {ocupado=t~=nil,vida=o.hp,stats=st,guid=t and t.guid,name=""} end,
      FS4_causarDanoMonstro=function(p) local t=top(); if not t then return {ok=false} end; local a=o.hp; o.hp=math.max(0,a-p.dano); return {ok=true,vidaAntes=a,vidaDepois=o.hp,morreu=o.hp<=0,guid=t.guid,stats=MONSTROS[t.guid]} end,
      FS4_derrotarMonstro=function() local t=top(); if t then t.setPosition{34.69,1.6,0} end; return true end,
-     setValue=function(x) o.hp=x end, FS4_curarMonstro=function() return {curado=false} end}
+     setValue=function(x) o.hp=x end, FS4_curarMonstro=function(p) local t=top(); local m=t and MONSTROS[t.guid]; if not (p and p.quanto and m) or o.hp<=0 or o.hp>=m.vida then return {curado=false} end; local a=o.hp; o.hp=math.min(m.vida,a+p.quanto); return {curado=true,de=a,para=o.hp} end}
   end
   for _,c in ipairs{"Red","Blue"} do
     local m=obj("coin"..c,"Counter",{0,-5,0}); m.name="Moedas"; m.PLAYER_COLOR=c; m.val=0
