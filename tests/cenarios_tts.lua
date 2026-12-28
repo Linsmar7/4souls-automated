@@ -1014,6 +1014,72 @@ local CENARIOS = {
         local ordem = FS4.DeckLook.deckOrder("MONSTER")
         eq(ordem["7a9393"], (ordem["f53ca6"] or 0) + 1, "Mosca por cima do Pernil") eq(FS4.DeckLook.isHeld("MONSTER"), false, "baralho livre")
     end },
+    -- Etapa 8e: posicao dos botoes, trocas de carta que esperam uma a outra e monstros empilhados
+    { "Sala paga: botao no desenho, e o 6 tira a Sala", function()
+        local o = porSala("c33df6")
+        FS4.TableAPI.changeCoins("Blue", 3) FS4.CardButtons.refreshAll() esperar(1.5)
+        local b = o.getButtons()
+        eq(b and #b, 1, "botoes")
+        eq((b[1].position.z or b[1].position[3]) < 0.1, true, "botao fora do texto")
+        local antes = FS4.TableAPI.getCoins("Blue")
+        FS4.CardButtons.handlePayClick(o, "Blue", 1) esperar(1) resolver() resolver(6) esperar(5)
+        eq(FS4.TableAPI.getCoins("Blue"), antes + 12, "pagou 3 e ganhou 15")
+        eq(FS4.Rooms.getActiveRoomGuid() ~= nil and FS4.Rooms.getActiveRoomGuid() ~= "c33df6", true, "Sala nova")
+        tirar("c33df6")
+    end },
+    { "Sala de Dados no fim do turno: sai, e a pergunta e sobre a Sala nova", function()
+        porSala("eb37c9")
+        S.monsterDiedThisTurn = true
+        FS4_UI_EndTurn(Player.Blue) esperar(6)
+        local nova = FS4.Rooms.getActiveRoomGuid()
+        eq(nova ~= nil and nova ~= "eb37c9", true, "Sala nova")
+        eq(S.pendingRoomChoice and S.pendingRoomChoice.roomName, FS4.Rooms.getActiveRoomName(), "pergunta")
+        FS4_UI_RoomKeep(Player.Blue) esperar(5)
+        eq(S.activeColor, "Red", "vez")
+        eq(FS4.Rooms.getActiveRoomGuid(), nova, "mantida")
+        tirar("eb37c9")
+    end },
+    { "Sala de Dados 5: tira o monstro de cima e o de baixo reaparece", function()
+        porMonstro(1, "f198c7") porMonstro(1, "89bcb1") porMonstro(2, "c90503")
+        eq(FS4.Combat.getMonsterInfo(1).guid, "89bcb1", "preparo: o de cima")
+        local o = porSala("85b08d")
+        FS4.Rooms.onRoomRevealed(o, "Blue") esperar(6)
+        eq(FS4.Combat.getMonsterInfo(1).guid, "f198c7", "espaco 1")
+        eq(FS4.Combat.getMonsterInfo(2).guid ~= "c90503", true, "espaco 2")
+        for _, g in ipairs({ "85b08d", "f198c7", "89bcb1", "c90503" }) do tirar(g) end
+    end },
+    { "Eu Sou Um Erro: a carta do topo entra no lugar do monstro escolhido", function()
+        porMonstro(1, "f198c7")
+        local carta = guardar("89bcb1") esperar(1)
+        carta.setLock(false) FS4.TableAPI.putInDeck(carta, "MONSTER", false) esperar(2)
+        porSala("040f76")
+        FS4.Rooms.onTurnStart("Blue") esperar(1) resolver(2) escolherOpcao("f198c7") esperar(4)
+        eq(FS4.Combat.getMonsterInfo(1).guid, "89bcb1", "espaco 1")
+        for _, g in ipairs({ "040f76", "f198c7", "89bcb1" }) do tirar(g) end
+    end },
+    { "Bencao da Maggy: o contador vai a 3 e volta a 2 sem a Sala", function()
+        porSala("fc7b93") esperar(2)
+        FS4.TableAPI.getPlayerCounter("Blue", "Vida").call("setValue", 3) esperar(1)
+        eq(mostra("Blue", "Vida"), "3", "com a Sala")
+        tirar("fc7b93")
+        eq(mostra("Blue", "Vida"), "2", "sem a Sala")
+    end },
+    { "Alma do Orgulho: pontos fora da carta; Alma da Ganancia sai sozinha com 25c", function()
+        local p = FS4.Config.DECKS.SOUL.bonusSlots[1]
+        local antiga = FS4.TableAPI.getTopCardAt(p, 1.2)
+        if antiga then tirar(antiga.getGUID()) end
+        local o = pegar("46aebd", { p.x, 1.9, p.z }) esperar(3)
+        FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 1 }, "Blue", "teste") esperar(3)
+        eq(FS4.CustomCards.getCounters("46aebd"), 1, "pontos")
+        local b = o.getButtons()
+        eq(-(b[1].position.z or b[1].position[3]) - b[1].height / 1000 >= 1.55, true, "pontos fora da carta")
+        tirar("46aebd")
+        pegar("a47b4a", { p.x, 1.9, p.z }) esperar(2)
+        local antes = FS4.TableAPI.countPlayerSouls("Red")
+        FS4.TableAPI.changeCoins("Red", 25 - FS4.TableAPI.getCoins("Red"), true, true, true) esperar(4)
+        eq(FS4.TableAPI.countPlayerSouls("Red"), antes + 1, "alma")
+        tirar("a47b4a") tirarItens("Blue")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)

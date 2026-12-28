@@ -1,6 +1,6 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens, iniciais, loots, tesouros ou monstros] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens, iniciais, loots, tesouros, monstros ou especiais] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
@@ -50,8 +50,11 @@ local MONSTROS8D = ARGS[5] == "monstros" and {
     "97f9c8", "4f5178", "e40983", "837058", "01306f", "238453", "501c75", "027f04", "9c8b15", "011710", "12fbcd", "a720f4", "a97f41", "1f2d03", "c6f940", "0f2873", "4d32c2",
     "ae8e24", "5f1a44", "5b14f1", "fce680", "afd3ae", "614f19", "61ebe6", "a48cce", "3217a3", "19e9ea", "b8763d", "e89a29", "ecc36e", "986c5d", "57a712", "afe57a", "f7773b",
     "64e792", "8af2a0", "bde067", "a0f6af", "8853c0", "28219e", "e8c3be", "27049c", "80e52a", "b985c0", "6d97a6", "22b47f", "2c8ef1", "062603" }
+-- "especiais": as 61 Salas, 13 Maldicoes e 8 Almas Bonus (etapa 8e). Todo turno a proxima Sala vai para o topo do baralho
+-- e o fim do turno pergunta se troca; os bots pagam as Salas, e as Maldicoes e Almas Bonus se revezam entre as partidas
+local ESPECIAIS = ARGS[5] == "especiais" and { SALA = {}, MALDICAO = {}, ALMA_BONUS = {} }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
-local TRAVOU = 60 -- acoes seguidas sem nada mudar
+local TRAVOU = 180 -- acoes no mesmo turno. Com muitos loots e dois ataques obrigatorios, um turno normal passa de 120
 
 local TROCAR -- preenchido so no modo mutacao
 local function partida(semente)
@@ -74,11 +77,14 @@ local function partida(semente)
     -- Regras ------------------------------------------------------------------
     local censoInicial, sumidas = M.censo(), {}
     local turnoVisto, turnoAberto, desde = 0, 0, 0
+    local semLoot = nil
     local notificar = FS4.Notifier.notify
     FS4.Notifier.notify = function(n)
         local titulo, motivo = tostring(n.title), tostring(n.reason)
         turnoAberto = tonumber(titulo:match("^TURNO #(%d+)")) or turnoAberto
-        if motivo:find("Loot do turno NAO entregue", 1, true) then falha("loot do turno entregue", titulo) end
+        -- Adubo com o descarte vazio: aquele loot e de 0 cartas mesmo
+        if titulo:find("Adubo: .* pega 0 loot") then semLoot = D().turnNumber end
+        if motivo:find("Loot do turno NAO entregue", 1, true) and semLoot ~= D().turnNumber then falha("loot do turno entregue", titulo) end
         return notificar(n)
     end
     local function conferir()
@@ -257,6 +263,32 @@ local function partida(semente)
         FS4.MonsterEvents.resolve = function(slot, ...) local g = (FS4.Combat.getMonsterInfo(slot) or {}).guid if usos[g] then usos[g] = usos[g] + 1 end return resolverEvento(slot, ...) end
     end
 
+    if ESPECIAIS then
+        if not ESPECIAIS.SALA[1] then
+            for g, carta in G.pairs(FS4.CardsDB) do if ESPECIAIS[carta.tipo] then table.insert(ESPECIAIS[carta.tipo], g) end end
+            for _, lista in pairs(ESPECIAIS) do table.sort(lista) end
+        end
+        for _, lista in pairs(ESPECIAIS) do for _, g in ipairs(lista) do usos[g] = 0 end end
+        local chegou, ganhou = FS4.Rooms.onRoomChanged, FS4.BonusSouls.awardCard
+        FS4.Rooms.onRoomChanged = function(g, ...) if usos[g] then usos[g] = usos[g] + 1 end return chegou(g, ...) end
+        FS4.BonusSouls.awardCard = function(card, ...) local g = card.getGUID() local ok = ganhou(card, ...) if ok and usos[g] then usos[g] = usos[g] + 1 end return ok end
+    end
+    local salaDoTurno = 0
+    local function preparaSala()
+        if salaDoTurno == D().turnNumber then return end
+        salaDoTurno = D().turnNumber
+        local g = ESPECIAIS.SALA[((semente - 1) * TURNOS + salaDoTurno) % #ESPECIAIS.SALA + 1]
+        if g ~= FS4.Rooms.getActiveRoomGuid() then M.trazer(g, { 60, 2, 60 }) M.passar(0.5) FS4.TableAPI.putInDeck(M.obj(g), "ROOM", false) M.passar(1) end
+        D().monsterDiedThisTurn = true
+    end
+    local function pagaSala(cor)
+        local x, paga = FS4.Rooms.getActiveRoomCard(), {}
+        if not x or x.tag ~= "Card" then return end
+        for _, b in ipairs(x._d.botoes) do if tostring(b.click_function):find("FS4_CB_Pay", 1, true) then paga[#paga + 1] = b end end
+        if paga[1] then anota(cor .. " paga a Sala " .. x.getName()) G[escolhe(paga).click_function](x, cor, false)
+        elseif FS4.Rooms.isRoomLocked() then anota(cor .. " da moedas pelo menu da Sala") FS4.Rooms.offerGift(cor) end
+    end
+
     local function jogaBomba(cor)
         local s = r(1, 5)
         local alvo = FS4.Combat.getMonsterInfo(s)
@@ -268,6 +300,7 @@ local function partida(semente)
     local function agir()
         local d, c = D(), D().activeColor
         if janelas() then return end
+        if ESPECIAIS then preparaSala() if r(1, 5) == 1 and FS4.Stack.count() < 6 then pagaSala(r(1, 5) == 1 and jog[r(1, #jog)] or c) return end end
         if MONSTROS8D and r(1, 4) == 1 then jogaBomba(jog[r(1, #jog)]) return end
         -- Modo iniciais: qualquer jogador usa personagem e itens iniciais em resposta, com a Pilha ou a luta aberta
         if (INICIAIS or TESOUROS) and (FS4.Stack.count() > 0 or FS4.Combat.isActive()) and FS4.Stack.count() < 6 and r(1, 4) == 1 then
@@ -385,6 +418,22 @@ local function partida(semente)
         end
         M.passar(3)
     end
+    if ESPECIAIS then
+        D().roomsEnabled = true
+        for i = 1, 5 do
+            local g, dono = ESPECIAIS.MALDICAO[(semente * 5 + i) % #ESPECIAIS.MALDICAO + 1], jog[(i + semente) % #jog + 1]
+            local q = G.PONTOS[dono][({ 15, 16, 14, 13, 12 })[i]]
+            M.trazer(g, { q[1], 1.9, q[3] }, FS4.Config.COLOR_INFO[dono].rotY)
+            usos[g] = usos[g] + 1
+        end
+        for i, p in ipairs(FS4.Config.DECKS.SOUL.bonusSlots) do
+            local antiga = FS4.TableAPI.getTopCardAt(p, 1.2)
+            if antiga then antiga.setPosition({ 60 + i * 4, 2, 70 }) end
+            M.trazer(ESPECIAIS.ALMA_BONUS[(semente * 3 + i) % #ESPECIAIS.ALMA_BONUS + 1], { p.x, 1.8, p.z }, 180)
+        end
+        for _, c in ipairs(jog) do FS4.TableAPI.changeCoins(c, 10, true, true) end
+        M.passar(3)
+    end
     if GRUPO then
         for i = #GRUPO, 1, -1 do
             local g = GRUPO[(i + semente) % #GRUPO + 1]
@@ -467,7 +516,7 @@ local function partida(semente)
         local sinal = D().turnNumber .. "|" .. FS4.Stack.count() .. "|" .. #historico
         if D().turnNumber .. "|" .. tostring(D().activeColor) == ultimo then parado = parado + 1 else parado = 0 end
         ultimo = D().turnNumber .. "|" .. tostring(D().activeColor)
-        if parado > TRAVOU * 2 then falha("o turno sempre avanca", "parado no turno " .. ultimo .. ", pilha " .. FS4.Stack.count() ..
+        if parado > TRAVOU then falha("o turno sempre avanca", "parado no turno " .. ultimo .. ", pilha " .. FS4.Stack.count() ..
             (FS4.Combat.isActive() and (", luta de " .. tostring(FS4.Combat.getCurrent().attackerColor) .. " aberta") or "")) break end
     end
     M.passar(5) conferirCartas() M.passar(5) conferirCartas() conferir()
@@ -527,6 +576,13 @@ if MONSTROS8D then
     local mortos, faltam = 0, {}
     for _, g in ipairs(MONSTROS8D) do if usosTotal[g] > 0 then mortos = mortos + 1 else faltam[#faltam + 1] = g end end
     print("monstros mortos e eventos resolvidos: " .. mortos .. " de " .. #MONSTROS8D .. "; nenhuma vez: " .. table.concat(faltam, " "))
+end
+if ESPECIAIS then
+    for tipo, lista in pairs(ESPECIAIS) do
+        local n, faltam = 0, {}
+        for _, g in ipairs(lista) do if usosTotal[g] > 0 then n = n + 1 else faltam[#faltam + 1] = g end end
+        print(tipo .. ": " .. n .. " de " .. #lista .. " apareceram (almas: foram ganhas); nenhuma vez: " .. table.concat(faltam, " "))
+    end
 end
 print(string.format("%d partida(s), %d falha(s)", ULTIMA - PRIMEIRA + 1, total))
 if total > 0 then error("alguma regra quebrou; repita com a mesma semente e 'detalhe'", 0) end
