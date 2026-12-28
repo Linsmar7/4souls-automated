@@ -71,7 +71,7 @@ do
         local left = {}
         if (tonumber(d.lootPlaysRemaining) or 0) > 0 then table.insert(left, "jogue Loot") end
         if (tonumber(d.shopBuysRemaining) or 0) > 0 then table.insert(left, "compre") end
-        if (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(d.activeColor) then table.insert(left, "ataque") end
+        if (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.CombatPassives.hasUnlimitedAttacks(d.activeColor) then table.insert(left, "ataque") end
         if #left == 0 then return "Passe o turno", true end
         return "Pode: " .. table.concat(left, ", ")
     end
@@ -124,7 +124,7 @@ do
                 "fs4_counters_text",
                 "Loot " .. tostring(math.max(0, tonumber(d.lootPlaysRemaining) or 0)) .. "/" .. tostring(d.lootPlaysMax) ..
                 "  •  Loja " .. tostring(d.shopBuysRemaining) .. "/" .. tostring(d.shopBuysMax) ..
-                "  •  Ataque " .. (FS4.TreasuresExtra.hasUnlimitedAttacks(activeColor) and "livre" or (tostring(atkRem) .. "/" .. tostring(atkMax))) .. mandNote .. roomNote
+                "  •  Ataque " .. (FS4.CombatPassives.hasUnlimitedAttacks(activeColor) and "livre" or (tostring(atkRem) .. "/" .. tostring(atkMax))) .. mandNote .. roomNote
             )
             setAttr("fs4_btn_start", "active", "false")
             setAttr("fs4_btn_endturn", "active", "true")
@@ -345,7 +345,7 @@ do
         local who = FS4.Config.getPlayerLabel(color)
         setVal("fs4_death_title_" .. color, "PENALIDADE DE MORTE  •  " .. string.upper(who))
         local itemSt = pd.destroyedItem and "OK: Item destruido" or "Escolha 1 Item abaixo"
-        if not pd.destroyedItem and FS4.Treasures.isShadowChoosing(color) then itemSt = "Sombra: " .. FS4.Config.getPlayerLabel(pd.shadow) .. " escolhe o item" end
+        if not pd.destroyedItem and FS4.DeathPassives.isShadowChoosing(color) then itemSt = "Sombra: " .. FS4.Config.getPlayerLabel(pd.shadow) .. " escolhe o item" end
         if pd.giveTo then
             itemSt = pd.itemPaid and ("OK: Item dado a " .. FS4.Config.getPlayerLabel(pd.giveTo)) or pd.destroyedItem and "OK: Sem item para dar"
                 or ("Escolha 1 Item para dar a " .. FS4.Config.getPlayerLabel(pd.giveTo))
@@ -579,7 +579,7 @@ do
         HUD.refreshTopBar()
         if FS4.MonstersExtra and FS4.MonstersExtra.forgetAbsent then FS4.MonstersExtra.forgetAbsent() end
         if FS4.GroupFights then FS4.GroupFights.sync() end
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
+        FS4.MaxLife.syncLifeBonus()
         HUD.refreshCombat()
         HUD.refreshAttackPlayer()
         if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
@@ -792,12 +792,12 @@ end
 
 function FS4_UI_DeathEndTurn(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
-    if color and not FS4.Treasures.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, true) end
+    if color and not FS4.DeathPassives.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, true) end
 end
 
 function FS4_UI_DeathClose(player, _, id)
     local color = string.match(tostring(id or ""), "([A-Za-z]+)$") or (player and player.color)
-    if color and not FS4.Treasures.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, false) end
+    if color and not FS4.DeathPassives.waitsForShadow(color) then FS4.Combat.closeDeathAssistant(color, false) end
 end
 
 -- Draft de 3 Personagens Aleatorios (individual por cor!)

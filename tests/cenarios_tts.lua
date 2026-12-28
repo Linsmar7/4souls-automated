@@ -828,7 +828,7 @@ local CENARIOS = {
     { "Limite de 10 cartas: passar a vez com 12 abre a janela e o descarte sai da mao", function()
         esvaziarMao("Blue")
         FS4.TableAPI.drawLootToPlayer("Blue", 12, nil, true) esperar(8)
-        FS4.Loots.handLimit("Blue") esperar(1)
+        FS4.LootDiscard.handLimit("Blue") esperar(1)
         escolher(1) esperar(1) escolher(1) esperar(2)
         eq(#mao("Blue"), 10, "mao") eq(S.pendingChoices.Blue, nil, "janela") esvaziarMao("Blue")
     end },
@@ -879,7 +879,7 @@ local CENARIOS = {
     end },
     { "Alma Amaldicoada: no fim do turno vai para o outro jogador, com os pontos", function()
         darItem("Blue", 4, "38091b") FS4.CustomCards.setCounters("38091b", 3)
-        FS4.Treasures.onOwnerTurnEnd("Blue") esperar(4)
+        FS4.TurnPassives.onOwnerTurnEnd("Blue") esperar(4)
         eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("38091b")), "Red", "dono")
         eq(FS4.CustomCards.getCounters("38091b"), 3, "pontos") FS4.CustomCards.setCounters("38091b", 0) tirar("38091b")
     end },

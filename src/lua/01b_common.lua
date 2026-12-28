@@ -23,6 +23,9 @@ do
     -- "Bateria — Escolha Item" vira "Bateria"
     function Common.plain(name) return (tostring(name):gsub(" — .*$", "")) end
 
+    -- Nome da carta no cadastro
+    function Common.catalogName(guid) return FS4.CardsDB[guid].nome end
+
     function Common.nameOf(card, fallback) return FS4.TableAPI.getCardDisplayName(card, fallback or "Carta") end
 
     -- So quem clicou ve. title pode ser o nome de uma janela
@@ -75,7 +78,20 @@ do
 
     -- Na ordem do turno, a partir de from (sem from: de quem esta na vez)
     function Common.everyone(from) return FS4.GroupFights.turnOrderFrom(from or FS4.State.data.activeColor) end
+    -- Os outros, na ordem do turno, a partir do vizinho da esquerda
+    function Common.others(color) return FS4.Combat.playersAfter(color) end
     function Common.isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
+
+    -- O jogador tem esta carta na mesa (ou uma copia dela)? O 2o retorno e a carta (CardEngine.scanPlayerBoard)
+    function Common.has(color, guid)
+        if not FS4.CardEngine.isAround(guid) then return false end -- fora da mesa: evita varrer tudo
+        return FS4.CardEngine.hasBoardGuid(color, guid)
+    end
+
+    -- Janela de escolha: options = efeitos, cada um com o label do botao
+    function Common.modal(color, title, options) return FS4.CardEngine.openChoiceModal(color, title, options) end
+    -- Opcao de nao fazer nada; fechar a janela no X vale como ela
+    function Common.decline(text) return { label = text or "Nao fazer nada", kind = "nothing", onClose = true } end
 
     FS4.Common = Common
 end

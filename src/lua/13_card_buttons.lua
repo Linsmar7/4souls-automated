@@ -61,7 +61,7 @@ do
 
     -- Carta com habilidade ↷ (Personagem, item ativo ou efeito onActivate)?
     local function isActivatable(guid)
-        if FS4.StarterItems.isReborn(guid) then return false end -- verso da Anima Sola: nao tem ↷
+        if FS4.Characters.isReborn(guid) then return false end -- verso da Anima Sola: nao tem ↷
         guid = FS4.CardEngine.ruleGuid(guid)
         local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
         local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
@@ -143,7 +143,7 @@ do
         local paidList = (cdef and type(cdef.paid) == "table") and cdef.paid or nil
         local hasCounters = (cdef and cdef.hasCounters == true)
 
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
+        if FS4.CombatPassives.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
         if isRoom and FS4.Rooms.isRoomLocked() then CardButtons.attachGiftContextMenu(obj) end
         if isRoom and FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. db.nome) end
 
@@ -343,7 +343,7 @@ do
     -- EXECUCAO INTENCIONAL: ATIVAR (↷) E PAGAR ($) -> EMPILHA NA PILHA!
     -- ------------------------------------------------------------------------
     function CardButtons.refreshAll()
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
+        FS4.MaxLife.syncLifeBonus()
         FS4.TableAPI.withScanCache(refreshEverything)
     end
 
@@ -465,7 +465,7 @@ do
 
         -- 1) Valida e cobra o custo
         if costType == "coins" then
-            cost = FS4.Treasures.activationCost(ownerColor, cost, isItem(guid))
+            cost = FS4.CustomCards.activationCost(ownerColor, cost, isItem(guid))
             local cur = FS4.TableAPI.getCoins(ownerColor)
             if cur < cost then
                 FS4.Notifier.warnPlayer(ownerColor, "Moedas insuficientes", "Precisa de " .. tostring(cost) .. "c (voce tem " .. tostring(cur) .. "c).")
@@ -473,7 +473,7 @@ do
             end
             FS4.TableAPI.changeCoins(ownerColor, -cost)
         elseif costType == "life" then
-            if not FS4.Treasures.payLife(ownerColor, cost) then
+            if not FS4.Damage.payLife(ownerColor, cost) then
                 FS4.Notifier.warnPlayer(ownerColor, "Sem vida", "Voce nao tem vida para pagar este custo.")
                 return
             end

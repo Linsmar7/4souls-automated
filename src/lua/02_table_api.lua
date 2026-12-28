@@ -371,7 +371,7 @@ do
         local cfg = FS4.Config.DECKS[deckKey]
         if not cfg or not cfg.discardPos then return false end
         -- Maldicao dos Sem Almas: em vez de ir para o descarte, vai para outro jogador
-        if deckKey == "MONSTER" and FS4.CustomCards and FS4.CustomCards.passesOnDiscard(card) then return true end
+        if deckKey == "MONSTER" and FS4.CustomCards and FS4.Curses.passesOnDiscard(card) then return true end
 
         local existing = TableAPI.getDiscardObject(deckKey)
         local y = cfg.discardPos.y + 0.8
@@ -472,6 +472,18 @@ do
         local pt = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][idx]
         local card = pt and TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35) or nil
         return TableAPI.isValid(card) and card.tag == "Card" and card or nil
+    end
+
+    -- O personagem do jogador, ou nil
+    function TableAPI.characterOf(playerColor)
+        local pt = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][1]
+        local card = pt and TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.4) or nil
+        return TableAPI.isValid(card) and card.tag == "Card" and card or nil
+    end
+
+    -- Alguem segura a carta, ou ela ainda esta andando pela mesa: nao da para dizer que saiu do lugar
+    function TableAPI.isMoving(card)
+        return (type(card.held_by_color) == "string" and card.held_by_color ~= "") or card.isSmoothMoving()
     end
 
     -- Deixa a carta em pe (recarregada) no angulo da mesa do dono
@@ -584,8 +596,8 @@ do
         end
 
         -- Bum-Bo!: por ultimo, para converter o valor ja ajustado pelas cartas acima
-        if delta > 0 and not isRefund and FS4.State.data.started and FS4.TreasuresExtra
-           and FS4.TreasuresExtra.coinsToLevels(playerColor, delta) then
+        if delta > 0 and not isRefund and FS4.State.data.started
+           and FS4.CombatPassives.coinsToLevels(playerColor, delta) then
             return true
         end
 
@@ -600,8 +612,8 @@ do
                 Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 0.25)
             end
             -- Ima: quem ganhou da 1c ao dono. Roubar e receber (isRefund) nao sao ganhar
-            if delta > 0 and not isRefund and (tonumber(FS4.State.data.turnNumber) or 0) > 0 and FS4.TreasuresExtra then
-                FS4.TreasuresExtra.onOtherGainCoins(playerColor)
+            if delta > 0 and not isRefund and (tonumber(FS4.State.data.turnNumber) or 0) > 0 then
+                FS4.CoinEffects.onOtherGainCoins(playerColor)
             end
             return true
         end

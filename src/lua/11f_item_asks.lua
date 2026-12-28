@@ -13,7 +13,8 @@ do
     local Asks = {}
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
-    local HAMMER, LEMEGETON, GUPPYS_EYE = "d36db6", "792bca", "975ef5"
+    local PlayerCards = FS4.PlayerCards
+    local LEMEGETON, GUPPYS_EYE = "792bca", "975ef5"
 
     local function D() return FS4.State.data end
     local function label(color) return FS4.Config.getPlayerLabel(color) end
@@ -41,44 +42,6 @@ do
         for i, a in ipairs(D().itemAsks) do if a == ask then table.remove(D().itemAsks, i) return end end
     end
 
-    -- Itens nao eternos de um jogador (Maldicao fica na mesa dele, mas nao e item)
-    local function itemsOf(color)
-        local list = {}
-        for _, it in ipairs(FS4.PlayerCards.destroyable(color)) do
-            if not FS4.PlayerCards.isCurse(it.guid, it.name) then table.insert(list, { guid = it.guid, name = it.name, ownerColor = color }) end
-        end
-        return list
-    end
-
-    local function shopItems()
-        local list = {}
-        for i = 1, 5 do
-            local card = FS4.Shop.getCardInSlot(i)
-            if FS4.TableAPI.isValid(card) and card.tag == "Card" then
-                table.insert(list, { guid = card.getGUID(), name = FS4.TableAPI.getCardDisplayName(card, "Item da Loja"), slotId = i, eternal = FS4.PlayerCards.isEternal(card) })
-            end
-        end
-        return list
-    end
-
-    -- Itens nao eternos em jogo: os dos jogadores, comecando por color, e os da Loja
-    function Asks.itemsInPlay(color)
-        local list = {}
-        for _, c in ipairs(FS4.GroupFights.turnOrderFrom(color)) do
-            for _, it in ipairs(itemsOf(c)) do
-                it.label = it.name .. " (" .. FS4.Config.getColorName(c) .. ")"
-                table.insert(list, it)
-            end
-        end
-        for _, it in ipairs(shopItems()) do
-            if not it.eternal then
-                it.label = it.name .. " (Loja)"
-                table.insert(list, it)
-            end
-        end
-        return list
-    end
-
     local function findIn(list, guid)
         for _, it in ipairs(list) do if it.guid == guid then return it end end
         return nil
@@ -88,7 +51,7 @@ do
     -- DETONADOR REMOTO: cada jogador vota em um item em jogo; o mais votado e destruido
     -- ------------------------------------------------------------------------
     KINDS.detonator = function(_, color, cardName)
-        if not Asks.itemsInPlay(color)[1] then
+        if not PlayerCards.inPlay(color)[1] then
             say("TRIGGER", cardName .. ": nada para votar", "Nao ha item nao eterno em jogo.", color)
             return true
         end
@@ -110,7 +73,7 @@ do
             say("TRIGGER", ask.name .. ": " .. (tied and "empate" or "ninguem votou"), "Nada acontece.", ask.owner)
             return
         end
-        local it = findIn(Asks.itemsInPlay(ask.owner), best)
+        local it = PlayerCards.findInPlay(ask.owner, best)
         if not it then
             say("TRIGGER", ask.name .. ": o item votado saiu de jogo", "Nada acontece.", ask.owner)
         elseif it.ownerColor then
@@ -125,7 +88,7 @@ do
     KINDS.detonatorVote = function(effect, color)
         local ask = find("detonatorVote", effect.key)
         if not ask or ask.waiting[1] ~= color then return false end
-        local it = findIn(Asks.itemsInPlay(color), effect.targetGuid)
+        local it = PlayerCards.findInPlay(color, effect.targetGuid)
         ask.key = nextKey()
         if it then
             table.remove(ask.waiting, 1)
@@ -143,7 +106,7 @@ do
     -- ------------------------------------------------------------------------
     KINDS.auction = function(effect, color, cardName)
         local opts = {}
-        for _, it in ipairs(shopItems()) do
+        for _, it in ipairs(FS4.Shop.cards()) do
             table.insert(opts, { label = "Leiloar: " .. it.name, kind = "auctionStart", targetGuid = it.guid, slotId = it.slotId, itemName = it.name, cardGuid = effect.cardGuid, mustChoose = true })
         end
         if not opts[1] then
@@ -155,7 +118,7 @@ do
 
     KINDS.auctionStart = function(effect, color, cardName)
         cardName = cardName:gsub(" — .*$", "")
-        if not findIn(shopItems(), effect.targetGuid) then return KINDS.auction(effect, color, cardName) end
+        if not findIn(FS4.Shop.cards(), effect.targetGuid) then return KINDS.auction(effect, color, cardName) end
         say("LOJA", cardName .. ": leilao de " .. effect.itemName .. "!", "Os outros jogadores dao lances na ordem do turno, a partir de 1c. Termina quando ninguem cobrir.", color)
         -- queue = quem ainda pode cobrir o lance atual, na ordem do turno
         return push({ kind = "auctionBid", owner = color, name = cardName, guid = effect.targetGuid, slotId = effect.slotId, itemName = effect.itemName, bid = 0, queue = FS4.Combat.playersAfter(color) })
@@ -227,7 +190,7 @@ do
         cardName = cardName:gsub(" — .*$", "")
         if not FS4.Config.isValidPlayerColor(taker) or taker == victim then return false end
         local coins = math.floor(FS4.TableAPI.getCoins(victim) / 2)
-        local loots = math.floor(#FS4.PlayerCards.hand(victim) / 2)
+        local loots = math.floor(#PlayerCards.hand(victim) / 2)
         if coins > 0 then
             FS4.TableAPI.changeCoins(victim, -coins)
             FS4.TableAPI.changeCoins(taker, coins, false, true) -- receber nao e ganhar
@@ -241,13 +204,13 @@ do
     local function giveOptions(ask)
         local opts = {}
         if ask.loots > 0 then
-            for _, h in ipairs(FS4.PlayerCards.hand(ask.color)) do
+            for _, h in ipairs(PlayerCards.hand(ask.color)) do
                 if not ask.given[h.guid] then table.insert(opts, { label = "Dar: " .. h.name, kind = "divorceGive", key = ask.key, targetGuid = h.guid, mustChoose = true }) end
             end
             if opts[1] then return opts, ask.loots .. " loot(s)" end
             ask.loots = 0
         end
-        for _, it in ipairs(itemsOf(ask.color)) do
+        for _, it in ipairs(PlayerCards.items(ask.color)) do
             table.insert(opts, { label = "Dar: " .. it.name, kind = "divorceGive", key = ask.key, targetGuid = it.guid, itemName = it.name, mustChoose = true })
         end
         return opts[1] and opts or nil, "1 item"
@@ -257,7 +220,7 @@ do
         local ask = find("divorceGive", effect.key)
         if not ask or ask.color ~= color then return false end
         local isItem = ask.loots == 0
-        local still = findIn(isItem and itemsOf(color) or FS4.PlayerCards.hand(color), effect.targetGuid)
+        local still = findIn(isItem and PlayerCards.items(color) or PlayerCards.hand(color), effect.targetGuid)
         ask.key = nextKey()
         if still and isItem then
             close(ask)
@@ -282,7 +245,7 @@ do
     KINDS.debtDestroy = function(effect, color)
         local ask = find("debtDestroy", effect.key)
         if not ask or ask.color ~= color then return false end
-        local it = findIn(itemsOf(color), effect.targetGuid)
+        local it = PlayerCards.findItem(color, effect.targetGuid)
         ask.key = nextKey()
         if it then
             close(ask)
@@ -337,7 +300,7 @@ do
         local ask = find("glitchCopy", effect.key)
         if not ask or ask.color ~= color then return false end
         ask.key = nextKey()
-        if findIn(shopItems(), effect.targetGuid) then
+        if findIn(FS4.Shop.cards(), effect.targetGuid) then
             close(ask)
             KINDS.becomeCopy({ targetGuid = effect.targetGuid, cardGuid = ask.guid, glitch = true }, color, ask.name)
         end
@@ -351,7 +314,7 @@ do
     -- Responde sozinho o que ja nao depende de ninguem. Devolve quem responde agora, ou nil se acabou
     local function settle(ask)
         if ask.kind == "detonatorVote" then
-            if not ask.waiting[1] or not Asks.itemsInPlay(ask.owner)[1] then finishVote(ask) return nil end
+            if not ask.waiting[1] or not PlayerCards.inPlay(ask.owner)[1] then finishVote(ask) return nil end
             return ask.waiting[1]
         elseif ask.kind == "auctionBid" then
             while ask.queue[1] and FS4.TableAPI.getCoins(ask.queue[1]) <= ask.bid do table.remove(ask.queue, 1) end
@@ -363,11 +326,11 @@ do
             if not ask.waiting[1] then finishBargain(ask) end
             return ask.waiting[1]
         elseif ask.kind == "glitchCopy" then
-            if shopItems()[1] then return ask.color end
+            if FS4.Shop.cards()[1] then return ask.color end
             close(ask)
             say("TRIGGER", ask.name .. ": Loja vazia", "Nao ha item para copiar.", ask.color)
             return nil
-        elseif itemsOf(ask.color)[1] then
+        elseif PlayerCards.items(ask.color)[1] then
             return ask.color
         end
         close(ask)
@@ -386,7 +349,7 @@ do
                     local title, opts = ask.name, {}
                     if ask.kind == "detonatorVote" then
                         title = title .. " — Vote em 1 item"
-                        for _, it in ipairs(Asks.itemsInPlay(color)) do
+                        for _, it in ipairs(PlayerCards.inPlay(color)) do
                             table.insert(opts, { label = it.label, kind = ask.kind, key = ask.key, targetGuid = it.guid, mustChoose = true })
                         end
                     elseif ask.kind == "auctionBid" then
@@ -404,12 +367,12 @@ do
                         }
                     elseif ask.kind == "glitchCopy" then
                         title = title .. " — Virar qual item da Loja?"
-                        for _, it in ipairs(shopItems()) do
+                        for _, it in ipairs(FS4.Shop.cards()) do
                             table.insert(opts, { label = "Copiar: " .. it.name, kind = ask.kind, key = ask.key, targetGuid = it.guid, mustChoose = true })
                         end
                     else
                         title = title .. " — Destruir 1 item seu"
-                        for _, it in ipairs(itemsOf(color)) do
+                        for _, it in ipairs(PlayerCards.items(color)) do
                             table.insert(opts, { label = "Destruir: " .. it.name, kind = ask.kind, key = ask.key, targetGuid = it.guid, mustChoose = true })
                         end
                     end
@@ -465,7 +428,7 @@ do
     -- Carta em jogo (mesa de um jogador ou Sala) com ponto, que nao seja eterna. Devolve carta e dono
     local function markedCard(guid)
         local card = getObjectFromGUID(guid)
-        if FS4.CustomCards.getCounters(guid) <= 0 or not FS4.TableAPI.isValid(card) or FS4.PlayerCards.isEternal(card) then return nil end
+        if FS4.CustomCards.getCounters(guid) <= 0 or not FS4.TableAPI.isValid(card) or PlayerCards.isEternal(card) then return nil end
         local owner = FS4.CardButtons.findCardOwner(card)
         return owner and card or nil, owner
     end
@@ -520,7 +483,7 @@ do
     -- ------------------------------------------------------------------------
     KINDS.keeperSack = function(_, color, cardName)
         cardName = cardName:gsub(" — .*$", "")
-        local hand = FS4.PlayerCards.hand(color)
+        local hand = PlayerCards.hand(color)
         if not hand[1] or CardEngine.hasBoardEffect(color, "greedProtection") then
             say("TRIGGER", cardName .. ": " .. label(color) .. " nao pode descartar loot", "Sofre 2 de dano em vez disso.", color)
             return CardEngine.dealNonCombatDamageToPlayer(color, 2, cardName)
@@ -533,7 +496,7 @@ do
 
     KINDS.keeperSackDiscard = function(effect, color, cardName)
         -- A carta saiu da mao com a janela aberta: pergunta de novo
-        if not findIn(FS4.PlayerCards.hand(color), effect.targetGuid) then return KINDS.keeperSack({}, color, cardName) end
+        if not findIn(PlayerCards.hand(color), effect.targetGuid) then return KINDS.keeperSack({}, color, cardName) end
         return CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = effect.targetGuid }, color, (cardName:gsub(" — .*$", "")))
     end
 

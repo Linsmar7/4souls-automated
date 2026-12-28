@@ -34,7 +34,7 @@ local LOOTS = ARGS[5] == "loots" and { "004a27", "01700c", "023ffc", "03f9eb", "
     "e037a9", "e53888", "e638e6", "ead2d0", "efb121", "f2b378", "f4e55a", "f72dbb", "f7aa68", "0792fd", "4ff95c", "3e5afa", "1309d2" }
 -- "tesouros": os 208 tesouros da etapa 8c se revezam entre os jogadores (5 para cada um), que os usam mais, tambem em resposta
 local TESOUROS = ARGS[5] == "tesouros" and {}
-local USOS_TESOUROS = { "treasureDice", "rechargeItems", "rechargeItemPick", "rechargeOtherItem", "rechargeOtherOwnItem", "mayRechargeItem", "mayRechargeOwnItems", "killTarget", "killMonsterAt", "bibleKill", "pandoraRoll", "chaosMonster", "chaosItem", "destroyInPlay", "chaosSoul", "chaosSoulPick", "shovelMonster", "shovelPick", "flushMonsters", "flushTreasures", "mustDiscardShopItem", "discardShopCard", "lootTwoTopOne", "theChestSoul", "admirerAsk", "admirerGive", "reduceNextDamage", "hatShield", "jarSpend", "rerollAllOf", "manualAsk", "manualPick", "decoyAsk", "decoyPick", "undefinedAsk", "undefinedPick", "mayDiscardShopItem", "mayDiscardShopPick", "friendBall", "friendBallCatch", "friendBallDrop", "clickerAsk", "clickerPick", "crystalPick", "candlePick", "eternalD6", "rollReaction", "magicSkinStart", "magicSkinRoll", "rechargeOwnCharacter", "stealPlayerItem", "stealPlayerItemPick", "contractPick", "contractDestroy", "donatePick", "donateTo", "donateDone", "mayRechargeSelf", "roboSpider", "hurtRoller", "hurtRollerNow", "rerollRollerItem", "rerollRollerPick", "mayLootThenDiscard", "mayPlaceTopMonster", "hourglass", "hourglassPick", "fingerSwap", "fingerMine", "fingerDone", "cookieStart", "cookieItem", "cookieAdd", "toothPick", "toothDestroy", "restock", "restockPick", "goatHead", "goatDiscard", "goatDone", "shadowPick", "shadowDestroy" }
+local USOS_TESOUROS = { "treasureDice", "rechargeItems", "rechargeItemPick", "rechargeOtherItem", "rechargeOtherOwnItem", "mayRechargeItem", "mayRechargeOwnItems", "killTarget", "killMonsterAt", "pandoraRoll", "chaosItem", "destroyInPlay", "chaosSoul", "chaosSoulPick", "shovelMonster", "shovelPick", "flushMonsters", "flushTreasures", "mustDiscardShopItem", "discardShopCard", "lootTwoTopOne", "theChestSoul", "admirerAsk", "admirerGive", "reduceNextDamage", "hatShield", "jarSpend", "rerollAllOf", "manualAsk", "manualPick", "decoyAsk", "decoyPick", "undefinedAsk", "undefinedPick", "mayDiscardShopItem", "mayDiscardShopPick", "friendBall", "friendBallCatch", "friendBallDrop", "clickerAsk", "clickerPick", "crystalPick", "candlePick", "eternalD6", "rollReaction", "magicSkinStart", "magicSkinRoll", "rechargeOwnCharacter", "stealPlayerItem", "stealPlayerItemPick", "contractPick", "contractDestroy", "donatePick", "donateTo", "donateDone", "mayRechargeSelf", "roboSpider", "hurtRoller", "hurtRollerNow", "rerollRollerItem", "rerollRollerPick", "mayLootThenDiscard", "mayPlaceTopMonster", "hourglass", "hourglassPick", "fingerSwap", "fingerMine", "fingerDone", "cookieStart", "cookieItem", "cookieAdd", "toothPick", "toothDestroy", "restock", "restockPick", "goatHead", "goatDiscard", "goatDone", "shadowPick", "shadowDestroy" }
 -- "monstros": os monstros conferidos na etapa 8d se revezam nos espacos e no topo do baralho, e as bombas ajudam a mata-los.
 -- Do 1o ao 99o em ordem de nome (8d1); do 100o ao fim, e os 35 eventos (8d2)
 local MONSTROS8D = ARGS[5] == "monstros" and {
@@ -124,8 +124,8 @@ local function partida(semente)
         sumidas = faltam
     end
     -- O numero da espadinha na hora do acerto tem de ser o dano que a luta vai usar
-    local danoFinal = FS4.TreasuresExtra.modifyCombatDamageDealt
-    FS4.TreasuresExtra.modifyCombatDamageDealt = function(cor, dado, dano)
+    local danoFinal = FS4.CombatPassives.modifyCombatDamageDealt
+    FS4.CombatPassives.modifyCombatDamageDealt = function(cor, dado, dano)
         local tela = M.espadinha and M.espadinha[cor]
         if tela and tonumber(tela) ~= dano then falha("espadinha igual ao dano", cor .. ": espadinha " .. tela .. ", dano da luta " .. dano) end
         return danoFinal(cor, dado, dano)
@@ -148,7 +148,7 @@ local function partida(semente)
             contas.lutas = contas.lutas + 1
             if not vivo then falha("morto nao pode ser atacado", alvo) end
             if alvo == cor then falha("ninguem ataca a si mesmo", alvo) end
-            if (sobra or 0) <= 0 and not FS4.TreasuresExtra.hasUnlimitedAttacks(cor) then falha("atacar jogador gasta um ataque", cor) end
+            if (sobra or 0) <= 0 and not FS4.CombatPassives.hasUnlimitedAttacks(cor) then falha("atacar jogador gasta um ataque", cor) end
         end
         return comecou
     end
@@ -201,7 +201,7 @@ local function partida(semente)
             end
             local pd = d.pendingDeaths[c]
             -- Sombra: quem escolhe o item e outro jogador; o morto paga o loot e espera
-            local espera = pd and FS4.Treasures.isShadowChoosing(c)
+            local espera = pd and FS4.DeathPassives.isShadowChoosing(c)
             if pd and not (espera and (pd.discardedLoot or #pd.loots == 0)) then
                 if not pd.destroyedItem and #pd.items > 0 and not espera then anota(c .. " morto: destroi item") G.FS4_UI_DeathDestroyItem(pessoa(c), nil, "fs4_death_item_" .. c .. "_" .. r(1, math.min(4, #pd.items)))
                 elseif not pd.discardedLoot and #pd.loots > 0 then anota(c .. " morto: descarta loot") G.FS4_UI_DeathDiscardLoot(pessoa(c), nil, "fs4_death_loot_" .. c .. "_" .. r(1, math.min(4, #pd.loots)))

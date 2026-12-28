@@ -81,8 +81,8 @@ do
     local function pendingQuestions()
         local d, list = D(), {}
         for _, item in ipairs(d.stack or {}) do
-            FS4.Treasures.syncReaction(item)
-            if item.react then table.insert(list, FS4.Treasures.getReactionQuestion(item)) end
+            FS4.RollReactions.syncReaction(item)
+            if item.react then table.insert(list, FS4.RollReactions.getReactionQuestion(item)) end
             if item.dice then
                 table.insert(list, { color = item.chooser, kind = "hauntDie", key = item.diceKey, open = function()
                     local opts, seen = {}, {}
@@ -197,12 +197,12 @@ do
     -- Com o dado decidido, o dono do P.h.d. pode somar ou tirar 1, uma vez por rolagem
     function Group.offerAdjust(item)
         item.adjustKey = not item.dice and not item.classicKey and canAdjust(item) and nextKey() or nil
-        FS4.Treasures.syncReaction(item)
+        FS4.RollReactions.syncReaction(item)
     end
 
     -- Esta rolagem de carta precisa esperar na Pilha por uma escolha?
     function Group.needsRollChoice(roller)
-        return Group.getDiceChooser(roller) ~= nil or D().spiderDice[1] ~= nil or FS4.CardEngine.hasBoardGuid(roller, PHD) == true or FS4.Treasures.mayReact(roller)
+        return Group.getDiceChooser(roller) ~= nil or D().spiderDice[1] ~= nil or FS4.CardEngine.hasBoardGuid(roller, PHD) == true or FS4.RollReactions.mayReact(roller)
     end
 
     -- Transforma a rolagem em 2 dados (Assombracao) ou 4 (Aranha, que vale no lugar da outra).
@@ -269,7 +269,7 @@ do
             for i = 2, 4 do dice[i] = math.random(1, 6) end
         end
         local bonus = FS4.Stack.takeRollBonus(color) -- Cancer, Imperatriz
-        for i, v in ipairs(dice) do dice[i] = FS4.Treasures.instantValue(math.min(6, math.max(1, v + bonus))) end
+        for i, v in ipairs(dice) do dice[i] = FS4.RollReactions.instantValue(math.min(6, math.max(1, v + bonus))) end
         for _, v in ipairs(dice) do if isGood(v) then return v end end
         if isGood(6) and FS4.CardEngine.hasBoardGuid(color, "85ec47") then -- Coracao Sagrado
             for _, v in ipairs(dice) do if v == 1 then return 6 end end
@@ -310,7 +310,7 @@ do
             Group.sync()
             return false
         end
-        if not item.dice then return FS4.Treasures.isReactionDone(item, clickerColor) end
+        if not item.dice then return FS4.RollReactions.isReactionDone(item, clickerColor) end
         if not isSeated(item.chooser) then
             settleDice(item, item.dice[1], label(item.chooser) .. " nao esta sentado: vale o primeiro dado.")
             Group.sync()
@@ -577,11 +577,11 @@ do
     -- MANUAL DO MONSTRO: o monstro escolhido, uma vez
     function Group.getForcedMonster(color)
         local d = D()
-        local book, bookName = FS4.Treasures.getBookTarget()
+        local book, bookName = FS4.TurnEffects.getBookTarget()
         if color ~= d.activeColor or not isAlive(color) then return nil end
         -- Um ataque que so vale contra o baralho ou contra um jogador nao serve
         local free = (tonumber(d.attacksRemaining) or 0) - FS4.Combat.countDeckAttacks() - #FS4.PlayerFights.getOwed()
-        if free <= 0 and not FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return nil end
+        if free <= 0 and not FS4.CombatPassives.hasUnlimitedAttacks(color) then return nil end
         if not FS4.Rooms.canPayAttack(color) then return nil end
         if book then return book, bookName end
         local guid = findMonster(function(rule, g) return rule.mustBeAttacked and not d.forcedAttacked[g] end)

@@ -55,7 +55,7 @@ do
         Wait.time(function() FS4.Notifier.guard("Procura no baralho", FS4.MonstersExtra.resumeSearch) end, 3)
 
         Wait.time(function()
-            FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
+            FS4.Notifier.guard("Cartas da mesa", FS4.BoardWatch.tick)
             FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
             FS4.Notifier.guard("Almas Bonus", FS4.BonusSouls.watch)
             FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems)
@@ -82,7 +82,7 @@ do
     function encerrarTurnoIsaac(...)
         local res
         if type(_orig_encerrarTurnoIsaac) == "function" then res = _orig_encerrarTurnoIsaac(...) end
-        FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)
+        FS4.Notifier.guard("Bonus de vida", FS4.MaxLife.restoreLifeBonus)
         return res
     end
 
@@ -202,7 +202,7 @@ do
                 local pColor = params.cor
                 if FS4.TableAPI.isValid(upCard.obj) then FS4.TableAPI.discardCard(upCard.obj, "TREASURE", false) end
                 local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2 + FS4.TreasuresExtra.getLifeBonus(pColor)) end) end
+                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2 + FS4.MaxLife.getLifeBonus(pColor)) end) end
                 if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Vida Extra", true) end
                 FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
                 FS4.Notifier.notify({
@@ -334,9 +334,8 @@ do
             if FS4.BonusSouls and FS4.BonusSouls.onPlayerDeath then
                 FS4.BonusSouls.onPlayerDeath(params.cor)
             end
-            if FS4.TreasuresExtra and FS4.TreasuresExtra.onPlayerDeath then
-                FS4.TreasuresExtra.onPlayerDeath(params.cor)
-            end
+            FS4.MaxLife.onPlayerDeath(params.cor)
+            FS4.DeathPassives.onDeath(params.cor)
         end
         return ok
     end
@@ -394,7 +393,7 @@ do
         if type(params) == "table" and type(params.plano) == "table" and params.sucesso then
             FS4.State.data.monsterDiedThisTurn = true
             local plano = params.plano
-            FS4.Notifier.guard("Tesouros (morte de monstro)", FS4.Treasures.onAnyMonsterDeath)
+            FS4.Notifier.guard("Tesouros (morte de monstro)", FS4.CardEngine.onAnyMonsterDeath)
             if FS4.BonusSouls and FS4.BonusSouls.onMonsterKilled then
                 FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
             end

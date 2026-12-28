@@ -200,7 +200,7 @@ do
             -- Ativa o sistema de turnos do TTS apos distribuir as cartas iniciais
             local startDelay = (#seated * 0.35) + 1.2
             Wait.time(function()
-                seated = FS4.StarterItems.startingOrder(seated) -- Cain vai primeiro
+                seated = FS4.Characters.startingOrder(seated) -- Cain vai primeiro
                 FS4.State.data.activePlayers = seated
                 Turns.type = 2
                 Turns.order = seated
@@ -327,8 +327,8 @@ do
         if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
             guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
         end
-        guard("Itens iniciais (fim do turno)", FS4.StarterItems.onTurnEnd, endingColor)
-        guard("Tesouros (fim do turno)", FS4.Treasures.onOwnerTurnEnd, endingColor)
+        guard("Itens iniciais (fim do turno)", FS4.ItemCopies.onTurnEnd, endingColor)
+        guard("Tesouros (fim do turno)", FS4.TurnPassives.onOwnerTurnEnd, endingColor)
         if FS4.Rooms and FS4.Rooms.onTurnEnd then
             guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
         end
@@ -343,7 +343,7 @@ do
         if FS4.CardEngine.hasBoardGuid(endingColor, "b00de2") then
             guard("Maldicao das Maozinhas", FS4.CardEngine.executeEffect, { kind = "discardDownTo", limit = 2 }, endingColor, "Maldicao das Maozinhas")
         else
-            guard("Limite de cartas na mao", FS4.Loots.handLimit, endingColor)
+            guard("Limite de cartas na mao", FS4.LootDiscard.handLimit, endingColor)
         end
 
         -- Maldicao do Impulso (1eb7e5): no fim do turno, desativa todos os itens e o personagem!
@@ -369,7 +369,7 @@ do
             end
         end
 
-        guard("Tesouros conferidos (fim do turno)", FS4.Treasures.onTurnEnd, endingColor)
+        guard("Tesouros conferidos (fim do turno)", FS4.TurnEffects.onTurnEnd, endingColor)
         if FS4.MonstersExtra and FS4.MonstersExtra.onTurnEnd then
             guard("Monstros (fim do turno)", FS4.MonstersExtra.onTurnEnd, endingColor)
         end
@@ -435,7 +435,7 @@ do
         -- 3) Loot Step (+1 Loot para o jogador ativo)
         Wait.frames(function()
             -- Cada etapa e protegida: um erro em uma carta ou Sala nao pode impedir o Loot do turno
-            guard("Glitch (inicio do turno)", FS4.StarterItems.beforeTurnStart, newColor)
+            guard("Glitch (inicio do turno)", FS4.ItemCopies.beforeTurnStart, newColor)
             guard("Recarga do inicio do turno", TurnEngine.rechargePlayerCards, newColor)
             Wait.time(function()
                 if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
@@ -455,13 +455,11 @@ do
             if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
                 guard("Cartas da mesa (inicio do turno)", FS4.CardEngine.triggerBoardHook, "onTurnStart", newColor)
             end
-            guard("Itens iniciais (inicio do turno)", FS4.StarterItems.onTurnStart, newColor)
+            guard("Itens iniciais (inicio do turno)", FS4.ItemCopies.onTurnStart, newColor)
             if FS4.Rooms and FS4.Rooms.onTurnStart then
                 guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
             end
-            if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnStart then
-                guard("Tesouros (inicio do turno)", FS4.TreasuresExtra.onTurnStart, newColor)
-            end
+            guard("Tesouros (inicio do turno)", FS4.TurnPassives.onTurnStart, newColor)
 
             local function finalizeStart(drewCount)
                 if drewCount and drewCount > 0 then
@@ -488,7 +486,7 @@ do
 
             -- Passo 3: Loot Step (Loot 1)
             if FS4.State.data.autoDrawOnTurnStart then
-                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.Treasures.extraLootStep(newColor) + FS4.Rooms.extraLootStep(), function(drawn)
+                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.TurnPassives.extraLootStep(newColor) + FS4.Rooms.extraLootStep(), function(drawn)
                     finalizeStart(drawn)
                 end, true)
             else

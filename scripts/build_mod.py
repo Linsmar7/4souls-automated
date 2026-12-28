@@ -132,7 +132,7 @@ def lua_value(v) -> str:
 
 
 def look_fields(ef: dict) -> list:
-    """Campos dos efeitos de olhar cartas (10d_deck_look.lua) e dos eventos (10e_item_effects.lua)."""
+    """Campos dos efeitos de olhar cartas (10d_deck_look.lua) e dos eventos (10m_monster_events.lua)."""
     keys = ("deckKey", "decks", "look", "public", "before", "after", "effects", "table", "onClose")
     return [f"{k}={lua_value(ef[k])}" for k in keys if k in ef]
 

@@ -90,7 +90,7 @@ do
             local n, name = FS4.Rooms.getPlayerAttackBonus(color)
             add(n, "Sala " .. tostring(name))
         end
-        for _, b in ipairs(FS4.TreasuresExtra.getAttackBonuses(color)) do add(b[1], b[2]) end
+        for _, b in ipairs(FS4.CombatPassives.getAttackBonuses(color)) do add(b[1], b[2]) end
         if isFirstRoll and FS4.CardEngine and FS4.CardEngine.getFirstAttackDamageBonus then
             local n, names = FS4.CardEngine.getFirstAttackDamageBonus(color)
             if n > 0 then
@@ -171,7 +171,7 @@ do
 
     function Combat.hasAttackLeft(color)
         local d = FS4.State.data
-        return (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.TreasuresExtra.hasUnlimitedAttacks(color)
+        return (tonumber(d.attacksRemaining) or 0) > 0 or d.freeDeckAttacks or FS4.CombatPassives.hasUnlimitedAttacks(color)
     end
 
     -- Modificador de dado de UM monstro neste turno: do jogador, do proprio monstro, de todos e da Sala
@@ -207,7 +207,7 @@ do
         local mod = 0
         if not c.itemGuid and not c.targetColor then
             local guid, hp = c.monsterGuid, tonumber(c.monsterHP) or 2
-            mod = Combat.getMonsterRollMod(c.attackerColor, guid) + FS4.TreasuresExtra.getMonsterRollMod() + FS4.MonstersExtra.getOwnMod(guid, hp, "roll")
+            mod = Combat.getMonsterRollMod(c.attackerColor, guid) + FS4.CombatPassives.getMonsterRollMod() + FS4.MonstersExtra.getOwnMod(guid, hp, "roll")
         end
         return math.min(6, math.max(1, (tonumber(c.rollNeeded) or 4) + mod))
     end
@@ -216,16 +216,16 @@ do
     local function effectiveMonsterAtk(c, roll)
         local atk, guid = tonumber(c.monsterAtk) or 1, c.monsterGuid
         if c.itemGuid then return atk end
-        if guid then atk = tonumber(FS4.StarterItems.getSetAttack(guid)) or atk end -- Hemoptise
+        if guid then atk = tonumber(FS4.MonsterSlotEffects.getSetAttack(guid)) or atk end -- Hemoptise
         if c.targetColor then
             atk = getPlayerAttack(c.targetColor, false)
-            return roll and (FS4.TreasuresExtra.modifyCombatDamageDealt(c.targetColor, roll, atk)) or atk
+            return roll and (FS4.CombatPassives.modifyCombatDamageDealt(c.targetColor, roll, atk)) or atk
         end
         atk = math.max(0, atk + FS4.MonstersExtra.getOwnMod(guid, tonumber(c.monsterHP) or 2, "atk"))
         if FS4.Rooms and FS4.Rooms.getMonsterAttackBonus then
             atk = atk + math.max(0, tonumber((FS4.Rooms.getMonsterAttackBonus())) or 0)
         end
-        atk = atk + FS4.TreasuresExtra.getMonsterAttackBonus() + FS4.MonstersExtra.getMonstersAtkMod(guid)
+        atk = atk + FS4.CombatPassives.getMonsterAttackBonus() + FS4.MonstersExtra.getMonstersAtkMod(guid)
         return FS4.MonstersExtra.changeDamageByRoll(guid, roll, atk)
     end
 
@@ -250,16 +250,14 @@ do
             local target = Combat.getCurrent().targetColor
             if target then FS4.PlayerFights.onPlayerAttacked(target) end
             if (FS4.State.data.attacksRemaining or 0) > 0 and not (fromDeck and FS4.State.data.freeDeckAttacks)
-               and not FS4.TreasuresExtra.hasUnlimitedAttacks(attackerColor) then
+               and not FS4.CombatPassives.hasUnlimitedAttacks(attackerColor) then
                 FS4.State.data.attacksRemaining = FS4.State.data.attacksRemaining - 1
             end
             if FS4.Rooms and FS4.Rooms.onAttackDeclared then FS4.Rooms.onAttackDeclared() end
         end
         if FS4.State.data.peekedAttack == attackerColor then FS4.State.data.peekedAttack = nil end
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.onDeclareAttack then
-            FS4.TreasuresExtra.onDeclareAttack(attackerColor)
-        end
-        FS4.Treasures.onAttackDeclared(guid)
+        FS4.CombatPassives.onDeclareAttack(attackerColor)
+        FS4.TurnEffects.onAttackDeclared(guid)
         if not fromDeck then FS4.MonstersExtra.onAnyAttackDeclared(attackerColor) end -- no topo, ja reagiu antes de revelar
         FS4.GroupFights.onAttackDeclared(attackerColor, guid)
     end
@@ -270,7 +268,7 @@ do
             return false
         end
         local _, owner = findItemInPlay(guid)
-        local db = FS4.StarterItems.getAttackStats(guid) or FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)] or nil
+        local db = FS4.Characters.getAttackStats(guid) or FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)] or nil
         if not owner or not db then
             FS4.Notifier.warnPlayer(attackerColor, "Item fora da mesa", "O item precisa estar na mesa de um jogador para ser atacado.")
             return false
@@ -360,7 +358,7 @@ do
         local card, owner = findItemInPlay(c.itemGuid)
         if not card then return end
         if owner == "ROOM" then return FS4.Rooms.onRoomKilled(c.itemGuid, killer) end
-        if FS4.StarterItems.onDefeated(c, owner) then return end
+        if FS4.Characters.onDefeated(c, owner) then return end
         if (FS4.State.data.eternalItemsThisTurn or {})[owner] then return end -- Eterno nao morre
         FS4.TableAPI.discardCard(card, "TREASURE", false)
         FS4.CardEngine.onCardDestroyed(c.itemGuid, owner, c.monsterName)
@@ -430,7 +428,7 @@ do
         elseif FS4.HUD and FS4.HUD.refreshAll then
             FS4.HUD.refreshAll()
         end
-        FS4.TreasuresExtra.onCombatDamageDealt(color, c.slotId, nil, k.roll)
+        FS4.CombatPassives.onCombatDamageDealt(color, c.slotId, nil, k.roll)
     end
 
     local function afterEffectHit(hit, res)
@@ -462,16 +460,16 @@ do
     local function applyHit(hit)
         if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
             local info = Combat.getMonsterInfo(hit.slotId)
-            if info and info.guid and FS4.StarterItems.preventsNext("preventNextMonster", info.guid, Combat.monsterNameOf(info), hit.amount, hit.source or FS4.Config.getPlayerLabel(hit.color)) then return { prevented = true } end
+            if info and info.guid and FS4.Damage.preventsNext("preventNextMonster", info.guid, Combat.monsterNameOf(info), hit.amount, hit.source or FS4.Config.getPlayerLabel(hit.color)) then return { prevented = true } end
             if info and info.guid then
-                hit.amount = FS4.Treasures.monsterDamage(info.guid, hit.amount, Combat.monsterNameOf(info))
+                hit.amount = FS4.MonsterSlotEffects.monsterDamage(info.guid, hit.amount, Combat.monsterNameOf(info))
                 if hit.amount <= 0 then return { prevented = true } end
             end
         end
         local res = damageTarget(hit.itemGuid and Combat.getCurrent() or { slotId = hit.slotId, attackerColor = hit.color }, hit.amount)
         if not res then return nil end
         local dealer = hit.combat and hit.color or FS4.PlayerFights.getCredit(hit.color, hit.source, "dealDamage") -- nil: a fonte e um monstro ou Sala
-        FS4.Treasures.onDamageDealt(dealer, hit.amount)
+        FS4.CombatPassives.onDamageDealt(dealer, hit.amount)
         if dealer and not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then FS4.Rooms.onMonsterDamaged(dealer) end
         if hit.combat then afterCombatHit(hit, res) else afterEffectHit(hit, res) end
         if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
@@ -802,7 +800,7 @@ do
             passiveBonus, bonusSources = FS4.CardEngine.getCombatRollBonus(rollerColor)
         end
 
-        for _, b in ipairs(FS4.TreasuresExtra.getAttackRollBonuses(rollerColor)) do
+        for _, b in ipairs(FS4.CombatPassives.getAttackRollBonuses(rollerColor)) do
             passiveBonus = passiveBonus + b[1]
             table.insert(bonusSources, b[2] .. " (+" .. tostring(b[1]) .. ")")
         end
@@ -875,7 +873,7 @@ do
     -- O ataque acertou o jogador atacado. Quem morre encerra a luta em openDeathAssistant
     local function hitPlayer(c, dealer, amount, roll, needed, note)
         local victim, who = c.targetColor, FS4.Config.getPlayerLabel(dealer)
-        local dmg, immuneBy = FS4.TreasuresExtra.modifyCombatDamageTaken(victim, roll, amount)
+        local dmg, immuneBy = FS4.CombatPassives.modifyCombatDamageTaken(victim, roll, amount)
         if dmg > 0 then dmg = FS4.CardEngine.consumeDamagePrevention(victim, dmg, who) end
         local counter = FS4.TableAPI.getPlayerCounter(victim, "Vida")
         local res = nil
@@ -901,15 +899,15 @@ do
             color = dealer
         })
         FS4.CardEngine.onPlayerTookDamage(victim, dmg)
-        FS4.Treasures.onDamageDealt(dealer, dmg)
-        FS4.TreasuresExtra.onCombatDamageDealt(dealer, nil, victim, roll)
+        FS4.CombatPassives.onDamageDealt(dealer, dmg)
+        FS4.CombatPassives.onCombatDamageDealt(dealer, nil, victim, roll)
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
     -- Acerto: o jogador causa o dano de combate dele no alvo
     local function playerStrikes(c, attackerColor, finalVal, rollNeeded, isFirstRollOfTurn)
         local baseAtk, atkBonus, atkSources = getPlayerAttack(attackerColor, isFirstRollOfTurn)
-        local playerAtk, dmgNotes = FS4.TreasuresExtra.modifyCombatDamageDealt(attackerColor, finalVal, baseAtk)
+        local playerAtk, dmgNotes = FS4.CombatPassives.modifyCombatDamageDealt(attackerColor, finalVal, baseAtk)
         local extraDmgNote = (atkBonus ~= 0)
             and (" [" .. (atkBonus > 0 and "+" or "") .. tostring(atkBonus) .. " ATK: " .. table.concat(atkSources, ", ") .. "]") or ""
         if #dmgNotes > 0 then extraDmgNote = extraDmgNote .. " [" .. table.concat(dmgNotes, ", ") .. "]" end
@@ -922,7 +920,7 @@ do
     -- Erro: o alvo causa o dano de combate dele no jogador (respeitando Peso Morto em 1, Campeoes Sombrios e escudos)
     local function targetStrikes(c, attackerColor, finalVal, rollNeeded, isHelper)
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
-        local monsterAtk, immuneBy = FS4.TreasuresExtra.modifyCombatDamageTaken(attackerColor, finalVal, effectiveMonsterAtk(c, finalVal))
+        local monsterAtk, immuneBy = FS4.CombatPassives.modifyCombatDamageTaken(attackerColor, finalVal, effectiveMonsterAtk(c, finalVal))
         -- Hornfel: o dano de combate no jogador ativo e prevenido antes de qualquer escudo
         local redirected = not isHelper and monsterAtk > 0 and FS4.MonstersExtra.redirectsDamage(c)
         if redirected then monsterAtk = 0 end
@@ -956,8 +954,8 @@ do
                 FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
             end
             if c.targetColor then
-                FS4.Treasures.onDamageDealt(c.targetColor, monsterAtk)
-                FS4.TreasuresExtra.onCombatDamageDealt(c.targetColor, nil, attackerColor)
+                FS4.CombatPassives.onDamageDealt(c.targetColor, monsterAtk)
+                FS4.CombatPassives.onCombatDamageDealt(c.targetColor, nil, attackerColor)
             end
             if c.monsterGuid then
                 FS4.MonsterEffects.onDamageDealt({ guid = c.monsterGuid, name = c.monsterName, amount = monsterAtk, roll = finalVal, victim = attackerColor, toAttacker = not isHelper })
@@ -1002,7 +1000,7 @@ do
 
         -- Carta que mata pela jogada resolve antes do dano: se o monstro morre, o dano desta rolagem some com a luta
         local targetDied = false
-        if not isHelper and FS4.TreasuresExtra.killsOnAttackRoll(c, finalVal) then
+        if not isHelper and FS4.CombatPassives.killsOnAttackRoll(c, finalVal) then
             local res = damageTarget(c, KILL)
             if res and res.morreu then
                 targetDied = Combat.handleMonsterDefeated(c, res.guid, res.stats) ~= false
@@ -1020,7 +1018,7 @@ do
         if not targetDied and (not Combat.isActive() or Combat.getCurrent() ~= c) then return end
 
         -- O turno pode acabar antes do dano desta rolagem
-        if not isHelper and FS4.TreasuresExtra.endTurnOnAttackRoll(attackerColor, finalVal) then return end
+        if not isHelper and FS4.CombatPassives.endTurnOnAttackRoll(attackerColor, finalVal) then return end
         if targetDied or FS4.MonstersExtra.endsTurnOnRoll(attackerColor, finalVal) then return end
 
         local immuneHit = FS4.MonstersExtra.avoidsAttackRoll(c, finalVal)

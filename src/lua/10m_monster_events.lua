@@ -93,7 +93,7 @@ do
 
     KINDS.wipeCoinsOfColor = function(effect, _, cardName)
         local victim = effect.targetColor
-        if FS4.Loots.isShielded(victim, plain(cardName), "perder dinheiro") then return true end
+        if FS4.LootDiscard.isShielded(victim, plain(cardName), "perder dinheiro") then return true end
         local coins = FS4.TableAPI.getCoins(victim)
         if coins > 0 then FS4.TableAPI.changeCoins(victim, -coins) end
         say(cardName, label(victim) .. " perdeu " .. coins .. "c", "Era o jogador com mais moedas.")

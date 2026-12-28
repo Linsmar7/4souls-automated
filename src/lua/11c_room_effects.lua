@@ -162,7 +162,7 @@ do
         return {}
     end
 
-    -- Somada em TreasuresExtra.syncLifeBonus com a dos itens, que cuida dos coracoes ja feridos
+    -- Somada em FS4.MaxLife.syncLifeBonus com a dos itens, que cuida dos coracoes ja feridos
     function Rooms.getPlayerLifeBonus() return lifeRule().passiveLifeBonus or 0 end
 
     -- d.monsterLifeBonus e o que os monstros em jogo ja tem. O script do contador le a vida maxima com esse
@@ -315,7 +315,7 @@ do
         FS4.Combat.endIfTargetGone()
         Rooms.syncMonsterLife()
         Rooms.syncExtraAttack()
-        FS4.TreasuresExtra.syncLifeBonus()
+        FS4.MaxLife.syncLifeBonus()
         if FS4.CardButtons and FS4.CardButtons.refreshAll then Wait.time(FS4.CardButtons.refreshAll, 0.6) end
         if rule and rule.attackable then
             say("SISTEMA", tostring(name) .. " pode ser atacado!", "Na sua vez, clique com o botao direito na carta da Sala e escolha Atacar.")

@@ -17,6 +17,18 @@ do
         return FS4.TableAPI.getTopCardAt(cfg.pos, FS4.Config.SLOT_RADIUS)
     end
 
+    -- Itens a venda: { slotId, guid, name }
+    function Shop.cards()
+        local list = {}
+        for i = 1, 5 do
+            local card = Shop.getCardInSlot(i)
+            if FS4.TableAPI.isValid(card) and card.tag == "Card" then
+                table.insert(list, { slotId = i, guid = card.getGUID(), name = FS4.TableAPI.getCardDisplayName(card, "Tesouro") })
+            end
+        end
+        return list
+    end
+
     -- Repoe um slot especifico da loja se estiver vazio
     function Shop.refillSlot(slotId, silent, callback)
         local cfg = Shop.getSlotConfig(slotId)
@@ -176,8 +188,8 @@ do
             reason = "Pagou " .. tostring(price) .. "c por " .. cardName .. discNote .. " — item enviado para sua mesa e slot reposto.",
             color = playerColor
         })
-        FS4.TreasuresExtra.onShopBuy(playerColor)
-        FS4.Treasures.onPurchase(playerColor)
+        FS4.ShopEffects.onShopBuy(playerColor)
+        FS4.ShopEffects.onPurchase(playerColor)
 
         -- Repoe o slot apos a carta sair da zona
         Wait.time(function()
@@ -239,7 +251,7 @@ do
                 reason = "Pagou " .. tostring(price) .. "c e recebeu " .. cardName .. " na mesa.",
                 color = playerColor
             })
-            FS4.Treasures.onPurchase(playerColor)
+            FS4.ShopEffects.onPurchase(playerColor)
 
             if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         end)
@@ -296,7 +308,7 @@ do
     -- howMany = quantos tesouros este ganho tem ao todo (1 se nao disser); 0 = continuacao de um ganho ja contado
     function Shop.gainTopDeck(playerColor, reason, howMany)
         if not FS4.Config.isValidPlayerColor(playerColor) then return false end
-        if howMany ~= 0 then FS4.Treasures.onTreasuresGained(playerColor, howMany or 1) end
+        if howMany ~= 0 then FS4.ShopEffects.onTreasuresGained(playerColor, howMany or 1) end
         FS4.TableAPI.drawTopToPosition("TREASURE", freeItemSpot(playerColor), nil, function(card)
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
             local playerLabel = FS4.Config.getPlayerLabel(playerColor)

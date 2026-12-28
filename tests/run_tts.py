@@ -33,7 +33,7 @@ FOTOS = HERE.parent / "dist" / "fotos_tts"
 SACO, BUMBO = "120f83", "c35204"
 # regra quebrada: (trecho do script, trecho novo, cenarios que devem falhar)
 MUTACOES = {
-    "vida": ('FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)', "", "no fim do turno"),
+    "vida": ('FS4.Notifier.guard("Bonus de vida", FS4.MaxLife.restoreLifeBonus)', "", "no fim do turno"),
     "menu": ("then CardButtons.attachAttackContextMenu(obj) end", "then end", "Saco de Pancadas na mesa do Vermelho"),
     "nv": ("{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }", "Bum-Bo!"),
     "mao": ("if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end", "", "Cantil Vazio"),

@@ -69,7 +69,7 @@ do
         local deck, players = Combat.countDeckAttacks(), FS4.PlayerFights.getOwed()
         if target == "DECK" and d.freeDeckAttacks then return false end -- Chave de ouro
         if deck + #players == 0 or color ~= d.activeColor or (tonumber(d.attacksRemaining) or 0) > deck + #players
-           or FS4.TreasuresExtra.hasUnlimitedAttacks(color) then return false end
+           or FS4.CombatPassives.hasUnlimitedAttacks(color) then return false end
         local isPlayer = target ~= nil and target ~= "DECK"
         if (target == "DECK" and deck > 0) or (isPlayer and FS4.PlayerFights.isOwed(target)) then return false end
         if deck > 0 then

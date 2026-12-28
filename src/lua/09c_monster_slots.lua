@@ -21,6 +21,16 @@ do
     function Slots.isEmpty(slotId) return not valid(Slots.topCard(slotId)) end
     function Slots.isAttacked(slotId) return FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId == slotId end
 
+    -- Monstros em jogo: { slotId, guid, name }
+    function Slots.monsters()
+        local list = {}
+        for i = 1, MAX do
+            local kind, info, name = FS4.Combat.classifyMonsterSlot(i)
+            if kind == "MONSTRO" and info then table.insert(list, { slotId = i, guid = info.guid, name = tostring(name) }) end
+        end
+        return list
+    end
+
     -- INDOMAVEL (livro de regras): nao pode ser coberto, e ao entrar em um espaco abre outro e fica nele
     local function isIndomitable(guid) return FS4.MonstersExtra.getDef(guid).indomitable == true end
 

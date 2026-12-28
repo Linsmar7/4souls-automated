@@ -112,7 +112,7 @@ do
     -- DECLARAR (botao "Atacar Jogador", embaixo da faixa do turno)
     -- ------------------------------------------------------------------------
     function Duel.hasAttackLeft(color)
-        return (tonumber(D().attacksRemaining) or 0) > 0 or FS4.TreasuresExtra.hasUnlimitedAttacks(color) == true
+        return (tonumber(D().attacksRemaining) or 0) > 0 or FS4.CombatPassives.hasUnlimitedAttacks(color) == true
     end
 
     function Duel.canDeclare(color)
@@ -294,7 +294,7 @@ do
     -- ------------------------------------------------------------------------
     -- Antes da pena: Facada nas Costas
     function Duel.onPlayerKilled(dead, killerColor)
-        FS4.Treasures.onPlayerKilled(dead, killerColor)
+        FS4.CombatPassives.onPlayerKilled(dead, killerColor)
         if not killerColor or not FS4.CardEngine.hasBoardGuid(killerColor, BACKSTABBER) then return end
         FS4.TableAPI.drawLootToPlayer(killerColor, 1)
         say("LOOT", FS4.CardsDB[BACKSTABBER].nome .. ": +1 Loot para " .. label(killerColor), "Matou " .. label(dead) .. ".", killerColor)

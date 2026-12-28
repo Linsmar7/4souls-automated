@@ -4,7 +4,7 @@ const files=fs.readdirSync("src/lua").filter(f=>f.endsWith(".lua")&&!f.startsWit
 const lines=files.flatMap(f=>fs.readFileSync("src/lua/"+f,"utf8").split(/\r?\n/).map((t,i)=>({f,i:i+1,t:t.replace(/--(?!\[).*$/,"")})));
 const all=lines.map(l=>l.t).join("\n");
 const read=k=>new RegExp("[\\w\\])]\\."+k+"\\b(?!\\s*=[^=])").test(all);
-const val=v=>(all.match(new RegExp('"'+v+'"',"g"))||[]).length>1;
+const val=v=>(all.match(new RegExp('"'+v+'"',"g"))||[]).length>1||new RegExp("ON_ABILITY_ROLL\\."+v+"\\b").test(all);
 const vazias={},parciais=[];
 for(const[g,x]of Object.entries(c)){const hits=lines.filter(l=>l.t.includes(g));if(!hits.length)continue;
  const effs=(x.efeitos||[]).length;let real=false,mortos=[];

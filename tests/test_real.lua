@@ -218,11 +218,11 @@ if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end
 -- ----------------------------------------------------------------------------
 if ARGS[1] ~= "mutacao" then return end
 local MUTACOES = {
-    { "Bonus de vida nao volta no fim do turno", 'FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)', "" },
-    { "Sem nova tentativa quando o coracao esta girando", "if TExtra.getLifeBonus(color) == bonus and (life == 0 or life == 2) then", "if false then" },
+    { "Bonus de vida nao volta no fim do turno", 'FS4.Notifier.guard("Bonus de vida", FS4.MaxLife.restoreLifeBonus)', "" },
+    { "Sem nova tentativa quando o coracao esta girando", "if FS4.MaxLife.getLifeBonus(color) == bonus and (life == 0 or life == 2) then", "if false then" },
     { "Menu de atacar nao e criado", "then CardButtons.attachAttackContextMenu(obj, \"▶ Atacar este item\") end", "then end" },
     { "Marcador Nv em cima do texto", "{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }" },
-    { "Espadinha nao acompanha a mao", "or FS4.StarterItems.changesAttack() then FS4.Combat.refreshAttackCounters() end", "or false then end" },
+    { "Espadinha nao acompanha a mao", "or FS4.CombatPassives.changesAttack() then FS4.Combat.refreshAttackCounters() end", "or false then end" },
     { "Tela nao atualiza a espadinha", "then FS4.Combat.refreshAttackCounters() end", "then end" },
     { "Luta ignora o bonus da espadinha", "FS4.TableAPI.getAttack(color) + bonus", "FS4.TableAPI.getAttack(color)" },
 }

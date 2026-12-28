@@ -230,6 +230,10 @@ do
         return true
     end
 
+    -- Procurar no baralho de monstros: a carta escolhida, e o espaco em que ela entra
+    KINDS.searchedCard = function(effect) return FS4.MonstersExtra.onSearchPicked(effect.targetGuid) end
+    KINDS.searchedToSlot = function(effect) return FS4.MonstersExtra.onSearchPicked(effect.targetGuid, effect.slotId) end
+
     -- ------------------------------------------------------------------------
     -- DANO EM MONSTROS, ESPACOS E ATAQUE
     -- ------------------------------------------------------------------------

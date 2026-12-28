@@ -57,6 +57,26 @@ do
     -- Itens nao eternos do jogador
     function PlayerCards.items(color) return PlayerCards.withoutCurses(PlayerCards.destroyable(color)) end
 
+    function PlayerCards.findItem(color, guid)
+        for _, it in ipairs(PlayerCards.items(color)) do if it.guid == guid then return it end end
+        return nil
+    end
+
+    -- O que da para destruir na mesa de cada jogador, comecando por first: { guid, name, ownerColor }
+    function PlayerCards.destroyableOfAll(first)
+        local list, owners = {}, { first }
+        for _, c in ipairs(FS4.Common.playersOrColors()) do if c ~= first then table.insert(owners, c) end end
+        for _, owner in ipairs(owners) do
+            for _, it in ipairs(PlayerCards.destroyable(owner)) do table.insert(list, { guid = it.guid, name = it.name, ownerColor = owner }) end
+        end
+        return list
+    end
+
+    -- "Enxofre (Azul)": o dono so aparece quando nao e quem esta escolhendo
+    function PlayerCards.itemLabel(it, color)
+        return it.name .. (it.ownerColor == color and "" or (" (" .. FS4.Config.getColorName(it.ownerColor) .. ")"))
+    end
+
     -- Maldicoes que estao com o jogador: { guid, name, card }
     function PlayerCards.curses(color)
         local list, seen = {}, {}
@@ -70,6 +90,27 @@ do
             end
         end
         return list
+    end
+
+    -- Itens nao eternos em jogo: os dos jogadores, comecando por color, e os da Loja.
+    -- { guid, name, label, ownerColor } ou { guid, name, label, slotId }
+    function PlayerCards.inPlay(color)
+        local list = {}
+        for _, c in ipairs(FS4.Common.everyone(color)) do
+            for _, it in ipairs(PlayerCards.items(c)) do
+                table.insert(list, { guid = it.guid, name = it.name, ownerColor = c, label = it.name .. " (" .. FS4.Config.getColorName(c) .. ")" })
+            end
+        end
+        for _, it in ipairs(FS4.Shop.cards()) do
+            if not PlayerCards.isEternal(getObjectFromGUID(it.guid)) then
+                table.insert(list, { guid = it.guid, name = it.name, slotId = it.slotId, label = it.name .. " (Loja)" })
+            end
+        end
+        return list
+    end
+    function PlayerCards.findInPlay(color, guid)
+        for _, it in ipairs(PlayerCards.inPlay(color)) do if it.guid == guid then return it end end
+        return nil
     end
 
     -- Loots na mao: { guid, name }

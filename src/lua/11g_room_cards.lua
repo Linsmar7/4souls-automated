@@ -94,7 +94,7 @@ do
     end
     KINDS.mirrorPayTo1 = function(_, color, cardName)
         local life = FS4.TableAPI.getLife(color)
-        if life <= 1 or not FS4.Treasures.payLife(color, life - 1) then return false end
+        if life <= 1 or not FS4.Damage.payLife(color, life - 1) then return false end
         D().mirrorBonusActive = true
         say("TRIGGER", plain(cardName) .. ": " .. label(color) .. " pagou " .. (life - 1) .. " de vida", "Cada monstro que morrer neste turno da +1 tesouro.", color)
         return true

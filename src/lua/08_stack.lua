@@ -208,7 +208,7 @@ do
         Stack.startAutoResolve(item)
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-        if item.type == "LOOT" and item.cardGuid then FS4.Treasures.onLootPlayed(item) end
+        if item.type == "LOOT" and item.cardGuid then FS4.ItemCopies.onLootPlayed(item) end
         return item
     end
 
@@ -228,9 +228,9 @@ do
         local guard = FS4.Notifier.guard
         guard(name, FS4.Rooms.onRollResolved, roller, value)
         guard(name, FS4.CardEngine.onAnyRollResolved, roller, value)
-        guard(name, FS4.TreasuresExtra.onAnyRollResolved, roller, value, isAttack)
+        guard(name, FS4.RollReactions.onAnyRollResolved, roller, value, isAttack)
         guard(name, FS4.MonstersExtra.onAnyRollResolved, roller, value)
-        guard(name, FS4.Treasures.onRollResolved, roller, tonumber(value))
+        guard(name, FS4.RollReactions.onRollResolved, roller, tonumber(value))
         if tonumber(value) == 6 then guard(name, FS4.Rooms.recordSocialGoal, "sixes") end
     end
 
@@ -241,7 +241,7 @@ do
         local own = {}
         for k, v in pairs(effect) do own[k] = v end
         if not FS4.GroupFights.needsRollChoice(roller) then
-            own.roll = FS4.Treasures.instantValue(clampRoll(math.random(1, 6) + (Stack.takeRollBonus(roller))))
+            own.roll = FS4.RollReactions.instantValue(clampRoll(math.random(1, 6) + (Stack.takeRollBonus(roller))))
             local res = FS4.CardEngine.executeEffect(own, color, cardName)
             Stack.fireRollHooks(roller, own.roll, tostring(cardName))
             return res
@@ -419,7 +419,7 @@ do
 
         if item.type == "ROLAGEM" then
             local finalVal = clampRoll((tonumber(item.rollBase) or 1) + (tonumber(item.rollMod) or 0))
-            FS4.Treasures.onRollUsed(item.ownerColor)
+            FS4.RollReactions.onRollUsed(item.ownerColor)
             local textVal = Stack.formatRollValue(item)
             FS4.Notifier.notify({
                 category = "PILHA",
@@ -729,6 +729,11 @@ do
     -- ------------------------------------------------------------------------
     -- MODIFICADORES DE ROLAGEM NO TOPO DA PILHA (-1, +1, +2, REROLAR)
     -- ------------------------------------------------------------------------
+    function Stack.find(id)
+        for _, it in ipairs(Stack.getItems()) do if it.id == id then return it end end
+        return nil
+    end
+
     -- Rolagem mais perto do topo. Uma carta que fala de "uma rolagem" nao exige que ela seja o topo
     function Stack.findRoll()
         local items = Stack.getItems()

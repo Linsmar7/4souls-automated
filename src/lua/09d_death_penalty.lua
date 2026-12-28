@@ -23,7 +23,7 @@ do
                 if behavior == "passar" then
                     say("TRIGGER", "Maldicao vai para outro jogador: " .. curse.name, "Em vez de ir para o descarte, " .. label(color) .. " a da a outro jogador.", color)
                 end
-                FS4.TableAPI.discardCard(curse.card, "MONSTER", false) -- ou passa adiante (CustomCards.passesOnDiscard)
+                FS4.TableAPI.discardCard(curse.card, "MONSTER", false) -- ou passa adiante (Curses.passesOnDiscard)
                 if behavior ~= "passar" then
                     FS4.Notifier.notify({ category = "MORTE", title = "Maldicao descartada ao morrer: " .. curse.name, color = color,
                         reason = "Motivo (Extended Rulebook): Maldicoes vinculadas a " .. label(color) .. " sao descartadas ao morrer." })
@@ -52,7 +52,7 @@ do
 
     -- Itens que podem pagar a pena: os que saem ANTES dela (Damocles, Assombradas) ja nao contam
     function Combat.getDeathItems(color)
-        return FS4.Treasures.withoutLeaving(PlayerCards.destroyable(color))
+        return FS4.DeathPassives.withoutLeaving(PlayerCards.destroyable(color))
     end
 
     -- Um item do morto foi destruido com o painel da pena aberto (Sombra da Guerra): sai da lista
@@ -113,7 +113,7 @@ do
     -- byShadow = a escolha veio do dono de Sombra (838851)
     function Combat.destroyItemForDeath(playerColor, index, byShadow)
         local pd = FS4.State.data.pendingDeaths and FS4.State.data.pendingDeaths[playerColor]
-        if not byShadow and FS4.Treasures.waitsForShadow(playerColor) then return false end
+        if not byShadow and FS4.DeathPassives.waitsForShadow(playerColor) then return false end
         if not pd or not pd.items or not pd.items[index] or pd.itemPaid then return false end -- clique duplo: a pena e uma so
         local target = pd.items[index]
         if pd.giveTo and not FS4.CardEngine.hasBoardGuid(playerColor, target.guid) then
@@ -167,7 +167,7 @@ do
     end
 
     function Combat.closeDeathAssistant(playerColor, andEndTurn)
-        FS4.Treasures.onDeathClosed(playerColor)
+        FS4.DeathPassives.onDeathClosed(playerColor)
         if FS4.State.data.pendingDeaths then
             FS4.State.data.pendingDeaths[playerColor] = nil
         end

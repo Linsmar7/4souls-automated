@@ -6,6 +6,7 @@
 FS4 = FS4 or {}
 
 do
+    local Curses = {}
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
@@ -111,6 +112,8 @@ do
         return list
     end
 
+    function Curses.anyInPlay() return cursesInPlay()[1] ~= nil end
+
     KINDS.destroyCurse = function(_, color, cardName)
         local curses, opts = cursesInPlay(), {}
         if not curses[1] then
@@ -133,4 +136,43 @@ do
         end
         return true
     end
+
+    -- ------------------------------------------------------------------------
+    -- "SE ISTO SERIA DESCARTADO, DE A OUTRO JOGADOR"
+    -- ------------------------------------------------------------------------
+    -- true = a maldicao vai para outro jogador em vez do descarte (ou o dono esta escolhendo quem)
+    function Curses.passesOnDiscard(card)
+        if not FS4.TableAPI.isValid(card) or card.tag ~= "Card" then return false end
+        local guid = card.getGUID()
+        local db = FS4.CardsDB[guid]
+        if not db or db.maldicaoAoMorrer ~= "passar" then return false end
+        local holder, opts = nil, {}
+        for _, c in ipairs(Common.players()) do
+            if not holder and CardEngine.hasBoardGuid(c, guid) then holder = c end
+        end
+        if not holder then return false end
+        for _, c in ipairs(Common.players()) do
+            if c ~= holder then
+                table.insert(opts, { label = "Dar para " .. Common.colorName(c), kind = "passCurse", targetGuid = guid, fromColor = holder, destColor = c, onClose = true })
+            end
+        end
+        if not opts[1] then return false end
+        if #opts == 1 then return KINDS.passCurse(opts[1]) end
+        -- Uma pergunta so, mesmo que outro efeito tente descartar a carta antes da resposta
+        local d = Common.data()
+        local waiting = { (d.pendingChoices or {})[holder] }
+        for _, q in ipairs((d.pendingChoiceQueue or {})[holder] or {}) do table.insert(waiting, q) end
+        for _, w in ipairs(waiting) do if w.choices[1] and w.choices[1].kind == "passCurse" then return true end end
+        return Common.modal(holder, db.nome .. " — Dar a outro jogador", opts)
+    end
+    KINDS.passCurse = function(effect)
+        local card = Common.cardOf(effect.targetGuid)
+        if not card or not CardEngine.hasBoardGuid(effect.fromColor, effect.targetGuid) then return false end
+        Combat.placeCurse(card, effect.destColor)
+        say("TRIGGER", Common.catalogName(effect.targetGuid) .. " foi para " .. Common.label(effect.destColor),
+            "Seria descartada; em vez disso, " .. Common.label(effect.fromColor) .. " a deu a outro jogador.", effect.destColor)
+        return true
+    end
+
+    FS4.Curses = Curses
 end

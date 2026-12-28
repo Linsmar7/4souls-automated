@@ -130,20 +130,6 @@ do
     -- ------------------------------------------------------------------------
     local function players() return FS4.GroupFights.turnOrderFrom(FS4.State.data.activeColor) end
 
-    -- Cada jogador da a mao inteira para o da esquerda, todos ao mesmo tempo
-    local function passHandsLeft(name)
-        local list, hands = players(), {}
-        if #list < 2 then return end
-        for i, c in ipairs(list) do hands[i] = FS4.PlayerCards.hand(c) end
-        for i in ipairs(list) do
-            for _, h in ipairs(hands[i]) do
-                local card = getObjectFromGUID(h.guid)
-                if FS4.TableAPI.isValid(card) then pcall(function() card.deal(1, list[i % #list + 1]) end) end
-            end
-        end
-        FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": todos passaram a mao para a esquerda!", reason = "Motivo: habilidade ao morrer." })
-    end
-
     -- "Mata ate N outros jogadores": um por vez, e pode parar
     local function askKills(effect, color, name)
         local opts = {}
@@ -182,7 +168,6 @@ do
         Combat.payRewards(color, { [effect.what] = effect.roll * effect.times }, cardName .. " (d6 = " .. effect.roll .. ")")
         return true
     end
-    KINDS.passHandsLeft = function(_, _, cardName) passHandsLeft(cardName) return true end
     KINDS.killUpTo = askKills
     KINDS.killOneOfMany = function(effect, color)
         FS4.CardEngine.applyEffectToPlayer(color, effect.targetColor, { kind = "killPlayer" }, effect.monster)
