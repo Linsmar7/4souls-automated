@@ -96,7 +96,7 @@ do
     function Stack.formatRollValue(item)
         local base = tonumber(item.rollBase) or 1
         local mod = tonumber(item.rollMod) or 0
-        if item.dice then -- Assombracao Amaldicoada: falta escolher qual dos dois vale
+        if item.dice then -- Assombracao Amaldicoada, Aranha Mutante: falta escolher qual vale
             return table.concat(item.dice, " ou ") .. (mod ~= 0 and (" (" .. (mod > 0 and "+" or "") .. tostring(mod) .. ")") or "")
         end
         local finalVal = clampRoll(base + mod)
@@ -215,7 +215,7 @@ do
 
     -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
     function Stack.startAutoResolve(item)
-        if item.dice or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
+        if item.dice or item.adjustKey or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
         local isCombatRoll = item.type == "ROLAGEM" and (
             item.rollSource == "COMBATE"
             or item.combatSlotId ~= nil
@@ -225,12 +225,12 @@ do
     end
 
     -- Carta que rola um dado e aplica na hora: executa effect com o resultado em effect.roll.
-    -- Com a Assombracao Amaldicoada em jogo, a rolagem espera na Pilha ate alguem escolher o dado.
+    -- Se alguem tem o que decidir (Assombracao, Aranha Mutante, P.h.d.), a rolagem espera na Pilha.
     -- roller = quem rola; color = quem recebe o efeito
     function Stack.rollThen(roller, color, cardName, effect, fightRoll)
         local own = {}
         for k, v in pairs(effect) do own[k] = v end
-        if not FS4.GroupFights.getDiceChooser(roller) then
+        if not FS4.GroupFights.needsRollChoice(roller) then
             own.roll = math.random(1, 6)
             return FS4.CardEngine.executeEffect(own, color, cardName)
         end
@@ -737,8 +737,11 @@ do
     -- Uma carta escolheu o resultado: nao ha mais dado nem bonus a decidir
     function Stack.setRollResult(item, value)
         item.rollBase = math.min(6, math.max(1, tonumber(value) or 1))
-        item.rollMod = 0
-        item.dice, item.chooser, item.diceKey = nil, nil, nil
+        item.rollMod, item.phdMod = 0, nil
+        if item.dice then
+            item.dice, item.chooser, item.diceKey, item.spider = nil, nil, nil, nil
+            FS4.GroupFights.offerAdjust(item)
+        end
         FS4.GroupFights.sync()
     end
 

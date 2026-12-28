@@ -1,6 +1,6 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores ou duelo] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo ou itens] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
@@ -13,6 +13,9 @@ local SALAS = ARGS[5] == "salas" and { "1d3d23", "37ced0", "45657e", "8064c8", "
 local GRUPO = ARGS[5] == "jogadores" and { "12a90b", "bebd38", "1bbbee", "9c8b15", "2196fc", "be90fb" }
 -- "duelo": sempre ha uma carta que deixa atacar jogadores (etapa 6); a Facada esta na mesa e o evento, perto do topo
 local DUELO = ARGS[5] == "duelo" and { "7b3f82", "acbda9", "75f5ab", "f22bf0", "7b3f82", "752abe" }
+-- "itens": os itens da etapa 7 espalhados pela mesa desde o comeco, e os bots os usam mais
+local ITENS7 = ARGS[5] == "itens" and { "6a71c9", "4bb6cf", "79d4c2", "a1d84e", "de35a9", "d36db6", "e99280", "cd60a2", "d656ed", "975ef5", "9fdf4b",
+    "0792fd", "4ff95c", "c16589", "162a3c", "97ed01", "8f9a76", "c8a151", "e78eb0", "de9ea1", "3e5afa", "44c24e", "c35204" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -176,6 +179,15 @@ local function partida(semente)
         return false
     end
 
+    local usos = {} -- modo itens: quantas vezes cada tipo de efeito novo agiu
+    if ITENS7 then
+        for _, nome in ipairs({ "keeperSack", "marblesApply", "becomeCopy", "auctionStart", "auctionBid", "detonatorVote", "divorceGive", "debtDestroy", "compost", "mutantSpider", "phdAdjust", "hauntDie" }) do
+            local f = FS4.CardEngine.KINDS[nome]
+            usos[nome] = 0
+            FS4.CardEngine.KINDS[nome] = function(...) usos[nome] = usos[nome] + 1 return f(...) end
+        end
+    end
+
     local acoes = 0
     local function agir()
         local d, c = D(), D().activeColor
@@ -209,6 +221,7 @@ local function partida(semente)
         end
         acoes = acoes + 1
         local dado = r(1, 10)
+        if ITENS7 and r(1, 2) == 1 then dado = 4 end
         if acoes > 14 or dado == 1 then
             acoes = 0
             anota("passa a vez")
@@ -225,6 +238,7 @@ local function partida(semente)
             if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
         elseif dado <= 5 then
             local i = r(1, 14)
+            if ITENS7 and r(1, 3) > 1 then i = r(9, 13) end
             local x = cartaNo(c, i)
             if x and x.tag == "Card" then
                 local paga = nil
@@ -289,8 +303,20 @@ local function partida(semente)
         M.darItem(jog[(semente + 1) % #jog + 1], 13, ({ "8f2d43", "51ccef", "93e5b2", "4da4b2", "e78eb0", "c8a151" })[semente % 6 + 1])
         M.passar(3)
     end
+    if ITENS7 then
+        G.Hands = { hiding = 1 }
+        local lemegeton = M.obj("792bca") -- item inicial: entra no lugar de um tesouro
+        for i = 1, NJOG * 5 do
+            local g = ITENS7[(i * 5 + semente * 3) % #ITENS7 + 1]
+            if i == NJOG * 5 and semente % 2 == 0 and not (lemegeton and FS4.CardButtons.findCardOwner(lemegeton)) then g = "792bca" end
+            M.darItem(jog[i % #jog + 1], 9 + math.floor((i - 1) / NJOG), g)
+        end
+        for _, c in ipairs(jog) do FS4.TableAPI.changeCoins(c, 5, true, true) end
+        D().lootPlaysRemaining = 1 -- os loots que ficam na mesa (Moeda Falsificada...) contaram como jogados
+        M.passar(3)
+    end
     if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
-    for _, c in ipairs(jog) do if not GRUPO and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
+    for _, c in ipairs(jog) do if not GRUPO and not ITENS7 and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
     conferir()
 
     local parado, ultimo, passos = 0, "", 0
@@ -308,7 +334,7 @@ local function partida(semente)
             (FS4.Combat.isActive() and (", luta de " .. tostring(FS4.Combat.getCurrent().attackerColor) .. " aberta") or "")) break end
     end
     M.passar(5) conferirCartas() M.passar(5) conferirCartas() conferir()
-    return falhas, D().turnNumber, passos, D().winnerColor, historico, contas
+    return falhas, D().turnNumber, passos, D().winnerColor, historico, contas, usos
 end
 
 -- bots.lua mutacao: quebra regras numa copia em memoria e confere se os bots percebem
@@ -338,12 +364,13 @@ if ARGS[1] == "mutacao" then
     return
 end
 
-local total, regras = 0, {}
+local total, regras, usosTotal = 0, {}, {}
 for s = PRIMEIRA, ULTIMA do
-    local ok, falhas, turnos, passos, venceu, hist, contas = pcall(partida, s)
+    local ok, falhas, turnos, passos, venceu, hist, contas, usos = pcall(partida, s)
     if not ok then falhas, turnos, passos = { { regra = "o proprio teste quebrou", detalhe = tostring(falhas), turno = 0, hist = "" } }, 0, 0 end
     print(string.format("semente %d: %s, %d turnos, %d acoes%s", s, #falhas == 0 and "ok" or (#falhas .. " FALHA(S)"), turnos, passos, venceu and (", venceu " .. venceu) or "") ..
         (DUELO and contas and string.format(" | %d ataques a jogador, %d mortes, %d itens entregues, %d eventos", contas.lutas, contas.mortes, contas.entregas, contas.eventos) or ""))
+    for k, n in pairs(ok and usos or {}) do usosTotal[k] = (usosTotal[k] or 0) + n end
     if DETALHE then for _, h in ipairs(hist or {}) do print("    " .. h) end end
     for _, f in ipairs(falhas) do
         total = total + 1
@@ -353,5 +380,11 @@ for s = PRIMEIRA, ULTIMA do
     end
 end
 for regra, sementes in pairs(regras) do print("RESUMO: " .. regra .. " -> " .. #sementes .. " partida(s), sementes " .. table.concat(sementes, " ")) end
+if ITENS7 then
+    local t = {}
+    for k, n in pairs(usosTotal) do t[#t + 1] = k .. " " .. n end
+    table.sort(t)
+    print("usos: " .. table.concat(t, ", "))
+end
 print(string.format("%d partida(s), %d falha(s)", ULTIMA - PRIMEIRA + 1, total))
 if total > 0 then error("alguma regra quebrou; repita com a mesma semente e 'detalhe'", 0) end

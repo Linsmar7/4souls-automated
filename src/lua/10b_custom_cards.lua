@@ -42,18 +42,20 @@ do
     end
 
     -- Helper: entrega a carta atual para outro jogador (escolhido via Target Picker ou proximo)
-    local function giveCardToOtherPlayer(cardGuid, fromColor, cardName)
+    -- mustChoose: fechar no X nao cancela (o custo ja foi pago)
+    local function giveCardToOtherPlayer(cardGuid, fromColor, cardName, mustChoose)
         local db = FS4.CardsDB and FS4.CardsDB[cardGuid] or nil
         cardName = cardName or (db and db.nome) or "Carta"
         local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
         local opts = {}
         for _, c in ipairs(players) do
-            if c ~= fromColor and #opts < 4 then
+            if c ~= fromColor then
                 table.insert(opts, {
                     label = "Dar para " .. FS4.Config.getColorName(c),
                     kind = "transferCardGuidToPlayer",
                     targetGuid = cardGuid,
-                    destColor = c
+                    destColor = c,
+                    mustChoose = mustChoose
                 })
             end
         end
@@ -354,8 +356,8 @@ do
             end
         },
         ["6a71c9"] = { -- Sacola do Keeper
-            paid = {{ label = "$ 4c (Dar)", costType = "coins", cost = 4, desc = "Dar para outro jogador", handler = function(ctx)
-                giveCardToOtherPlayer(ctx.guid, ctx.ownerColor, ctx.name)
+            paid = {{ label = "$ 4c (Dar)", costType = "coins", cost = 4, desc = "Dar para outro jogador", oneAtATime = true, handler = function(ctx)
+                giveCardToOtherPlayer(ctx.guid, ctx.ownerColor, ctx.name, true)
             end }}
         },
         ["c7a9e6"] = { hasCounters = true }, -- Sombra de Judas
@@ -420,12 +422,7 @@ do
         ["4bb6cf"] = { -- Bolinhas de Gude
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = ctx.name .. ": clique em 'Pts' de qualquer carta para +1/-1 ponto",
-                    reason = "Motivo: Bolinhas de Gude permite adicionar ou remover 1 contador de uma carta nao-eterna.",
-                    color = ctx.ownerColor
-                })
+                FS4.CardEngine.executeEffect({ kind = "marbles", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
 

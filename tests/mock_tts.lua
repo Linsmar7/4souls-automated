@@ -1,5 +1,5 @@
 SRC=...
-local files={"00_config","00b_cards_db","01_notifier","02_table_api","03_state","04_shop","05_turn_engine","06_hud_controller","07_board_buttons","08_stack","09_combat","09b_monsters_extra","10_card_engine","10b_custom_cards","10c_treasures_extra","10d_deck_look","10e_item_effects","11_rooms","11b_bonus_souls","11c_room_effects","11d_group_fights","11e_player_fights","12_char_draft","13_card_buttons","99_bootstrap"}
+local files={"00_config","00b_cards_db","01_notifier","02_table_api","03_state","04_shop","05_turn_engine","06_hud_controller","07_board_buttons","08_stack","09_combat","09b_monsters_extra","10_card_engine","10b_custom_cards","10c_treasures_extra","10d_deck_look","10e_item_effects","11_rooms","11b_bonus_souls","11c_room_effects","11d_group_fights","11e_player_fights","11f_item_asks","12_char_draft","13_card_buttons","99_bootstrap"}
 chunks={}
 for _,f in ipairs(files) do local c,e=loadfile(SRC.."/"..f..".lua"); if not c then print("SYNTAX "..e) else chunks[#chunks+1]={f,c} end end
 print("syntax ok: "..#chunks.."/"..#files.." modules")
@@ -49,7 +49,7 @@ function spawnObjectData(p) assert(p.data.GUID==nil,"copia com GUID da original"
 function merge(card,deck) card.dead=true; deck.cards=deck.cards or {}; deck.cards[#deck.cards+1]={guid=card.guid,name=card.name} end
 function obj(guid,tag,pos)
   local o={guid=guid,tag=tag,pos=pos,rot={x=0,y=180,z=0},name=""}
-  o.isDestroyed=function() return o.dead==true end; o.getGUID=function() return guid end; o.getName=function() return o.name end
+  o.isDestroyed=function() return o.dead==true end; o.getGUID=function() return guid end; o.getName=function() return o.name end; o.getDescription=function() return o.desc or "" end; o.setDescription=function(t) o.desc=t end
   o.getPosition=function() return {x=o.pos[1],y=o.pos[2],z=o.pos[3]} end; o.getRotation=function() return o.rot end
   o.setPosition=function(p) o.pos={p[1] or p.x,p[2] or p.y,p[3] or p.z} end; o.setPositionSmooth=o.setPosition
   o.setRotation=function(r) o.rot={x=r[1],y=r[2],z=r[3]} end; o.setRotationSmooth=o.setRotation

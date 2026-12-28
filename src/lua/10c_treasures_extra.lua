@@ -27,8 +27,8 @@ do
 
     -- Helper: verifica se playerColor possui determinado GUID nos slots 1..14
     local function hasGuid(color, guid)
-        if not getObjectFromGUID(guid) then return false end -- fora da mesa (baralho/bolsa): evita varrer tudo
-        return FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, guid)
+        if not FS4.CardEngine.isAround(guid) then return false end -- fora da mesa (baralho/bolsa): evita varrer tudo
+        return FS4.CardEngine.hasBoardGuid(color, guid)
     end
 
     -- Helper: busca carta por palavra-chave no topo/descarte de Loot (Remedios da Mamae / Bomba Bob)
@@ -196,7 +196,7 @@ do
         ["79d4c2"] = { -- Massa de Modelar
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Massa de Modelar: tornou-se copia permanente!", reason = "Motivo: Escolha qualquer item nao-eterno em jogo — Massa de Modelar copia ele permanentemente.", color = ctx.ownerColor })
+                FS4.CardEngine.executeEffect({ kind = "becomeAnyItem", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["8af59d"] = { -- Moeda Torta
@@ -224,7 +224,7 @@ do
         ["a1d84e"] = { -- Heranca
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Heranca: copiou seu Item Eterno (sem Eterno)!", reason = "Motivo: Heranca torna-se uma copia indefinida do seu item eterno.", color = ctx.ownerColor })
+                FS4.CardEngine.executeEffect({ kind = "becomeEternalItem", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["c2303f"] = { -- Carta em Branco
@@ -243,18 +243,13 @@ do
         ["cd60a2"] = { -- Adubo
             active = true,
             onActivate = function(ctx)
-                local disc = FS4.TableAPI.getDiscardObject("LOOT")
-                if FS4.TableAPI.isValid(disc) then
-                    if disc.tag == "Card" then pcall(function() disc.deal(1, ctx.ownerColor) end)
-                    elseif disc.tag == "Deck" then disc.takeObject({ smooth = false, callback_function = function(c) if FS4.TableAPI.isValid(c) then c.deal(1, ctx.ownerColor) end end }) end
-                    FS4.Notifier.notify({ category = "LOOT", title = "Adubo: pilhou do topo do Descarte de Loots!", reason = "Motivo: Adubo ativado por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
-                end
+                FS4.CardEngine.executeEffect({ kind = "compost", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["d36db6"] = { -- Martelo de Leilao
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({ category = "LOJA", title = "Martelo de Leilao: Leilao de item da Loja aberto!", reason = "Motivo: Outros jogadores dao lances em moedas; vencedor paga a " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. " e leva o item.", color = ctx.ownerColor })
+                FS4.CardEngine.executeEffect({ kind = "auction", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["d3d6f7"] = { -- Controle Remoto
@@ -268,19 +263,13 @@ do
         ["d656ed"] = { -- Aranha Mutante
             active = true,
             onActivate = function(ctx)
-                local r1, r2, r3, r4 = math.random(1, 6), math.random(1, 6), math.random(1, 6), math.random(1, 6)
-                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Aranha Mutante (4 dados) — Escolha o resultado:", {
-                    { label = "Usar dado #1: " .. tostring(r1), kind = "setTopRoll", amount = r1 },
-                    { label = "Usar dado #2: " .. tostring(r2), kind = "setTopRoll", amount = r2 },
-                    { label = "Usar dado #3: " .. tostring(r3), kind = "setTopRoll", amount = r3 },
-                    { label = "Usar dado #4: " .. tostring(r4), kind = "setTopRoll", amount = r4 }
-                })
+                FS4.CardEngine.executeEffect({ kind = "mutantSpider", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["de35a9"] = { -- Diplopia
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.executeEffect({ kind = "diplopia" }, ctx.ownerColor, ctx.name)
+                FS4.CardEngine.executeEffect({ kind = "diplopia", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["de60c0"] = { -- Bola de Cristal
@@ -311,7 +300,7 @@ do
         ["e99280"] = { -- Detonador Remoto
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Detonador Remoto: votacao para destruir 1 item!", reason = "Motivo: Cada jogador vota em 1 item em jogo; o mais votado e destruido (empate = nada).", color = ctx.ownerColor })
+                FS4.CardEngine.executeEffect({ kind = "detonator", cardGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
         ["f81881"] = { -- Canhao de Vidro
@@ -367,9 +356,11 @@ do
     local HANDICAP_SIGN, EUTHANASIA, CURSED_EYE = "cc4974", "e0d2d6", "f6cf06"
     local EMPTY_VESSEL, CURSE_OF_HUNT = "f9787b", "abc178"
     local BUMBO, PUNCHING_BAG = "c35204", "120f83"
+    local PLACENTA, HALO_OF_FLIES = "97ed01", "8f9a76"
 
     local function bumboLevel(color)
-        return hasGuid(color, BUMBO) and FS4.CustomCards.getCounters(BUMBO) or 0
+        local has, entry = hasGuid(color, BUMBO)
+        return has and FS4.CustomCards.getCounters(entry.realGuid) or 0
     end
 
     -- "Monstros tem +/-X de dado no seu turno": vale pelo dono da vez, nao por quem rola
@@ -399,9 +390,12 @@ do
         if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getHandCount(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
         if bumboLevel(color) >= 10 then table.insert(list, { 1, "Bum-Bo! nivel 10+" }) end
         -- "Ganha +1 de ataque" (Enxofre, Polifemo...) so entra no inicio do turno do dono (Pilha).
-        -- Quando ele luta fora da vez contra um jogador, vale daqui
+        -- Quando ele luta fora da vez (contra um jogador, ou atacando junto), vale daqui
         local d = FS4.State.data
-        if d.activeColor ~= color and d.combat and d.combat.active and d.combat.targetColor then
+        local fighting = d.activeColor ~= color and d.combat and d.combat.active
+        local joined = false
+        for _, h in ipairs(fighting and d.combat.helpers or {}) do joined = joined or h == color end
+        if fighting and (d.combat.targetColor or joined) then
             for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do
                 for _, ef in ipairs(c.customEffects or {}) do
                     if ef.trigger == "onTurnStart" and ef.kind == "tempAttackBonus" then table.insert(list, { tonumber(ef.amount) or 1, c.name }) end
@@ -439,7 +433,13 @@ do
 
     -- Dano de combate recebido; o 2o retorno e o item que zerou o dano
     function TExtra.modifyCombatDamageTaken(color, roll, dmg)
+        if roll == 1 then
+            local immune, card = FS4.CardEngine.hasBoardEffect(color, "immuneCombatDamageRoll1")
+            if immune then return 0, card.name end
+        end
         if roll == 3 and hasGuid(color, BANDAID_BALL) then return 0, "Bola de Band-Aids" end
+        if roll == 4 and hasGuid(color, PLACENTA) then return 0, "Placenta" end
+        if roll == 6 and hasGuid(color, HALO_OF_FLIES) then return 0, "Aureola de Moscas" end
         if roll == 1 and hasGuid(color, MIND_ON_FIRE) then dmg = dmg * 2 end
         return dmg, nil
     end
@@ -485,8 +485,10 @@ do
 
     -- Bum-Bo!: cada moeda que seria ganha vira 1 nivel. Devolve true se trocou.
     function TExtra.coinsToLevels(color, amount)
-        if not FS4.Config.isValidPlayerColor(color) or not hasGuid(color, BUMBO) then return false end
-        local level = FS4.CustomCards.setCounters(BUMBO, FS4.CustomCards.getCounters(BUMBO) + amount)
+        if not FS4.Config.isValidPlayerColor(color) then return false end
+        local has, entry = hasGuid(color, BUMBO)
+        if not has then return false end
+        local level = FS4.CustomCards.setCounters(entry.realGuid, FS4.CustomCards.getCounters(entry.realGuid) + amount)
         FS4.Notifier.notify({ category = "TRIGGER", title = "Bum-Bo!: +" .. tostring(amount) .. " nivel (nivel " .. tostring(level) .. ")", reason = "Motivo: As moedas ganhas viram nivel (1+: +2 na 1a rolagem de ataque; 10+: +1 ataque; 25+: ataques livres).", color = color })
         return true
     end
@@ -524,7 +526,12 @@ do
     -- Existe algum item de vida solto na mesa? Algum esta sendo arrastado?
     local function lifeItemState()
         local present, held = false, false
-        for guid in pairs(getLifeItems()) do
+        local d, guids = FS4.State.data, {}
+        for guid in pairs(getLifeItems()) do guids[guid] = true end
+        for _, map in ipairs({ d.copiedItems or {}, d.permanentCopies or {} }) do
+            for guid, rule in pairs(map) do if getLifeItems()[rule] then guids[guid] = true end end
+        end
+        for guid in pairs(guids) do
             local obj = getObjectFromGUID(guid)
             if obj ~= nil then
                 present = true
@@ -575,21 +582,21 @@ do
             local bonusOn = false
             for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v > 0 end
             if bonusOn or lifeItemState() then TExtra.syncLifeBonus() end
-            if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end
+            if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) then FS4.Combat.refreshAttackCounters() end
         end)
     end
 
     -- Itens que podem ser atacados: os numeros da luta vem do cards_db.json
     function TExtra.isAttackableItem(guid)
-        return guid == PUNCHING_BAG
+        return FS4.CardEngine.ruleGuid(guid) == PUNCHING_BAG
     end
 
     function TExtra.onItemDestroyed(guid)
-        if guid == BUMBO then FS4.CustomCards.setCounters(BUMBO, 0) end
+        if FS4.CardEngine.ruleGuid(guid) == BUMBO then FS4.CustomCards.setCounters(guid, 0) end
         if not TExtra.isAttackableItem(guid) then return end
         if FS4.State.data.itemDamage then FS4.State.data.itemDamage[guid] = nil end
         -- Livro de regras: a recompensa vai para o jogador ativo, mesmo destruido fora de um ataque
-        local db = FS4.CardsDB and FS4.CardsDB[guid]
+        local db = FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)]
         local coins = db and db.recompensas and tonumber(db.recompensas.moedas) or 0
         local active = FS4.State.data.activeColor
         if coins > 0 and FS4.Config.isValidPlayerColor(active) then
@@ -661,13 +668,15 @@ do
     function TExtra.onPlayerDeath(deadColor)
         -- Passa cartas Assombradas para outro jogador ao morrer (0141a7, 2da260, 8b2bea, b6af15)
         for _, g in ipairs({ "0141a7", "2da260", "8b2bea", "b6af15" }) do
-            if hasGuid(deadColor, g) and FS4.CustomCards and FS4.CustomCards.giveCardToOtherPlayer then
-                FS4.CustomCards.giveCardToOtherPlayer(g, deadColor)
+            local has, entry = hasGuid(deadColor, g)
+            if has and FS4.CustomCards and FS4.CustomCards.giveCardToOtherPlayer then
+                FS4.CustomCards.giveCardToOtherPlayer(entry.realGuid, deadColor, entry.name)
             end
         end
         -- Damocles (9939fc): ao morrer, antes das penalidades, destrua Damocles!
-        if hasGuid(deadColor, "9939fc") then
-            local obj = getObjectFromGUID("9939fc")
+        local hasDamocles, damocles = hasGuid(deadColor, "9939fc")
+        if hasDamocles then
+            local obj = damocles.obj
             if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "TREASURE", false) end
             FS4.Notifier.notify({ category = "MORTE", title = "Damocles destruido ao morrer!", reason = "Motivo: Antes de pagar as penalidades, Damocles e destruido.", color = deadColor })
         end
@@ -779,8 +788,10 @@ do
         -- Ima (c16589): quando outro jogador ganhar moedas, ele da 1c pro dono do Ima!
         for _, c in ipairs(getOtherPlayers(gainerColor)) do
             if hasGuid(c, "c16589") then
-                FS4.TableAPI.changeCoins(gainerColor, -1, true)
-                FS4.TableAPI.changeCoins(c, 1, true)
+                if FS4.TableAPI.getCoins(gainerColor) <= 0 then return end
+                FS4.TableAPI.changeCoins(gainerColor, -1)
+                FS4.TableAPI.changeCoins(c, 1, true, true) -- receber nao e ganhar
+                FS4.Notifier.notify({ category = "TRIGGER", title = "Ima: " .. FS4.Config.getColorName(gainerColor) .. " deu 1c a " .. FS4.Config.getColorName(c), reason = "Motivo: Outro jogador ganhou moedas.", color = c })
             end
         end
     end

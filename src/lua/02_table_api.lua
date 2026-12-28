@@ -51,6 +51,9 @@ do
     function TableAPI.getCardDisplayName(obj, fallbackLabel)
         fallbackLabel = fallbackLabel or "Carta"
         if not TableAPI.isValid(obj) then return fallbackLabel end
+        -- Copia de outro item (Massa de Modelar, Heranca, Diplopia): mostra o que ela e agora
+        local copyName = FS4.CardEngine and FS4.CardEngine.getCopyName and FS4.CardEngine.getCopyName(obj.getGUID())
+        if copyName then return copyName end
         local nick = obj.getName()
         if nick and nick ~= "" then
             return nick
@@ -270,19 +273,7 @@ do
                 return
             end
 
-            TableAPI.ensureDeckAvailable("LOOT", function(deck)
-                if not TableAPI.isValid(deck) then
-                    if callback then callback(drawn) end
-                    return
-                end
-
-                local qtyBefore = deckQuantity(deck)
-                local handBefore = TableAPI.getHandCount(playerColor)
-                local ok = pcall(function()
-                    deck.deal(1, playerColor)
-                end)
-                if ok and count == 1 then verifyDeal(deck, playerColor, qtyBefore, handBefore) end
-
+            local function dealt(ok)
                 if ok then
                     drawn = drawn + 1
                 else
@@ -298,6 +289,24 @@ do
                     end, 0.45)
                     if callback then callback(drawn) end
                 end
+            end
+
+            -- Adubo: esta carta sai do topo do descarte
+            if FS4.ItemAsks and FS4.ItemAsks.drawFromDiscard(playerColor) then return dealt(true) end
+
+            TableAPI.ensureDeckAvailable("LOOT", function(deck)
+                if not TableAPI.isValid(deck) then
+                    if callback then callback(drawn) end
+                    return
+                end
+
+                local qtyBefore = deckQuantity(deck)
+                local handBefore = TableAPI.getHandCount(playerColor)
+                local ok = pcall(function()
+                    deck.deal(1, playerColor)
+                end)
+                if ok and count == 1 then verifyDeal(deck, playerColor, qtyBefore, handBefore) end
+                dealt(ok)
             end)
         end
 
@@ -488,7 +497,7 @@ do
         end
 
         -- Ficha de Poker: na 1a vez que ganhar moedas em cada turno, rola d6 (1-3: 1c, 4-6: dobro)
-        if delta > 0 and not skipPokerChip and FS4.State and FS4.State.data and FS4.State.data.started
+        if delta > 0 and not skipPokerChip and not isRefund and FS4.State and FS4.State.data and FS4.State.data.started
            and FS4.CardEngine and FS4.CardEngine.interceptFirstCoinGain then
             if FS4.CardEngine.interceptFirstCoinGain(playerColor, delta) then
                 return true
@@ -525,6 +534,10 @@ do
         if ok and res then
             if delta > 0 and FS4.BonusSouls and FS4.BonusSouls.checkAll then
                 Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 0.25)
+            end
+            -- Ima: quem ganhou da 1c ao dono. Roubar e receber (isRefund) nao sao ganhar
+            if delta > 0 and not isRefund and (tonumber(FS4.State.data.turnNumber) or 0) > 0 and FS4.TreasuresExtra then
+                FS4.TreasuresExtra.onOtherGainCoins(playerColor)
             end
             return true
         end

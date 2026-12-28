@@ -8,7 +8,7 @@ FS4 = FS4 or {}
 do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
-    local DIPLOPIA = "de35a9"
+    local KEEPERS_SACK = "6a71c9"
 
     local function say(category, title, reason, color)
         FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
@@ -57,33 +57,125 @@ do
     -- ------------------------------------------------------------------------
     -- DIPLOPIA: vira copia de um item passivo nao-eterno ate o fim do turno
     -- ------------------------------------------------------------------------
-    KINDS.diplopia = function(_, color, cardName)
+    KINDS.diplopia = function(effect, color, cardName)
         local opts = {}
         for _, it in ipairs(CardEngine.collectDestroyableItems(color)) do
-            local db = FS4.CardsDB[it.guid]
-            if db and (db.subtipo == "PASSIVO" or db.subtipo == "TRINKET") and db.tipo ~= "MALDICAO" then
-                table.insert(opts, { label = "Copiar: " .. itemLabel(it, color), kind = "diplopiaCopy", targetGuid = it.guid, itemName = it.name })
+            local db = FS4.CardsDB[CardEngine.ruleGuid(it.guid)]
+            if db and it.guid ~= effect.cardGuid and (db.subtipo == "PASSIVO" or db.subtipo == "TRINKET") and db.tipo ~= "MALDICAO" then
+                table.insert(opts, { label = "Copiar: " .. itemLabel(it, color), kind = "becomeCopy", targetGuid = it.guid, cardGuid = effect.cardGuid })
             end
         end
         if #opts == 0 then
             FS4.Notifier.warnPlayer(color, "Nada para copiar", "Nao ha item passivo nao-eterno na mesa.")
-            return CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = DIPLOPIA }, color, cardName)
+            return CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = effect.cardGuid }, color, cardName)
         end
         return CardEngine.openChoiceModal(color, cardName .. " — Copiar item passivo", opts)
     end
 
-    KINDS.diplopiaCopy = function(effect, color)
-        FS4.State.data.copiedItems = { [DIPLOPIA] = effect.targetGuid }
-        say("TRIGGER", "Diplopia virou " .. tostring(effect.itemName) .. " ate o fim do turno", "Copia de um item passivo em jogo.", color)
-        -- O inicio do turno ja passou: aplica agora o que o item daria para usar neste turno
-        if FS4.State.data.activeColor == color then
-            for _, ef in ipairs(FS4.CardsDB[effect.targetGuid].efeitos or {}) do
-                if ef.trigger == "onTurnStart" and (ef.kind == "extraAttack" or ef.kind == "extraShopBuy" or ef.kind == "extraLootPlay") then
-                    CardEngine.runEffectDef(ef, color, "Diplopia -> " .. tostring(effect.itemName))
+    -- MASSA DE MODELAR: copia qualquer item nao eterno em jogo, sem volta
+    KINDS.becomeAnyItem = function(effect, color, cardName)
+        local opts = {}
+        for _, it in ipairs(FS4.ItemAsks.itemsInPlay(color)) do
+            if it.guid ~= effect.cardGuid then
+                table.insert(opts, { label = "Copiar: " .. it.label, kind = "becomeCopy", targetGuid = it.guid, cardGuid = effect.cardGuid, permanent = true })
+            end
+        end
+        if #opts == 0 then
+            FS4.Notifier.warnPlayer(color, "Nada para copiar", "Nao ha outro item nao-eterno em jogo.")
+            return CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = effect.cardGuid }, color, cardName)
+        end
+        return CardEngine.openChoiceModal(color, cardName .. " — Copiar para sempre", opts)
+    end
+
+    -- HERANCA: copia um item eterno do dono, mas a copia nao e eterna (personagem nao e item)
+    KINDS.becomeEternalItem = function(effect, color, cardName)
+        local opts, seen = {}, {}
+        for idx = 2, 14 do
+            local pt = PONTOS[color][idx]
+            local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
+            if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and FS4.Combat.isEternal(obj) and not seen[obj.getGUID()] then
+                local guid = obj.getGUID()
+                local db = FS4.CardsDB[guid]
+                seen[guid] = true
+                if db and db.tipo ~= "PERSONAGEM" and db.tipo ~= "MALDICAO" and not (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) then
+                    table.insert(opts, { label = "Copiar: " .. db.nome, kind = "becomeCopy", targetGuid = guid, cardGuid = effect.cardGuid, permanent = true })
                 end
             end
         end
+        if #opts == 0 then
+            FS4.Notifier.warnPlayer(color, "Nada para copiar", "Voce nao tem item eterno.")
+            return CardEngine.executeEffect({ kind = "rechargeSelf", cardGuid = effect.cardGuid }, color, cardName)
+        end
+        return CardEngine.openChoiceModal(color, cardName .. " — Copiar item eterno seu", opts)
+    end
+
+    -- O que o item daria no inicio do turno, que ja passou: vale agora
+    local START_BONUSES = { extraAttack = true, extraShopBuy = true, extraLootPlay = true, tempAttackBonus = true }
+
+    KINDS.becomeCopy = function(effect, color, cardName)
+        local d = FS4.State.data
+        local card, target = getObjectFromGUID(effect.cardGuid), getObjectFromGUID(effect.targetGuid)
+        local inShop = false
+        for i = 1, 5 do
+            local c = FS4.Shop.getCardInSlot(i)
+            inShop = inShop or (FS4.TableAPI.isValid(c) and c.getGUID() == effect.targetGuid)
+        end
+        local rule = CardEngine.ruleGuid(effect.targetGuid) -- copia de uma copia: vale o item que ela e agora
+        if not FS4.CardButtons.findCardOwner(card) or not (inShop or FS4.CardButtons.findCardOwner(target)) or not FS4.CardsDB[rule] then
+            FS4.Notifier.warnPlayer(color, "Nao copiou", "Uma das duas cartas saiu de jogo antes da escolha.")
+            return false
+        end
+        local own, name = FS4.CardsDB[effect.cardGuid].nome, FS4.CardsDB[rule].nome
+        if effect.permanent then
+            d.permanentCopies[effect.cardGuid] = rule
+            d.cardCounters[effect.cardGuid] = nil -- pontos nao sao copiados
+        else
+            d.copiedItems[effect.cardGuid] = rule
+        end
+        say("TRIGGER", own .. " virou " .. name .. (effect.permanent and "" or " ate o fim do turno"), "Copia de um item em jogo. O nome aparece ao passar o mouse na carta.", color)
+        if d.activeColor == color then
+            for _, ef in ipairs(FS4.CardsDB[rule].efeitos or {}) do
+                if ef.trigger == "onTurnStart" and START_BONUSES[ef.kind] then CardEngine.runEffectDef(ef, color, own .. " -> " .. name) end
+            end
+        end
+        FS4.CardButtons.refreshCardByGuid(effect.cardGuid)
+        FS4.TreasuresExtra.syncLifeBonus()
+        FS4.Combat.refreshAttackCounters()
         return true
+    end
+
+    -- Nota na descricao da carta (aparece ao passar o mouse), sem cobrir o texto dela
+    function CardEngine.refreshCopyNote(card)
+        local guid = card.getGUID()
+        local old = card.getDescription() or ""
+        local rule = CardEngine.ruleGuid(guid)
+        local new = old:gsub("^%[Copia de [^%]]*%]\n?", "")
+        if rule ~= guid then new = "[Copia de " .. FS4.CardsDB[rule].nome .. "]\n" .. new end
+        if new ~= old then card.setDescription(new) end
+    end
+
+    -- Ao sair de jogo, a carta volta a ser ela mesma e perde os pontos. Uma carta em movimento ou na
+    -- mao de alguem ainda nao saiu: so depois de 3 conferidas seguidas fora do lugar
+    local away = {}
+    function CardEngine.watchCopies()
+        local copies = FS4.State.data.permanentCopies
+        local gone = {}
+        for guid in pairs(copies) do
+            local card = getObjectFromGUID(guid)
+            if not FS4.TableAPI.isValid(card) then table.insert(gone, guid)
+            elseif (type(card.held_by_color) == "string" and card.held_by_color ~= "") or card.isSmoothMoving()
+                or FS4.CardButtons.findCardOwner(card) then away[guid] = nil
+            else
+                away[guid] = (away[guid] or 0) + 1
+                if away[guid] >= 3 then table.insert(gone, guid) end
+            end
+        end
+        for _, guid in ipairs(gone) do
+            away[guid], copies[guid] = nil, nil
+            FS4.State.data.cardCounters[guid] = nil
+            local card = getObjectFromGUID(guid)
+            if FS4.TableAPI.isValid(card) then pcall(CardEngine.refreshCopyNote, card) pcall(function() card.clearButtons() end) end
+        end
     end
 
     -- ------------------------------------------------------------------------
@@ -428,14 +520,41 @@ do
         end
     end
 
+    -- Sacola do Keeper: "quando voce ganhar ou comprar isto, ganhe 14c". Receber ou roubar nao e ganhar
+    local function checkKeepersSack(d)
+        local card = getObjectFromGUID(KEEPERS_SACK)
+        if not FS4.TableAPI.isValid(card) then d.gainedItems[KEEPERS_SACK] = nil return end
+        if (type(card.held_by_color) == "string" and card.held_by_color ~= "") or card.isSmoothMoving() then return end
+        local owner = FS4.CardButtons.findCardOwner(card)
+        if not FS4.Config.isValidPlayerColor(owner) then
+            -- Unica carta do descarte: saiu de jogo, e o proximo ganho conta de novo
+            local pile = FS4.TableAPI.getDiscardObject("TREASURE")
+            if FS4.TableAPI.isValid(pile) and pile.getGUID() == KEEPERS_SACK then d.gainedItems[KEEPERS_SACK] = nil end
+            return
+        end
+        local before = d.gainedItems[KEEPERS_SACK]
+        d.gainedItems[KEEPERS_SACK] = owner
+        if before then return end
+        FS4.TableAPI.changeCoins(owner, 14)
+        say("LOJA", FS4.CardsDB[KEEPERS_SACK].nome .. ": +14c", FS4.Config.getPlayerLabel(owner) .. " ganhou ou comprou a carta.", owner)
+    end
+
+    -- A carta muda de dono sem ser ganha: os efeitos de "quando ganhar isto" nao disparam
+    function CardEngine.receivedNotGained(guid, color)
+        if ON_GAIN[guid] or guid == KEEPERS_SACK then FS4.State.data.gainedItems[guid] = color end
+    end
+
     function CardEngine.checkGainedItems()
         local d = FS4.State.data
         if not d.started then return end
+        CardEngine.watchCopies()
         checkEntersDeactivated(d)
         if type(d.gainedItems) ~= "table" then d.gainedItems = {} end
+        checkKeepersSack(d)
         for guid, match in pairs(ON_GAIN) do
             for _, color in ipairs(d.activePlayers or {}) do
-                if d.gainedItems[guid] ~= color and CardEngine.hasBoardGuid(color, guid) then
+                local has, entry = CardEngine.hasBoardGuid(color, guid)
+                if d.gainedItems[guid] ~= color and has and entry.realGuid == guid then -- virar copia nao e ganhar
                     d.gainedItems[guid] = color
                     CardEngine.executeEffect({ kind = "revealTenKeep", match = match }, color, FS4.CardsDB[guid].nome)
                 end

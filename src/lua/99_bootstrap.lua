@@ -57,6 +57,8 @@ do
         Wait.time(function()
             FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
             FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
+            FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems)
+            FS4.Notifier.guard("Olho do Guppy", FS4.ItemAsks.syncHands)
             FS4.Notifier.guard("Luta com varios jogadores", FS4.GroupFights.sync)
             FS4.Notifier.guard("Jogador ataca jogador", FS4.PlayerFights.sync)
         end, 1, -1)
@@ -214,7 +216,7 @@ do
         if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
            and FS4.CardEngine.hasBoardEffect(params.cor, "guppyCollar") then
             local pColor = params.cor
-            local d6 = math.random(1, 6)
+            local d6 = FS4.GroupFights.instantRoll(pColor, function(v) return v <= 3 end)
             local label = FS4.Config.getPlayerLabel(pColor)
             if d6 <= 3 then
                 local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
@@ -240,7 +242,7 @@ do
         if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
            and FS4.CardEngine.hasBoardEffect(params.cor, "brokenAnkh") then
             local pColor = params.cor
-            local d6 = math.random(1, 6)
+            local d6 = FS4.GroupFights.instantRoll(pColor, function(v) return v == 6 end)
             local label = FS4.Config.getPlayerLabel(pColor)
             if d6 == 6 then
                 local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
@@ -539,7 +541,7 @@ do
         elseif lower:sub(1, 7) == "!moedas" then
             local delta = tonumber(lower:match("^!moedas%s+([+-]?%d+)"))
             if delta and FS4.Config.isValidPlayerColor(color) then
-                FS4.TableAPI.changeCoins(color, delta, false, false, true) -- correcao manual: a Igualdade nao reparte
+                FS4.TableAPI.changeCoins(color, delta, false, true) -- correcao manual nao e ganhar: nenhuma carta reage
                 local sinal = delta >= 0 and ("+" .. tostring(delta)) or tostring(delta)
                 FS4.Notifier.notify({
                     category = "SISTEMA",

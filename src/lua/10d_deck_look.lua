@@ -65,6 +65,8 @@ do
         return ok
     end
 
+    Look.hideFromOthers = hideFromOthers
+
     local function destroyCopies(look)
         for _, c in ipairs(look.cards) do
             local copy = c.copyGuid and getObjectFromGUID(c.copyGuid) or nil

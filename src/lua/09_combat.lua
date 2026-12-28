@@ -150,7 +150,9 @@ do
             local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
             local skipped = {}
             FS4.State.data.skipNextTurn = FS4.State.data.skipNextTurn or {}
-            if FS4.GroupFights.getDiceChooser(playerColor) then
+            local anyChoice = false
+            for _, c in ipairs(players) do anyChoice = anyChoice or FS4.GroupFights.needsRollChoice(c) end
+            if anyChoice then
                 for _, c in ipairs(players) do FS4.Stack.rollThen(c, c, cardName, { kind = "overflowRoll" }) end
                 Combat.discardEventAndRefill(slotId, playerColor)
                 return true
@@ -709,7 +711,7 @@ do
             return false
         end
         local _, owner = findItemInPlay(guid)
-        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        local db = FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)] or nil
         if not owner or not db then
             FS4.Notifier.warnPlayer(attackerColor, "Item fora da mesa", "O item precisa estar na mesa de um jogador para ser atacado.")
             return false
@@ -1501,9 +1503,6 @@ do
         else
             -- ERROU O ATAQUE -> MONSTRO CAUSA DANO AO JOGADOR (respeitando Peso Morto em 1, Campeoes Sombrios, Monstros especiais e Escudo!)
             local monsterAtk, immuneBy = FS4.TreasuresExtra.modifyCombatDamageTaken(attackerColor, finalVal, effectiveMonsterAtk(c, finalVal))
-            if finalVal == 1 and FS4.CardEngine and FS4.CardEngine.hasBoardEffect and FS4.CardEngine.hasBoardEffect(attackerColor, "immuneCombatDamageRoll1") then
-                monsterAtk = 0
-            end
             -- Hornfel: o dano de combate no jogador ativo e prevenido antes de qualquer escudo
             local redirected = not isHelper and monsterAtk > 0 and FS4.MonstersExtra.redirectsDamage(c)
             if redirected then monsterAtk = 0 end
@@ -1779,6 +1778,14 @@ do
     -- Suporta ate 6 jogadores morrendo ao mesmo tempo!
     -- O jogador ESCOLHE qual Item nao-eterno destruir e qual Loot descartar!
     -- ------------------------------------------------------------------------
+    -- Eterno: personagem, item inicial ou carta com a marca. Uma copia de item eterno nao e eterna
+    function Combat.isEternal(obj)
+        local g = obj.getGUID()
+        return (type(PERSONAGENS) == "table" and PERSONAGENS[g] ~= nil)
+            or (type(ITENS) == "table" and ITENS[g] ~= nil)
+            or obj.hasTag("Eternal") or obj.hasTag("Character")
+    end
+
     function Combat.getDestroyableItems(playerColor)
         local list = {}
         -- Algiz: todos os itens deste jogador sao eternos ate o fim do turno!
@@ -1795,10 +1802,7 @@ do
                 local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
                 if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
                     local g = obj.getGUID()
-                    local isEternal = (type(PERSONAGENS) == "table" and PERSONAGENS[g] ~= nil)
-                        or (type(ITENS) == "table" and ITENS[g] ~= nil)
-                        or obj.hasTag("Eternal") or obj.hasTag("Character")
-                    if not isEternal and not seen[g] then
+                    if not Combat.isEternal(obj) and not seen[g] then
                         seen[g] = true
                         table.insert(list, {
                             guid = g,

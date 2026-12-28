@@ -48,6 +48,13 @@ do
             bloodlustPicks = {},     -- { key, color }: evento esperando a escolha do jogador
             playersAttackedThisTurn = {}, -- [color] = true
             copiedItems = {},
+            permanentCopies = {},    -- [guid] = item que a Massa de Modelar ou a Heranca virou, enquanto estiver em jogo
+            itemAsks = {},           -- votacao, leilao e entregas que esperam resposta (11f_item_asks.lua)
+            destroyDebts = {},       -- cores que destroem 1 item quando o turno delas acabar (Lemegeton)
+            spiderDice = {},         -- donos da Aranha Mutante: cada um escolhe entre 4 dados na proxima rolagem
+            compost = 0,             -- proximos loots que saem do descarte (Adubo)
+            handHidden = {},         -- [guid] = dono da carta escondida enquanto as maos estao reveladas (Olho do Guppy)
+            handsBefore = nil,       -- Hands.hiding de antes do Olho do Guppy
             looks = {},
             lookQueue = {},
             gainedItems = {},
@@ -178,7 +185,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end

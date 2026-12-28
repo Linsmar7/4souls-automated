@@ -13,6 +13,7 @@ do
     local Group = {}
     local KINDS = FS4.CardEngine.KINDS
     local LEFTOVER_EYE = "3003de" -- Sobra de Olho da Mamae
+    local HAUNT, SPIDER, PHD = "bebd38", "d656ed", "9fdf4b" -- Assombracao Amaldicoada, Aranha Mutante, P.h.d.
 
     local function D() return FS4.State.data end
     local function label(color) return FS4.Config.getPlayerLabel(color) end
@@ -28,11 +29,15 @@ do
     -- Quem saiu da mesa nao pode responder uma janela
     local function isSeated(color) return Player[color] ~= nil and Player[color].seated == true end
 
+    Group.isSeated = isSeated
+
     local function nextKey()
         local d = D()
         d.askSeq = (tonumber(d.askSeq) or 0) + 1
         return d.askSeq
     end
+
+    Group.nextKey = nextKey
 
     -- Jogadores na ordem do turno, comecando por color
     local function turnOrderFrom(color)
@@ -40,6 +45,8 @@ do
         for _, c in ipairs(FS4.Combat.playersAfter(color)) do table.insert(list, c) end
         return list
     end
+
+    Group.turnOrderFrom = turnOrderFrom
 
     local function aliveOthers(color)
         local list = {}
@@ -59,7 +66,8 @@ do
     -- ------------------------------------------------------------------------
     -- JANELAS
     -- ------------------------------------------------------------------------
-    local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true, bloodlustTarget = true }
+    local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true, bloodlustTarget = true,
+        phdAdjust = true, detonatorVote = true, auctionBid = true, divorceGive = true, debtDestroy = true }
 
     -- Tipo e chave da janela, se for uma das daqui
     local function identify(entry)
@@ -75,11 +83,20 @@ do
         for _, item in ipairs(d.stack or {}) do
             if item.dice then
                 table.insert(list, { color = item.chooser, kind = "hauntDie", key = item.diceKey, open = function()
-                    local opts = {}
+                    local opts, seen = {}, {}
                     for _, v in ipairs(item.dice) do
-                        table.insert(opts, { label = "Usar " .. tostring(v), kind = "hauntDie", key = item.diceKey, value = v, mustChoose = true })
+                        if not seen[v] then table.insert(opts, { label = "Usar " .. tostring(v), kind = "hauntDie", key = item.diceKey, value = v, mustChoose = true }) end
+                        seen[v] = true
                     end
-                    FS4.CardEngine.openChoiceModal(item.chooser, "2 dados de " .. FS4.Config.getColorName(item.ownerColor) .. " — Qual vale?", opts)
+                    FS4.CardEngine.openChoiceModal(item.chooser, #item.dice .. " dados de " .. FS4.Config.getColorName(item.ownerColor) .. " — Qual vale?", opts)
+                end })
+            elseif item.adjustKey then
+                table.insert(list, { color = item.ownerColor, kind = "phdAdjust", key = item.adjustKey, open = function()
+                    FS4.CardEngine.openChoiceModal(item.ownerColor, FS4.CardsDB[PHD].nome .. " — Sua rolagem: " .. FS4.Stack.formatRollValue(item), {
+                        { label = "+1", kind = "phdAdjust", key = item.adjustKey, delta = 1 },
+                        { label = "-1", kind = "phdAdjust", key = item.adjustKey, delta = -1 },
+                        { label = "Deixar como esta", kind = "phdAdjust", key = item.adjustKey, delta = 0, onClose = true }
+                    })
                 end })
             end
         end
@@ -112,6 +129,7 @@ do
         end
         local bloodlust = FS4.PlayerFights.getQuestion()
         if bloodlust then table.insert(list, bloodlust) end
+        for _, q in ipairs(FS4.ItemAsks.getQuestions()) do table.insert(list, q) end
         return list
     end
 
@@ -154,34 +172,97 @@ do
         return FS4.Combat.playersAfter(color)[1]
     end
 
-    -- Transforma a rolagem em 2 dados. O valor provisorio e o 1o; bonus ficam em rollMod e somam depois
-    function Group.splitDice(item)
-        item.dice, item.chooser, item.diceKey = nil, nil, nil
-        if item.type ~= "ROLAGEM" then return end
-        local chooser = Group.getDiceChooser(item.ownerColor)
-        if not chooser then return end
-        local first, second = tonumber(item.rollBase) or math.random(1, 6), math.random(1, 6)
-        item.rollBase = first
-        if first == second then return end -- as duas escolhas dariam o mesmo
-        item.dice, item.chooser, item.diceKey = { first, second }, chooser, nextKey()
+    -- ARANHA MUTANTE: a proxima rolagem de qualquer jogador sao 4 dados, e o dono da carta escolhe
+    KINDS.mutantSpider = function(_, color, cardName)
+        table.insert(D().spiderDice, color)
+        say("TRIGGER", cardName .. ": o proximo dado vira 4", label(color) .. " escolhe qual vale, seja de quem for a rolagem.", color)
+        return true
     end
 
+    -- P.H.D.: a rolagem e do dono e nao e de ataque?
+    local function canAdjust(item)
+        if item.rollSource == "COMBATE" or item.rollSource == "MONSTRO" or item.combatSlotId or item.fightRoll == "helper" then return false end
+        local c = FS4.Combat.getCurrent()
+        if item.rollSource == "JOGADOR" and c.active and c.attackerColor == item.ownerColor then return false end -- dado fisico no meio do ataque
+        return FS4.CardEngine.hasBoardGuid(item.ownerColor, PHD)
+    end
+
+    -- Com o dado decidido, o dono do P.h.d. pode somar ou tirar 1, uma vez por rolagem
+    function Group.offerAdjust(item)
+        item.adjustKey = not item.dice and canAdjust(item) and nextKey() or nil
+    end
+
+    -- Esta rolagem de carta precisa esperar na Pilha por uma escolha?
+    function Group.needsRollChoice(roller)
+        return Group.getDiceChooser(roller) ~= nil or D().spiderDice[1] ~= nil or FS4.CardEngine.hasBoardGuid(roller, PHD) == true
+    end
+
+    -- Transforma a rolagem em 2 dados (Assombracao) ou 4 (Aranha, que vale no lugar da outra).
+    -- O valor provisorio e o 1o; bonus ficam em rollMod e somam depois
+    function Group.splitDice(item)
+        local spider = item.dice and item.spider or nil -- rerrolou antes da escolha: continuam 4 dados
+        item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey = nil, nil, nil, nil, nil
+        -- O +1/-1 do P.h.d. era da rolagem antiga
+        if item.phdMod then item.rollMod, item.phdMod = item.rollMod - item.phdMod, nil end
+        if item.type ~= "ROLAGEM" then return end
+        if not spider and D().spiderDice[1] then spider = table.remove(D().spiderDice, 1) end
+        local chooser = spider or Group.getDiceChooser(item.ownerColor)
+        if chooser then
+            local dice, differ = { tonumber(item.rollBase) or math.random(1, 6) }, false
+            for i = 2, spider and 4 or 2 do
+                dice[i] = math.random(1, 6)
+                differ = differ or dice[i] ~= dice[1]
+            end
+            item.rollBase = dice[1]
+            -- Dados iguais: qualquer escolha daria o mesmo
+            if differ then item.dice, item.chooser, item.diceKey, item.spider = dice, chooser, nextKey(), spider end
+        end
+        Group.offerAdjust(item)
+    end
+
+    -- Dado que decide morte ou dano na hora (Colar do Guppy, Ankh Quebrado, Bola de Pelo): esses
+    -- pontos do jogo nao podem esperar uma janela. O que o DONO escolheria entra sozinho, a favor dele
+    function Group.instantRoll(color, isGood)
+        local d, dice = D(), { math.random(1, 6) }
+        if d.spiderDice[1] == color then
+            table.remove(d.spiderDice, 1)
+            for i = 2, 4 do dice[i] = math.random(1, 6) end
+        end
+        for _, v in ipairs(dice) do if isGood(v) then return v end end
+        if FS4.CardEngine.hasBoardGuid(color, PHD) then
+            for _, v in ipairs(dice) do
+                for _, near in ipairs({ v + 1, v - 1 }) do if near >= 1 and near <= 6 and isGood(near) then return near end end
+            end
+        end
+        return dice[1]
+    end
+
+    local function diceSource(item) return FS4.CardsDB[item.spider and SPIDER or HAUNT].nome end
+
     local function settleDice(item, value, why)
+        local source = diceSource(item)
         item.rollBase = value
-        item.details = tostring(item.details or "") .. " [" .. FS4.CardsDB.bebd38.nome .. ": " .. table.concat(item.dice, " e ") .. " -> " .. tostring(value) .. "]"
-        item.dice, item.chooser, item.diceKey = nil, nil, nil
-        say("PILHA", FS4.CardsDB.bebd38.nome .. ": vale o " .. tostring(value) .. " (" .. FS4.Stack.formatRollValue(item) .. ")", why, item.ownerColor)
+        item.details = tostring(item.details or "") .. " [" .. source .. ": " .. table.concat(item.dice, " e ") .. " -> " .. tostring(value) .. "]"
+        item.dice, item.chooser, item.diceKey, item.spider = nil, nil, nil, nil
+        Group.offerAdjust(item)
+        say("PILHA", source .. ": vale o " .. tostring(value) .. " (" .. FS4.Stack.formatRollValue(item) .. ")", why, item.ownerColor)
     end
 
     -- A Pilha pode resolver esta rolagem? Se ainda falta escolher o dado, avisa
     function Group.isRollReady(item, clickerColor)
+        if item.adjustKey then
+            if not isSeated(item.ownerColor) then item.adjustKey = nil Group.sync() return true end
+            FS4.Notifier.warnPlayer(clickerColor, "Esperando o P.h.d.", label(item.ownerColor) .. " pode somar ou tirar 1 desta rolagem.")
+            Group.sync()
+            return false
+        end
         if not item.dice then return true end
         if not isSeated(item.chooser) then
             settleDice(item, item.dice[1], label(item.chooser) .. " nao esta sentado: vale o primeiro dado.")
             Group.sync()
-            return true
+            return Group.isRollReady(item, clickerColor)
         end
-        FS4.Notifier.warnPlayer(clickerColor, "Esperando a escolha do dado", label(item.chooser) .. " escolhe qual dos 2 dados vale (" .. FS4.CardsDB.bebd38.nome .. ").")
+        FS4.Notifier.warnPlayer(clickerColor, "Esperando a escolha do dado", label(item.chooser) .. " escolhe qual dos " .. #item.dice .. " dados vale (" .. diceSource(item) .. ").")
         Group.sync()
         return false
     end
@@ -189,8 +270,23 @@ do
     KINDS.hauntDie = function(effect, color)
         for _, item in ipairs(D().stack) do
             if item.dice and item.diceKey == effect.key then
-                settleDice(item, effect.value, label(color) .. " esta a esquerda de quem rolou e escolheu.")
+                settleDice(item, effect.value, label(color) .. (item.spider and " usou a carta e escolheu." or " esta a esquerda de quem rolou e escolheu."))
                 FS4.Stack.startAutoResolve(item)
+                return true
+            end
+        end
+        return false
+    end
+
+    KINDS.phdAdjust = function(effect, color)
+        for _, item in ipairs(D().stack) do
+            if item.adjustKey and item.adjustKey == effect.key then
+                item.adjustKey = nil
+                if effect.delta ~= 0 then
+                    item.rollMod, item.phdMod = (tonumber(item.rollMod) or 0) + effect.delta, effect.delta
+                    say("PILHA", FS4.CardsDB[PHD].nome .. ": " .. (effect.delta > 0 and "+1" or "-1") .. " -> " .. FS4.Stack.formatRollValue(item), label(color) .. " mudou a propria rolagem.", color)
+                end
+                Group.sync()
                 return true
             end
         end
@@ -458,6 +554,8 @@ do
     -- Motivo para a vez nao poder passar ainda, ou nil
     function Group.getPassBlock(color)
         if Group.isVoting(color) then return "A votacao de " .. D().scourgeVotes[1].name .. " ainda nao acabou: falta o voto de " .. label(D().scourgeVotes[1].waiting[1]) .. "." end
+        local ask = FS4.ItemAsks.getPassBlock()
+        if ask then return ask end
         local pick = FS4.PlayerFights.getPassBlock(color)
         if pick then return pick end
         local r = D().attackRedirect
@@ -468,6 +566,7 @@ do
     function Group.onTurnEnding()
         D().scourgeVotes, D().attackRedirect, D().rivals = {}, nil, {}
         FS4.PlayerFights.onTurnEnding()
+        FS4.ItemAsks.onTurnEnding()
         Group.sync()
     end
 

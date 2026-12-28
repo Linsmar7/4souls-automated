@@ -6641,7 +6641,7 @@
       {
         "amount": 1,
         "desc": "Fim do turno: descarte 1 loot (ou 2 dano)",
-        "kind": "forceDiscardLoot",
+        "kind": "keeperSack",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -7781,6 +7781,14 @@
         "amount": 1,
         "desc": "+1 tesouro (destrua 1 item no fim do turno)",
         "kind": "gainTreasure",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onActivate"
+      },
+      {
+        "amount": 1,
+        "desc": "Destrua 1 item seu quando o seu turno acabar",
+        "kind": "lemegetonDebt",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"

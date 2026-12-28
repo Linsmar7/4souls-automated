@@ -61,6 +61,7 @@ do
 
     -- Carta com habilidade ↷ (Personagem, item ativo ou efeito onActivate)?
     local function isActivatable(guid)
+        guid = FS4.CardEngine.ruleGuid(guid)
         local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
         local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
         return (type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil)
@@ -73,6 +74,7 @@ do
 
     local function isItem(guid)
         if type(PERSONAGENS) == "table" and PERSONAGENS[guid] then return false end
+        guid = FS4.CardEngine.ruleGuid(guid)
         local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
         return db == nil or (db.tipo ~= "PERSONAGEM" and db.tipo ~= "SALA" and db.tipo ~= "MALDICAO")
     end
@@ -98,6 +100,27 @@ do
         CardButtons.handleActivateClick(obj, playerColor, true)
     end
 
+    -- Menu de clique direito da carta. mode = o que ele faz (uma copia pode trocar de habilidade).
+    -- Compara o objeto, nao so o GUID: ao sair de um baralho/bolsa a carta e recriada sem o menu
+    local function setMenu(card, mode, label, action)
+        local guid = card.getGUID()
+        local now = activateAttached[guid]
+        if now and now.card == card and now.mode == mode then return end
+        activateAttached[guid] = { card = card, mode = mode }
+        pcall(function()
+            card.clearContextMenu()
+            card.addContextMenuItem(label, action)
+        end)
+    end
+
+    -- A copia virou item passivo (ou a carta deixou de ser copia): "Ativar efeito" sai do menu
+    local function dropActivateMenu(card)
+        local now = activateAttached[card.getGUID()]
+        if not now or now.card ~= card or now.mode ~= "activate" then return end
+        activateAttached[card.getGUID()] = nil
+        pcall(function() card.clearContextMenu() end)
+    end
+
     -- Atualiza os botoes 3D de UMA carta especifica na mesa ou na Sala ativa
     function CardButtons.refreshCard(obj, ownerColor)
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
@@ -105,8 +128,9 @@ do
         if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
             return
         end
-        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
-        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
+        local rule = FS4.CardEngine.ruleGuid(guid) -- a de outro item, se esta carta e uma copia
+        local db = FS4.CardsDB and FS4.CardsDB[rule] or nil
+        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[rule] or nil
 
         if not ownerColor then
             ownerColor = CardButtons.findCardOwner(obj)
@@ -122,7 +146,9 @@ do
         if isRoom and FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. db.nome) end
 
         -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
-        if guid == "1d3fb3" and not isRoom then CardButtons.attachPeekTreasureMenu(obj) end
+        if rule == "1d3fb3" and not isRoom then CardButtons.attachPeekTreasureMenu(obj) end
+        if not isRoom then FS4.CardEngine.refreshCopyNote(obj) end
+        if not isActive then dropActivateMenu(obj) end
         if not isActive and not paidList and not hasCounters then
             pcall(function() obj.clearButtons() end)
             return
@@ -209,48 +235,30 @@ do
 
     -- Efeito automatico de Personagens/Itens ativos pelo clique direito, sem cobrir a carta
     function CardButtons.attachActivateContextMenu(card)
-        local guid = card.getGUID()
-        -- Compara o objeto, nao so o GUID: ao sair de um baralho/bolsa a carta e recriada sem o menu
-        if activateAttached[guid] == card then return end
-        activateAttached[guid] = card
-        pcall(function()
-            card.clearContextMenu()
-            card.addContextMenuItem("▶ Ativar efeito", function(playerColor)
-                CardButtons.handleActivateClick(card, playerColor)
-            end)
+        setMenu(card, "activate", "▶ Ativar efeito", function(playerColor)
+            CardButtons.handleActivateClick(card, playerColor)
         end)
     end
 
     -- Itens e Salas que podem ser atacados (Saco de Pancadas, Gus): ataque pelo clique direito
     function CardButtons.attachAttackContextMenu(card, label)
         local guid = card.getGUID()
-        if activateAttached[guid] == card then return end
-        activateAttached[guid] = card
-        pcall(function()
-            card.clearContextMenu()
-            card.addContextMenuItem(label, function(playerColor)
-                if FS4.TurnEngine.canAct(playerColor, FS4.State.data.activeColor) then
-                    FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
-                end
-            end)
+        setMenu(card, "attack", label, function(playerColor)
+            if FS4.TurnEngine.canAct(playerColor, FS4.State.data.activeColor) then
+                FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
+            end
         end)
     end
 
     -- Ha Opcoes: no seu turno, o dono pode olhar o topo dos Tesouros quando quiser
     function CardButtons.attachPeekTreasureMenu(card)
-        local guid = card.getGUID()
-        if activateAttached[guid] == card then return end
-        activateAttached[guid] = card
-        pcall(function()
-            card.clearContextMenu()
-            card.addContextMenuItem("▶ Olhar topo de Tesouros", function(playerColor)
-                local owner = CardButtons.findCardOwner(card)
-                if owner ~= playerColor or FS4.State.data.activeColor ~= owner then
-                    FS4.Notifier.warnPlayer(playerColor, "Ainda nao", "So o dono da carta, durante o proprio turno.")
-                    return
-                end
-                FS4.CardEngine.executeEffect({ kind = "lookDeck", deckKey = "TREASURE", amount = 1, look = "view" }, owner, "Ha Opcoes")
-            end)
+        setMenu(card, "peek", "▶ Olhar topo de Tesouros", function(playerColor)
+            local owner = CardButtons.findCardOwner(card)
+            if owner ~= playerColor or FS4.State.data.activeColor ~= owner then
+                FS4.Notifier.warnPlayer(playerColor, "Ainda nao", "So o dono da carta, durante o proprio turno.")
+                return
+            end
+            FS4.CardEngine.executeEffect({ kind = "lookDeck", deckKey = "TREASURE", amount = 1, look = "view" }, owner, "Ha Opcoes")
         end)
     end
 
@@ -336,7 +344,7 @@ do
 
     -- alreadyRotated: o proprio jogador ja girou a carta (nao gira de novo nem recusa por estar virada)
     function CardButtons.handleActivateClick(obj, clickerColor, alreadyRotated)
-        if not FS4.TableAPI.isValid(obj) then return end
+        if not FS4.TableAPI.isValid(obj) or not isActivatable(obj.getGUID()) then return end
         local last = lastActivation[obj.getGUID()]
         if last and (Time.time or 0) - last < 1 then return end
         local ownerColor = CardButtons.findCardOwner(obj)
@@ -404,9 +412,26 @@ do
             effect = {
                 kind = "resolveCardActivation",
                 cardGuid = guid,
+                ruleGuid = FS4.CardEngine.ruleGuid(guid),
                 targetColor = ownerColor
             }
         })
+    end
+
+    -- A habilidade ja paga desta carta ainda esta na Pilha ou com a janela aberta?
+    local function isPaidPending(guid)
+        local d = FS4.State.data
+        for _, item in ipairs(d.stack) do
+            if item.effect and item.effect.kind == "resolvePaidAbility" and item.effect.cardGuid == guid then return true end
+        end
+        for _, color in ipairs(FS4.Config.COLORS) do
+            local windows = { d.pendingChoices[color] }
+            for _, w in ipairs(d.pendingChoiceQueue[color] or {}) do table.insert(windows, w) end
+            for _, w in ipairs(windows) do
+                if w.choices[1] and w.choices[1].kind == "transferCardGuidToPlayer" and w.choices[1].targetGuid == guid then return true end
+            end
+        end
+        return false
     end
 
     function CardButtons.handlePayClick(obj, clickerColor, payIndex)
@@ -415,7 +440,7 @@ do
         if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
             return
         end
-        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
+        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[FS4.CardEngine.ruleGuid(guid)] or nil
         if not cdef or not cdef.paid or not cdef.paid[payIndex] then return end
 
         local pDef = cdef.paid[payIndex]
@@ -426,6 +451,10 @@ do
         if not FS4.Config.isValidPlayerColor(ownerColor) then return end
 
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta")
+        if pDef.oneAtATime and isPaidPending(guid) then
+            FS4.Notifier.warnPlayer(clickerColor, "Ja foi pago", "Resolva primeiro o que voce ja pagou em " .. cardName .. ".")
+            return
+        end
         local costType = pDef.costType
         local cost = tonumber(pDef.cost) or 1
 
@@ -475,6 +504,7 @@ do
             effect = {
                 kind = "resolvePaidAbility",
                 cardGuid = guid,
+                ruleGuid = FS4.CardEngine.ruleGuid(guid),
                 payIndex = payIndex,
                 targetColor = ownerColor
             }

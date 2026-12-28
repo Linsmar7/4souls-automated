@@ -119,6 +119,7 @@ local function recomecar()
     S.roomsEnabled, S.phase, S.monsterDiedThisTurn, S.pendingRoomChoice = false, "ACAO", false, nil
     -- Pilha e janelas que sobraram do cenario anterior
     S.stack, S.pendingChoices, S.pendingTargets, S.pendingChoiceQueue, S.pendingTargetQueue = {}, {}, {}, {}, {}
+    S.itemAsks, S.destroyDebts, S.spiderDice, S.compost = {}, {}, {}, 0
     FS4.State.resetTurnCounters()
     esperar(1.5)
 end
@@ -559,6 +560,76 @@ local CENARIOS = {
         S.winnerColor = nil
         eq(venceu, "Blue", "vencedor")
         esperar(5) tirar("75f5ab")
+    end },
+    -- Etapa 7: o que depende da fisica, das maos e dos baralhos do jogo de verdade
+    { "Sacola do Keeper: 14c ao ganhar, e pagar 4c leva a carta ao Vermelho", function()
+        local m = FS4.TableAPI.getCoins("Blue")
+        local o = darItem("Blue", 4, "6a71c9")
+        eq(FS4.TableAPI.getCoins("Blue"), m + 14, "moedas")
+        FS4.CardButtons.handlePayClick(o, "Blue", 1) esperar(1)
+        FS4.Stack.resolveTop("Blue") esperar(1) escolher(1) esperar(3)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("6a71c9")), "Red", "dono")
+        eq(FS4.TableAPI.getCoins("Blue"), m + 10, "pagou 4")
+        tirar("6a71c9")
+    end },
+    { "Massa de Modelar: vira Enxofre, a nota aparece na carta e some ao sair de jogo", function()
+        darItem("Red", 4, "c8a151")
+        local o = darItem("Blue", 4, "79d4c2")
+        FS4.CardEngine.executeEffect({ kind = "becomeCopy", targetGuid = "c8a151", cardGuid = "79d4c2", permanent = true }, "Blue", "Massa de Modelar") esperar(3)
+        eq(o.getDescription():find("Copia de Enxofre", 1, true) ~= nil, true, "nota na descricao")
+        eq(mostra("Blue", "Ataque"), "2", "espadinha")
+        tirar("79d4c2") esperar(4)
+        eq(getObjectFromGUID("79d4c2").getDescription():find("Copia de", 1, true), nil, "nota depois de sair")
+        tirar("c8a151")
+    end },
+    { "Adubo: o proximo loot sai do topo do descarte", function()
+        FS4.TableAPI.drawLootToPlayer("Blue", 2) esperar(3)
+        local a, b = mao("Blue")[1], mao("Blue")[2]
+        FS4.TableAPI.discardCard(a, "LOOT", true) esperar(2)
+        FS4.TableAPI.discardCard(b, "LOOT", true) esperar(3)
+        local pilha = FS4.TableAPI.getDiscardObject("LOOT").getObjects()
+        local topo, n = pilha[#pilha].guid, #mao("Blue")
+        S.compost = 1
+        FS4.TableAPI.drawLootToPlayer("Blue", 1) esperar(3)
+        eq(#mao("Blue"), n + 1, "cartas na mao")
+        local veio = false
+        for _, c in ipairs(mao("Blue")) do if c.getGUID() == topo then veio = true end end
+        eq(veio, true, "a carta do topo do descarte veio")
+        eq(S.compost, 0, "so uma vez")
+    end },
+    { "Martelo de Leilao: o Vermelho cobre, paga e leva o item; a Loja repoe", function()
+        FS4.TableAPI.changeCoins("Red", 5, true, true) esperar(1)
+        local item = FS4.Shop.getCardInSlot(1).getGUID()
+        local azul, vermelho = FS4.TableAPI.getCoins("Blue"), FS4.TableAPI.getCoins("Red")
+        FS4.CardEngine.executeEffect({ kind = "auction", cardGuid = "d36db6" }, "Blue", "Martelo de Leilao") esperar(1)
+        escolher(1) esperar(1)
+        eq(S.pendingChoices.Red.choices[3].label, "Oferecer 2¢", "opcao")
+        FS4.CardEngine.pickChoice("Red", 3) esperar(5)
+        eq(FS4.CardButtons.findCardOwner(getObjectFromGUID(item)), "Red", "dono")
+        eq(FS4.TableAPI.getCoins("Red"), vermelho - 2, "Vermelho pagou")
+        eq(FS4.TableAPI.getCoins("Blue"), azul + 2, "Azul recebeu")
+        eq(FS4.TableAPI.isValid(FS4.Shop.getCardInSlot(1)), true, "Loja reposta")
+        tirar(item)
+    end },
+    { "Aranha Mutante: o proximo dado vira 4 e o dono escolhe", function()
+        FS4.CardEngine.executeEffect({ kind = "mutantSpider" }, "Blue", "Aranha Mutante")
+        local sorteio, i, v = math.random, 0, { 6, 3, 2 }
+        math.random = function(a, b) if b == 6 then i = i + 1 return v[i] or 1 end return sorteio(a, b) end
+        FS4_onDiceRolled({ color = "Red", value = 1 })
+        math.random = sorteio esperar(1)
+        eq(#S.pendingChoices.Blue.choices, 4, "opcoes")
+        escolher(2)
+        eq(FS4.Stack.peek().rollBase, 6, "valor")
+    end },
+    { "Olho do Guppy: abre as maos e volta ao normal quando sai", function()
+        local antes = Hands and Hands.hiding
+        FS4.TableAPI.drawLootToPlayer("Blue", 1) esperar(2)
+        darItem("Blue", 4, "975ef5") esperar(2)
+        -- Quem ve o que so da para conferir com outra pessoa conectada
+        if Hands then eq(Hands.hiding, 3, "maos abertas") end
+        tirar("975ef5") esperar(3)
+        if Hands then eq(Hands.hiding, antes, "maos depois") end
+        eq(next(S.handHidden), nil, "cartas ainda escondidas")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
