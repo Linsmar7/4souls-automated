@@ -185,6 +185,7 @@ do
             cardName = entry.cardName,
             effect = entry.effect,
             monsterRoll = entry.monsterRoll,
+            fightRoll = entry.fightRoll, -- "join" = rola para entrar na luta; "helper" = ataque de quem entrou
             deductedLootPlay = entry.deductedLootPlay == true
         }
 
@@ -413,11 +414,12 @@ do
     end
 
     -- Fim da luta: some o dano de combate que ainda esperava uma rolagem (O Duque das Moscas)
+    -- e as rolagens de quem atacava junto (Gus)
     function Stack.dropPendingCombatDamage()
         local items, dropped = Stack.getItems(), 0
         for i = #items, 1, -1 do
             local mr = items[i].monsterRoll
-            if mr and mr.hit and mr.hit.combat then
+            if items[i].fightRoll or (mr and mr.hit and mr.hit.combat) then
                 table.remove(items, i)
                 dropped = dropped + 1
             end

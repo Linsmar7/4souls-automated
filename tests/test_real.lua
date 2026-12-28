@@ -220,7 +220,7 @@ if ARGS[1] ~= "mutacao" then return end
 local MUTACOES = {
     { "Bonus de vida nao volta no fim do turno", 'FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)', "" },
     { "Sem nova tentativa quando o coracao esta girando", "if TExtra.getLifeBonus(color) == bonus and (life == 0 or life == 2) then", "if false then" },
-    { "Menu de atacar nao e criado", "then CardButtons.attachAttackContextMenu(obj) end", "then end" },
+    { "Menu de atacar nao e criado", "then CardButtons.attachAttackContextMenu(obj, \"▶ Atacar este item\") end", "then end" },
     { "Marcador Nv em cima do texto", "{ 0, 0.28, -1.73 }", "{ 0, 0.28, -1.18 }" },
     { "Espadinha nao acompanha a mao", "if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end", "" },
     { "Tela nao atualiza a espadinha", "then FS4.Combat.refreshAttackCounters() end", "then end" },

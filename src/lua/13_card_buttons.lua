@@ -25,6 +25,8 @@ do
         return diff >= 55
     end
 
+    CardButtons.isCardTapped = isCardTapped
+
     -- Encontra o dono de uma carta nos slots 1..14 da mesa (ou nil se for Sala)
     function CardButtons.findCardOwner(obj)
         if not FS4.TableAPI.isValid(obj) then return nil, nil end
@@ -116,7 +118,8 @@ do
         local paidList = (cdef and type(cdef.paid) == "table") and cdef.paid or nil
         local hasCounters = (cdef and cdef.hasCounters == true)
 
-        if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj) end
+        if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
+        if isRoom and FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. db.nome) end
 
         -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
         if guid == "1d3fb3" and not isRoom then CardButtons.attachPeekTreasureMenu(obj) end
@@ -218,14 +221,14 @@ do
         end)
     end
 
-    -- Itens que podem ser atacados (Saco de Pancadas): ataque pelo clique direito
-    function CardButtons.attachAttackContextMenu(card)
+    -- Itens e Salas que podem ser atacados (Saco de Pancadas, Gus): ataque pelo clique direito
+    function CardButtons.attachAttackContextMenu(card, label)
         local guid = card.getGUID()
         if activateAttached[guid] == card then return end
         activateAttached[guid] = card
         pcall(function()
             card.clearContextMenu()
-            card.addContextMenuItem("▶ Atacar este item", function(playerColor)
+            card.addContextMenuItem(label, function(playerColor)
                 if FS4.TurnEngine.canAct(playerColor, FS4.State.data.activeColor) then
                     FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
                 end

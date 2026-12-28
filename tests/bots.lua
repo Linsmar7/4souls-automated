@@ -7,6 +7,8 @@
 local PRIMEIRA, ULTIMA = tonumber(ARGS[1]) or 1, tonumber(ARGS[2]) or tonumber(ARGS[1]) or 5
 local TURNOS, NJOG = tonumber(ARGS[3]) or 12, tonumber(ARGS[4]) or 2
 local DETALHE = ARGS[5] == "detalhe"
+-- "salas": cada partida usa uma Sala da etapa 4 o tempo todo, e as cinco Maldicoes comecam na mesa
+local SALAS = ARGS[5] == "salas" and { "1d3d23", "37ced0", "45657e", "8064c8", "9231a8", "ca240a", "6b1bc9", "6f4e00" }
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -151,7 +153,7 @@ local function partida(semente)
             -- O numero da carta leva ate 2,5 s para atualizar depois que um item entra na mesa
             if topo.rollSource == "COMBATE" then M.passar(3) end
             if FS4.Stack.peek() ~= topo then return end
-            M.espadinha = topo.rollSource == "COMBATE" and M.mostra(FS4.Combat.getCurrent().attackerColor or c, "Ataque") or nil
+            M.espadinha = topo.rollSource == "COMBATE" and M.mostra(topo.fightRoll and topo.ownerColor or FS4.Combat.getCurrent().attackerColor or c, "Ataque") or nil
             G.FS4_UI_StackResolveTop(pessoa(c))
             M.espadinha = nil
             return
@@ -191,7 +193,9 @@ local function partida(semente)
         elseif dado == 6 then
             if FS4.TableAPI.getCoins(c) >= 5 then anota("compra na loja") if r(1, 3) == 1 then FS4.Shop.buyTopDeck(c) else FS4.Shop.buySlot(r(1, 2), c) end end
         elseif FS4.TableAPI.getLife(c) > 0 then
-            if r(1, 5) == 1 then anota("ataca o topo") FS4.Combat.attackTopDeck(c) M.passar(1.5)
+            local sala = FS4.Rooms.getActiveRoomGuid()
+            if FS4.Rooms.isAttackable(sala) and r(1, 2) == 1 then anota("ataca a Sala") FS4.Combat.startItemAttack(sala, c)
+            elseif r(1, 5) == 1 then anota("ataca o topo") FS4.Combat.attackTopDeck(c) M.passar(1.5)
             else local s = r(1, 2) anota("ataca o slot " .. s) FS4.Combat.startAttack(s, c) end
         end
     end
@@ -209,6 +213,18 @@ local function partida(semente)
         if D().turnNumber > 0 then break end
     end
     M.passar(5)
+    if SALAS then
+        local p = FS4.Config.DECKS.ROOM.slotPos
+        D().roomsEnabled = true
+        M.trazer(SALAS[(semente - 1) % #SALAS + 1], { p.x, 2.6, p.z }, 180)
+        -- Combinam as Maldicoes com as Salas de um jeito diferente a cada oito sementes
+        for i, g in ipairs({ "811653", "1eb7e5", "00df77", "6fd940", "b00de2" }) do
+            local dono = jog[(i + math.floor((semente - 1) / 8)) % #jog + 1]
+            local q = G.PONTOS[dono][({ 15, 16, 14, 13, 12 })[i]]
+            M.trazer(g, { q[1], 1.9, q[3] }, FS4.Config.COLOR_INFO[dono].rotY)
+        end
+        M.passar(3)
+    end
     if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
     for _, c in ipairs(jog) do if #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
     conferir()

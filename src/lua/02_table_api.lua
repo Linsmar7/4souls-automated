@@ -254,6 +254,15 @@ do
             Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 1 + count * 0.25)
         end
 
+        -- Olho a Laser!: uma vez por "ganhar loot", nao por carta. A mao inicial nao conta
+        local whenDone = callback
+        callback = function(n)
+            if n > 0 and (tonumber(FS4.State.data.turnNumber) or 0) > 0 and FS4.Rooms and FS4.Rooms.onLootGained then
+                FS4.Notifier.guard("Sala (ganhar loot)", FS4.Rooms.onLootGained, playerColor)
+            end
+            if whenDone then whenDone(n) end
+        end
+
         local drawn = 0
         local function drawNext()
             if drawn >= count then
@@ -336,6 +345,8 @@ do
         if not TableAPI.isValid(card) then return false end
         local cfg = FS4.Config.DECKS[deckKey]
         if not cfg or not cfg.discardPos then return false end
+        -- Maldicao dos Sem Almas: em vez de ir para o descarte, vai para outro jogador
+        if deckKey == "MONSTER" and FS4.CustomCards and FS4.CustomCards.passesOnDiscard(card) then return true end
 
         local existing = TableAPI.getDiscardObject(deckKey)
         local y = cfg.discardPos.y + 0.8
@@ -464,10 +475,17 @@ do
         return tonumber(counter.getVar("val")) or 0
     end
 
-    -- isRefund: devolve moeda perdida (nao conta como ganho)
-    function TableAPI.changeCoins(playerColor, delta, skipPokerChip, isRefund)
+    -- isRefund: devolve moeda perdida ou recebe um pagamento (nao conta como ganho)
+    -- noShare: roubo, troca ou parte que a Igualdade ja repartiu (a Igualdade nao age de novo)
+    function TableAPI.changeCoins(playerColor, delta, skipPokerChip, isRefund, noShare)
         delta = math.floor(tonumber(delta) or 0)
         if delta == 0 then return true end
+
+        -- Igualdade troca o ganho antes de tudo: cada jogador ganha a quantia, com as cartas dele
+        if delta > 0 and not isRefund and not noShare and (tonumber(FS4.State.data.turnNumber) or 0) > 0
+           and FS4.Rooms and FS4.Rooms.shareCoins and FS4.Rooms.shareCoins(playerColor, delta, skipPokerChip) then
+            return true
+        end
 
         -- Ficha de Poker: na 1a vez que ganhar moedas em cada turno, rola d6 (1-3: 1c, 4-6: dobro)
         if delta > 0 and not skipPokerChip and FS4.State and FS4.State.data and FS4.State.data.started

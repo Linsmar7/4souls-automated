@@ -45,6 +45,9 @@ do
             damageTakenThisTurn = {},
             tempLifeByColor = {},
             lifeBonusByColor = {},   -- [color] = vida maxima extra ja somada (Almoco, Jantar, Saco de Pancadas...)
+            monsterLifeBonus = 0,    -- vida extra que os monstros em jogo ja tem (Campeoes Vermelhos)
+            peekedAttack = nil,      -- cor que ja olhou o baralho e ainda vai escolher o alvo (Bencao do Olho Interior)
+            deckAttackedThisTurn = false,
             itemDamage = {},         -- [guid] = dano em itens atacaveis, ate o fim do turno
             bittenLeafUsed = {},
             headlessRevived = false,
@@ -255,6 +258,8 @@ do
         State.data.damageTakenThisTurn = {}
         State.data.tempLifeByColor = {}
         State.data.itemDamage = {}
+        State.data.peekedAttack = nil
+        State.data.deckAttackedThisTurn = false
         State.data.bittenLeafUsed = {}
         State.data.headlessBuff = false
         State.data.rewardMultiplierThisTurn = 1

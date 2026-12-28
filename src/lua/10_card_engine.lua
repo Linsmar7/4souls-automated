@@ -513,7 +513,7 @@ do
 
     function CardEngine.resolvePokerChipRoll(playerColor, finalVal, origAmount)
         local gain = (finalVal <= 3) and 1 or (origAmount * 2)
-        FS4.TableAPI.changeCoins(playerColor, gain, true)
+        FS4.TableAPI.changeCoins(playerColor, gain, true, false, true)
         FS4.Notifier.notify({
             category = "TRIGGER",
             title = "Ficha de Poker (" .. tostring(finalVal) .. "): +" .. tostring(gain) .. "c",
@@ -855,7 +855,7 @@ do
             local stolen = math.min(avail, math.max(0, amount))
             if stolen > 0 then
                 FS4.TableAPI.changeCoins(victim, -stolen)
-                FS4.TableAPI.changeCoins(caster, stolen)
+                FS4.TableAPI.changeCoins(caster, stolen, false, false, true)
             end
             FS4.Notifier.notify({
                 category = "LOOT",
@@ -2061,7 +2061,7 @@ do
             local halfC = math.floor(FS4.TableAPI.getCoins(tgt) / 2)
             if halfC > 0 then
                 FS4.TableAPI.changeCoins(tgt, -halfC)
-                FS4.TableAPI.changeCoins(ownerColor, halfC)
+                FS4.TableAPI.changeCoins(ownerColor, halfC, false, false, true)
             end
             local hand = FS4.Combat and FS4.Combat.getHandLootCards(tgt) or {}
             local halfL = math.floor(#hand / 2)

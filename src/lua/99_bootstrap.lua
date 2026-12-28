@@ -54,7 +54,10 @@ do
 
         Wait.time(function() FS4.Notifier.guard("Procura no baralho", FS4.MonstersExtra.resumeSearch) end, 3)
 
-        Wait.time(function() FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard) end, 1, -1)
+        Wait.time(function()
+            FS4.Notifier.guard("Cartas da mesa", FS4.TreasuresExtra.watchBoard)
+            FS4.Notifier.guard("Sala em jogo", FS4.Rooms.watchRoom)
+        end, 1, -1)
 
         Wait.frames(function()
             FS4.HUD.refreshAll()
@@ -76,6 +79,14 @@ do
         if type(_orig_encerrarTurnoIsaac) == "function" then res = _orig_encerrarTurnoIsaac(...) end
         FS4.Notifier.guard("Bonus de vida", FS4.TreasuresExtra.restoreLifeBonus)
         return res
+    end
+
+    -- O script base tambem desvirava todas as cartas no inicio do turno, por fora da etapa de recarga, e
+    -- passava por cima de quem limita a recarga (Maldicao da Fadiga, Peso Pesado, Mamae Assombrada)
+    local _orig_iniciarTurnoIsaac = iniciarTurnoIsaac
+    function iniciarTurnoIsaac(cor)
+        if FS4.State.data.started then return true end
+        return _orig_iniciarTurnoIsaac(cor)
     end
 
     function onPlayerTurn(player, previous_player)
@@ -320,12 +331,44 @@ do
         return ok
     end
 
+    -- O contador so grava a vida 0 depois que esta funcao termina. Um dano causado pela propria morte
+    -- (Olho a Laser! com Artes Sombrias) matava de novo o jogador, sem parar
+    local _processarMorteUmaVez, morrendo = processarMorteIsaac, {}
+    function processarMorteIsaac(params)
+        local cor = type(params) == "table" and params.cor or nil
+        if not cor then return _processarMorteUmaVez(params) end
+        if morrendo[cor] then return false end
+        morrendo[cor] = true
+        local certo, res = pcall(_processarMorteUmaVez, params)
+        morrendo[cor] = nil
+        if not certo then error(res, 0) end
+        return res
+    end
+
     -- Monstro Encantado: a alma nao vai para o jogador ativo; a carta espera a escolha no descarte
     function planejarDerrotaMonstro(params)
         if type(params) == "table" and FS4.MonstersExtra.givesSoulAway(params.guid, params.cor) then
             return { tipo = "descarte", guid = params.guid, cor = params.cor }
         end
+        -- Quem nao pode ganhar almas (Maldicao dos Sem Almas, Vespera): o monstro vai para o descarte
+        local dados = type(params) == "table" and FS4.Config.isValidPlayerColor(params.cor) and consultarMonstro(params) or nil
+        if dados and (tonumber(dados.almas) or 0) > 0 and dados.face ~= "cavaleiros" and FS4.BonusSouls.isSoulBlocked(params.cor) then
+            return { tipo = "descarte", guid = params.guid, cor = params.cor }
+        end
         return _orig_planejarDerrotaMonstro(params)
+    end
+
+    -- Os contadores perguntam a vida do monstro aqui: Campeoes Vermelhos vale para os que chegam depois,
+    -- para a cura e para o maximo
+    local _orig_consultarMonstro = consultarMonstro
+    function consultarMonstro(params)
+        local dados = _orig_consultarMonstro(params)
+        local bonus = tonumber(FS4.State.data.monsterLifeBonus) or 0
+        if bonus == 0 or type(dados) ~= "table" or (tonumber(dados.vida) or 0) <= 0 then return dados end
+        local copia = {}
+        for k, v in pairs(dados) do copia[k] = v end
+        copia.vida = dados.vida + bonus
+        return copia
     end
 
     function concluirDerrotaMonstro(params)
@@ -492,7 +535,7 @@ do
         elseif lower:sub(1, 7) == "!moedas" then
             local delta = tonumber(lower:match("^!moedas%s+([+-]?%d+)"))
             if delta and FS4.Config.isValidPlayerColor(color) then
-                FS4.TableAPI.changeCoins(color, delta)
+                FS4.TableAPI.changeCoins(color, delta, false, false, true) -- correcao manual: a Igualdade nao reparte
                 local sinal = delta >= 0 and ("+" .. tostring(delta)) or tostring(delta)
                 FS4.Notifier.notify({
                     category = "SISTEMA",

@@ -61,6 +61,8 @@ do
         return total, guppy
     end
 
+    BonusSouls.countPlayerItems = countPlayerItems
+
     local function findFreeSoulSlot(color)
         if type(PONTOS) ~= "table" or not PONTOS[color] then return nil end
         local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 180
@@ -99,10 +101,8 @@ do
 
     local lastAward = {} -- [guid] = Time.time: a carta ainda esta voando ate o jogador
 
-    function BonusSouls.awardCard(card, winnerColor, reason)
-        if not FS4.TableAPI.isValid(card) or not FS4.Config.isValidPlayerColor(winnerColor) then return false end
-        local last = lastAward[card.getGUID()]
-        if last and (Time.time or 0) - last < 3 then return false end
+    -- Algo impede este jogador de ganhar almas? Avisa a mesa e devolve true
+    function BonusSouls.isSoulBlocked(winnerColor)
         -- Respeita Sala Vespera de Todas as Bencaos (081a9a) e Maldicao dos Sem Almas (6fd940)
         if FS4.Rooms and FS4.Rooms.getActiveRule then
             local rRule, rName = FS4.Rooms.getActiveRule()
@@ -112,7 +112,7 @@ do
                     title = "Alma bloqueada pela Sala: " .. tostring(rName),
                     reason = "Motivo: Vespera de Todas as Bencaos impede jogadores de ganharem almas."
                 })
-                return false
+                return true
             end
         end
         if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(winnerColor, "6fd940") then
@@ -122,8 +122,16 @@ do
                 reason = "Motivo: " .. FS4.Config.getPlayerLabel(winnerColor) .. " esta sob Maldicao dos Sem Almas e nao pode ganhar almas.",
                 color = winnerColor
             })
-            return false
+            return true
         end
+        return false
+    end
+
+    function BonusSouls.awardCard(card, winnerColor, reason)
+        if not FS4.TableAPI.isValid(card) or not FS4.Config.isValidPlayerColor(winnerColor) then return false end
+        local last = lastAward[card.getGUID()]
+        if last and (Time.time or 0) - last < 3 then return false end
+        if BonusSouls.isSoulBlocked(winnerColor) then return false end
 
         local destPos, destRot = findFreeSoulSlot(winnerColor)
         if not destPos then return false end

@@ -7174,6 +7174,9 @@
     "maldicaoAoMorrer": "manter",
     "nome": "Gus",
     "notasImplementadas": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro e quem matou também ganha 1 alma (a própria carta)",
+    "recompensas": {
+      "tesouros": 1
+    },
     "revisada": true,
     "rolagem": 3,
     "tags": [
@@ -7206,7 +7209,7 @@
     "descricao": "Você não pode ganhar almas. Se isso for descartado, dê a outro jogador.",
     "enviadaTTS": true,
     "exp": "REQUIEM",
-    "maldicaoAoMorrer": "manter",
+    "maldicaoAoMorrer": "passar",
     "nome": "Maldição dos Sem Almas",
     "notasImplementadas": "Você não pode ganhar almas. Se isso for descartado, dê a outro jogador.",
     "revisada": true,

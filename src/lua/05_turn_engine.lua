@@ -233,8 +233,17 @@ do
         local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
         local noCharRecharge = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "2da260")
         local maxOneItem = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "811653")
-        local rechargedItems = 0
         local count = 0
+
+        -- Peso Pesado e Maldicao da Fadiga: com 2 ou mais itens virados, o jogador escolhe qual recarrega
+        local skip = {}
+        if maxOneItem or FS4.Rooms.limitsRecharge(playerColor) then
+            local tapped = FS4.Rooms.tappedItems(playerColor)
+            if #tapped > 1 then
+                for _, it in ipairs(tapped) do skip[it.guid] = true end
+                FS4.Rooms.askRecharge(playerColor, tapped, maxOneItem and "Maldicao da Fadiga" or FS4.Rooms.getActiveRoomName())
+            end
+        end
 
         for idx = 1, 14 do
             local pt = PONTOS[playerColor][idx]
@@ -244,12 +253,11 @@ do
                     local isChar = (idx == 1)
                     if isChar and noCharRecharge then
                         -- Mamae Assombrada: personagem nao recarrega
-                    elseif (not isChar) and maxOneItem and rechargedItems >= 1 then
-                        -- Maldicao da Fadiga: maximo 1 item recarregado
+                    elseif skip[obj.getGUID()] then
+                        -- Espera a escolha do jogador
                     else
                         obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
                         count = count + 1
-                        if not isChar then rechargedItems = rechargedItems + 1 end
                     end
                 end
             end
@@ -262,6 +270,11 @@ do
         if not FS4.Config.isValidPlayerColor(color) then return false, nil end
         -- Se o jogador morreu neste turno (vida <= 0), morte encerra o turno normalmente
         if FS4.TableAPI.getLife(color) <= 0 then return false, nil end
+        -- "Se puder": sem moedas para a Taxa para os Grandiosos, nao ha como atacar
+        if not FS4.Rooms.canPayAttack(color) then return false, nil end
+        if FS4.State.data.peekedAttack == color and FS4.Combat.hasAttackLeft(color) then
+            return true, "Voce declarou um ataque e olhou o baralho: escolha o que atacar antes de passar a vez!"
+        end
 
         if (tonumber(FS4.State.data.mandatoryAttacksRemaining) or 0) > 0 then
             local reason = FS4.State.data.mandatoryAttackReason or "Voce ainda tem 1 ataque OBRIGATORIO para fazer neste turno!"
@@ -273,7 +286,9 @@ do
 
         if (tonumber(FS4.State.data.attacksDeclaredThisTurn) or 0) == 0 then
             -- Maldicao Luxuria de Sangue (00df77)
-            if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, "00df77") then
+            -- (atacar o baralho e revelar um evento tambem cumpre)
+            if not FS4.State.data.deckAttackedThisTurn and FS4.Combat.hasAttackLeft(color)
+               and FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, "00df77") then
                 return true, "Maldicao Luxuria de Sangue: voce DEVE atacar neste turno antes de passar a vez!"
             end
             -- Krampus (2196fc) ativo na mesa
@@ -324,13 +339,17 @@ do
             healedMonsters = FS4.TableAPI.healAllMonsters()
         end
 
-        -- 3. Checar limite de mao (> 10 cartas, ou 2 se estiver com Maldicao das Maozinhas b00de2!)
+        -- 3. Checar limite de mao. Maldicao das Maozinhas: 2 cartas, "no final de cada turno" (tambem no dos outros)
         local handLimit = FS4.Config.HAND_LIMIT
-        if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(endingColor, "b00de2") then
-            handLimit = 2
+        local tinyHands = {}
+        for _, c in ipairs(#FS4.State.data.activePlayers > 0 and FS4.State.data.activePlayers or { endingColor }) do
+            if FS4.CardEngine.hasBoardGuid(c, "b00de2") then
+                tinyHands[c] = true
+                guard("Maldicao das Maozinhas", FS4.CardEngine.executeEffect, { kind = "discardDownTo", limit = 2 }, c, "Maldicao das Maozinhas")
+            end
         end
         local handCount = FS4.TableAPI.getHandCount(endingColor)
-        if handCount > handLimit then
+        if handCount > handLimit and not tinyHands[endingColor] then
             local excess = handCount - handLimit
             FS4.Notifier.notify({
                 category = "AVISO",
@@ -349,7 +368,8 @@ do
                     local pt = PONTOS[endingColor][idx]
                     if pt then
                         local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
-                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
+                        -- Maldicao nao e item: fica como esta
+                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and not FS4.Combat.isCurse(obj.getGUID(), "", obj) then
                             obj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
                         end
                     end

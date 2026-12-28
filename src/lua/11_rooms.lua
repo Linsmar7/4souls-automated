@@ -52,10 +52,10 @@ do
         ["8064c8"] = { heavyweightRecharge1 = true, desc = "Peso Pesado: jogadores com mais itens recarregam apenas 1 item" },
         ["b38e58"] = { skipTurnOnSoul = true, desc = "Assombracao: cada vez que um jogador ganhar uma alma, pula o proximo turno" },
         ["ca240a"] = { divineIntervention = true, desc = "Intervencao Divina: ao atacar o topo do deck de monstros, pode cancelar o ataque" },
-        ["6f4e00"] = { attackableGus = true, desc = "Gus: pode ser atacada; nao-ativos rolam 4-6 para atacar junto; recompensa +1 tesouro a todos e Gus vira Alma" },
-        ["acbda9"] = { battleRoyaleRoll = 3, desc = "Battle Royale!!!: pode atacar outros jogadores (+3 de dado)" },
-        ["f22bf0"] = { battleRoyaleRoll = 4, desc = "Battle Royale!!!: pode atacar outros jogadores (+4 de dado)" },
-        ["752abe"] = { battleRoyaleRoll = 5, desc = "Battle Royale!!!!!!: pode atacar outros jogadores (+5 de dado)" },
+        ["6f4e00"] = { attackable = true, helpersRoll = 4, desc = "Gus: pode ser atacada; nao-ativos rolam 4-6 para atacar junto; recompensa +1 tesouro a todos e Gus vira Alma" },
+        ["acbda9"] = { battleRoyaleRoll = 3, desc = "Battle Royale!!!: pode atacar outros jogadores, acertando com 3 ou mais" },
+        ["f22bf0"] = { battleRoyaleRoll = 4, desc = "Battle Royale!!!: pode atacar outros jogadores, acertando com 4 ou mais" },
+        ["752abe"] = { battleRoyaleRoll = 5, desc = "Battle Royale!!!!!!: pode atacar outros jogadores, acertando com 5 ou mais" },
         ["8e720b"] = { onTurnStartChoice = {
             title = "Bencao do Eden — Rerolar 1 Item?",
             choices = {
@@ -80,7 +80,7 @@ do
         -- Campeoes & Combate
         ["1c6994"] = { monsterRollMod = 1, desc = "Campeoes Brancos: monstros tem +1 de dado" },
         ["ddfc2f"] = { monsterAttackBonus = 1, desc = "Campeoes Sombrios: monstros tem +1 de ataque" },
-        ["45657e"] = { desc = "Campeoes Vermelhos: monstros tem +1 coracao" },
+        ["45657e"] = { monsterLifeBonus = 1, desc = "Campeoes Vermelhos: monstros tem +1 coracao" },
         ["dfb4b2"] = { lowestSoulsBuff = true, desc = "Grandeza para os Fracos: menor n de almas tem +1 ATK e +1 ataque" },
         ["8071aa"] = { lowestSoulsFreeShop = true, desc = "Pena dos Pobres: menor n de almas compra 1 item da loja por 0c" },
         ["3471e4"] = { mustAttackAndExtra = true, desc = "Luxuria de Sangue: deve atacar e ganha +1 ataque adicional no turno" },
@@ -98,7 +98,7 @@ do
         ["593995"] = { onOtherPlayerDeath = { kind = "gainCoins", amount = 4, desc = "Dinheiro Sujo: +4c quando outro jogador morrer" } },
         ["fc9eaa"] = { onOtherPlayerDeath = { kind = "drawLoot", amount = 1, desc = "Espolios de Guerra: +1 Loot quando outro jogador morrer" } },
         ["59d77c"] = { onItemActivatedDamage = 1, desc = "Choque Estatico: ao ativar um item, sofre 1 dano" },
-        ["1d3d23"] = { onGainLootDamage = 1, desc = "Olho a Laser: ao ganhar loot, sofre 1 dano" },
+        ["1d3d23"] = { onGainLootDamage = 1, desc = "Olho a Laser: cada vez que um jogador ganhar loot, sofre 1 dano" },
         ["9231a8"] = { equalityCoins = true, desc = "Igualdade: ao ganhar moedas, todos os jogadores ganham a mesma quantia" },
         ["7597da"] = { onTurnEnd = { kind = "loseCoins", amount = 2, desc = "Bum-Bo: jogador ativo perde 2c no fim do turno" } },
         ["91e2f0"] = { onTurnEnd = { kind = "forceDiscardLoot", amount = 1, desc = "Mao de Alface: jogador ativo descarta 1 loot no fim do turno" } },
@@ -145,18 +145,33 @@ do
         return FS4.TableAPI.getTopCardAt(cfg.slotPos, FS4.Config.SLOT_RADIUS)
     end
 
+    -- Salas soltas uma sobre a outra viram um monte: so a carta de cima esta em jogo
+    local function topOf(card)
+        if card.tag ~= "Deck" then return card.getGUID(), FS4.TableAPI.getCardDisplayName(card, "Sala") end
+        local cards = card.getObjects() or {}
+        local top = cards[#cards]
+        if not top then return nil, "Sala" end
+        local db = FS4.CardsDB and FS4.CardsDB[top.guid] or nil
+        return top.guid, db and db.nome or top.name or "Sala"
+    end
+
+    function Rooms.getActiveRoomGuid()
+        local card = Rooms.getActiveRoomCard()
+        if not FS4.TableAPI.isValid(card) then return nil end
+        return (topOf(card))
+    end
+
     function Rooms.getActiveRoomName()
         local card = Rooms.getActiveRoomCard()
         if not FS4.TableAPI.isValid(card) then return nil end
-        return FS4.TableAPI.getCardDisplayName(card, "Sala")
+        return select(2, topOf(card))
     end
 
     function Rooms.getActiveRule()
         if not Rooms.isEnabled() then return nil, nil end
         local card = Rooms.getActiveRoomCard()
         if not FS4.TableAPI.isValid(card) then return nil, nil end
-        local g = card.getGUID()
-        local name = FS4.TableAPI.getCardDisplayName(card, "Sala")
+        local g, name = topOf(card)
         local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
         return rule, name
     end
@@ -181,9 +196,9 @@ do
 
     function Rooms.onRoomRevealed(card, actorColor)
         if not FS4.TableAPI.isValid(card) then return end
-        local g = card.getGUID()
-        local name = FS4.TableAPI.getCardDisplayName(card, "Sala")
+        local g, name = topOf(card)
         local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
+        Rooms.onRoomChanged(g, name, rule)
         if not rule then return end
         if rule.passiveLifeBonus then
             Rooms.applyPassiveLifeBonus()
@@ -231,9 +246,30 @@ do
                     reason = "Motivo: Baralho de Salas ativo — nova carta revelada no slot de Sala."
                 })
             end
+            if FS4.TableAPI.isValid(card) then
+                local g, name = topOf(card)
+                Rooms.onRoomChanged(g, name, ROOM_GUID_RULES[g])
+            end
             if callback then callback(card) end
         end)
     end
+
+    -- Revela a proxima Sala no slot vazio
+    local function revealNext(clickedByColor, reasonFor, callback)
+        local cfg = FS4.Config.DECKS.ROOM
+        FS4.TableAPI.drawTopToPosition("ROOM", cfg.slotPos, { 0, 180, 0 }, function(newCard)
+            local newName = FS4.TableAPI.getCardDisplayName(newCard, "Sala")
+            FS4.Notifier.notify({
+                category = "SISTEMA",
+                title = "Nova Sala: " .. newName,
+                reason = reasonFor(newName),
+                color = clickedByColor
+            })
+            Rooms.onRoomRevealed(newCard, clickedByColor)
+            if callback then callback(newCard) end
+        end)
+    end
+    Rooms.revealNext = revealNext
 
     function Rooms.discardAndReplace(clickedByColor, customReason, callback)
         local curRule, curName = Rooms.getActiveRule()
@@ -257,22 +293,13 @@ do
         end
 
         Wait.time(function()
-            local cfg = FS4.Config.DECKS.ROOM
-            FS4.TableAPI.drawTopToPosition("ROOM", cfg.slotPos, { 0, 180, 0 }, function(newCard)
-                local newName = FS4.TableAPI.getCardDisplayName(newCard, "Sala")
+            revealNext(clickedByColor, function(newName)
                 local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Mesa"
-                FS4.Notifier.notify({
-                    category = "SISTEMA",
-                    title = "Nova Sala: " .. newName,
-                    reason = customReason or (
-                        "Motivo: " .. who .. (oldName and (" descartou " .. oldName .. " e") or "") ..
-                        " revelou " .. newName .. "."
-                    ),
-                    color = clickedByColor
-                })
-                Rooms.onRoomRevealed(newCard, clickedByColor)
-                if callback then callback(newCard) end
-            end)
+                return customReason or (
+                    "Motivo: " .. who .. (oldName and (" descartou " .. oldName .. " e") or "") ..
+                    " revelou " .. newName .. "."
+                )
+            end, callback)
         end, FS4.TableAPI.isValid(current) and 0.45 or 0.05)
     end
 
@@ -391,13 +418,6 @@ do
     end
 
     -- Luxuria de Sangue!: na 1a declaracao de ataque do turno, deve atacar mais uma vez
-    -- Bencao do Olho Interior
-    function Rooms.peekOnAttack(attackerColor)
-        local rule, name = Rooms.getActiveRule()
-        if not rule or not rule.onAttackPeek3 then return end
-        FS4.CardEngine.executeEffect({ kind = "lookDeck", deckKey = "MONSTER", amount = 3, look = "order" }, attackerColor, name)
-    end
-
     function Rooms.onAttackDeclared()
         local rule, name = Rooms.getActiveRule()
         local d = FS4.State.data

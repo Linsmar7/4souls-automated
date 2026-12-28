@@ -64,8 +64,49 @@ do
         end
     end
 
+    -- Maldicao dos Sem Almas: "Se isso for descartado, de a outro jogador". Devolve true se a carta
+    -- fica com um jogador em vez de ir para o descarte
+    function Custom.passesOnDiscard(card)
+        if not FS4.TableAPI.isValid(card) or card.tag ~= "Card" then return false end
+        local guid = card.getGUID()
+        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        if not db or db.maldicaoAoMorrer ~= "passar" then return false end
+        local d, holder, opts = FS4.State.data, nil, {}
+        local players = (#(d.activePlayers or {}) > 0) and d.activePlayers or FS4.TableAPI.getSeatedColors()
+        for _, c in ipairs(players) do
+            if not holder and FS4.CardEngine.hasBoardGuid(c, guid) then holder = c end
+        end
+        if not holder then return false end
+        for _, c in ipairs(players) do
+            if c ~= holder then
+                table.insert(opts, { label = "Dar para " .. FS4.Config.getColorName(c), kind = "passCurse", targetGuid = guid, fromColor = holder, destColor = c, onClose = true })
+            end
+        end
+        if #opts == 0 then return false end
+        if #opts == 1 then return FS4.CardEngine.executeEffect(opts[1], holder, db.nome) end
+        -- Uma pergunta so, mesmo que outro efeito tente descartar a carta antes da resposta
+        local waiting = { (d.pendingChoices or {})[holder] }
+        for _, q in ipairs((d.pendingChoiceQueue or {})[holder] or {}) do table.insert(waiting, q) end
+        for _, w in ipairs(waiting) do if w.choices[1] and w.choices[1].kind == "passCurse" then return true end end
+        return FS4.CardEngine.openChoiceModal(holder, db.nome .. " — Dar a outro jogador", opts)
+    end
+
+    FS4.CardEngine.KINDS.passCurse = function(effect, color, cardName)
+        local card = getObjectFromGUID(effect.targetGuid)
+        if not FS4.TableAPI.isValid(card) or not FS4.CardEngine.hasBoardGuid(effect.fromColor, effect.targetGuid) then return false end
+        FS4.Combat.placeCurse(card, effect.destColor)
+        FS4.Notifier.notify({
+            category = "TRIGGER",
+            title = FS4.CardsDB[effect.targetGuid].nome .. " foi para " .. FS4.Config.getPlayerLabel(effect.destColor),
+            reason = "Motivo: Seria descartada; em vez disso, " .. FS4.Config.getPlayerLabel(effect.fromColor) .. " a deu a outro jogador.",
+            color = effect.destColor
+        })
+        return true
+    end
+
     -- Helper: transforma carta em Alma e move para a area de Almas do dono
     local function turnCardIntoSoul(cardGuid, ownerColor, cardName)
+        if FS4.BonusSouls.isSoulBlocked(ownerColor) then return false end
         local card = cardGuid and getObjectFromGUID(cardGuid) or nil
         if FS4.TableAPI.isValid(card) and type(PONTOS) == "table" and PONTOS[ownerColor] then
             for idx = 17, 20 do
@@ -690,64 +731,6 @@ do
                 })
             end
         },
-
-        -- --------------------------------------------------------------------
-        -- SALAS INTERATIVAS (GUS + 3 BATTLE ROYALE)
-        -- --------------------------------------------------------------------
-        ["6f4e00"] = { -- Gus (Sala atacavel!)
-            paid = {
-                { label = "Atacar Gus", desc = "Cada nao-ativo rola 4-6 para atacar junto", costType = "free", fn = function(ctx)
-                    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-                    local joined = {}
-                    for _, c in ipairs(players) do
-                        if c ~= ctx.ownerColor then
-                            local d6 = math.random(1, 6)
-                            if d6 >= 4 then table.insert(joined, FS4.Config.getColorName(c) .. "(" .. tostring(d6) .. ")") end
-                        end
-                    end
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = "Ataque em Gus! Aliados (4-6): " .. (#joined > 0 and table.concat(joined, ", ") or "nenhum"),
-                        reason = "Motivo: Gus atacado por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".",
-                        color = ctx.ownerColor
-                    })
-                end },
-                { label = "Matou Gus!", desc = "Todos +1 Tesouro e Gus vira Alma", costType = "free", fn = function(ctx)
-                    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-                    for _, c in ipairs(players) do
-                        FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 1 }, c, "Recompensa: Gus")
-                    end
-                    local rCard = FS4.Rooms and FS4.Rooms.getActiveRoomCard() or nil
-                    if FS4.TableAPI.isValid(rCard) and FS4.BonusSouls and FS4.BonusSouls.awardCard then
-                        FS4.BonusSouls.awardCard(rCard, ctx.ownerColor, "Derrotou Gus e ganhou Gus como Alma!")
-                    end
-                end }
-            }
-        },
-        ["acbda9"] = { -- Battle Royale!!! (+3)
-            paid = {{ label = "Atacar Jogador (+3)", desc = "Ataca outro jogador (precisa 3+)", costType = "free", fn = function(ctx)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+3) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
-            end }}
-        },
-        ["f22bf0"] = { -- Battle Royale!!! (+4)
-            paid = {{ label = "Atacar Jogador (+4)", desc = "Ataca outro jogador (precisa 4+)", costType = "free", fn = function(ctx)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+4) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
-            end }}
-        },
-        ["752abe"] = { -- Battle Royale!!!!!! (+5)
-            paid = {{ label = "Atacar Jogador (+5)", desc = "Ataca outro jogador (precisa 5+)", costType = "free", fn = function(ctx)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Battle Royale (+5) — Escolha alvo:", { kind = "damagePlayer", amount = 1 }, "chooseOtherPlayer")
-            end }}
-        },
-
-        -- --------------------------------------------------------------------
-        -- 5 MALDICOES RESTANTES (registradas para auditoria e hooks de turno/combate)
-        -- --------------------------------------------------------------------
-        ["00df77"] = { curseRule = "mustAttack" },          -- Maldicao Luxuria de Sangue
-        ["1eb7e5"] = { curseRule = "tapAllOnTurnEnd" },     -- Maldicao do Impulso
-        ["6fd940"] = { curseRule = "noSouls" },             -- Maldicao dos Sem Almas
-        ["811653"] = { curseRule = "rechargeMax1" },        -- Maldicao da Fadiga
-        ["b00de2"] = { curseRule = "handLimit2" },          -- Maldicao das Maozinhas
     }
 
     Custom.turnCardIntoSoul = turnCardIntoSoul

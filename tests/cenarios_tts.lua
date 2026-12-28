@@ -98,6 +98,15 @@ local function atacarTopo(guid)
     FS4.TableAPI.drawTopToPosition = comprar
     if not certo then error(erro, 0) end
 end
+-- Poe a Sala no lugar dela e liga as Salas; a que estava la sai
+local function porSala(guid)
+    local antiga = FS4.TableAPI.getTopCardAt(FS4.Config.DECKS.ROOM.slotPos, 2.2)
+    if antiga then FS4.TableAPI.discardCard(antiga, "ROOM", false) esperar(2) end
+    local p = FS4.Config.DECKS.ROOM.slotPos
+    S.roomsEnabled = true
+    local o = pegar(guid, { p.x, 2.6, p.z }) esperar(3)
+    return o
+end
 -- Recomeca o turno do Azul com dois jogadores, sem Salas
 local function recomecar()
     Turns.enable = false
@@ -107,7 +116,7 @@ local function recomecar()
         FS4.TableAPI.getPlayerCounter(c, "Vida").call("setValue", 2)
     end
     S.started, S.turnNumber, S.activeColor, S.activePlayers = true, (S.turnNumber or 0) + 10, "Blue", { "Blue", "Red" }
-    S.roomsEnabled, S.phase = false, "ACAO"
+    S.roomsEnabled, S.phase, S.monsterDiedThisTurn, S.pendingRoomChoice = false, "ACAO", false, nil
     FS4.State.resetTurnCounters()
     esperar(1.5)
 end
@@ -338,6 +347,70 @@ local CENARIOS = {
         eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma do Azul")
         eq(FS4.CardEngine.hasBoardGuid("Blue", "99e4f7"), false, "Pa destruida")
         tirar("a0bbdd") tirar("99e4f7")
+    end },
+    -- Etapa 4: contador do monstro, menu da Sala, recarga e monte de descarte podem agir diferente da mesa simulada
+    { "Campeoes Vermelhos: o contador mostra +1, cura ate o novo maximo e volta sem a Sala", function()
+        porMonstro(1, "c8a342")
+        local vida = FS4.Combat.getMonsterInfo(1).vida
+        porSala("45657e")
+        eq(FS4.Combat.getMonsterInfo(1).counter.getButtons()[1].label, tostring(vida + 1), "contador")
+        vidaMonstro(1, 1)
+        FS4.Combat.getMonsterInfo(1).counter.call("FS4_curarMonstro") esperar(1)
+        eq(FS4.Combat.getMonsterInfo(1).vida, vida + 1, "curado")
+        tirar("45657e") esperar(2)
+        eq(FS4.Combat.getMonsterInfo(1).vida, vida, "sem a Sala")
+        tirar("c8a342")
+    end },
+    { "Gus: menu, rolagem para entrar, ataque junto, recompensa, alma e Sala nova", function()
+        local o = porSala("6f4e00")
+        eq(FS4.CardButtons.findCardOwner(o), "ROOM", "dono")
+        FS4.Combat.startItemAttack("6f4e00", "Blue") esperar(0.5)
+        eq(FS4.Stack.peek().ownerColor, "Red", "quem rola") resolver(5)
+        atacar(6)
+        eq(S.combat.monsterHP, 8, "ataque do Azul")
+        eq(FS4.Stack.peek().fightRoll, "helper", "ataque do Vermelho")
+        S.combat.monsterHP = 1
+        resolver(3) esperar(10)
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(FS4.TableAPI.countPlayerSouls("Red"), 1, "alma de quem matou")
+        eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
+        eq(FS4.Rooms.getActiveRoomGuid() ~= nil and FS4.Rooms.getActiveRoomGuid() ~= "6f4e00", true, "Sala nova")
+        S.roomsEnabled = false
+        tirar("6f4e00") tirarItens("Blue") tirarItens("Red")
+    end },
+    { "Peso Pesado: dois itens virados, recarrega so o escolhido", function()
+        local a, b = darItem("Red", 4, "004a9d"), darItem("Red", 5, "33bd1b")
+        porSala("8064c8")
+        local rot = FS4.Config.COLOR_INFO.Red.rotY
+        for _, c in ipairs({ a, b }) do c.setRotation({ 0, rot + 90, 0 }) end
+        esperar(1)
+        FS4_UI_EndTurn(Player.Blue) esperar(6)
+        eq(FS4.CardButtons.isCardTapped(a, "Red") and FS4.CardButtons.isCardTapped(b, "Red"), true, "esperam a escolha")
+        FS4_UI_ChoicePick(Player.Red, nil, "fs4_choice_btn_Red_2") esperar(2)
+        eq(FS4.CardButtons.isCardTapped(a, "Red"), true, "o outro")
+        eq(FS4.CardButtons.isCardTapped(b, "Red"), false, "o escolhido")
+        tirar("8064c8") tirar("004a9d") tirar("33bd1b")
+    end },
+    { "Intervencao Divina: o monstro chega ao slot e o ataque pode ser cancelado", function()
+        porSala("ca240a")
+        atacarTopo(MONSTRO) esperar(4)
+        eq(FS4.Combat.isActive(), false, "espera a escolha")
+        escolher(2)
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(S.attacksRemaining, 0, "ataques")
+        eq(FS4.Combat.getMonsterInfo(1).guid, MONSTRO, "monstro no slot")
+        tirar("ca240a") tirar(MONSTRO)
+    end },
+    { "Maldicao dos Sem Almas: o monstro com alma vai para o descarte, e a Maldicao passa ao outro", function()
+        local m = pegar("6fd940", { PONTOS.Blue[15][1], 1.9, PONTOS.Blue[15][3] }) esperar(2)
+        porMonstro(1, "a0bbdd") vidaMonstro(1, 1)
+        FS4.Combat.startAttack(1, "Blue")
+        atacar(6) esperar(9)
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 0, "alma")
+        eq(FS4.Combat.getMonsterInfo(1).guid ~= "a0bbdd", true, "slot")
+        FS4.TableAPI.discardCard(m, "MONSTER", false) esperar(3)
+        eq(FS4.CardEngine.hasBoardGuid("Red", "6fd940"), true, "Vermelho recebeu")
+        tirar("6fd940") tirar("a0bbdd") tirarItens("Blue")
     end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
