@@ -28,6 +28,12 @@ do
             rollsByColorThisTurn = {},
             blackHeartMark = {},
             monsterRollModByColor = {},
+            monsterRollModByGuid = {},
+            monsterRollModAll = 0,
+            copiedItems = {},
+            looks = {},
+            lookQueue = {},
+            gainedItems = {},
             tempAttackBonusByColor = {},
             tempRollBonusByColor = {},
             tempAllRollsBonusByColor = {},
@@ -35,7 +41,7 @@ do
             tickUsedThisTurn = false,
             damageTakenThisTurn = {},
             tempLifeByColor = {},
-            lifeBonusByColor = {},   -- [color] = vida maxima extra ja somada (Saco de Pancadas)
+            lifeBonusByColor = {},   -- [color] = vida maxima extra ja somada (Almoco, Jantar, Saco de Pancadas...)
             itemDamage = {},         -- [guid] = dano em itens atacaveis, ate o fim do turno
             bittenLeafUsed = {},
             headlessRevived = false,
@@ -152,7 +158,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "copiedItems", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -231,6 +237,9 @@ do
         State.data.rollsByColorThisTurn = {}
         State.data.blackHeartMark = {}
         State.data.monsterRollModByColor = {}
+        State.data.monsterRollModByGuid = {}
+        State.data.monsterRollModAll = 0
+        State.data.copiedItems = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}
         State.data.tempAllRollsBonusByColor = {}

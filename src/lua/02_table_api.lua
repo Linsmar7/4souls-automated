@@ -140,10 +140,15 @@ do
     end
 
     -- Garante que o baralho tem cartas; se vazio, reembaralha o descarte automaticamente
-    function TableAPI.ensureDeckAvailable(deckKey, callback)
+    function TableAPI.ensureDeckAvailable(deckKey, callback, skipHold)
         local cfg = FS4.Config.DECKS[deckKey]
         if not cfg then
             if callback then callback(nil) end
+            return
+        end
+        -- Alguem esta olhando ou devolvendo cartas deste baralho: espera a vez
+        if FS4.DeckLook and FS4.DeckLook.isHeld(deckKey) and not skipHold then
+            FS4.DeckLook.whenFree(deckKey, function() TableAPI.ensureDeckAvailable(deckKey, callback, true) end)
             return
         end
 

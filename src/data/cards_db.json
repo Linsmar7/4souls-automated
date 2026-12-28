@@ -146,8 +146,10 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Olhe as 5 do topo do deck de loot (1 no topo, 4 no fundo)",
-        "kind": "peekLootKeep1Bottom4",
+        "deckKey": "LOOT",
+        "desc": "1 no topo e 4 no fundo",
+        "kind": "lookDeck",
+        "look": "keep1",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -599,9 +601,18 @@
     "descricao": "Olhe as 5 cartas do topo do deck de monstros ou de sala, e devolva-as em qualquer ordem, então descarte uma sala ou monstro que não está sendo atacado.",
     "efeitos": [
       {
+        "after": {
+          "kind": "discardMonsterOrRoom",
+          "amount": 1
+        },
         "amount": 5,
-        "desc": "Olhe 5 do topo de Monstros ou Salas e descarte 1 sala/monstro fora de combate",
-        "kind": "peekMonsterOrRoom5",
+        "decks": [
+          "MONSTER",
+          "ROOM"
+        ],
+        "desc": "Olhe 5 e descarte 1 sala/monstro fora de combate",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -1602,8 +1613,10 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Olhe o topo do deck de monstros (pode por no fundo)",
-        "kind": "peekTopMonsterOptionBottom",
+        "deckKey": "MONSTER",
+        "desc": "Olhe o topo de Monstros",
+        "kind": "lookDeck",
+        "look": "bottom",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
@@ -1720,8 +1733,9 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Veja as 5 do topo de um baralho",
-        "kind": "peekDeck4",
+        "desc": "Olhe 5 do topo de um baralho",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -1887,8 +1901,10 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Veja as 5 primeiras de monstros (1 no topo, 4 no fundo)",
-        "kind": "peekMonsterKeep1Bottom4",
+        "deckKey": "MONSTER",
+        "desc": "1 no topo e 4 no fundo",
+        "kind": "lookDeck",
+        "look": "keep1",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -1953,8 +1969,10 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Olhe 5 do topo de loot",
-        "kind": "peekDeck4",
+        "deckKey": "LOOT",
+        "desc": "Olhe 5 do topo de Loot",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onMonsterDeath"
@@ -2619,8 +2637,10 @@
     "efeitos": [
       {
         "amount": 4,
-        "desc": "Olhe 4 do topo de tesouros",
-        "kind": "peekDeck4",
+        "deckKey": "TREASURE",
+        "desc": "Olhe 4 do topo de Tesouros",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -2646,8 +2666,10 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Olhe 5 do topo de monstros",
-        "kind": "peekDeck4",
+        "deckKey": "MONSTER",
+        "desc": "Olhe 5 do topo de Monstros",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onMonsterDeath"
@@ -2715,10 +2737,10 @@
       {
         "amount": 1,
         "desc": "+1 vida",
-        "kind": "addTempLife",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -3127,8 +3149,10 @@
     "efeitos": [
       {
         "amount": 5,
-        "desc": "Veja as 5 primeiras de tesouros (1 no topo, 4 no fundo)",
-        "kind": "peekTreasureKeep1Bottom4",
+        "deckKey": "TREASURE",
+        "desc": "1 no topo e 4 no fundo",
+        "kind": "lookDeck",
+        "look": "keep1",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -3225,7 +3249,7 @@
       {
         "amount": 1,
         "desc": "Jogador escolhido lhe da 1 loot",
-        "kind": "stealHandLoot",
+        "kind": "victimGivesLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
         "trigger": "onActivate"
@@ -4270,10 +4294,10 @@
       {
         "amount": 1,
         "desc": "+1 coracao",
-        "kind": "addTempLife",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -6507,8 +6531,9 @@
     "efeitos": [
       {
         "amount": 4,
-        "desc": "Olhe as 4 do topo de um baralho",
-        "kind": "peekDeck4",
+        "desc": "Olhe 4 do topo de um baralho",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -6929,7 +6954,7 @@
           {
             "amount": 1,
             "desc": "Traicao (3-4): roube 1 loot",
-            "kind": "stealHandLoot",
+            "kind": "stealRandomLoot",
             "max": 4,
             "min": 3,
             "target": "chooseOtherPlayer"
@@ -8468,10 +8493,11 @@
           {
             "amount": 1,
             "desc": "Olhe o topo de um deck",
-            "kind": "peekDeck4",
+            "kind": "lookDeck",
             "max": 6,
             "min": 4,
-            "target": "self"
+            "target": "self",
+            "look": "view"
           }
         ],
         "trigger": "onActivate"
@@ -8525,8 +8551,10 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Olhe o topo do deck de tesouros (pode por no fundo)",
-        "kind": "peekTopTreasureOptionBottom",
+        "deckKey": "TREASURE",
+        "desc": "Olhe o topo de Tesouros",
+        "kind": "lookDeck",
+        "look": "bottom",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
@@ -9118,8 +9146,10 @@
     "efeitos": [
       {
         "amount": 6,
-        "desc": "Veja as 6 do topo de loot",
-        "kind": "peekDeck4",
+        "deckKey": "LOOT",
+        "desc": "Olhe 6 do topo de Loot",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -9842,10 +9872,10 @@
       {
         "amount": 1,
         "desc": "+1 vida",
-        "kind": "addTempLife",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -10011,9 +10041,15 @@
         "trigger": "passive"
       },
       {
-        "amount": 1,
-        "desc": "Olhe 3 do topo de tesouros e descarte 1 da loja",
-        "kind": "discardShopSlot",
+        "after": {
+          "kind": "discardShopSlot",
+          "amount": 1
+        },
+        "amount": 3,
+        "deckKey": "TREASURE",
+        "desc": "Olhe 3 de Tesouros e descarte 1 da loja",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -10233,11 +10269,16 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Olhe mao/topo de deck",
-        "kind": "peekDeck4",
+        "desc": "Olhe a mao de um jogador e o topo de um baralho",
+        "kind": "lookHand",
         "mode": "simple",
-        "target": "self",
-        "trigger": "onActivate"
+        "target": "chooseOtherPlayer",
+        "trigger": "onActivate",
+        "after": {
+          "kind": "lookDeck",
+          "amount": 1,
+          "look": "discard"
+        }
       },
       {
         "amount": 1,
@@ -12545,10 +12586,10 @@
       {
         "amount": 1,
         "desc": "+1 de vida",
-        "kind": "addTempLife",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -12573,7 +12614,7 @@
         "kind": "tempMonsterRollMod",
         "mode": "simple",
         "rollNumber": 3,
-        "target": "self",
+        "target": "chooseMonster",
         "trigger": "onRollNumber"
       }
     ],
@@ -13112,9 +13153,10 @@
           {
             "amount": 1,
             "desc": "Solitario: olhar topo",
-            "kind": "peekDeck4",
+            "kind": "lookDeck",
             "label": "Olhar topo de um baralho",
-            "target": "self"
+            "target": "self",
+            "look": "view"
           },
           {
             "amount": 1,
@@ -13251,12 +13293,18 @@
         "mode": "rollTable",
         "rollTable": [
           {
-            "amount": 1,
+            "amount": 3,
             "desc": "Alcapao (1-3): olhe 3 monstros e +1 ataque",
-            "kind": "extraAttack",
+            "kind": "lookDeck",
             "max": 3,
             "min": 1,
-            "target": "activePlayer"
+            "target": "self",
+            "look": "order",
+            "deckKey": "MONSTER",
+            "before": {
+              "kind": "extraAttack",
+              "amount": 1
+            }
           },
           {
             "amount": 1,
@@ -13516,8 +13564,13 @@
     "efeitos": [
       {
         "amount": 3,
-        "desc": "Olhe 3 do topo de monstros ou salas",
-        "kind": "peekMonsterOrRoom5",
+        "decks": [
+          "MONSTER",
+          "ROOM"
+        ],
+        "desc": "Olhe 3; pode por 1 na mesa",
+        "kind": "lookDeck",
+        "look": "toTable",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -13863,6 +13916,16 @@
         "amount": 1,
         "desc": "+1 compra na loja no turno",
         "kind": "extraShopBuy",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      },
+      {
+        "amount": 2,
+        "deckKey": "TREASURE",
+        "desc": "Olhe 2 do topo de Tesouros",
+        "kind": "lookDeck",
+        "look": "view",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
@@ -14945,8 +15008,10 @@
     "efeitos": [
       {
         "amount": 4,
-        "desc": "Olhe 4 do topo de monstros",
-        "kind": "peekDeck4",
+        "deckKey": "MONSTER",
+        "desc": "Olhe 4 do topo de Monstros",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -15217,8 +15282,10 @@
     "efeitos": [
       {
         "amount": 4,
-        "desc": "Olhe 4 do topo de loot",
-        "kind": "peekDeck4",
+        "deckKey": "LOOT",
+        "desc": "Olhe 4 do topo de Loot",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -15947,10 +16014,10 @@
       {
         "amount": 2,
         "desc": "+2 Vida",
-        "kind": "addTempLife",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "passive"
       },
       {
         "amount": 1,
@@ -16220,8 +16287,9 @@
     "efeitos": [
       {
         "amount": 3,
-        "desc": "Olhe as 3 do topo de um baralho",
-        "kind": "peekDeck4",
+        "desc": "Olhe 3 do topo de um baralho",
+        "kind": "lookDeck",
+        "look": "order",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
@@ -16691,8 +16759,10 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Olhe o topo do deck de loot (pode por no fundo)",
-        "kind": "peekTopLootOptionBottom",
+        "deckKey": "LOOT",
+        "desc": "Olhe o topo de Loot",
+        "kind": "lookDeck",
+        "look": "bottom",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnStart"
@@ -17214,8 +17284,9 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Olhe o topo de um deck",
-        "kind": "peekDeck4",
+        "desc": "Olhe o topo de um baralho",
+        "kind": "lookDeck",
+        "look": "bottom",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -17524,7 +17595,7 @@
       {
         "amount": 1,
         "desc": "Roube 1 loot de outro jogador",
-        "kind": "stealHandLoot",
+        "kind": "stealRandomLoot",
         "mode": "simple",
         "target": "chooseOtherPlayer",
         "trigger": "onActivate"

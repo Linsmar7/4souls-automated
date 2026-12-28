@@ -122,6 +122,11 @@ do
                     FS4.TableAPI.changeCoins(rollerColor, def.amount or 1)
                 elseif def.kind == "discardLootRoller" then
                     FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = def.amount or 1 }, rollerColor, def.desc)
+                elseif def.kind == "allMonstersRollMod" then
+                    FS4.State.data.monsterRollModAll = (tonumber(FS4.State.data.monsterRollModAll) or 0) + def.amount
+                    FS4.Notifier.notify({ category = "MONSTRO", title = "Todos os monstros tem " .. tostring(def.amount) .. " de dado neste turno", reason = "Motivo: " .. def.desc .. ".", color = rollerColor })
+                elseif def.kind == "peek3Notice" then
+                    FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 3, look = "order" }, rollerColor, "Ossudo Sagrado")
                 elseif def.kind == "cancelAndEndTurn" and rollerColor == FS4.State.data.activeColor then
                     FS4.Notifier.notify({ category = "MONSTRO", title = "Mao Amaldicoada da Mae (6!): turno encerrado!", reason = def.desc, color = rollerColor })
                     if FS4.Stack and FS4.Stack.clearAll then FS4.Stack.clearAll(rollerColor) end
@@ -162,6 +167,8 @@ do
                     end
                     FS4.Notifier.notify({ category = "MONSTRO", title = "Entupidor morreu: todos passaram a mao para a esquerda!", reason = def.desc })
                 end
+            elseif def.onDeath == "peekHandNotice" then
+                FS4.CardEngine.openTargetPicker(FS4.State.data.activeColor or killerColor, "Olho da Mamae — Olhar a mao de:", { kind = "lookHand" }, "chooseOtherPlayer")
             elseif def.onDeath == "stealSoul" then
                 FS4.CardEngine.openTargetPicker(killerColor, "O Cordeiro — Roubar 1 Alma de:", { kind = "stealSoulFromPlayer", amount = 1 }, "chooseOtherPlayer")
             elseif def.onDeath == "stealNonEternal" then

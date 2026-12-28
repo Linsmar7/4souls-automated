@@ -171,7 +171,7 @@ do
         ["0c2bf7"] = { hasCounters = true, active = true }, -- Abismo
         ["110acb"] = { -- Fistula
             hasCounters = true,
-            paid = {{ label = "-2 Pts", costType = "counters", cost = 2, desc = "Monstro -1 dado no turno", effect = { kind = "tempMonsterRollMod", amount = -1 } }}
+            paid = {{ label = "-2 Pts", costType = "counters", cost = 2, desc = "Monstro -1 dado no turno", effect = { kind = "tempMonsterRollMod", target = "chooseMonster", amount = -1 } }}
         },
         ["da4c4a"] = { -- Hemoptise
             hasCounters = true, active = true,
@@ -636,7 +636,7 @@ do
                     local d6 = math.random(1, 6)
                     if d6 >= 5 then
                         FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): 1 dano!", reason = "Motivo: Rolou 5-6 — escolha monstro ou jogador para causar 1 dano.", color = ctx.ownerColor })
-                        FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Livro da Virtude (5-6): 1 Dano", { kind = "damageAny", amount = 1 }, "chooseAny")
+                        FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Livro da Virtude (5-6): 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseMonsterOrPlayer")
                     else
                         FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(d6) .. "): sem dano extra", reason = "Motivo: Precisava de 5-6.", color = ctx.ownerColor })
                     end
@@ -673,8 +673,8 @@ do
             active = true,
             onActivate = function(ctx)
                 FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Incubo — Escolha um efeito:", {
-                    { label = "Roubar/trocar 1 Loot de outro jogador", kind = "stealRandomLoot", target = "chooseOtherPlayer", amount = 1 },
-                    { label = "+1 Loot (devolva 1 da mao ao topo)", kind = "drawLoot", amount = 1 }
+                    { label = "Olhar a mao de um jogador e trocar 1 carta", kind = "incubusLook", target = "chooseOtherPlayer" },
+                    { label = "+1 Loot e por 1 carta da mao no topo", kind = "incubusLoot" }
                 })
             end
         },

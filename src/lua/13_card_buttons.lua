@@ -113,6 +113,7 @@ do
         if FS4.TreasuresExtra and FS4.TreasuresExtra.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj) end
 
         -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
+        if guid == "1d3fb3" and not isRoom then CardButtons.attachPeekTreasureMenu(obj) end
         if not isActive and not paidList and not hasCounters then
             pcall(function() obj.clearButtons() end)
             return
@@ -222,6 +223,24 @@ do
                 if FS4.TurnEngine.canAct(playerColor, FS4.State.data.activeColor) then
                     FS4.Combat.startItemAttack(guid, FS4.State.data.activeColor)
                 end
+            end)
+        end)
+    end
+
+    -- Ha Opcoes: no seu turno, o dono pode olhar o topo dos Tesouros quando quiser
+    function CardButtons.attachPeekTreasureMenu(card)
+        local guid = card.getGUID()
+        if activateAttached[guid] == card then return end
+        activateAttached[guid] = card
+        pcall(function()
+            card.clearContextMenu()
+            card.addContextMenuItem("▶ Olhar topo de Tesouros", function(playerColor)
+                local owner = CardButtons.findCardOwner(card)
+                if owner ~= playerColor or FS4.State.data.activeColor ~= owner then
+                    FS4.Notifier.warnPlayer(playerColor, "Ainda nao", "So o dono da carta, durante o proprio turno.")
+                    return
+                end
+                FS4.CardEngine.executeEffect({ kind = "lookDeck", deckKey = "TREASURE", amount = 1, look = "view" }, owner, "Ha Opcoes")
             end)
         end)
     end

@@ -516,6 +516,16 @@ do
         return false
     end
 
+    -- Modificador de dado de UM monstro neste turno: do jogador, do proprio monstro, de todos e da Sala
+    function Combat.getMonsterRollMod(color, guid)
+        local d = FS4.State.data
+        local mod = (tonumber((d.monsterRollModByColor or {})[color]) or 0)
+            + (guid and tonumber((d.monsterRollModByGuid or {})[guid]) or 0)
+            + (tonumber(d.monsterRollModAll) or 0)
+        if FS4.Rooms and FS4.Rooms.getMonsterRollMod then mod = mod + (tonumber((FS4.Rooms.getMonsterRollMod())) or 0) end
+        return mod
+    end
+
     -- Le o HP real do contador (bombas e ajustes manuais tambem mudam a vida do monstro)
     -- Cavaleiro Sem-Cabeca: depois de evitar a morte, +1 dado e -1 ataque ate o fim do turno
     local HEADLESS_GUID = "be90fb"
@@ -536,10 +546,8 @@ do
     local function effectiveRollNeeded(c)
         local mod = 0
         if not c.itemGuid then
-            local d, guid, hp = FS4.State.data, c.monsterGuid, tonumber(c.monsterHP) or 2
-            mod = (d.monsterRollModByColor and tonumber(d.monsterRollModByColor[c.attackerColor])) or 0
-            if FS4.Rooms and FS4.Rooms.getMonsterRollMod then mod = mod + (tonumber((FS4.Rooms.getMonsterRollMod())) or 0) end
-            mod = mod + FS4.TreasuresExtra.getMonsterRollMod()
+            local guid, hp = c.monsterGuid, tonumber(c.monsterHP) or 2
+            mod = Combat.getMonsterRollMod(c.attackerColor, guid) + FS4.TreasuresExtra.getMonsterRollMod()
             if headlessBuffed(guid) then mod = mod + 1 end
             -- Modificadores de dado por HP do monstro (Larry Jr., Mascara da Infamia, Tripinhas)
             if guid == "de2275" and hp <= 2 then mod = mod + 1
@@ -582,6 +590,7 @@ do
             end
             if FS4.Rooms and FS4.Rooms.onAttackDeclared then FS4.Rooms.onAttackDeclared() end
         end
+        if FS4.Rooms and FS4.Rooms.peekOnAttack then FS4.Rooms.peekOnAttack(attackerColor) end
         if FS4.TreasuresExtra and FS4.TreasuresExtra.onDeclareAttack then
             FS4.TreasuresExtra.onDeclareAttack(attackerColor)
         end
@@ -923,6 +932,7 @@ do
         elseif mGuid == "e40983" and finalVal == 2 then
             FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 2, c.monsterName)
         elseif mGuid == "610985" and finalVal == 6 then
+            FS4.Notifier.notify({ category = "MONSTRO", title = "Cerebro: " .. attackerLabel .. " sofre 1 de dano", reason = "Motivo: O resultado do ataque foi 6" .. ((tonumber(stackItem.rollMod) or 0) ~= 0 and " (ja com os bonus)" or "") .. ".", color = attackerColor })
             FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, c.monsterName)
         elseif mGuid == "d7ebe8" and finalVal == 5 then
             FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, c.monsterName)

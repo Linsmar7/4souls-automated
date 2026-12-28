@@ -118,6 +118,23 @@ def lua_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "").replace("\n", "\\n")
 
 
+def lua_value(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, list):
+        return "{" + ",".join(lua_value(x) for x in v) + "}"
+    if isinstance(v, dict):
+        return "{" + ",".join(f"{k}={lua_value(x)}" for k, x in v.items()) + "}"
+    return f'"{lua_escape(str(v))}"'
+
+
+def look_fields(ef: dict) -> list:
+    """Campos dos efeitos de olhar cartas (10d_deck_look.lua)."""
+    return [f"{k}={lua_value(ef[k])}" for k in ("deckKey", "decks", "look", "public", "before", "after") if k in ef]
+
+
 def serialize_effect_lua(ef: dict) -> str:
     eparts = []
     if ef.get("mode"):
@@ -136,6 +153,7 @@ def serialize_effect_lua(ef: dict) -> str:
         eparts.append(f'amountExpr="{lua_escape(ef["amountExpr"])}"')
     if ef.get("desc"):
         eparts.append(f'desc="{lua_escape(ef["desc"])}"')
+    eparts.extend(look_fields(ef))
     if isinstance(ef.get("rollTable"), list) and ef["rollTable"]:
         r_strs = []
         for r in ef["rollTable"]:
@@ -150,6 +168,7 @@ def serialize_effect_lua(ef: dict) -> str:
                 rp.append(f'amount={int(r["amount"])}')
             if r.get("desc"):
                 rp.append(f'desc="{lua_escape(r["desc"])}"')
+            rp.extend(look_fields(r))
             r_strs.append("{" + ",".join(rp) + "}")
         eparts.append("rollTable={" + ",".join(r_strs) + "}")
     if isinstance(ef.get("choices"), list) and ef["choices"]:
@@ -165,6 +184,7 @@ def serialize_effect_lua(ef: dict) -> str:
                 cp.append(f'amount={int(ch["amount"])}')
             if ch.get("desc"):
                 cp.append(f'desc="{lua_escape(ch["desc"])}"')
+            cp.extend(look_fields(ch))
             c_strs.append("{" + ",".join(cp) + "}")
         eparts.append("choices={" + ",".join(c_strs) + "}")
     return "{" + ",".join(eparts) + "}"
@@ -392,6 +412,33 @@ def build_per_color_xml_panels() -> str:
             <Button id="fs4_target_p_{c}_5" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_5" fontSize="11" color="#FFFFFF" raycastTarget="false">P5</Text></Button>
             <Button id="fs4_target_p_{c}_6" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_6" fontSize="11" color="#FFFFFF" raycastTarget="false">P6</Text></Button>
         </HorizontalLayout>
+    </VerticalLayout>
+</Panel>""")
+    for c in PLAYER_COLORS:
+        rows = "\n".join(f"""        <HorizontalLayout id="fs4_look_row_{c}_{i}" active="false" preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="false">
+            <Button id="fs4_look_up_{c}_{i}" active="false" class="fs4Btn" preferredWidth="30" onClick="FS4_UI_LookMove">▲</Button>
+            <Button id="fs4_look_down_{c}_{i}" active="false" class="fs4Btn" preferredWidth="30" onClick="FS4_UI_LookMove">▼</Button>
+            <Text id="fs4_look_name_{c}_{i}" color="#FFFFFF" fontSize="13" flexibleWidth="1" alignment="MiddleLeft">Carta</Text>
+            <Button id="fs4_look_dest_{c}_{i}" active="false" class="fs4BtnPrimary" preferredWidth="110" onClick="FS4_UI_LookDest"><Text id="fs4_look_dtxt_{c}_{i}" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Topo</Text></Button>
+        </HorizontalLayout>""" for i in range(1, 11))
+        blocks.append(f"""<!-- Janela Individual de Olhar Cartas ({c}) -->
+<Panel id="fs4_look_panel_{c}"
+       active="false"
+       visibility="{c}"
+       color="#171C26F6"
+       outline="#56CCF2E0"
+       outlineSize="2 -2"
+       rectAlignment="MiddleLeft"
+       offsetXY="16 0"
+       width="420"
+       height="278"
+       allowDragging="true"
+       returnToOriginalPositionWhenReleased="false">
+    <VerticalLayout padding="12 12 10 10" spacing="4" childForceExpandHeight="false">
+        <Text id="fs4_look_title_{c}" color="#56CCF2" fontSize="13" fontStyle="Bold" preferredHeight="22" alignment="MiddleLeft">OLHAR CARTAS</Text>
+        <Text id="fs4_look_hint_{c}" color="#B8ADA3" fontSize="12" preferredHeight="18" alignment="MiddleLeft">Olhe as cartas na mesa (ALT aumenta).</Text>
+{rows}
+        <Button id="fs4_look_ok_{c}" class="fs4BtnSuccess" preferredHeight="32" onClick="FS4_UI_LookConfirm">Pronto</Button>
     </VerticalLayout>
 </Panel>""")
     return "\n\n".join(blocks)

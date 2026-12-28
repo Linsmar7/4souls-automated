@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Roda os testes do mod numa mesa simulada (sem abrir o Tabletop Simulator).
 
-Uso: python tests/run.py [test_bugs.lua] [test_draft.lua] [test_parte1.lua] [sweep_cards.lua]
+Uso: python tests/run.py [test_bugs.lua] [test_draft.lua] [test_parte1.lua] [test_amigo.lua] [sweep_cards.lua]
 Rode scripts/build_mod.py antes: o script da espadinha (Ataque) vem do save em dist/.
 Precisa de uma DLL do Lua 5.1/LuaJIT: usa a do OBS Studio ou a indicada em LUA_DLL.
 """
@@ -41,7 +41,7 @@ def main() -> int:
 
     if not run("mock_tts.lua", "../src/lua"):
         return 1
-    results = [run(t) for t in (sys.argv[1:] or ["test_bugs.lua", "test_draft.lua", "test_parte1.lua", "sweep_cards.lua"])]
+    results = [run(t) for t in (sys.argv[1:] or ["test_bugs.lua", "test_draft.lua", "test_parte1.lua", "test_amigo.lua", "sweep_cards.lua"])]
     return 0 if all(results) else 1
 
 

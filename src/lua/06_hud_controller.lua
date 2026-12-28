@@ -482,6 +482,43 @@ do
         end
     end
 
+    -- Janela de olhar cartas (10d_deck_look)
+    local LOOK_ROWS = 10
+    function HUD.refreshLookForColor(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local look = (FS4.State.data.looks or {})[color]
+        local panelId = "fs4_look_panel_" .. color
+        setAttr(panelId, "active", look and "true" or "false")
+        if not look then return end
+
+        setAttr(panelId, "height", tostring(118 + 32 * #look.cards))
+        setVal("fs4_look_title_" .. color, string.upper(tostring(look.title)))
+        local hint = "Olhe as cartas na mesa (ALT aumenta)."
+        if look.pick and look.pick.optional then hint = "Clique no botao de uma carta para escolhe-la, se quiser."
+        elseif look.pick then hint = "Clique no botao da carta que voce quer escolher."
+        elseif look.reorder then hint = "A 1a fica no topo. Use as setas para mudar a ordem."
+        elseif #(look.dests or {}) > 1 then hint = "Clique no destino para trocar." end
+        setVal("fs4_look_hint_" .. color, hint)
+        for i = 1, LOOK_ROWS do
+            local card = look.cards[i]
+            local s = "_" .. color .. "_" .. tostring(i)
+            setAttr("fs4_look_row" .. s, "active", card and "true" or "false")
+            if card then
+                setVal("fs4_look_name" .. s, tostring(i) .. ". " .. tostring(card.name))
+                setAttr("fs4_look_up" .. s, "active", (look.reorder and i > 1) and "true" or "false")
+                setAttr("fs4_look_down" .. s, "active", (look.reorder and i < #look.cards) and "true" or "false")
+                local label = FS4.DeckLook.destLabel(look, card)
+                setAttr("fs4_look_dest" .. s, "active", (label ~= "" and card.dest ~= "KEEP" or FS4.DeckLook.canToggle(look, card)) and "true" or "false")
+                setAttr("fs4_look_dest" .. s, "interactable", FS4.DeckLook.canToggle(look, card) and "true" or "false")
+                setVal("fs4_look_dtxt" .. s, label)
+            end
+        end
+    end
+
+    function HUD.refreshAllLooks()
+        for _, color in ipairs(FS4.Config.COLORS) do HUD.refreshLookForColor(color) end
+    end
+
     function HUD.refreshTargetForColor(color)
         if not FS4.Config.isValidPlayerColor(color) then return end
         local pt = FS4.State.data.pendingTargets and FS4.State.data.pendingTargets[color]
@@ -522,6 +559,7 @@ do
     end
 
     local function refreshEverything()
+        if FS4.CardEngine and FS4.CardEngine.checkGainedItems then FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems) end
         HUD.refreshTopBar()
         if FS4.TreasuresExtra and FS4.TreasuresExtra.syncLifeBonus then FS4.TreasuresExtra.syncLifeBonus() end
         HUD.refreshCombat()
@@ -534,6 +572,7 @@ do
         HUD.refreshAllDrafts()
         HUD.refreshAllChoices()
         HUD.refreshAllTargets()
+        HUD.refreshAllLooks()
         HUD.refreshScore()
         HUD.refreshLog()
         if FS4.BoardButtons and FS4.BoardButtons.refreshAll then

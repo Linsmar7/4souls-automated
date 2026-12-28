@@ -35,17 +35,16 @@ do
     local function pullLootMatchingFromDiscard(playerColor, keyword, sourceName)
         local disc = FS4.TableAPI.getDiscardObject("LOOT")
         if not FS4.TableAPI.isValid(disc) then return false end
-        local kw = keyword:lower()
+        local function isKind(guid) return FS4.CardsDB[guid] ~= nil and FS4.CardsDB[guid].subtipo == keyword end
         if disc.tag == "Card" then
-            if FS4.TableAPI.getCardDisplayName(disc, ""):lower():find(kw, 1, true) then
+            if isKind(disc.getGUID()) then
                 pcall(function() disc.deal(1, playerColor) end)
                 FS4.Notifier.notify({ category = "LOOT", title = sourceName .. ": recuperou " .. FS4.TableAPI.getCardDisplayName(disc, "Loot"), reason = "Motivo: Recuperado da pilha de descarte de Loots.", color = playerColor })
                 return true
             end
         elseif disc.tag == "Deck" then
             for _, info in ipairs(disc.getObjects()) do
-                local nm = (info.name or (FS4.CardsDB and FS4.CardsDB[info.guid] and FS4.CardsDB[info.guid].nome) or ""):lower()
-                if nm:find(kw, 1, true) then
+                if isKind(info.guid) then
                     disc.takeObject({ guid = info.guid, smooth = false, callback_function = function(c) if FS4.TableAPI.isValid(c) then c.deal(1, playerColor) end end })
                     FS4.Notifier.notify({ category = "LOOT", title = sourceName .. ": recuperou carta '" .. keyword .. "' do descarte!", reason = "Motivo: Efeito de inicio de turno de " .. sourceName .. ".", color = playerColor })
                     return true
@@ -118,11 +117,7 @@ do
         ["4d6bf1"] = { -- Mosca Inteligente
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Mosca Inteligente — Olhar/descartar topo de:", {
-                    { label = "Topo do Deck de Loots", kind = "scryDeck", target = "LOOT", amount = 1 },
-                    { label = "Topo do Deck de Tesouros", kind = "scryDeck", target = "TREASURE", amount = 1 },
-                    { label = "Topo do Deck de Monstros", kind = "scryDeck", target = "MONSTER", amount = 1 }
-                })
+                FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 1, look = "discard" }, ctx.ownerColor, ctx.name)
             end
         },
         ["529d4e"] = { -- Indefinido
@@ -155,7 +150,7 @@ do
         ["6b124c"] = { -- Tabuleiro Ouija
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.executeEffect({ kind = "peekMonsterTop", amount = 4 }, ctx.ownerColor, ctx.name)
+                FS4.CardEngine.executeEffect({ kind = "ouijaBoard" }, ctx.ownerColor, ctx.name)
             end
         },
         ["733347"] = { -- Feijao Branco
@@ -175,10 +170,7 @@ do
         ["75976e"] = { -- Sacola da Amizade
             active = true,
             onActivate = function(ctx)
-                FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 1)
-                local others = getOtherPlayers(ctx.ownerColor)
-                if #others > 0 then FS4.TableAPI.drawLootToPlayer(others[1], 2) end
-                FS4.Notifier.notify({ category = "LOOT", title = "Sacola da Amizade: +1 Loot pra voce, +2 pra outro jogador!", reason = "Motivo: 3 cartas do topo de Loot distribuidas.", color = ctx.ownerColor })
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, ctx.name, { kind = "friendBag" }, "chooseOtherPlayer")
             end
         },
         ["768a68"] = { -- Vela Vermelha
@@ -224,7 +216,7 @@ do
         ["93c585"] = { -- Admirador Distante
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Admirador Distante — Roubar e jogar Loot de:", { kind = "stealRandomLoot", amount = 1 }, "chooseOtherPlayer")
+                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Admirador Distante — Roubar e jogar Loot de:", { kind = "victimGivesLoot", amount = 1 }, "chooseOtherPlayer")
             end
         },
         ["99e4f7"] = { -- Pa da Mamae
@@ -294,7 +286,7 @@ do
         ["de35a9"] = { -- Diplopia
             active = true,
             onActivate = function(ctx)
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Diplopia: copiou 1 item passivo ate o fim do turno!", reason = "Motivo: Escolha qualquer item passivo nao-eterno em jogo.", color = ctx.ownerColor })
+                FS4.CardEngine.executeEffect({ kind = "diplopia" }, ctx.ownerColor, ctx.name)
             end
         },
         ["de60c0"] = { -- Bola de Cristal
@@ -319,7 +311,7 @@ do
         ["e88e25"] = { -- Vela Preta
             active = true,
             onActivate = function(ctx)
-                FS4.CardEngine.executeEffect({ kind = "peekMonsterTop", amount = 6 }, ctx.ownerColor, ctx.name)
+                FS4.CardEngine.executeEffect({ kind = "blackCandle" }, ctx.ownerColor, ctx.name)
             end
         },
         ["e99280"] = { -- Detonador Remoto
@@ -331,19 +323,7 @@ do
         ["f81881"] = { -- Canhao de Vidro
             active = true,
             onActivate = function(ctx)
-                local d6 = math.random(1, 6)
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Canhao de Vidro — Escolha item para destruir:", { kind = "destroyOtherItem", amount = 1 }, "choosePlayer")
-                if d6 == 6 then
-                    local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
-                    local rotY = (FS4.Config.COLOR_INFO[ctx.ownerColor] and FS4.Config.COLOR_INFO[ctx.ownerColor].rotY) or 180
-                    if FS4.TableAPI.isValid(obj) then obj.setRotationSmooth({ 0, rotY, 0 }, false, false) end
-                    FS4.Notifier.notify({ category = "TRIGGER", title = "Canhao de Vidro (6!): recarregado!", reason = "Motivo: Rolou 6 — Canhao de Vidro nao foi destruido e recarregou!", color = ctx.ownerColor })
-                else
-                    local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
-                    if FS4.TableAPI.isValid(obj) then FS4.TableAPI.discardCard(obj, "TREASURE", false) end
-                    FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 2)
-                    FS4.Notifier.notify({ category = "LOOT", title = "Canhao de Vidro (" .. tostring(d6) .. "): destruido + 2 Loots!", reason = "Motivo: Rolou 1-5 — Canhao de Vidro destruido e voce ganhou 2 Loots.", color = ctx.ownerColor })
-                end
+                FS4.CardEngine.executeEffect({ kind = "glassCannon", cannonGuid = ctx.guid }, ctx.ownerColor, ctx.name)
             end
         },
     }
@@ -505,7 +485,26 @@ do
         return true
     end
 
-    -- Saco de Pancadas: +2 de vida maxima enquanto estiver na mesa do dono
+    -- Itens que dao vida maxima enquanto estao na mesa do dono: Saco de Pancadas e os que tem o
+    -- efeito maxLife no cards_db.json (Almoco, Jantar, Cafe da Manha, Placenta, Banha)
+    local lifeItems = nil
+    local function getLifeItems()
+        if lifeItems then return lifeItems end
+        lifeItems = { [PUNCHING_BAG] = 2 }
+        for guid, card in pairs(FS4.CardsDB or {}) do
+            for _, ef in ipairs(card.efeitos or {}) do
+                if ef.kind == "maxLife" then lifeItems[guid] = (lifeItems[guid] or 0) + (tonumber(ef.amount) or 1) end
+            end
+        end
+        return lifeItems
+    end
+
+    local function lifeFromBoard(color)
+        local bonus = 0
+        for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do bonus = bonus + (getLifeItems()[c.guid] or 0) end
+        return bonus
+    end
+
     function TExtra.getLifeBonus(color)
         return tonumber((FS4.State.data.lifeBonusByColor or {})[color]) or 0
     end
@@ -516,18 +515,26 @@ do
         return FS4.TableAPI.getLife(color) == value
     end
 
-    local function bagIsHeld()
-        local bag = getObjectFromGUID(PUNCHING_BAG)
-        return bag ~= nil and type(bag.held_by_color) == "string" and bag.held_by_color ~= ""
+    -- Existe algum item de vida solto na mesa? Algum esta sendo arrastado?
+    local function lifeItemState()
+        local present, held = false, false
+        for guid in pairs(getLifeItems()) do
+            local obj = getObjectFromGUID(guid)
+            if obj ~= nil then
+                present = true
+                if type(obj.held_by_color) == "string" and obj.held_by_color ~= "" then held = true end
+            end
+        end
+        return present, held
     end
 
     function TExtra.syncLifeBonus()
         local d = FS4.State.data
-        if not d.started or bagIsHeld() then return end
+        if not d.started or select(2, lifeItemState()) then return end
         d.lifeBonusByColor = d.lifeBonusByColor or {}
         for _, color in ipairs(FS4.Config.COLORS) do
             local old = tonumber(d.lifeBonusByColor[color]) or 0
-            local new = hasGuid(color, PUNCHING_BAG) and 2 or 0
+            local new = lifeFromBoard(color)
             if new ~= old then
                 d.lifeBonusByColor[color] = new
                 local life = FS4.TableAPI.getLife(color)
@@ -561,7 +568,7 @@ do
         FS4.TableAPI.withScanCache(function()
             local bonusOn = false
             for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v > 0 end
-            if bonusOn or getObjectFromGUID(PUNCHING_BAG) then TExtra.syncLifeBonus() end
+            if bonusOn or lifeItemState() then TExtra.syncLifeBonus() end
             if getObjectFromGUID(EMPTY_VESSEL) or getObjectFromGUID(BUMBO) then FS4.Combat.refreshAttackCounters() end
         end)
     end
@@ -615,11 +622,11 @@ do
         end
         -- Remedios da Mamae (4680f5): recupera 1 Pilula do descarte
         if hasGuid(playerColor, "4680f5") then
-            pullLootMatchingFromDiscard(playerColor, "pílula", "Remedios da Mamae")
+            pullLootMatchingFromDiscard(playerColor, "PILULA", "Remedios da Mamae")
         end
         -- Bomba Bob (6dbceb): recupera 1 Bomba do descarte
         if hasGuid(playerColor, "6dbceb") then
-            pullLootMatchingFromDiscard(playerColor, "bomba", "Bomba Bob")
+            pullLootMatchingFromDiscard(playerColor, "BOMBA", "Bomba Bob")
         end
         -- Dente de Monstro (7929c3): jogador aleatorio destroi 1 item!
         if hasGuid(playerColor, "7929c3") then
@@ -692,7 +699,7 @@ do
         -- Gatilhos globais por numero para todos os jogadores na mesa
         for _, c in ipairs(getPlayers()) do
             if finalVal == 6 and hasGuid(c, "30c6bb") then
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Ralador de Queijo (" .. FS4.Config.getColorName(c) .. "): olhe topo de 1 deck!", reason = "Motivo: Alguem rolou 6.", color = c })
+                FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 1, look = "discard", public = true }, c, "Ralador de Queijo")
             end
             if finalVal == 2 and hasGuid(c, "37fc48") then
                 FS4.Notifier.notify({ category = "TRIGGER", title = "Ampulheta (" .. FS4.Config.getColorName(c) .. "): pode desativar 1 item!", reason = "Motivo: Alguem rolou 2.", color = c })
@@ -701,10 +708,10 @@ do
                 FS4.Notifier.notify({ category = "TRIGGER", title = "Dedo! (" .. FS4.Config.getColorName(c) .. "): pode trocar 1 item com " .. FS4.Config.getColorName(rollerColor), reason = "Motivo: Alguem rolou 2.", color = c })
             end
             if finalVal == 3 and hasGuid(c, "60785a") and c ~= rollerColor then
-                FS4.CardEngine.executeEffect({ kind = "stealRandomLoot", targetColor = rollerColor, amount = 1 }, c, "Passaro Morto")
+                FS4.CardEngine.executeEffect({ kind = "stealHandLoot", casterColor = c }, rollerColor, "Passaro Morto")
             end
             if finalVal == 4 and hasGuid(c, "9dcc0a") and c ~= rollerColor then
-                FS4.CardEngine.executeEffect({ kind = "stealRandomLoot", targetColor = rollerColor, amount = 1 }, c, "Pano de Taro")
+                FS4.CardEngine.executeEffect({ kind = "victimGivesLoot", casterColor = c }, rollerColor, "Pano de Taro")
             end
             if finalVal == 1 and hasGuid(c, "d6a951") then
                 FS4.Notifier.notify({ category = "TRIGGER", title = "Moeda Perdida do Pai (" .. FS4.Config.getColorName(c) .. "): pode forcar reroll!", reason = "Motivo: Alguem rolou 1.", color = c })
@@ -722,8 +729,9 @@ do
             if d6 <= 2 then
                 FS4.CardEngine.openTargetPicker(attackerColor, "Cerebro do Bob (" .. tostring(d6) .. ") — 1 Dano em Monstro", { kind = "damageMonster", amount = 1 }, "chooseMonster")
             elseif d6 <= 4 then
-                FS4.CardEngine.openTargetPicker(attackerColor, "Cerebro do Bob (" .. tostring(d6) .. ") — 1 Dano em Jogador", { kind = "damagePlayer", amount = 1 }, "choosePlayer")
+                FS4.CardEngine.openTargetPicker(attackerColor, "Cerebro do Bob (" .. tostring(d6) .. ") — 1 Dano em Jogador", { kind = "dealDamage", amount = 1 }, "choosePlayer")
             else
+                FS4.Notifier.notify({ category = "MORTE", title = "Cerebro do Bob rolou " .. tostring(d6) .. ": voce sofre 1 de dano", reason = "Motivo: Ao declarar um ataque, 5-6 no dado do Cerebro do Bob (nao e o dado do ataque).", color = attackerColor })
                 FS4.CardEngine.dealNonCombatDamageToPlayer(attackerColor, 1, "Cerebro do Bob")
             end
         end

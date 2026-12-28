@@ -390,6 +390,13 @@ do
     end
 
     -- Luxuria de Sangue!: na 1a declaracao de ataque do turno, deve atacar mais uma vez
+    -- Bencao do Olho Interior
+    function Rooms.peekOnAttack(attackerColor)
+        local rule, name = Rooms.getActiveRule()
+        if not rule or not rule.onAttackPeek3 then return end
+        FS4.CardEngine.executeEffect({ kind = "lookDeck", deckKey = "MONSTER", amount = 3, look = "order" }, attackerColor, name)
+    end
+
     function Rooms.onAttackDeclared()
         local rule, name = Rooms.getActiveRule()
         local d = FS4.State.data

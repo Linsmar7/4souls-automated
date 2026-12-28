@@ -1,5 +1,5 @@
 SRC=...
-local files={"00_config","00b_cards_db","01_notifier","02_table_api","03_state","04_shop","05_turn_engine","06_hud_controller","07_board_buttons","08_stack","09_combat","09b_monsters_extra","10_card_engine","10b_custom_cards","10c_treasures_extra","11_rooms","11b_bonus_souls","12_char_draft","13_card_buttons","99_bootstrap"}
+local files={"00_config","00b_cards_db","01_notifier","02_table_api","03_state","04_shop","05_turn_engine","06_hud_controller","07_board_buttons","08_stack","09_combat","09b_monsters_extra","10_card_engine","10b_custom_cards","10c_treasures_extra","10d_deck_look","10e_item_effects","11_rooms","11b_bonus_souls","12_char_draft","13_card_buttons","99_bootstrap"}
 chunks={}
 for _,f in ipairs(files) do local c,e=loadfile(SRC.."/"..f..".lua"); if not c then print("SYNTAX "..e) else chunks[#chunks+1]={f,c} end end
 print("syntax ok: "..#chunks.."/"..#files.." modules")
@@ -44,6 +44,8 @@ function fresh(nodraft)
   end
   FS4.State.data.activePlayers={"Blue","Red"}
 end
+copias=0
+function spawnObjectData(p) assert(p.data.GUID==nil,"copia com GUID da original"); assert(p.rotation[3]==180,"copia nasceu virada para cima"); copias=copias+1; local o=obj("copia"..copias,"Card",p.position); o.rot={x=0,y=p.rotation[2],z=180}; o.copia=p.data; Wait.time(function() p.callback_function(o) end,0.1); return o end
 function merge(card,deck) card.dead=true; deck.cards=deck.cards or {}; deck.cards[#deck.cards+1]={guid=card.guid,name=card.name} end
 function obj(guid,tag,pos)
   local o={guid=guid,tag=tag,pos=pos,rot={x=0,y=180,z=0},name=""}
@@ -56,7 +58,9 @@ function obj(guid,tag,pos)
   o.getVar=function(k) return o[k] end; o.call=function(f,p) return o.fn[f](p) end; o.shuffle=function() end
   o.deal=function(n,c) if o.tag=="Deck" then o.n=(o.n or 9)-1; table.insert(hands[c],obj("h"..#objs,"Card",{0,-9,0})) else table.insert(hands[c],o) end end
   o.getObjects=function() return o.cards or {} end
-  o.flip=function() end
+  o.flip=function() end; o.setVar=function(k,v) o[k]=v end; o.setLock=function(v) o.locked=v end; o.destruct=function() o.dead=true end
+  o.setHiddenFrom=function(t) o.hidden=table.concat(t,",") end
+  o.getData=function() if o.tag=="Deck" then local t={}; for i,c in ipairs(o.cards or {}) do t[i]={GUID=c.guid,Name="Card"} end; return {ContainedObjects=t} end; return {GUID=guid,Name="Card"} end
   o.putObject=function(c) c.dead=true; for i,x in ipairs(hands.Blue) do if x==c then table.remove(hands.Blue,i) break end end; o.cards=o.cards or {}; local e={guid=c.guid,name=c.name}; if c.pos[2]<o.pos[2] then o.cards[#o.cards+1]=e else table.insert(o.cards,1,e) end; return o end
   o.takeObject=function(p) local g=p.guid; if o.cards then if g then local hit; for i,x in ipairs(o.cards) do if x.guid==g then table.remove(o.cards,i) hit=true break end end; if not hit then error("carta "..g.." nao esta no recipiente") end elseif o.cards[1] then g=table.remove(o.cards,1).guid end end; local c=obj(g or ("t"..#objs),"Card",p.position or o.pos); if p.callback_function then Wait.time(function() p.callback_function(c) end,p.smooth==false and 0.02 or 0.3) end; return c end
   objs[#objs+1]=o; return o
