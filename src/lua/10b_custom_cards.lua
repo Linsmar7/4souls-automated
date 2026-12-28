@@ -486,16 +486,6 @@ do
                 FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "pandoraRoll", cardGuid = ctx.guid })
             end
         },
-        ["b1b42e"] = { -- Caixa!
-            active = true,
-            onActivate = function(ctx)
-                local card = getObjectFromGUID(ctx.guid)
-                if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
-                FS4.Stack.grantLootPlay(ctx.ownerColor, 99)
-                FS4.Notifier.notify({ category = "LOOT", title = ctx.name .. ": jogadas de Loot ILIMITADAS neste turno!", reason = "Motivo: Caixa! destruida.", color = ctx.ownerColor })
-                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-            end
-        },
         ["04f370"] = { -- Carta do Caos
             active = true,
             onActivate = function(ctx)

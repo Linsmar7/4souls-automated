@@ -513,7 +513,6 @@ do
         local it = inPlay(effect.targetGuid, color)
         if not it or it.ownerColor == color then return KINDS.devilSteal({}, color, cardName) end
         if it.slotId then return KINDS.stealFromShopPick({ targetGuid = it.guid, slotId = it.slotId }, color, cardName) end
-        CardEngine.receivedNotGained(it.guid, color) -- roubar nao e ganhar
         return CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = it.guid, destColor = color }, color, it.name)
     end
 

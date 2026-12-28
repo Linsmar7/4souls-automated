@@ -65,7 +65,6 @@ do
     KINDS.stealPlayerItemPick = function(effect, color, cardName)
         local it = findItem(effect.victimColor, effect.targetGuid)
         if not it then return KINDS.stealPlayerItem({}, color, cardName) end
-        CardEngine.receivedNotGained(effect.targetGuid, color)
         return CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = effect.targetGuid, destColor = color }, color, it.name)
     end
     local function refuseSteal(ctx) return not stealable(ctx.ownerColor)[1] and "Nenhum outro jogador tem item nao eterno para roubar." or nil end
@@ -132,7 +131,6 @@ do
     KINDS.donateDone = function(effect, color, cardName)
         local it = findItem(color, effect.targetGuid)
         if not it then return KINDS.donatePick(effect, color, cardName) end
-        CardEngine.receivedNotGained(it.guid, effect.destColor)
         CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = it.guid, destColor = effect.destColor }, color, it.name)
         return CardEngine.executeEffect({ kind = "gainCoins", amount = 8 }, color, plain(cardName))
     end

@@ -95,15 +95,9 @@ do
     function Treasures.swapCards(guidA, colorA, guidB, colorB, cardName)
         local a, b = getObjectFromGUID(guidA), getObjectFromGUID(guidB)
         if not valid(a) or not valid(b) then return false end
-        local pa, pb, ra, rb = a.getPosition(), b.getPosition(), a.getRotation(), b.getRotation()
-        CardEngine.receivedNotGained(guidA, colorB)
-        CardEngine.receivedNotGained(guidB, colorA)
-        -- A carta girada continua girada na mesa do outro
-        local turn = FS4.Config.COLOR_INFO[colorB].rotY - FS4.Config.COLOR_INFO[colorA].rotY
-        a.setPositionSmooth({ pb.x, pb.y + 0.6, pb.z }, false, false)
-        b.setPositionSmooth({ pa.x, pa.y + 1.4, pa.z }, false, false)
-        a.setRotationSmooth({ 0, (ra.y + turn) % 360, FS4.TableAPI.sideZ(a) }, false, false)
-        b.setRotationSmooth({ 0, (rb.y - turn) % 360, FS4.TableAPI.sideZ(b) }, false, false)
+        local pa, pb = a.getPosition(), b.getPosition()
+        FS4.TableAPI.handOver(a, colorB, pb)
+        FS4.TableAPI.handOver(b, colorA, { x = pa.x, y = pa.y + 0.8, z = pa.z }) -- mais alto: as duas se cruzam no caminho
         say("TRIGGER", plain(cardName) .. ": " .. nameOf(a) .. " por " .. nameOf(b), label(colorA) .. " e " .. label(colorB) .. " trocaram de item.", colorA)
         Wait.time(function() FS4.CardButtons.refreshAll() FS4.TreasuresExtra.syncLifeBonus() FS4.Combat.refreshAttackCounters() end, 1)
         return true

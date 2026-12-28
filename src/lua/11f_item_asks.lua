@@ -181,16 +181,13 @@ do
             say("LOJA", ask.name .. ": ninguem deu lance", ask.itemName .. " continua na Loja.", ask.owner)
             return
         end
-        local slot = FS4.TableAPI.findFreeItemSlot(winner)
-        if FS4.TableAPI.getCoins(winner) < ask.bid or not slot then
-            say("LOJA", ask.name .. ": venda cancelada", label(winner) .. " nao tem mais " .. ask.bid .. "¢ ou espaco na mesa.", ask.owner)
+        if FS4.TableAPI.getCoins(winner) < ask.bid then
+            say("LOJA", ask.name .. ": venda cancelada", label(winner) .. " nao tem mais " .. ask.bid .. "¢.", ask.owner)
             return
         end
         FS4.TableAPI.changeCoins(winner, -ask.bid)
         FS4.TableAPI.changeCoins(ask.owner, ask.bid, false, true) -- receber pagamento nao e ganhar
-        CardEngine.receivedNotGained(ask.guid, winner)
-        card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-        card.setRotationSmooth(slot.rot, false, false)
+        FS4.TableAPI.sendItemTo(card, winner)
         say("LOJA", label(winner) .. " levou " .. ask.itemName .. " por " .. ask.bid .. "¢", ask.name .. ": pagou o lance a " .. label(ask.owner) .. ".", winner)
         Wait.time(function() FS4.Shop.refillSlot(ask.slotId, true) FS4.HUD.refreshAll() FS4.CardButtons.refreshAll() end, 0.8)
     end
@@ -262,7 +259,6 @@ do
         ask.key = nextKey()
         if still and isItem then
             close(ask)
-            CardEngine.receivedNotGained(still.guid, ask.taker)
             CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = still.guid, destColor = ask.taker }, color, still.name)
         elseif still then
             ask.loots, ask.given[still.guid] = ask.loots - 1, true

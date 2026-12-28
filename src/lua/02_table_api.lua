@@ -487,19 +487,22 @@ do
         }
     end
 
-    -- Item dado, roubado ou trocado: vai para um espaco livre do novo dono do jeito que estava (deitado
-    -- continua deitado, no angulo da mesa dele). Os pontos sao guardados pelo GUID e vao junto.
-    -- Carta que nao vinha da mesa de um jogador (Loja, baralho) chega em pe. Receber nao e ganhar
-    function TableAPI.sendItemTo(card, playerColor)
-        if not TableAPI.isValid(card) then return false end
-        local slot = TableAPI.findFreeItemSlot(playerColor)
-        if not slot then return false end
+    -- Item que muda de dono sem ser ganho (dado, roubado, trocado, leiloado): vai para pos do jeito que estava
+    -- (deitado continua deitado, no angulo da mesa nova). Os pontos sao guardados pelo GUID e vao junto.
+    -- Carta que nao vinha da mesa de um jogador (Loja) chega em pe
+    function TableAPI.handOver(card, playerColor, pos)
         local from, guid = FS4.CardButtons.findCardOwner(card), card.getGUID()
         local tapped = FS4.Config.isValidPlayerColor(from) and FS4.CardButtons.isCardTapped(card, from)
         FS4.CardEngine.receivedNotGained(guid, playerColor)
         FS4.Stack.markTrinket(guid, card)
-        card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-        card.setRotationSmooth({ 0, (slot.rot[2] + (tapped and 90 or 0)) % 360, TableAPI.sideZ(card) }, false, false)
+        card.setPositionSmooth({ pos.x, pos.y + 0.6, pos.z }, false, false)
+        card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[playerColor].rotY + (tapped and 90 or 0)) % 360, TableAPI.sideZ(card) }, false, false)
+    end
+
+    -- O mesmo, para um espaco livre da mesa do novo dono
+    function TableAPI.sendItemTo(card, playerColor)
+        if not TableAPI.isValid(card) then return false end
+        TableAPI.handOver(card, playerColor, TableAPI.findFreeItemSlot(playerColor).pos)
         return true
     end
 

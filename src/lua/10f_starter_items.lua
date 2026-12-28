@@ -305,12 +305,9 @@ do
     end
 
     KINDS.stealFromShopPick = function(effect, color, cardName)
-        local card, slot = FS4.Shop.getCardInSlot(effect.slotId), FS4.TableAPI.findFreeItemSlot(color)
+        local card = FS4.Shop.getCardInSlot(effect.slotId)
         if not valid(card) or card.getGUID() ~= effect.targetGuid then return KINDS.stealFromShop({}, color, cardName) end
-        if not slot then return false end
-        CardEngine.receivedNotGained(effect.targetGuid, color) -- roubar nao e ganhar
-        card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-        card.setRotationSmooth(slot.rot, false, false)
+        FS4.TableAPI.sendItemTo(card, color)
         say("LOJA", label(color) .. " roubou " .. FS4.TableAPI.getCardDisplayName(card, "Tesouro") .. " da Loja", plain(cardName) .. ".", color)
         Wait.time(function() FS4.Shop.refillSlot(effect.slotId, true) FS4.HUD.refreshAll() FS4.CardButtons.refreshAll() end, 0.8)
         return true
