@@ -61,6 +61,7 @@ do
 
     -- Carta com habilidade ↷ (Personagem, item ativo ou efeito onActivate)?
     local function isActivatable(guid)
+        if FS4.StarterItems.isReborn(guid) then return false end -- verso da Anima Sola: nao tem ↷
         guid = FS4.CardEngine.ruleGuid(guid)
         local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
         local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
@@ -294,11 +295,7 @@ do
         card.setPosition({ 1.71, 2.6, -2.95 })
         card.setRotation({ 0, 180, 0 })
 
-        local deducted = false
-        if FS4.State.data.activeColor == playerColor and (FS4.State.data.lootPlaysRemaining or 0) > 0 then
-            FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining - 1
-            deducted = true
-        end
+        local deducted = FS4.Stack.spendLootPlay(playerColor)
         FS4.Stack.push({
             type = "LOOT",
             ownerColor = playerColor,
@@ -380,7 +377,7 @@ do
         -- Vira a carta 90 graus automaticamente
         local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
         lastActivation[obj.getGUID()] = Time.time or 0
-        if not alreadyRotated then obj.setRotationSmooth({ 0, baseRot + 90, 0 }, false, false) end
+        if not alreadyRotated then obj.setRotationSmooth({ 0, baseRot + 90, FS4.TableAPI.sideZ(obj) }, false, false) end
         Wait.time(function() CardButtons.refreshCard(obj, ownerColor) end, 0.35)
 
         local guid = obj.getGUID()
@@ -457,6 +454,13 @@ do
         end
         local costType = pDef.costType
         local cost = tonumber(pDef.cost) or 1
+        -- A habilidade teria efeito agora? Senao, avisa antes de cobrar
+        local refusal = pDef.refuse and pDef.refuse({ guid = guid, ownerColor = ownerColor, name = cardName })
+        if not refusal and costType == "destroySelf" and FS4.Combat.isEternal(obj) then refusal = "Um item eterno nao pode ser destruido." end
+        if refusal then
+            FS4.Notifier.warnPlayer(FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or ownerColor, cardName .. ": nada foi pago", refusal)
+            return
+        end
 
         -- 1) Valida e cobra o custo
         if costType == "coins" then
@@ -485,16 +489,22 @@ do
                 FS4.Notifier.warnPlayer(ownerColor, "Sem Loot na mao", "Voce precisa ter ao menos " .. tostring(cost) .. " carta de Loot na mao.")
                 return
             end
-            FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = cost }, ownerColor, cardName)
+            -- So empilha a habilidade depois que o jogador escolher o que descartar
+            FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = cost, isCost = true, after = { kind = "paidAbilityReady", cardGuid = guid, ruleGuid = FS4.CardEngine.ruleGuid(guid), payIndex = payIndex } }, ownerColor, cardName)
+            return
         elseif costType == "destroySelf" then
             if FS4.TableAPI.isValid(obj) then
                 FS4.TableAPI.discardCard(obj, "TREASURE", false)
             end
         end
 
-        if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
+        CardButtons.pushPaidAbility(guid, FS4.CardEngine.ruleGuid(guid), payIndex, ownerColor, cardName)
+    end
 
-        -- 2) Empilha a habilidade paga na Pilha!
+    -- 2) Custo pago: empilha a habilidade na Pilha
+    function CardButtons.pushPaidAbility(guid, ruleGuid, payIndex, ownerColor, cardName)
+        local pDef = FS4.CustomCards.DEFS[ruleGuid].paid[payIndex]
+        if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
         FS4.Stack.push({
             type = "HABILIDADE",
             ownerColor = ownerColor,
@@ -504,7 +514,7 @@ do
             effect = {
                 kind = "resolvePaidAbility",
                 cardGuid = guid,
-                ruleGuid = FS4.CardEngine.ruleGuid(guid),
+                ruleGuid = ruleGuid,
                 payIndex = payIndex,
                 targetColor = ownerColor
             }

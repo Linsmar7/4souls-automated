@@ -20,6 +20,7 @@ do
         FS4.State.data.cardCounters = FS4.State.data.cardCounters or {}
         val = math.max(0, math.floor(tonumber(val) or 0))
         FS4.State.data.cardCounters[guid] = val
+        if FS4.StarterItems.changesLife(FS4.CardEngine.ruleGuid(guid)) then FS4.TreasuresExtra.syncLifeBonus() end -- Hipercoagulacao
         if FS4.CardButtons and FS4.CardButtons.refreshCardByGuid then
             FS4.CardButtons.refreshCardByGuid(guid)
         end
@@ -123,17 +124,6 @@ do
         elseif roll == 5 then FS4.TableAPI.changeCoins(color, 9)
         else Custom.turnCardIntoSoul(effect.cardGuid, color, cardName) end
         FS4.Notifier.notify({ category = "LOJA", title = cardName .. " rolou " .. tostring(roll) .. "!", reason = "Motivo: Caixa de Pandora destruida e resolvida.", color = color })
-        return true
-    end
-
-    FS4.CardEngine.KINDS.bookOfVirtuesRoll = function(effect, color)
-        local roll = effect.roll
-        if roll >= 5 then
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(roll) .. "): 1 dano!", reason = "Motivo: Rolou 5-6 — escolha monstro ou jogador para causar 1 dano.", color = color })
-            FS4.CardEngine.openTargetPicker(color, "Livro da Virtude (5-6): 1 Dano", { kind = "dealDamage", amount = 1 }, "chooseMonsterOrPlayer")
-        else
-            FS4.Notifier.notify({ category = "TRIGGER", title = "Livro da Virtude (" .. tostring(roll) .. "): sem dano extra", reason = "Motivo: Precisava de 5-6.", color = color })
-        end
         return true
     end
 
@@ -244,7 +234,7 @@ do
         },
 
         -- === ITENS INICIAIS PAGOS / CONTADORES ===
-        ["0c2bf7"] = { hasCounters = true, active = true }, -- Abismo
+        ["0c2bf7"] = { hasCounters = true, active = true, onActivate = function(ctx) FS4.CardEngine.KINDS.abyss({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end }, -- Abismo
         ["110acb"] = { -- Fistula
             hasCounters = true,
             paid = {{ label = "-2 Pts", costType = "counters", cost = 2, desc = "Monstro -1 dado no turno", effect = { kind = "tempMonsterRollMod", target = "chooseMonster", amount = -1 } }}
@@ -253,8 +243,8 @@ do
             hasCounters = true, active = true,
             onActivate = function(ctx) Custom.addCounters(ctx.guid, 1, ctx.name, ctx.ownerColor) end,
             paid = {
-                { label = "-1 Pt", costType = "counters", cost = 1, desc = "ATK do monstro vira 1", effect = { kind = "reminder", desc = "Ataque do monstro escolhido vira 1 neste turno" } },
-                { label = "-2 Pts", costType = "counters", cost = 2, desc = "1 dano em alvo", effect = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1 } }
+                { label = "-1 Pt", costType = "counters", cost = 1, desc = "O ataque de um monstro vira 1", effect = { kind = "setMonsterAttack", target = "chooseMonster", amount = 1 } },
+                { label = "-2 Pts", costType = "counters", cost = 2, desc = "1 dano em ate 2 alvos", effect = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1, upTo = 2 } }
             }
         },
         ["682df3"] = { hasCounters = true }, -- Hipercoagulacao
@@ -262,11 +252,11 @@ do
             hasCounters = true, active = true,
             onActivate = function(ctx) Custom.addCounters(ctx.guid, 1, ctx.name, ctx.ownerColor) end,
             paid = {
-                { label = "-1 Pt (+1)", costType = "counters", cost = 1, desc = "+1 em rolagem", handler = function(ctx)
-                    if FS4.Stack and FS4.Stack.modifyTopRoll then FS4.Stack.modifyTopRoll(1, ctx.ownerColor) end
+                { label = "-1 Pt (+1)", costType = "counters", cost = 1, desc = "+1 em rolagem", refuse = function() return FS4.StarterItems.refuseWithoutRoll() end, handler = function(ctx)
+                    FS4.Stack.modifyTopRoll(1, ctx.ownerColor, FS4.Stack.findRoll())
                 end },
                 { label = "-2 Pts (1d)", costType = "counters", cost = 2, desc = "1 dano em alvo", effect = { kind = "dealDamage", target = "chooseMonsterOrPlayer", amount = 1 } },
-                { label = "-5 Pts (Alma)", costType = "counters", cost = 5, desc = "Vira Alma!", handler = function(ctx) turnCardIntoSoul(ctx.guid, ctx.ownerColor, ctx.name) end }
+                { label = "-5 Pts (Alma)", costType = "counters", cost = 5, desc = "Vira Alma!", refuse = function(ctx) return FS4.StarterItems.refuseBlockedSoul(ctx) end, handler = function(ctx) turnCardIntoSoul(ctx.guid, ctx.ownerColor, ctx.name) end }
             }
         },
         ["86c5d3"] = { -- Saco de Artesanato
@@ -286,7 +276,8 @@ do
         ["bbd0de"] = { -- Ibs
             paid = {
                 { label = "Desc (+3c)", costType = "discardLoot", cost = 1, desc = "+3c", effect = { kind = "gainCoins", amount = 3 } },
-                { label = "Desc (Canc)", costType = "discardLoot", cost = 1, desc = "Cancela ataque", effect = { kind = "cancelCombatAndExtraAttack", amount = 1, monsterOnly = true } }
+                { label = "Desc (Canc)", costType = "discardLoot", cost = 1, desc = "Cancela o seu ataque a um monstro", refuse = function(ctx) return FS4.StarterItems.refuseCancelAttack(ctx) end, effect = { kind = "cancelOwnAttack" } },
+                { label = "2 Desc", costType = "discardLoot", cost = 2, desc = "Cancela a habilidade de um item (ativar ou pagar) ou um loot na Pilha", refuse = function() return FS4.StarterItems.refuseCancelAbility() end, effect = { kind = "cancelOnStack", what = "ability" } }
             }
         },
 
@@ -651,75 +642,11 @@ do
                 FS4.GroupFights.askRival(ctx.ownerColor, ctx.name)
             end
         },
-        ["3dcef8"] = { -- Anima Sola
-            active = true,
-            onActivate = function(ctx)
-                local obj = ctx.guid and getObjectFromGUID(ctx.guid) or nil
-                if FS4.TableAPI.isValid(obj) then
-                    local rot = obj.getRotation()
-                    local wasFaceDown = (math.abs((rot.z or 0) - 180) < 45)
-                    obj.flip()
-                    if wasFaceDown then
-                        FS4.TableAPI.drawLootToPlayer(ctx.ownerColor, 1)
-                        FS4.Notifier.notify({ category = "LOOT", title = "Anima Sola virada pra cima: +1 Loot!", reason = "Motivo: Quando este lado e virado para cima, compre 1 loot.", color = ctx.ownerColor })
-                    else
-                        FS4.Notifier.notify({ category = "TRIGGER", title = "Anima Sola virada (outro lado ativo)", reason = "Motivo: Anima Sola ativada por " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
-                    end
-                end
-            end
-        },
-        ["40d0f5"] = { -- Glitch
-            active = true,
-            onActivate = function(ctx)
-                local choices = {}
-                local maxS = math.min(5, math.max(2, FS4.State.data.shopSlotsCount or 2))
-                for i = 1, maxS do
-                    local sc = FS4.Shop and FS4.Shop.getCardInSlot(i) or nil
-                    if FS4.TableAPI.isValid(sc) then
-                        local sn = FS4.TableAPI.getCardDisplayName(sc, "Loja #" .. tostring(i))
-                        table.insert(choices, { label = "Copiar: " .. sn, kind = "reminder", desc = "Glitch copiou as habilidades de " .. sn .. "!" })
-                    end
-                end
-                if #choices == 0 then
-                    table.insert(choices, { label = "Nenhum item na loja", kind = "reminder", desc = "Sem itens na loja para Glitch copiar." })
-                end
-                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Glitch — Escolha 1 Item da Loja para copiar:", choices)
-            end
-        },
-        ["43d6b0"] = { -- Livro da Virtude
-            active = false,
-            paid = {
-                { label = "Trigger Dano", desc = "Ao causar dano de combate: role d6 (5-6: 1 dano)", costType = "free", fn = function(ctx)
-                    FS4.Stack.rollThen(ctx.ownerColor, ctx.ownerColor, ctx.name, { kind = "bookOfVirtuesRoll" })
-                end }
-            }
-        },
-        ["5778db"] = { -- Rolagem Classica
-            active = true,
-            onActivate = function(ctx)
-                local top = FS4.Stack and FS4.Stack.peek() or nil
-                if not top or top.type ~= "ROLAGEM" then
-                    FS4.Notifier.warnPlayer(ctx.ownerColor, "Sem rolagem na Pilha", "Coloque ou aguarde uma rolagem de dado no topo da Pilha.")
-                    return
-                end
-                local r1, r2 = math.random(1, 6), math.random(1, 6)
-                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "Rolagem Classica — Outro jogador escolhe:", {
-                    { label = "Usar resultado " .. tostring(r1), kind = "setTopRoll", amount = r1 },
-                    { label = "Usar resultado " .. tostring(r2), kind = "setTopRoll", amount = r2 }
-                })
-            end
-        },
-        ["d20745"] = { -- Gello
-            active = true,
-            onActivate = function(ctx)
-                local healed = FS4.TableAPI.healAllMonsters()
-                if FS4.Combat and FS4.Combat.isActive() and not FS4.Combat.getCurrent().targetColor and FS4.State.data.activeColor ~= ctx.ownerColor then
-                    FS4.Combat.endCombat("Cancelado por Gello", true)
-                    FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
-                end
-                FS4.CardEngine.openTargetPicker(ctx.ownerColor, "Gello — Dano em outro Monstro", { kind = "damageMonster", amount = math.max(1, healed) }, "chooseMonster")
-            end
-        },
+        ["3dcef8"] = { active = true, onActivate = function(ctx) FS4.CardEngine.KINDS.animaSola({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end }, -- Anima Sola
+        -- Glitch, Livro da Virtude: gatilhos em 10f_starter_items.lua
+
+        ["5778db"] = { active = true, onActivate = function(ctx) FS4.CardEngine.KINDS.classicRoll({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end }, -- Rolagem Classica
+        ["d20745"] = { active = true, onActivate = function(ctx) FS4.CardEngine.KINDS.gello({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end }, -- Gello
         ["df4482"] = { -- Incubo
             active = true,
             onActivate = function(ctx)
@@ -729,16 +656,7 @@ do
                 })
             end
         },
-        ["f8399f"] = { -- A Maldicao
-            active = true,
-            onActivate = function(ctx)
-                FS4.CardEngine.openChoiceModal(ctx.ownerColor, "A Maldicao — Mover topo do Descarte ao topo do Deck:", {
-                    { label = "Descarte de Loots -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Loots no topo do deck." },
-                    { label = "Descarte de Tesouros -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Tesouros no topo do deck." },
-                    { label = "Descarte de Monstros -> Topo", kind = "reminder", desc = "Coloque a carta do topo do descarte de Monstros no topo do deck." }
-                })
-            end
-        },
+        ["f8399f"] = { active = true, onActivate = function(ctx) FS4.CardEngine.KINDS.raiseDiscard({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end }, -- A Maldicao
     }
 
     Custom.turnCardIntoSoul = turnCardIntoSoul

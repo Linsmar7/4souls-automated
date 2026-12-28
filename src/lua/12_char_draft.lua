@@ -273,7 +273,6 @@ do
         for _, g in pairs(list) do leaving[g] = true end
         local p2 = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][firstFreeSlot(playerColor, 2, leaving)] or nil
         local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
-        local tDeckPos = FS4.Config.DECKS and FS4.Config.DECKS.TREASURE and FS4.Config.DECKS.TREASURE.pos or { x = -34.49, y = 1.60, z = 0.00 }
 
         local chosenName = "Tesouro"
         for idx, g in ipairs(list) do
@@ -289,18 +288,13 @@ do
                         obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
                     end
                 else
-                    -- Devolve os 2 Tesouros nao escolhidos ao baralho de Tesouros (face para baixo)
-                    obj.setPositionSmooth({ tDeckPos.x, tDeckPos.y + 0.15, tDeckPos.z }, false, false)
-                    obj.setRotationSmooth({ 0, 180, 180 }, false, false)
+                    -- Os 2 Tesouros nao escolhidos vao para o fundo do baralho
+                    FS4.TableAPI.putInDeck(obj, "TREASURE", true)
                 end
             end
         end
 
         Wait.time(function()
-            local tdeck = FS4.TableAPI.getDeckObject("TREASURE")
-            if FS4.TableAPI.isValid(tdeck) and tdeck.tag == "Deck" then
-                tdeck.shuffle()
-            end
             if FS4.CardButtons and FS4.CardButtons.refreshAll then
                 FS4.CardButtons.refreshAll()
             end
@@ -309,7 +303,7 @@ do
         FS4.Notifier.notify({
             category = "SISTEMA",
             title = FS4.Config.getPlayerLabel(playerColor) .. " (Eden) escolheu " .. chosenName .. " (Eterno)!",
-            reason = "Motivo: Item Inicial Eterno do Eden posicionado no Slot 2; os outros 2 Tesouros voltaram ao baralho.",
+            reason = "Motivo: Item Inicial Eterno do Eden posicionado no Slot 2; os outros 2 Tesouros foram para o fundo do baralho.",
             color = playerColor
         })
         CharDraft.markPlayerReadyInGameDraft(playerColor)

@@ -389,6 +389,7 @@ do
         local list = {}
         if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getHandCount(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
         if bumboLevel(color) >= 10 then table.insert(list, { 1, "Bum-Bo! nivel 10+" }) end
+        for _, bonus in ipairs(FS4.StarterItems.getAttackBonuses(color)) do table.insert(list, bonus) end
         -- "Ganha +1 de ataque" (Enxofre, Polifemo...) so entra no inicio do turno do dono (Pilha).
         -- Quando ele luta fora da vez (contra um jogador, ou atacando junto), vale daqui
         local d = FS4.State.data
@@ -460,6 +461,7 @@ do
             for _, c in ipairs(victim and FS4.State.data.activePlayers or {}) do if c ~= victim then table.insert(others, c) end end
             FS4.CardEngine.openTargetPicker(color, "O Magico — 1 Dano", { kind = "dealDamage", amount = 1, excludeSlotId = slotId, onlyColors = others, desc = "O Magico" }, "chooseMonsterOrPlayer")
         end
+        FS4.StarterItems.onCombatDamageDealt(color)
         if not slotId then return end
         if hasGuid(color, SOY_MILK) then
             FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1, excludeSlotId = slotId }, color, "Leite de Soja")
@@ -509,7 +511,7 @@ do
 
     local function lifeFromBoard(color)
         local bonus = 0
-        for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do bonus = bonus + (getLifeItems()[c.guid] or 0) end
+        for _, c in ipairs(FS4.CardEngine.scanPlayerBoard(color)) do bonus = bonus + (getLifeItems()[c.guid] or 0) + FS4.StarterItems.getCardLife(c) end
         return bonus
     end
 
@@ -523,13 +525,16 @@ do
         return FS4.TableAPI.getLife(color) == value
     end
 
+    local function givesLife(rule) return getLifeItems()[rule] ~= nil or FS4.StarterItems.changesLife(rule) end
+
     -- Existe algum item de vida solto na mesa? Algum esta sendo arrastado?
     local function lifeItemState()
         local present, held = false, false
         local d, guids = FS4.State.data, {}
         for guid in pairs(getLifeItems()) do guids[guid] = true end
-        for _, map in ipairs({ d.copiedItems or {}, d.permanentCopies or {} }) do
-            for guid, rule in pairs(map) do if getLifeItems()[rule] then guids[guid] = true end end
+        for _, guid in ipairs(FS4.StarterItems.LIFE_CARDS) do guids[guid] = true end
+        for _, map in ipairs({ d.copiedItems or {}, d.permanentCopies or {}, d.glitchCopies or {} }) do
+            for guid, rule in pairs(map) do if givesLife(rule) then guids[guid] = true end end
         end
         for guid in pairs(guids) do
             local obj = getObjectFromGUID(guid)
@@ -562,12 +567,15 @@ do
     end
 
     -- O script base cura todos para 2 no fim do turno; aqui o bonus volta
+    local deaths = {} -- quantas vezes cada um ja morreu (so para perceber uma morte durante a espera)
     function TExtra.restoreLifeBonus()
         for _, color in ipairs(FS4.Config.COLORS) do
             local bonus = TExtra.getLifeBonus(color)
-            if bonus > 0 and not setLife(color, 2 + bonus) then
+            if bonus ~= 0 and not setLife(color, 2 + bonus) then
                 -- Coracao ainda girando (o dono estava morto): tenta de novo quando ele parar
+                local before = deaths[color]
                 Wait.time(function()
+                    if deaths[color] ~= before then return end -- morreu de novo: nao reviver
                     local life = FS4.TableAPI.getLife(color)
                     if TExtra.getLifeBonus(color) == bonus and (life == 0 or life == 2) then setLife(color, 2 + bonus) end
                 end, 1.2)
@@ -580,15 +588,16 @@ do
         if not FS4.State.data.started then return end
         FS4.TableAPI.withScanCache(function()
             local bonusOn = false
-            for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v > 0 end
+            for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v ~= 0 end
             if bonusOn or lifeItemState() then TExtra.syncLifeBonus() end
-            if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) then FS4.Combat.refreshAttackCounters() end
+            if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) or FS4.StarterItems.changesAttack() then FS4.Combat.refreshAttackCounters() end
+            FS4.StarterItems.watch()
         end)
     end
 
     -- Itens que podem ser atacados: os numeros da luta vem do cards_db.json
     function TExtra.isAttackableItem(guid)
-        return FS4.CardEngine.ruleGuid(guid) == PUNCHING_BAG
+        return FS4.CardEngine.ruleGuid(guid) == PUNCHING_BAG or FS4.StarterItems.isReborn(guid)
     end
 
     function TExtra.onItemDestroyed(guid)
@@ -628,7 +637,7 @@ do
             local charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
             if FS4.TableAPI.isValid(charObj) then
                 local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
-                charObj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
+                charObj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(charObj) }, false, false)
             end
         end
         -- Remedios da Mamae (4680f5): recupera 1 Pilula do descarte
@@ -666,6 +675,7 @@ do
     end
 
     function TExtra.onPlayerDeath(deadColor)
+        deaths[deadColor] = (deaths[deadColor] or 0) + 1
         -- Passa cartas Assombradas para outro jogador ao morrer (0141a7, 2da260, 8b2bea, b6af15)
         for _, g in ipairs({ "0141a7", "2da260", "8b2bea", "b6af15" }) do
             local has, entry = hasGuid(deadColor, g)

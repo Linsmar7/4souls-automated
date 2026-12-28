@@ -48,6 +48,12 @@ do
             bloodlustPicks = {},     -- { key, color }: evento esperando a escolha do jogador
             playersAttackedThisTurn = {}, -- [color] = true
             copiedItems = {},
+            glitchCopies = {},       -- [guid] = item da Loja que o Glitch e agora (ate a proxima virada de turno do dono)
+            extraLootPlays = {},     -- [color] = jogadas de loot de quem nao e o jogador da vez
+            preventNextByColor = {}, -- Coracao Mordido: proximos danos inteiros prevenidos neste turno
+            preventNextMonster = {}, -- o mesmo, por GUID de monstro
+            monsterAtkSet = {},      -- [guid] = ataque que o monstro passou a ter (Hemoptise)
+            mantleProtect = {},      -- [color] = nome da carta que evita a proxima morte (Manto Sagrado)
             permanentCopies = {},    -- [guid] = item que a Massa de Modelar ou a Heranca virou, enquanto estiver em jogo
             itemAsks = {},           -- votacao, leilao e entregas que esperam resposta (11f_item_asks.lua)
             destroyDebts = {},       -- cores que destroem 1 item quando o turno delas acabar (Lemegeton)
@@ -185,7 +191,7 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
-        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+        for _, k in ipairs({ "stackOpenByColor", "monsterRollModByGuid", "monsterAtkModByGuid", "monsterSearches", "scourgeVotes", "rivals", "deathBonuses", "duelSources", "mustAttackPlayers", "bloodlustTargets", "bloodlustPicks", "playersAttackedThisTurn", "copiedItems", "permanentCopies", "glitchCopies", "extraLootPlays", "preventNextByColor", "preventNextMonster", "monsterAtkSet", "mantleProtect", "itemAsks", "destroyDebts", "spiderDice", "handHidden", "looks", "lookQueue", "lifeBonusByColor", "gainedItems", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
             if type(State.data[k]) ~= "table" then State.data[k] = {} end
         end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
@@ -280,6 +286,9 @@ do
         State.data.bloodlustPicks = {}
         State.data.playersAttackedThisTurn = {}
         State.data.copiedItems = {}
+        State.data.extraLootPlays = {}
+        State.data.preventNextByColor = {}
+        State.data.preventNextMonster = {}
         State.data.tempAttackBonusByColor = {}
         State.data.tempRollBonusByColor = {}
         State.data.tempAllRollsBonusByColor = {}

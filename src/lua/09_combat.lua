@@ -659,6 +659,7 @@ do
     local function effectiveMonsterAtk(c, roll)
         local atk, guid = tonumber(c.monsterAtk) or 1, c.monsterGuid
         if c.itemGuid then return atk end
+        if guid then atk = tonumber(FS4.StarterItems.getSetAttack(guid)) or atk end -- Hemoptise
         if c.targetColor then
             atk = getPlayerAttack(c.targetColor, false)
             return roll and (FS4.TreasuresExtra.modifyCombatDamageDealt(c.targetColor, roll, atk)) or atk
@@ -711,7 +712,7 @@ do
             return false
         end
         local _, owner = findItemInPlay(guid)
-        local db = FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)] or nil
+        local db = FS4.StarterItems.getAttackStats(guid) or FS4.CardsDB and FS4.CardsDB[FS4.CardEngine.ruleGuid(guid)] or nil
         if not owner or not db then
             FS4.Notifier.warnPlayer(attackerColor, "Item fora da mesa", "O item precisa estar na mesa de um jogador para ser atacado.")
             return false
@@ -801,6 +802,7 @@ do
         local card, owner = findItemInPlay(c.itemGuid)
         if not card then return end
         if owner == "ROOM" then return FS4.Rooms.onRoomKilled(c.itemGuid, killer) end
+        if FS4.StarterItems.onDefeated(c, owner) then return end
         if (FS4.State.data.eternalItemsThisTurn or {})[owner] then return end -- Eterno nao morre
         FS4.TableAPI.discardCard(card, "TREASURE", false)
         FS4.CardEngine.onCardDestroyed(c.itemGuid, owner, c.monsterName)
@@ -922,6 +924,10 @@ do
     end
 
     local function applyHit(hit)
+        if not hit.itemGuid and hit.amount > 0 and hit.amount < KILL then
+            local info = Combat.getMonsterInfo(hit.slotId)
+            if info and info.guid and FS4.StarterItems.preventsNext("preventNextMonster", info.guid, getMonsterDisplayName(info), hit.amount, hit.source or FS4.Config.getPlayerLabel(hit.color)) then return { prevented = true } end
+        end
         local res = damageTarget(hit.itemGuid and Combat.getCurrent() or { slotId = hit.slotId, attackerColor = hit.color }, hit.amount)
         if not res then return nil end
         if hit.combat then afterCombatHit(hit, res) else afterEffectHit(hit, res) end
@@ -988,7 +994,7 @@ do
         FS4.Notifier.notify({
             category = "MONSTRO",
             title = source .. ": curou " .. tostring(res.para - res.de) .. " de vida",
-            reason = "Motivo: Habilidade do monstro (HP: " .. tostring(res.de) .. " -> " .. tostring(res.para) .. ").",
+            reason = "Motivo: " .. source .. " (HP: " .. tostring(res.de) .. " -> " .. tostring(res.para) .. ").",
             color = FS4.State.data.activeColor
         })
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
@@ -1894,7 +1900,26 @@ do
         return list
     end
 
-    function Combat.openDeathAssistant(playerColor)
+    -- Carta que tira o dinheiro e o loot da pena de morte (Costela do Greed, Almas Ligadas), ou nil
+    local function deathShield(color)
+        for _, kind in ipairs({ "greedProtection", "deathPenaltyProtection" }) do
+            local has, card = FS4.CardEngine.hasBoardEffect(color, kind)
+            if has then return card.name end
+        end
+        return nil
+    end
+
+    -- A mao mudou por um efeito da propria morte (Vire): a pena escolhe entre as cartas de agora
+    function Combat.refreshDeathLoots(color)
+        local pd = (FS4.State.data.pendingDeaths or {})[color]
+        if not pd or pd.lootPaid or deathShield(color) then return end
+        pd.loots = Combat.getHandLootCards(color)
+        pd.discardedLoot = #pd.loots == 0
+        FS4.HUD.refreshDeathForColor(color)
+    end
+
+    -- lostCoins = moedas que a pena de morte tirou agora
+    function Combat.openDeathAssistant(playerColor, lostCoins)
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
 
         if Combat.isActive() and Combat.getCurrent().attackerColor == playerColor then
@@ -1915,13 +1940,13 @@ do
         local items = Combat.getDestroyableItems(playerColor)
         if receiver then items = Combat.withoutCurses(items) end
         local loots = Combat.getHandLootCards(playerColor)
-        local hasGreedProt = FS4.CardEngine and FS4.CardEngine.hasBoardEffect and FS4.CardEngine.hasBoardEffect(playerColor, "greedProtection")
+        local shield = deathShield(playerColor)
+        local hasGreedProt = shield ~= nil
         if hasGreedProt then
-            -- Costela do Greed: penalidade de morte nao faz perder dinheiro nem descartar loot!
-            FS4.TableAPI.changeCoins(playerColor, 1, true, true)
+            if (lostCoins or 0) > 0 then FS4.TableAPI.changeCoins(playerColor, lostCoins, true, true) end
             FS4.Notifier.notify({
                 category = "TRIGGER",
-                title = "Costela do Greed protegeu " .. FS4.Config.getPlayerLabel(playerColor) .. "!",
+                title = shield .. " protegeu " .. FS4.Config.getPlayerLabel(playerColor) .. "!",
                 reason = "Motivo: Penalidade de morte nao removeu moedas nem exigiu descarte de loot.",
                 color = playerColor
             })

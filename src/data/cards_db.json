@@ -466,7 +466,9 @@
       "Character",
       "Eternal"
     ],
-    "tipo": "PERSONAGEM"
+    "tipo": "PERSONAGEM",
+    "vida": 2,
+    "ataque": 1
   },
   "062603": {
     "descricao": "Coloque qualquer número de cartas de monstros que não seja de evento da pilha de descarte no topo do deck de monstros. O jogador ativo pode atacar mais uma vez neste turno.",
@@ -1216,7 +1218,17 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "ITEM_INICIAL",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao sofrer dano: +1 ponto",
+        "kind": "addPoint",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTakeDamage"
+      }
+    ]
   },
   "110fa9": {
     "ataque": 1,
@@ -2618,16 +2630,8 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Ganhe 2 loot",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onActivate"
-      },
-      {
-        "amount": 1,
-        "desc": "Descarte 1 loot",
-        "kind": "forceDiscardLoot",
+        "desc": "Ganhe 2 loot, depois descarte 1",
+        "kind": "lootThenDiscard",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -3437,7 +3441,6 @@
     "tipo": "SALA"
   },
   "37a273": {
-    "almas": 1,
     "ataque": 1,
     "descricao": "Ativo: Jogue uma carta de loot adicional neste turno.\nEnquanto você tiver 1 ou 2 almas, você ganha +1. Se você tiver 3 ou mais almas, você ganha +2 ao invés disso.",
     "efeitos": [
@@ -3450,9 +3453,9 @@
         "trigger": "onActivate"
       },
       {
-        "amount": 1,
-        "desc": "+1 (ou +2 com 3+ almas)",
-        "kind": "combatRollBonus",
+        "amount": -1,
+        "desc": "Este personagem tem 1 de vida",
+        "kind": "maxLife",
         "mode": "simple",
         "target": "self",
         "trigger": "passive"
@@ -4275,7 +4278,17 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "ITEM_INICIAL",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Ao matar monstro: voce e outro jogador ganham 1 loot",
+        "kind": "bookShare",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onMonsterKilled"
+      }
+    ]
   },
   "43f3b7": {
     "descricao": "Ganhe 3c",
@@ -4712,10 +4725,10 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Previna o proximo 1 dano",
-        "kind": "preventDamage",
+        "desc": "Previna o proximo dano inteiro",
+        "kind": "preventNextDamage",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "chooseMonsterOrPlayer",
         "trigger": "onActivate"
       },
       {
@@ -5055,9 +5068,9 @@
           },
           {
             "amount": 1,
-            "desc": "Vacuo: descartou carta",
-            "kind": "discardMonsterOrRoom",
-            "label": "Descartar monstro ou sala",
+            "desc": "Vacuo: descartou monstro",
+            "kind": "discardMonster",
+            "label": "Descartar monstro nao atacado",
             "target": "self"
           },
           {
@@ -5485,7 +5498,17 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "ITEM_INICIAL",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Recarregue no fim do turno",
+        "kind": "rechargeSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ]
   },
   "57a51f": {
     "descricao": "Os jogadores não podem ativar mais de uma habilidade a cada turno. Os jogadores não podem jogar mais de uma carta de loot a cada turno.",
@@ -5727,7 +5750,7 @@
           {
             "amount": 1,
             "desc": "Gimpy: +1 Loot (descarte 1)",
-            "kind": "drawLoot",
+            "kind": "lootThenDiscard",
             "label": "Loot 1 (depois descarta 1)",
             "target": "self"
           },
@@ -6591,7 +6614,25 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "ITEM_INICIAL",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Inicio do turno: +1 ponto (+1 vida)",
+        "kind": "addPoint",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      },
+      {
+        "amount": 1,
+        "desc": "Fim do turno com 3+ pontos: remove todos e loot 3",
+        "kind": "hyperEnd",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnEnd"
+      }
+    ]
   },
   "6844bb": {
     "descricao": "Recarregue um item",
@@ -7832,6 +7873,14 @@
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
+      },
+      {
+        "amount": -1,
+        "desc": "Este personagem tem 1 de vida",
+        "kind": "maxLife",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -7844,7 +7893,9 @@
       "Character",
       "Eternal"
     ],
-    "tipo": "PERSONAGEM"
+    "tipo": "PERSONAGEM",
+    "vida": 1,
+    "ataque": 1
   },
   "79d4c2": {
     "descricao": "Escolha qualquer item não-eterno. Isso se torna uma cópia desse item (a mudança é irreversível)",
@@ -8466,9 +8517,9 @@
         "trigger": "passive"
       },
       {
-        "amount": 2,
-        "desc": "Barganha de Keeper (+1c + 1c por jogador que aceitar)",
-        "kind": "gainCoins",
+        "amount": 1,
+        "desc": "Os outros podem ganhar 1c; voce ganha 1c + 1c por quem aceitou",
+        "kind": "keeperBargain",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -8747,8 +8798,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Destrua 1 item; dono rouba da loja",
-        "kind": "destroyItemAndGainShop",
+        "desc": "Destrua 1 item; dono pode roubar 1 da Loja",
+        "kind": "markedDie",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -11588,16 +11639,8 @@
       },
       {
         "amount": 1,
-        "desc": "Fim do turno: loot 1",
-        "kind": "drawLoot",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onTurnEnd"
-      },
-      {
-        "amount": 1,
-        "desc": "Fim do turno: descarte 1 loot",
-        "kind": "forceDiscardLoot",
+        "desc": "Fim do turno: loot 1 e descarte 1",
+        "kind": "lootThenDiscard",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
@@ -12425,7 +12468,9 @@
       "Character",
       "Eternal"
     ],
-    "tipo": "PERSONAGEM"
+    "tipo": "PERSONAGEM",
+    "vida": 2,
+    "ataque": 1
   },
   "baffb6": {
     "descricao": "Recarregue um item",
@@ -12859,7 +12904,7 @@
         "desc": "+1 ataque ate o fim do turno",
         "kind": "tempAttackBonus",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "chooseMonsterOrPlayer",
         "trigger": "onActivate"
       },
       {
@@ -13180,7 +13225,11 @@
             "desc": "Solitario: descarte 1 e compre 1",
             "kind": "forceDiscardLoot",
             "label": "Descartar 1 e +1 Loot",
-            "target": "self"
+            "target": "self",
+            "after": {
+              "kind": "drawLoot",
+              "amount": 1
+            }
           }
         ],
         "mode": "choice",
@@ -15415,8 +15464,8 @@
       },
       {
         "amount": 1,
-        "desc": "Cancela habilidade na Pilha",
-        "kind": "cancelNextOnStack",
+        "desc": "Cancela habilidade de resposta de monstro ou item nao eterno",
+        "kind": "cancelTriggered",
         "mode": "simple",
         "target": "self",
         "trigger": "onActivate"
@@ -15851,15 +15900,15 @@
       {
         "amount": 1,
         "desc": "Ao morrer, escolha um jogador para morrer",
-        "kind": "killPlayer",
+        "kind": "linkedSouls",
         "mode": "simple",
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onPlayerDeath"
       },
       {
         "amount": 1,
-        "desc": "Nao perde dinheiro ou descarta loot ao morrer",
-        "kind": "greedProtection",
+        "desc": "A pena de morte nao tira dinheiro nem loot",
+        "kind": "deathPenaltyProtection",
         "mode": "simple",
         "target": "self",
         "trigger": "passive"
@@ -16088,7 +16137,7 @@
       {
         "amount": 1,
         "desc": "Previna a proxima morte do alvo",
-        "kind": "holyCardProtect",
+        "kind": "mantleProtect",
         "mode": "simple",
         "target": "choosePlayer",
         "trigger": "onActivate"
@@ -16606,9 +16655,9 @@
     "descricao": "Toda vez que você morrer, vire seu personagem. Então descarte sua mão e compre 3 loot.",
     "efeitos": [
       {
-        "amount": 3,
-        "desc": "Ao morrer, descarte a mao e compre 3 loot",
-        "kind": "discardHandAndDraw",
+        "amount": 1,
+        "desc": "Ao morrer: vire o personagem, descarte a mao e compre 3 loot",
+        "kind": "vireDeath",
         "mode": "simple",
         "target": "self",
         "trigger": "onPlayerDeath"
@@ -17107,7 +17156,17 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "ITEM_INICIAL"
+    "tipo": "ITEM_INICIAL",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "Inicio do turno: topo de um baralho vai para o descarte",
+        "kind": "millDeck",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onTurnStart"
+      }
+    ]
   },
   "f84102": {
     "descricao": "Ganhe 10c.",
@@ -17390,11 +17449,19 @@
       },
       {
         "amount": 1,
-        "desc": "Recarregue seu personagem no fim do turno",
-        "kind": "rechargeSelf",
+        "desc": "Fim do turno: recarregue ate 1 personagem",
+        "kind": "rechargeCharacter",
         "mode": "simple",
         "target": "self",
         "trigger": "onTurnEnd"
+      },
+      {
+        "amount": -1,
+        "desc": "Este personagem tem 1 de vida",
+        "kind": "maxLife",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -17407,7 +17474,9 @@
       "Eternal",
       "M_CURSE"
     ],
-    "tipo": "PERSONAGEM"
+    "tipo": "PERSONAGEM",
+    "vida": 1,
+    "ataque": 1
   },
   "fc0b0f": {
     "descricao": "Ativo: Escolha um dado lançado. Então role ele novamente\nPassivo: no final do seu turno, recarregue-o novamente",

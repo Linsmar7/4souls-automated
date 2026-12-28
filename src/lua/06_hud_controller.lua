@@ -890,7 +890,7 @@ function FS4_UI_ActivateChar(player)
         charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
         if FS4.TableAPI.isValid(charObj) then
             local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 0
-            charObj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
+            charObj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(charObj) }, false, false)
         end
     end
     FS4.CardEngine.activateCharacter(color, charObj)

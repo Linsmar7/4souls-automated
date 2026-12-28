@@ -631,6 +631,74 @@ local CENARIOS = {
         if Hands then eq(Hands.hiding, antes, "maos depois") end
         eq(next(S.handHidden), nil, "cartas ainda escondidas")
     end },
+    -- Etapa 8a: cartas de dois lados, baralhos e contadores dos itens iniciais
+    { "Anima Sola: virar de verdade, recarregar sem desvirar e lutar contra o verso", function()
+        local A = "3dcef8"
+        local carta = darItem("Blue", 4, A)
+        FS4.CardEngine.executeEffect({ kind = "animaSola", cardGuid = A }, "Blue", "Anima Sola") esperar(3)
+        eq(FS4.TableAPI.isFlipped(carta), true, "virou")
+        FS4_UI_EndTurn(Player.Blue) esperar(8)
+        eq(S.activeColor, "Red", "vez")
+        eq(FS4.TableAPI.isFlipped(carta), true, "a recarga nao desvira")
+        eq(FS4.CardButtons.findCardOwner(carta), "Blue", "dono")
+        FS4.Combat.startItemAttack(A, "Red") esperar(1)
+        local dado, atk = FS4.Combat.getShownStats(S.combat)
+        eq(dado .. "/" .. atk, "3/2", "dado e ataque do verso")
+        FS4.Combat.endCombat("teste", true)
+        carta.setRotation({ 0, FS4.Config.COLOR_INFO.Blue.rotY, 0 }) esperar(1)
+        tirar(A)
+    end },
+    { "O Enigma: o verso tem 1 de vida e 2 de ataque no coracao e na espadinha", function()
+        local E = "b9fe1b"
+        local carta = darItem("Blue", 1, E)
+        eq(mostra("Blue", "Vida"), "2", "vida da frente")
+        FS4.CardEngine.executeEffect({ kind = "vireDeath" }, "Blue", "Vire") esperar(3)
+        eq(FS4.TableAPI.isFlipped(carta), true, "virou")
+        eq(mostra("Blue", "Ataque"), "2", "espadinha do verso")
+        FS4_UI_EndTurn(Player.Blue) esperar(8)
+        eq(mostra("Blue", "Vida"), "1", "coracao do verso")
+        eq(FS4.TableAPI.isFlipped(carta), true, "continua virado")
+        carta.setRotation({ 0, FS4.Config.COLOR_INFO.Blue.rotY, 0 }) esperar(1)
+        tirar(E)
+        eq(mostra("Blue", "Ataque"), "1", "espadinha sem o Enigma")
+    end },
+    { "A Maldicao: topo do baralho vai ao descarte e volta para o topo", function()
+        local antes = FS4.TableAPI.getDeckObject("TREASURE").getObjects()
+        local a, z = antes[1].guid, antes[#antes].guid
+        FS4.CardEngine.executeEffect({ kind = "millDeckPick", deckKey = "TREASURE" }, "Blue", "A Maldicao") esperar(3)
+        eq(#FS4.TableAPI.getDeckObject("TREASURE").getObjects(), #antes - 1, "uma carta saiu")
+        FS4.CardEngine.executeEffect({ kind = "raiseDiscardPick", deckKey = "TREASURE" }, "Blue", "A Maldicao") esperar(3)
+        local depois = FS4.TableAPI.getDeckObject("TREASURE").getObjects()
+        eq(#depois, #antes, "voltou")
+        eq(depois[1].guid == a and depois[#depois].guid == z, true, "a mesma carta no topo")
+    end },
+    { "Fundo do baralho: os Tesouros recusados pelo Eden nao ficam no topo", function()
+        local carta
+        FS4.TableAPI.drawTopToPosition("TREASURE", { x = 40, y = 3, z = 60 }, { 0, 180, 0 }, function(c) carta = c end) esperar(3)
+        local g = carta.getGUID()
+        FS4.TableAPI.putInDeck(carta, "TREASURE", true) esperar(2)
+        local outra
+        FS4.TableAPI.drawTopToPosition("TREASURE", { x = 40, y = 3, z = 60 }, { 0, 180, 0 }, function(c) outra = c end) esperar(3)
+        eq(outra.getGUID() ~= g, true, "o topo e outra carta")
+        FS4.TableAPI.putInDeck(outra, "TREASURE", false) esperar(2)
+    end },
+    { "Hipercoagulacao e Abismo: os pontos mudam o coracao e a espadinha", function()
+        darItem("Blue", 4, "682df3") darItem("Blue", 5, "0c2bf7")
+        FS4.CustomCards.setCounters("682df3", 2) FS4.CustomCards.setCounters("0c2bf7", 4) esperar(3)
+        eq(mostra("Blue", "Vida"), "4", "coracao") eq(mostra("Blue", "Ataque"), "3", "espadinha")
+        FS4.CustomCards.setCounters("682df3", 0) FS4.CustomCards.setCounters("0c2bf7", 0) esperar(3)
+        eq(mostra("Blue", "Vida"), "2", "coracao sem pontos") eq(mostra("Blue", "Ataque"), "1", "espadinha sem pontos")
+        tirar("682df3") tirar("0c2bf7")
+    end },
+    { "Descartar da mao: a janela mostra todas as cartas e a escolhida sai", function()
+        esvaziarMao("Blue")
+        FS4.TableAPI.drawLootToPlayer("Blue", 6, nil, true) esperar(5)
+        FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = 1 }, "Blue", "teste") esperar(1)
+        local lista = S.pendingChoices.Blue.choices
+        eq(#lista, 4, "opcoes na primeira pagina") -- 3 cartas e o botao da pagina seguinte
+        escolher(4) escolher(1) esperar(2)
+        eq(#mao("Blue"), 5, "mao")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)

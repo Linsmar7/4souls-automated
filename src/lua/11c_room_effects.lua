@@ -221,7 +221,7 @@ do
         local card = getObjectFromGUID(effect.targetGuid)
         if d.turnNumber ~= effect.turn or d.activeColor ~= color or not FS4.TableAPI.isValid(card)
            or FS4.CardButtons.findCardOwner(card) ~= color then return false end
-        card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, 0 }, false, false)
+        card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, FS4.TableAPI.sideZ(card) }, false, false)
         say("TRIGGER", label(color) .. " recarregou " .. FS4.TableAPI.getCardDisplayName(card, "Item"), cardName:gsub(" — .*$", "") .. ".", color)
         return true
     end

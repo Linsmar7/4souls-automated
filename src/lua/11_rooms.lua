@@ -519,7 +519,7 @@ do
             local charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
             if FS4.TableAPI.isValid(charObj) then
                 local rotY = (FS4.Config.COLOR_INFO[endingColor] and FS4.Config.COLOR_INFO[endingColor].rotY) or 0
-                charObj.setRotationSmooth({ 0, rotY + 90, 0 }, false, false)
+                charObj.setRotationSmooth({ 0, rotY + 90, FS4.TableAPI.sideZ(charObj) }, false, false)
             end
         end
         if rule.discardAtTurnEnd then

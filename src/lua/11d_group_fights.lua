@@ -67,7 +67,7 @@ do
     -- JANELAS
     -- ------------------------------------------------------------------------
     local OWNED = { hauntDie = true, scourgeVote = true, redirectAttack = true, sistersHelper = true, bloodlustTarget = true,
-        phdAdjust = true, detonatorVote = true, auctionBid = true, divorceGive = true, debtDestroy = true }
+        phdAdjust = true, detonatorVote = true, auctionBid = true, divorceGive = true, debtDestroy = true, bargainAnswer = true, glitchCopy = true, classicChooser = true }
 
     -- Tipo e chave da janela, se for uma das daqui
     local function identify(entry)
@@ -89,6 +89,11 @@ do
                         seen[v] = true
                     end
                     FS4.CardEngine.openChoiceModal(item.chooser, #item.dice .. " dados de " .. FS4.Config.getColorName(item.ownerColor) .. " — Qual vale?", opts)
+                end })
+            elseif item.classicKey then
+                table.insert(list, { color = item.ownerColor, kind = "classicChooser", key = item.classicKey, open = function()
+                    FS4.CardEngine.openTargetPicker(item.ownerColor, item.classic.name .. " (" .. table.concat(item.classic.dice, " e ") .. ") — Quem escolhe o dado?",
+                        { kind = "classicChooser", key = item.classicKey, onlyColors = FS4.Combat.playersAfter(item.ownerColor), mustChoose = true }, "chooseOtherPlayer")
                 end })
             elseif item.adjustKey then
                 table.insert(list, { color = item.ownerColor, kind = "phdAdjust", key = item.adjustKey, open = function()
@@ -189,7 +194,7 @@ do
 
     -- Com o dado decidido, o dono do P.h.d. pode somar ou tirar 1, uma vez por rolagem
     function Group.offerAdjust(item)
-        item.adjustKey = not item.dice and canAdjust(item) and nextKey() or nil
+        item.adjustKey = not item.dice and not item.classicKey and canAdjust(item) and nextKey() or nil
     end
 
     -- Esta rolagem de carta precisa esperar na Pilha por uma escolha?
@@ -202,6 +207,7 @@ do
     function Group.splitDice(item)
         local spider = item.dice and item.spider or nil -- rerrolou antes da escolha: continuam 4 dados
         item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey = nil, nil, nil, nil, nil
+        item.classic, item.classicKey = nil, nil
         -- O +1/-1 do P.h.d. era da rolagem antiga
         if item.phdMod then item.rollMod, item.phdMod = item.rollMod - item.phdMod, nil end
         if item.type ~= "ROLAGEM" then return end
@@ -218,6 +224,37 @@ do
             if differ then item.dice, item.chooser, item.diceKey, item.spider = dice, chooser, nextKey(), spider end
         end
         Group.offerAdjust(item)
+    end
+
+    -- ROLAGEM CLASSICA: rola de novo com 2 dados; o dono da rolagem escolhe outro jogador, que escolhe qual vale
+    local function letChoose(item, color)
+        item.dice, item.chooser, item.diceKey, item.classicKey = item.classic.dice, color, nextKey(), nil
+    end
+
+    function Group.classicReroll(item, name)
+        FS4.Stack.cancelAutoResolve(true)
+        item.dice, item.chooser, item.diceKey, item.spider, item.adjustKey, item.classicKey = nil, nil, nil, nil, nil, nil
+        if item.phdMod then item.rollMod, item.phdMod = item.rollMod - item.phdMod, nil end
+        local dice, others = { math.random(1, 6), math.random(1, 6) }, FS4.Combat.playersAfter(item.ownerColor)
+        item.rollBase, item.classic = dice[1], { name = name, dice = dice }
+        say("PILHA", name .. ": " .. label(item.ownerColor) .. " rolou " .. dice[1] .. " e " .. dice[2], "Outro jogador, escolhido por " .. label(item.ownerColor) .. ", decide qual vale.", item.ownerColor)
+        if dice[1] == dice[2] or not others[1] then item.classic = nil
+        elseif #others == 1 then letChoose(item, others[1])
+        else item.classicKey = nextKey() end
+        Group.offerAdjust(item)
+        Group.sync()
+        refresh()
+    end
+
+    KINDS.classicChooser = function(effect, color)
+        for _, item in ipairs(D().stack) do
+            if item.classicKey and item.classicKey == effect.key then
+                letChoose(item, color)
+                Group.sync()
+                return true
+            end
+        end
+        return false
     end
 
     -- Dado que decide morte ou dano na hora (Colar do Guppy, Ankh Quebrado, Bola de Pelo): esses
@@ -237,13 +274,13 @@ do
         return dice[1]
     end
 
-    local function diceSource(item) return FS4.CardsDB[item.spider and SPIDER or HAUNT].nome end
+    local function diceSource(item) return item.classic and item.classic.name or FS4.CardsDB[item.spider and SPIDER or HAUNT].nome end
 
     local function settleDice(item, value, why)
         local source = diceSource(item)
         item.rollBase = value
         item.details = tostring(item.details or "") .. " [" .. source .. ": " .. table.concat(item.dice, " e ") .. " -> " .. tostring(value) .. "]"
-        item.dice, item.chooser, item.diceKey, item.spider = nil, nil, nil, nil
+        item.dice, item.chooser, item.diceKey, item.spider, item.classic = nil, nil, nil, nil, nil
         Group.offerAdjust(item)
         say("PILHA", source .. ": vale o " .. tostring(value) .. " (" .. FS4.Stack.formatRollValue(item) .. ")", why, item.ownerColor)
     end
@@ -253,6 +290,15 @@ do
         if item.adjustKey then
             if not isSeated(item.ownerColor) then item.adjustKey = nil Group.sync() return true end
             FS4.Notifier.warnPlayer(clickerColor, "Esperando o P.h.d.", label(item.ownerColor) .. " pode somar ou tirar 1 desta rolagem.")
+            Group.sync()
+            return false
+        end
+        if item.classicKey then
+            if not isSeated(item.ownerColor) then
+                letChoose(item, FS4.Combat.playersAfter(item.ownerColor)[1])
+                return Group.isRollReady(item, clickerColor)
+            end
+            FS4.Notifier.warnPlayer(clickerColor, "Esperando " .. label(item.ownerColor), "Falta dizer quem escolhe o dado (" .. item.classic.name .. ").")
             Group.sync()
             return false
         end
@@ -270,7 +316,7 @@ do
     KINDS.hauntDie = function(effect, color)
         for _, item in ipairs(D().stack) do
             if item.dice and item.diceKey == effect.key then
-                settleDice(item, effect.value, label(color) .. (item.spider and " usou a carta e escolheu." or " esta a esquerda de quem rolou e escolheu."))
+                settleDice(item, effect.value, label(color) .. (item.classic and " foi quem escolheu." or item.spider and " usou a carta e escolheu." or " esta a esquerda de quem rolou e escolheu."))
                 FS4.Stack.startAutoResolve(item)
                 return true
             end

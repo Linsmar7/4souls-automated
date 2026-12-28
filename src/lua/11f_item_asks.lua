@@ -295,6 +295,59 @@ do
     end
 
     -- ------------------------------------------------------------------------
+    -- BARGANHA DE KEEPER: os outros escolhem se ganham 1c; o dono ganha 1c, e mais 1c por quem aceitou
+    -- ------------------------------------------------------------------------
+    KINDS.keeperBargain = function(_, color, cardName)
+        return push({ kind = "bargainAnswer", owner = color, name = cardName, waiting = FS4.Combat.playersAfter(color), accepted = 0 })
+    end
+
+    local function finishBargain(ask)
+        close(ask)
+        FS4.TableAPI.changeCoins(ask.owner, 1)
+        if ask.accepted > 0 then FS4.TableAPI.changeCoins(ask.owner, ask.accepted) end
+        say("TRIGGER", ask.name .. ": +" .. (1 + ask.accepted) .. "¢ para " .. label(ask.owner), "1¢, e mais 1¢ por jogador que escolheu ganhar (" .. ask.accepted .. ").", ask.owner)
+    end
+
+    KINDS.bargainAnswer = function(effect, color)
+        local ask = find("bargainAnswer", effect.key)
+        if not ask or ask.waiting[1] ~= color then return false end
+        ask.key = nextKey()
+        table.remove(ask.waiting, 1)
+        if effect.accept then
+            ask.accepted = ask.accepted + 1
+            FS4.TableAPI.changeCoins(color, 1)
+        end
+        say("TRIGGER", label(color) .. (effect.accept and " ganhou 1¢" or " nao quis 1¢"), ask.name .. ".", color)
+        sync()
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
+    -- GLITCH: qual item da Loja copiar
+    -- ------------------------------------------------------------------------
+    function Asks.askGlitch(color, guid, name)
+        return push({ kind = "glitchCopy", color = color, guid = guid, name = name, turn = D().turnNumber })
+    end
+
+    function Asks.dropGlitch(guid)
+        local asks = D().itemAsks
+        for i = #asks, 1, -1 do if asks[i].kind == "glitchCopy" and asks[i].guid == guid then table.remove(asks, i) end end
+        sync()
+    end
+
+    KINDS.glitchCopy = function(effect, color)
+        local ask = find("glitchCopy", effect.key)
+        if not ask or ask.color ~= color then return false end
+        ask.key = nextKey()
+        if findIn(shopItems(), effect.targetGuid) then
+            close(ask)
+            KINDS.becomeCopy({ targetGuid = effect.targetGuid, cardGuid = ask.guid, glitch = true }, color, ask.name)
+        end
+        sync()
+        return true
+    end
+
+    -- ------------------------------------------------------------------------
     -- JANELAS QUE FALTAM (GroupFights.sync)
     -- ------------------------------------------------------------------------
     -- Responde sozinho o que ja nao depende de ninguem. Devolve quem responde agora, ou nil se acabou
@@ -308,6 +361,14 @@ do
             return ask.queue[1]
         elseif ask.kind == "divorceGive" then
             if giveOptions(ask) then return ask.color end
+        elseif ask.kind == "bargainAnswer" then
+            if not ask.waiting[1] then finishBargain(ask) end
+            return ask.waiting[1]
+        elseif ask.kind == "glitchCopy" then
+            if shopItems()[1] then return ask.color end
+            close(ask)
+            say("TRIGGER", ask.name .. ": Loja vazia", "Nao ha item para copiar.", ask.color)
+            return nil
         elseif itemsOf(ask.color)[1] then
             return ask.color
         end
@@ -337,6 +398,17 @@ do
                         local what
                         opts, what = giveOptions(ask)
                         title = title .. " — Dar " .. what .. " a " .. FS4.Config.getColorName(ask.taker)
+                    elseif ask.kind == "bargainAnswer" then
+                        title = title .. " de " .. FS4.Config.getColorName(ask.owner) .. " — Quer ganhar 1¢?"
+                        opts = {
+                            { label = "Ganhar 1¢ (o dono tambem ganha 1¢)", kind = ask.kind, key = ask.key, accept = true, mustChoose = true },
+                            { label = "Nao ganhar", kind = ask.kind, key = ask.key, accept = false, mustChoose = true }
+                        }
+                    elseif ask.kind == "glitchCopy" then
+                        title = title .. " — Virar qual item da Loja?"
+                        for _, it in ipairs(shopItems()) do
+                            table.insert(opts, { label = "Copiar: " .. it.name, kind = ask.kind, key = ask.key, targetGuid = it.guid, mustChoose = true })
+                        end
                     else
                         title = title .. " — Destruir 1 item seu"
                         for _, it in ipairs(itemsOf(color)) do
@@ -350,7 +422,8 @@ do
         return list
     end
 
-    local WAITING = { detonatorVote = "votar", auctionBid = "responder ao leilao", divorceGive = "escolher o que dar", debtDestroy = "escolher o item que vai destruir" }
+    local WAITING = { detonatorVote = "votar", auctionBid = "responder ao leilao", divorceGive = "escolher o que dar", debtDestroy = "escolher o item que vai destruir",
+        bargainAnswer = "dizer se quer 1¢", glitchCopy = "escolher o item da Loja" }
 
     -- Motivo para a vez nao poder passar ainda, ou nil. Quem saiu da mesa nao trava o jogo: perde o
     -- voto ou o lance, da a primeira carta, e a divida do Lemegeton espera a volta
@@ -360,8 +433,9 @@ do
             for _, q in ipairs(Asks.getQuestions()) do
                 local ask = find(q.kind, q.key)
                 if isSeated(q.color) then return ask.name .. ": espere " .. label(q.color) .. " " .. WAITING[q.kind] .. "." end
-                if q.kind == "detonatorVote" then table.remove(ask.waiting, 1) again = true
+                if q.kind == "detonatorVote" or q.kind == "bargainAnswer" then table.remove(ask.waiting, 1) again = true
                 elseif q.kind == "auctionBid" then table.remove(ask.queue, 1) again = true
+                elseif q.kind == "glitchCopy" then close(ask) again = true
                 elseif q.kind == "divorceGive" then KINDS.divorceGive(giveOptions(ask)[1], q.color) again = true end
                 if again then break end
             end
@@ -375,7 +449,9 @@ do
         local d = D()
         -- A vez acabou a forca: votacao e leilao param. O que alguem ja deve continua devendo
         for i = #d.itemAsks, 1, -1 do
-            if d.itemAsks[i].kind == "detonatorVote" or d.itemAsks[i].kind == "auctionBid" then table.remove(d.itemAsks, i) end
+            local kind = d.itemAsks[i].kind
+            if kind == "bargainAnswer" then finishBargain(d.itemAsks[i])
+            elseif kind == "detonatorVote" or kind == "auctionBid" then table.remove(d.itemAsks, i) end
         end
         for i = #d.destroyDebts, 1, -1 do
             if d.destroyDebts[i] == d.activeColor then

@@ -204,6 +204,8 @@ do
             -- Ativa o sistema de turnos do TTS apos distribuir as cartas iniciais
             local startDelay = (#seated * 0.35) + 1.2
             Wait.time(function()
+                seated = FS4.StarterItems.startingOrder(seated) -- Cain vai primeiro
+                FS4.State.data.activePlayers = seated
                 Turns.type = 2
                 Turns.order = seated
                 Turns.pass_turns = true
@@ -256,7 +258,7 @@ do
                     elseif skip[obj.getGUID()] then
                         -- Espera a escolha do jogador
                     else
-                        obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                        obj.setRotationSmooth({ 0, rotY, FS4.TableAPI.sideZ(obj) }, false, false)
                         count = count + 1
                     end
                 end
@@ -329,6 +331,7 @@ do
         if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
             guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
         end
+        guard("Itens iniciais (fim do turno)", FS4.StarterItems.onTurnEnd, endingColor)
         if FS4.Rooms and FS4.Rooms.onTurnEnd then
             guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
         end
@@ -370,7 +373,7 @@ do
                         local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
                         -- Maldicao nao e item: fica como esta
                         if FS4.TableAPI.isValid(obj) and obj.tag == "Card" and not FS4.Combat.isCurse(obj.getGUID(), "", obj) then
-                            obj.setRotationSmooth({ 0, (rotY + 90) % 360, 0 }, false, false)
+                            obj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(obj) }, false, false)
                         end
                     end
                 end
@@ -447,6 +450,7 @@ do
         -- 3) Loot Step (+1 Loot para o jogador ativo)
         Wait.frames(function()
             -- Cada etapa e protegida: um erro em uma carta ou Sala nao pode impedir o Loot do turno
+            guard("Glitch (inicio do turno)", FS4.StarterItems.beforeTurnStart, newColor)
             guard("Recarga do inicio do turno", TurnEngine.rechargePlayerCards, newColor)
             Wait.time(function()
                 if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
@@ -466,6 +470,7 @@ do
             if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
                 guard("Cartas da mesa (inicio do turno)", FS4.CardEngine.triggerBoardHook, "onTurnStart", newColor)
             end
+            guard("Itens iniciais (inicio do turno)", FS4.StarterItems.onTurnStart, newColor)
             if FS4.Rooms and FS4.Rooms.onTurnStart then
                 guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
             end
@@ -645,11 +650,7 @@ do
     end
 
     function TurnEngine.useLootPlay(playerColor)
-        local deducted = false
-        if FS4.State.data.lootPlaysRemaining > 0 then
-            FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining - 1
-            deducted = true
-        end
+        local deducted = FS4.Stack.spendLootPlay(playerColor)
         if FS4.Stack and FS4.Stack.push then
             FS4.Stack.push({
                 type = "LOOT",
@@ -673,8 +674,7 @@ do
     end
 
     function TurnEngine.addExtraLootPlay(playerColor)
-        FS4.State.data.lootPlaysMax = FS4.State.data.lootPlaysMax + 1
-        FS4.State.data.lootPlaysRemaining = FS4.State.data.lootPlaysRemaining + 1
+        FS4.Stack.grantLootPlay(playerColor, 1)
         FS4.Notifier.notify({
             category = "LOOT",
             title = "+1 Jogada de Loot disponivel",

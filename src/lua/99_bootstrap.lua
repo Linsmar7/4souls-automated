@@ -161,9 +161,11 @@ do
         local killer = FS4.PlayerFights.takeKiller()
         -- Carta Santa: evita a proxima morte deste jogador neste turno!
         if type(params) == "table" and params.cor and FS4.State and FS4.State.data
-           and FS4.State.data.holyCardPreventDeath and FS4.State.data.holyCardPreventDeath[params.cor] then
+           and (FS4.State.data.holyCardPreventDeath[params.cor] or FS4.State.data.mantleProtect[params.cor]) then
             local pColor = params.cor
-            FS4.State.data.holyCardPreventDeath[pColor] = nil
+            local savers = FS4.State.data.holyCardPreventDeath[pColor] and FS4.State.data.holyCardPreventDeath or FS4.State.data.mantleProtect
+            local saver = type(savers[pColor]) == "string" and savers[pColor] or "Carta Santa"
+            savers[pColor] = nil
             local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
             if FS4.TableAPI.isValid(vc) then
                 pcall(function() vc.call("setValue", 1) end)
@@ -172,20 +174,20 @@ do
             local isTurn = (FS4.State.data.activeColor == pColor)
             FS4.Notifier.notify({
                 category = "TRIGGER",
-                title = "Carta Santa evitou a morte de " .. label .. "!",
-                reason = isTurn and "Motivo: Morte prevenida por Carta Santa; pilha cancelada e turno encerrado."
-                         or "Motivo: Morte prevenida por Carta Santa (1 HP restaurado).",
+                title = saver .. " evitou a morte de " .. label .. "!",
+                reason = isTurn and "Motivo: Morte prevenida por " .. saver .. "; pilha cancelada e turno encerrado."
+                         or "Motivo: Morte prevenida por " .. saver .. " (1 HP restaurado).",
                 color = pColor
             })
             if isTurn then
                 if FS4.Combat and FS4.Combat.isActive() then
-                    FS4.Combat.endCombat("Cancelado por Carta Santa", true)
+                    FS4.Combat.endCombat("Cancelado por " .. saver, true)
                 end
                 if FS4.Stack and FS4.Stack.clearAll then
                     FS4.Stack.clearAll(pColor)
                 end
                 Wait.time(function()
-                    FS4.TurnEngine.passTurn(pColor)
+                    FS4.TurnEngine.passTurn(pColor, true)
                 end, 0.45)
             end
             return false
@@ -280,6 +282,7 @@ do
         end
 
         local ok = false
+        local coinsBefore = type(params) == "table" and params.cor and FS4.TableAPI.getCoins(params.cor) or 0
         if type(_orig_processarMorteIsaac) == "function" then
             ok = _orig_processarMorteIsaac(params)
         end
@@ -319,7 +322,7 @@ do
             end
             FS4.PlayerFights.onPlayerKilled(params.cor, killer)
             if FS4.Combat and FS4.Combat.openDeathAssistant then
-                FS4.Combat.openDeathAssistant(params.cor)
+                FS4.Combat.openDeathAssistant(params.cor, coinsBefore - FS4.TableAPI.getCoins(params.cor))
             end
             if FS4.CardEngine and FS4.CardEngine.onPlayerDeath then
                 FS4.CardEngine.onPlayerDeath(params.cor)

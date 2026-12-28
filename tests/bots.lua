@@ -1,6 +1,6 @@
 -- ============================================================================
 -- bots.lua — partidas aleatorias completas, conferindo regras que nunca podem quebrar
---   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo ou itens] [detalhe]
+--   python tests/run_real.py bots.lua [primeira semente] [ultima] [turnos] [jogadores] [detalhe, salas, jogadores, duelo, itens ou iniciais] [detalhe]
 --   python tests/run_real.py bots.lua mutacao       prova que os bots percebem regras quebradas
 -- A mesma semente repete a mesma partida. Os bots usam os mesmos botoes e janelas dos jogadores.
 -- ============================================================================
@@ -16,6 +16,15 @@ local DUELO = ARGS[5] == "duelo" and { "7b3f82", "acbda9", "75f5ab", "f22bf0", "
 -- "itens": os itens da etapa 7 espalhados pela mesa desde o comeco, e os bots os usam mais
 local ITENS7 = ARGS[5] == "itens" and { "6a71c9", "4bb6cf", "79d4c2", "a1d84e", "de35a9", "d36db6", "e99280", "cd60a2", "d656ed", "975ef5", "9fdf4b",
     "0792fd", "4ff95c", "c16589", "162a3c", "97ed01", "8f9a76", "c8a151", "e78eb0", "de9ea1", "3e5afa", "44c24e", "c35204" }
+-- "iniciais": todos os personagens e itens iniciais (etapa 8a) se revezam entre os jogadores
+local INICIAIS = ARGS[5] == "iniciais" and {
+    pers = { "03ba73", "05415d", "058ac2", "2f5d56", "3364b1", "365fe6", "37a273", "413aa4", "431af3", "47bf66", "49c4ff", "53e163", "64ccca", "6e60b6",
+        "783629", "79c546", "7c0fce", "852b12", "8f51cf", "9c0335", "9c692e", "9de36f", "a1c815", "a26af7", "b9fe1b", "c0233e", "cd2808", "cf30fa",
+        "d53914", "d58c36", "e56509", "e80d3d", "ea78cb", "eea5f7", "f07fcb", "f2b34b", "f94a54", "fbf08b", "fc81f6" },
+    itens = { "020e88", "0c2bf7", "110acb", "181b3a", "2136ad", "25bca0", "2aa508", "398bf0", "3dcef8", "40d0f5", "43d6b0", "4bc7d9", "4fa78a", "5778db",
+        "5a80ae", "6436b0", "682df3", "792bca", "815fce", "852559", "86c5d3", "8b9c0c", "8cef47", "8d4f7f", "ac3925", "acd5b0", "bbd0de", "c03bce",
+        "c5b8ac", "d20745", "da4c4a", "df4482", "e3aec6", "e99d5a", "eaca10", "ee1a69", "eeeffc", "f37e11", "f8399f", "fc0b0f" }
+}
 local CORES = { "Blue", "Red", "Green", "Yellow", "Teal", "Orange" }
 local TRAVOU = 60 -- acoes seguidas sem nada mudar
 
@@ -90,12 +99,12 @@ local function partida(semente)
 
     -- Luta e morte de jogadores: quem foi atacado, a pena uma vez so e o item entregue a quem deve receber
     local abrirMorte, contas, moedasAntes = FS4.Combat.openDeathAssistant, { lutas = 0, mortes = 0, entregas = 0, eventos = 0 }, {}
-    FS4.Combat.openDeathAssistant = function(cor)
+    FS4.Combat.openDeathAssistant = function(cor, moedas)
         contas.mortes = contas.mortes + 1
         local quando = tostring(D().turnNumber) .. cor
         if moedasAntes[quando] then falha("uma morte por turno", cor) end
         moedasAntes[quando] = true
-        return abrirMorte(cor)
+        return abrirMorte(cor, moedas)
     end
     local iniciarDuelo, marcar = FS4.Combat.startPlayerAttack, FS4.PlayerFights.startBloodlust
     FS4.Combat.startPlayerAttack = function(alvo, cor)
@@ -180,8 +189,10 @@ local function partida(semente)
     end
 
     local usos = {} -- modo itens: quantas vezes cada tipo de efeito novo agiu
-    if ITENS7 then
-        for _, nome in ipairs({ "keeperSack", "marblesApply", "becomeCopy", "auctionStart", "auctionBid", "detonatorVote", "divorceGive", "debtDestroy", "compost", "mutantSpider", "phdAdjust", "hauntDie" }) do
+    if ITENS7 or INICIAIS then
+        for _, nome in ipairs(INICIAIS and { "discardPick", "lootThenDiscard", "preventNextDamage", "abyssPick", "markedDieHit", "stealFromShopPick", "glitchCopy", "bookShareLoot", "gello",
+            "cancelOwnAttack", "cancelStackItem", "classicRollPick", "classicChooser", "hauntDie", "millDeckPick", "raiseDiscardPick", "vireDeath", "linkedSouls", "mantleProtect", "rechargeCharacter",
+            "bargainAnswer", "animaSola", "addPoint", "hyperEnd", "becomeCopy" } or { "keeperSack", "marblesApply", "becomeCopy", "auctionStart", "auctionBid", "detonatorVote", "divorceGive", "debtDestroy", "compost", "mutantSpider", "phdAdjust", "hauntDie" }) do
             local f = FS4.CardEngine.KINDS[nome]
             usos[nome] = 0
             FS4.CardEngine.KINDS[nome] = function(...) usos[nome] = usos[nome] + 1 return f(...) end
@@ -192,6 +203,17 @@ local function partida(semente)
     local function agir()
         local d, c = D(), D().activeColor
         if janelas() then return end
+        -- Modo iniciais: qualquer jogador usa personagem e itens iniciais em resposta, com a Pilha ou a luta aberta
+        if INICIAIS and (FS4.Stack.count() > 0 or FS4.Combat.isActive()) and FS4.Stack.count() < 6 and r(1, 4) == 1 then
+            local quem = escolhe(jog)
+            local x = cartaNo(quem, ({ 1, 9, 10, 11, 12 })[r(1, 5)])
+            if x and x.tag == "Card" then
+                local paga = {}
+                for _, b in ipairs(x._d.botoes) do if tostring(b.click_function):find("FS4_CB_Pay", 1, true) then paga[#paga + 1] = b end end
+                if #paga > 0 and r(1, 3) > 1 then anota(quem .. " paga em resposta " .. x.getName() .. " (" .. x.getGUID() .. ")") G[escolhe(paga).click_function](x, quem, false) return
+                elseif FS4.CardButtons.isActivatable(x.getGUID()) and not FS4.CardButtons.isCardTapped(x, quem) then anota(quem .. " gira em resposta " .. x.getName() .. " (" .. x.getGUID() .. ")") M.girar(x, quem) return end
+            end
+        end
         if FS4.Stack.count() > 0 then
             local topo = FS4.Stack.peek()
             -- As vezes alguem responde com um loot antes de resolver
@@ -221,7 +243,7 @@ local function partida(semente)
         end
         acoes = acoes + 1
         local dado = r(1, 10)
-        if ITENS7 and r(1, 2) == 1 then dado = 4 end
+        if (ITENS7 or INICIAIS) and r(1, 2) == 1 then dado = 4 end
         if acoes > 14 or dado == 1 then
             acoes = 0
             anota("passa a vez")
@@ -238,7 +260,7 @@ local function partida(semente)
             if #mao > 0 and (d.lootPlaysRemaining or 0) > 0 then local x = escolhe(mao) anota("joga " .. x.getName() .. " (" .. x.getGUID() .. ")") FS4.CardButtons.playLootFromHand(x, c) end
         elseif dado <= 5 then
             local i = r(1, 14)
-            if ITENS7 and r(1, 3) > 1 then i = r(9, 13) end
+            if ITENS7 and r(1, 3) > 1 then i = r(9, 13) elseif INICIAIS and r(1, 4) > 1 then i = ({ 1, 2, 9, 10, 11, 12 })[r(1, 6)] end
             local x = cartaNo(c, i)
             if x and x.tag == "Card" then
                 local paga = nil
@@ -315,6 +337,19 @@ local function partida(semente)
         D().lootPlaysRemaining = 1 -- os loots que ficam na mesa (Moeda Falsificada...) contaram como jogados
         M.passar(3)
     end
+    if INICIAIS then
+        local function tira(c, i) local x = cartaNo(c, i) if x then x.setPosition({ 70 + i * 4, 2, 60 }) M.passar(1) end end
+        for i, c in ipairs(jog) do
+            tira(c, 1) tira(c, 2)
+            M.darItem(c, 1, INICIAIS.pers[((semente - 1) * NJOG + i - 1) % #INICIAIS.pers + 1]) M.passar(2)
+        end
+        for i = 1, NJOG * 4 do
+            local g = INICIAIS.itens[((semente - 1) * NJOG * 4 + i - 1) % #INICIAIS.itens + 1]
+            if not (M.obj(g) and FS4.CardButtons.findCardOwner(M.obj(g))) then M.darItem(jog[i % #jog + 1], 9 + math.floor((i - 1) / NJOG), g) end
+        end
+        for _, c in ipairs(jog) do FS4.TableAPI.changeCoins(c, 5, true, true) end
+        M.passar(3)
+    end
     if D().turnNumber == 0 then falha("a partida comeca", "ninguem recebeu o turno 1") end
     for _, c in ipairs(jog) do if not GRUPO and not ITENS7 and #pessoa(c).getHandObjects() < 3 then falha("3 loots iniciais", c .. " tem " .. #pessoa(c).getHandObjects()) end end
     conferir()
@@ -380,7 +415,7 @@ for s = PRIMEIRA, ULTIMA do
     end
 end
 for regra, sementes in pairs(regras) do print("RESUMO: " .. regra .. " -> " .. #sementes .. " partida(s), sementes " .. table.concat(sementes, " ")) end
-if ITENS7 then
+if ITENS7 or INICIAIS then
     local t = {}
     for k, n in pairs(usosTotal) do t[#t + 1] = k .. " " .. n end
     table.sort(t)

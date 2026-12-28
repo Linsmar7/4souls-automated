@@ -215,13 +215,23 @@ do
 
     -- Se for uma rolagem de combate sozinha na Pilha e Auto-Combate estiver ligado, inicia countdown pausavel
     function Stack.startAutoResolve(item)
-        if item.dice or item.adjustKey or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
+        if item.dice or item.classicKey or item.adjustKey or Stack.count() ~= 1 or Stack.peek() ~= item or (tonumber(FS4.State.data.combatRollAutoSec) or 0) <= 0 then return end
         local isCombatRoll = item.type == "ROLAGEM" and (
             item.rollSource == "COMBATE"
             or item.combatSlotId ~= nil
             or (FS4.Combat and FS4.Combat.isActive() and item.rollSource == "JOGADOR" and item.ownerColor == FS4.Combat.getCurrent().attackerColor)
         )
         if isCombatRoll then scheduleCombatAutoResolve(item.id, item.ownerColor) end
+    end
+
+    -- Tudo que reage a um resultado de dado, seja a rolagem da Pilha ou feita na hora por uma carta
+    function Stack.fireRollHooks(roller, value, name, isAttack)
+        local guard = FS4.Notifier.guard
+        guard(name, FS4.Rooms.onRollResolved, roller, value)
+        guard(name, FS4.CardEngine.onAnyRollResolved, roller, value)
+        guard(name, FS4.TreasuresExtra.onAnyRollResolved, roller, value, isAttack)
+        guard(name, FS4.MonstersExtra.onAnyRollResolved, roller, value)
+        if tonumber(value) == 6 then guard(name, FS4.Rooms.recordSocialGoal, "sixes", 1) end
     end
 
     -- Carta que rola um dado e aplica na hora: executa effect com o resultado em effect.roll.
@@ -232,7 +242,9 @@ do
         for k, v in pairs(effect) do own[k] = v end
         if not FS4.GroupFights.needsRollChoice(roller) then
             own.roll = math.random(1, 6)
-            return FS4.CardEngine.executeEffect(own, color, cardName)
+            local res = FS4.CardEngine.executeEffect(own, color, cardName)
+            Stack.fireRollHooks(roller, own.roll, tostring(cardName))
+            return res
         end
         own.forColor = color
         Stack.push({
@@ -274,6 +286,31 @@ do
         elseif FS4.TableAPI.isValid(cardObj) then
             FS4.TableAPI.discardCard(cardObj, "LOOT", false)
         end
+    end
+
+    -- Jogadas de loot: as do jogador da vez ficam em lootPlaysRemaining; as que uma carta deu a outro
+    -- jogador (personagem ativado fora da vez) ficam em extraLootPlays, ate o fim do turno
+    function Stack.grantLootPlay(color, amount)
+        local d = FS4.State.data
+        if color == d.activeColor or not d.activeColor then
+            d.lootPlaysMax = (d.lootPlaysMax or 1) + amount
+            d.lootPlaysRemaining = (d.lootPlaysRemaining or 0) + amount
+        else
+            d.extraLootPlays[color] = (d.extraLootPlays[color] or 0) + amount
+        end
+    end
+
+    -- true = gastou uma jogada
+    function Stack.spendLootPlay(color)
+        local d = FS4.State.data
+        if color == d.activeColor then
+            if (d.lootPlaysRemaining or 0) <= 0 then return false end
+            d.lootPlaysRemaining = d.lootPlaysRemaining - 1
+            return true
+        end
+        if (d.extraLootPlays[color] or 0) <= 0 then return false end
+        d.extraLootPlays[color] = d.extraLootPlays[color] - 1
+        return true
     end
 
     -- Regras que valem para qualquer forma de jogar Loot (soltar na mesa ou clique direito)
@@ -370,21 +407,7 @@ do
             if FS4.Combat and FS4.Combat.onRollResolved then
                 FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onRollResolved(item, finalVal) end)
             end
-            if FS4.Rooms and FS4.Rooms.onRollResolved then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Rooms.onRollResolved(item.ownerColor, finalVal) end)
-            end
-            if FS4.CardEngine and FS4.CardEngine.onAnyRollResolved then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.onAnyRollResolved(item.ownerColor, finalVal) end)
-            end
-            if FS4.TreasuresExtra and FS4.TreasuresExtra.onAnyRollResolved then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.TreasuresExtra.onAnyRollResolved(item.ownerColor, finalVal, item.rollSource == "COMBATE") end)
-            end
-            if FS4.MonstersExtra and FS4.MonstersExtra.onAnyRollResolved then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.MonstersExtra.onAnyRollResolved(item.ownerColor, finalVal) end)
-            end
-            if tonumber(finalVal) == 6 and FS4.Rooms and FS4.Rooms.recordSocialGoal then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Rooms.recordSocialGoal("sixes", 1) end)
-            end
+            Stack.fireRollHooks(item.ownerColor, finalVal, item.cardName or item.title or "Rolagem", item.rollSource == "COMBATE")
         elseif type(item.effect) == "table" then
             local eff = item.effect
             local target = eff.targetColor or item.ownerColor
@@ -511,7 +534,8 @@ do
     -- ------------------------------------------------------------------------
     -- CANCELAR TOPO DA PILHA (ex: Feijao Manteiga! / Butter Bean!)
     -- ------------------------------------------------------------------------
-    function Stack.cancelTop(clickedByColor)
+    -- chosen = um item da Pilha que nao e o topo (Ibs, Peso Morto)
+    function Stack.cancelTop(clickedByColor, chosen)
         Stack.cancelAutoResolve(true)
         local items = Stack.getItems()
         if #items == 0 then
@@ -519,7 +543,9 @@ do
             return nil
         end
 
-        local item = table.remove(items)
+        local at = #items
+        for i, it in ipairs(items) do if it == chosen then at = i end end
+        local item = table.remove(items, at)
         if item.type == "LOOT" and item.cardGuid then
             local cardObj = getObjectFromGUID(item.cardGuid)
             if FS4.TableAPI.isValid(cardObj) then
@@ -596,7 +622,9 @@ do
             returned = returnCardToHand(item.cardGuid, item.ownerColor)
         end
 
-        if item.deductedLootPlay then
+        if item.deductedLootPlay and item.ownerColor ~= FS4.State.data.activeColor then
+            Stack.grantLootPlay(item.ownerColor, 1)
+        elseif item.deductedLootPlay then
             FS4.State.data.lootPlaysRemaining = math.min(
                 FS4.State.data.lootPlaysMax or 1,
                 (FS4.State.data.lootPlaysRemaining or 0) + 1
@@ -682,9 +710,16 @@ do
     -- ------------------------------------------------------------------------
     -- MODIFICADORES DE ROLAGEM NO TOPO DA PILHA (-1, +1, +2, REROLAR)
     -- ------------------------------------------------------------------------
-    function Stack.modifyTopRoll(delta, clickedByColor)
+    -- Rolagem mais perto do topo. Uma carta que fala de "uma rolagem" nao exige que ela seja o topo
+    function Stack.findRoll()
+        local items = Stack.getItems()
+        for i = #items, 1, -1 do if items[i].type == "ROLAGEM" then return items[i] end end
+        return nil
+    end
+
+    function Stack.modifyTopRoll(delta, clickedByColor, roll)
         Stack.cancelAutoResolve(true)
-        local top = Stack.peek()
+        local top = roll or Stack.peek()
         if not top or top.type ~= "ROLAGEM" then
             FS4.Notifier.warnPlayer(clickedByColor, "Sem rolagem no topo", "O item no topo da Pilha nao e uma rolagem de dado.")
             return false
@@ -708,9 +743,9 @@ do
         return true
     end
 
-    function Stack.rerollTop(clickedByColor)
+    function Stack.rerollTop(clickedByColor, roll)
         Stack.cancelAutoResolve(true)
-        local top = Stack.peek()
+        local top = roll or Stack.peek()
         if not top or top.type ~= "ROLAGEM" then
             FS4.Notifier.warnPlayer(clickedByColor, "Sem rolagem no topo", "O item no topo da Pilha nao e uma rolagem de dado.")
             return false
@@ -738,8 +773,8 @@ do
     function Stack.setRollResult(item, value)
         item.rollBase = math.min(6, math.max(1, tonumber(value) or 1))
         item.rollMod, item.phdMod = 0, nil
-        if item.dice then
-            item.dice, item.chooser, item.diceKey, item.spider = nil, nil, nil, nil
+        if item.dice or item.classicKey then
+            item.dice, item.chooser, item.diceKey, item.spider, item.classic, item.classicKey = nil, nil, nil, nil, nil, nil
             FS4.GroupFights.offerAdjust(item)
         end
         FS4.GroupFights.sync()
@@ -834,11 +869,7 @@ do
         end
         if not Stack.registerLootPlay(playerColor) then return end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
-        local deducted = false
-        if FS4.State.data.activeColor == playerColor then
-            FS4.State.data.lootPlaysRemaining = (FS4.State.data.lootPlaysRemaining or 0) - 1
-            deducted = true
-        end
+        local deducted = Stack.spendLootPlay(playerColor)
 
         if equipping then
             FS4.State.data.trinketsInPlay[guid] = true

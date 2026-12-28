@@ -148,23 +148,8 @@ do
         ["sack of pennies"] = {
             onMonsterKilled = { kind = "gainCoins", amount = 1, desc = "+1c ao matar um monstro" }
         },
-        ["gimpy"] = {
-            onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "+1 Loot ao matar um monstro" }
-        },
-        ["infestação"] = {
-            onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "+1 Loot ao matar um monstro (Infestacao)" }
-        },
-        ["infestation"] = {
-            onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "+1 Loot ao matar um monstro" }
-        },
         ["guppy's tail"] = {
             onMonsterKilled = { kind = "drawLoot", amount = 1, desc = "+1 Loot ao derrotar monstro" }
-        },
-        ["sede de sangue"] = {
-            onMonsterKilled = { kind = "reminder", desc = "Sede de Sangue: lembre-se do bonus de ataque neste turno" }
-        },
-        ["saco-de-lixo"] = {
-            onMonsterKilled = { kind = "gainCoins", amount = 1, desc = "+1c (Saco-de-Lixo / Bum-bo)" }
         },
 
         -- TRIGGERS DE MONSTROS AO SOFRER DANO DE COMBATE
@@ -181,12 +166,6 @@ do
         },
         ["lazarus' rags"] = {
             onPlayerDeath = { kind = "gainTreasure", amount = 1, desc = "Ao morrer, ganha +1 Tesouro gratis!" }
-        },
-        ["manto sagrado"] = {
-            onPlayerDeath = { kind = "reminder", desc = "Manto Sagrado: se estava carregado, voce podia prevenir a morte!" }
-        },
-        ["holy mantle"] = {
-            onPlayerDeath = { kind = "reminder", desc = "Holy Mantle: lembre-se de prevenir dano/morte se disponivel" }
         },
         ["dead cat"] = {
             onPlayerDeath = { kind = "reminder", desc = "Dead Cat: remova 1 marcador para prevenir a morte (ate 9 vidas)" }
@@ -268,7 +247,7 @@ do
     function CardEngine.ruleGuid(guid)
         if not guid then return nil end
         local d = FS4.State.data
-        local rule = (d.copiedItems or {})[guid] or (d.permanentCopies or {})[guid]
+        local rule = (d.glitchCopies or {})[guid] or (d.copiedItems or {})[guid] or (d.permanentCopies or {})[guid]
         return rule and FS4.CardsDB[rule] and rule or guid
     end
 
@@ -283,7 +262,7 @@ do
     function CardEngine.isAround(guid)
         if getObjectFromGUID(guid) then return true end
         local d = FS4.State.data
-        for _, map in ipairs({ d.copiedItems or {}, d.permanentCopies or {} }) do
+        for _, map in ipairs({ d.glitchCopies or {}, d.copiedItems or {}, d.permanentCopies or {} }) do
             for _, rule in pairs(map) do if rule == guid then return true end end
         end
         return false
@@ -401,6 +380,9 @@ do
             end
         end
         if dmg <= 0 then return 0 end
+
+        -- Coracao Mordido: o proximo dano inteiro (99 = efeito que mata)
+        if dmg < 99 and FS4.StarterItems.preventsNext("preventNextByColor", targetColor, FS4.Config.getPlayerLabel(targetColor), dmg, sourceName) then return 0 end
 
         local pool = FS4.State and FS4.State.data and FS4.State.data.damagePreventByColor
         local shield = (pool and tonumber(pool[targetColor])) or 0
@@ -742,8 +724,7 @@ do
             return true
 
         elseif kind == "extraLootPlay" then
-            FS4.State.data.lootPlaysMax = (FS4.State.data.lootPlaysMax or 1) + amount
-            FS4.State.data.lootPlaysRemaining = (FS4.State.data.lootPlaysRemaining or 0) + amount
+            FS4.Stack.grantLootPlay(ownerColor, amount)
             FS4.Notifier.notify({
                 category = "TRIGGER",
                 title = cardName .. ": +" .. tostring(amount) .. " jogada de Loot",
@@ -963,12 +944,12 @@ do
 
         elseif kind == "discardMonsterOrRoom" then
             local opts = {}
-            if FS4.State.data.roomsEnabled then
+            if FS4.State.data.roomsEnabled and not effect.noRoom then
                 table.insert(opts, { label = "Descartar Sala Ativa", kind = "discardSlotCard", slotKind = "ROOM" })
             end
             local combatSlot = (FS4.Combat and FS4.Combat.isActive()) and FS4.Combat.getCurrent().slotId or nil
             for i = 1, 5 do
-                if i ~= combatSlot and #opts < 4 then
+                if i ~= combatSlot then
                     local k, _, mName = FS4.Combat.classifyMonsterSlot(i)
                     if k ~= "VAZIO" then
                         table.insert(opts, {
@@ -1022,9 +1003,9 @@ do
             return true
 
         elseif kind == "rerollNextOnStack" then
-            local nextTop = FS4.Stack and FS4.Stack.peek() or nil
-            if nextTop and nextTop.type == "ROLAGEM" then
-                FS4.Stack.rerollTop(ownerColor)
+            local roll = FS4.Stack.findRoll()
+            if roll then
+                FS4.Stack.rerollTop(ownerColor, roll)
                 return true
             end
             FS4.Notifier.notify({
@@ -1092,7 +1073,7 @@ do
             local itemOwner = effect.itemOwnerColor or ownerColor
             if FS4.TableAPI.isValid(card) then
                 local rotY = (FS4.Config.COLOR_INFO[itemOwner] and FS4.Config.COLOR_INFO[itemOwner].rotY) or 0
-                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                card.setRotationSmooth({ 0, rotY, FS4.TableAPI.sideZ(card) }, false, false)
                 FS4.Notifier.notify({
                     category = "TRIGGER",
                     title = cardName .. ": recarregou " .. FS4.TableAPI.getCardDisplayName(card, "Item"),
@@ -1166,7 +1147,7 @@ do
             for _, c in ipairs(boardCards) do
                 -- So itens que ativam: personagem e maldicao nao sao itens
                 if FS4.TableAPI.isValid(c.obj) and isRechargeableItem(c.obj.getGUID()) then
-                    c.obj.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                    c.obj.setRotationSmooth({ 0, rotY, FS4.TableAPI.sideZ(c.obj) }, false, false)
                     recharged = recharged + 1
                 end
             end
@@ -1272,40 +1253,6 @@ do
             end
             return false
 
-        elseif kind == "forceDiscardLoot" then
-            if CardEngine.hasBoardEffect(ownerColor, "greedProtection") then
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Costela do Greed impediu descarte de " .. label .. "!",
-                    reason = "Motivo: Habilidades nao podem fazer " .. label .. " descartar loot (" .. cardName .. ").",
-                    color = ownerColor
-                })
-                return true
-            end
-            local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
-            if #hand == 0 then
-                FS4.Notifier.notify({
-                    category = "LOOT",
-                    title = cardName .. ": " .. label .. " sem cartas na mao",
-                    reason = "Motivo: Nenhuma carta de Loot na mao para descartar.",
-                    color = ownerColor
-                })
-                return true
-            elseif #hand == 1 then
-                return CardEngine.executeEffect({ kind = "discardHandCardGuid", targetGuid = hand[1].guid }, ownerColor, cardName)
-            else
-                local opts = {}
-                for i = 1, math.min(4, #hand) do
-                    table.insert(opts, {
-                        label = "Descartar: " .. hand[i].name,
-                        kind = "discardHandCardGuid",
-                        targetGuid = hand[i].guid,
-                        desc = "Descarte forcado por " .. cardName
-                    })
-                end
-                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Escolha 1 Loot p/ Descartar", opts)
-            end
-
         elseif kind == "doubleRewardsThisTurn" then
             FS4.State.data.rewardMultiplierThisTurn = (tonumber(FS4.State.data.rewardMultiplierThisTurn) or 1) * 2
             FS4.Notifier.notify({
@@ -1351,7 +1298,7 @@ do
 
         elseif kind == "holyCardProtect" then
             FS4.State.data.holyCardPreventDeath = FS4.State.data.holyCardPreventDeath or {}
-            FS4.State.data.holyCardPreventDeath[ownerColor] = true
+            FS4.State.data.holyCardPreventDeath[ownerColor] = cardName
             FS4.Notifier.notify({
                 category = "TRIGGER",
                 title = cardName .. ": proxima morte de " .. label .. " sera evitada!",
@@ -1777,6 +1724,10 @@ do
 
         elseif kind == "putHandCardTopLoot" then
             local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
+            local inHand = false
+            for _, h in ipairs(FS4.Combat.getHandLootCards(ownerColor)) do inHand = inHand or h.guid == effect.targetGuid end
+            -- A carta saiu da mao com a janela aberta: pergunta de novo
+            if effect.mustChoose and not inHand then return CardEngine.executeEffect({ kind = "promptPutHandTopLoot", amount = effect.remainingPutBack }, ownerColor, cardName) end
             local deck = FS4.TableAPI.getDeckObject("LOOT")
             if FS4.TableAPI.isValid(card) and FS4.TableAPI.isValid(deck) then
                 local dp = deck.getPosition()
@@ -1804,12 +1755,14 @@ do
             local hand = FS4.Combat and FS4.Combat.getHandLootCards(ownerColor) or {}
             if #hand == 0 then return true end
             local opts = {}
-            for i = 1, math.min(4, #hand) do
+            cardName = cardName:gsub(" — .*$", "")
+            for i = 1, #hand do
                 table.insert(opts, {
                     label = "Topo Loot: " .. hand[i].name,
                     kind = "putHandCardTopLoot",
                     targetGuid = hand[i].guid,
-                    remainingPutBack = rem
+                    remainingPutBack = rem,
+                    mustChoose = true
                 })
             end
             return CardEngine.openChoiceModal(ownerColor, cardName .. " — Devolver ao Topo (" .. tostring(rem) .. ")", opts)
@@ -2111,9 +2064,9 @@ do
 
         elseif kind == "magicMarkerApply" then
             local delta = tonumber(effect.amount) or 1
-            local top = FS4.Stack and FS4.Stack.peek() or nil
-            if top and top.type == "ROLAGEM" then
-                FS4.Stack.modifyTopRoll(delta, ownerColor)
+            local roll = FS4.Stack.findRoll()
+            if roll then
+                FS4.Stack.modifyTopRoll(delta, ownerColor, roll)
             else
                 local s = delta > 0 and ("+" .. tostring(delta)) or tostring(delta)
                 FS4.Notifier.notify({
@@ -2411,7 +2364,7 @@ do
             local card = effect.cardGuid and getObjectFromGUID(effect.cardGuid) or nil
             if FS4.TableAPI.isValid(card) then
                 local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                card.setRotationSmooth({ 0, rotY, FS4.TableAPI.sideZ(card) }, false, false)
                 FS4.Notifier.notify({
                     category = "TRIGGER",
                     title = cardName .. " recarregado (" .. label .. ")",
@@ -2423,8 +2376,7 @@ do
 
         elseif kind == "discardShopSlot" then
             local opts = {}
-            local maxS = math.min(4, math.max(1, FS4.State.data.shopSlotsCount or 2))
-            for i = 1, maxS do
+            for i = 1, 5 do
                 local sc = FS4.Shop.getCardInSlot(i)
                 if FS4.TableAPI.isValid(sc) then
                     table.insert(opts, {
@@ -2464,7 +2416,8 @@ do
             return true
 
         elseif kind == "woodenNickelRoll" then
-            if not effect.roll then return FS4.Stack.rollThen(ownerColor, ownerColor, cardName, effect) end
+            -- Quem ativou rola; o escolhido ganha
+            if not effect.roll then return FS4.Stack.rollThen(effect.casterColor or ownerColor, ownerColor, cardName, effect) end
             local d6 = effect.roll
             FS4.TableAPI.changeCoins(ownerColor, d6)
             FS4.Notifier.notify({
@@ -3078,6 +3031,8 @@ do
                 if not info or not info.guid then return false end
                 return CardEngine.executeEffect({ kind = eff.kind, amount = eff.amount, monsterGuid = info.guid, monsterName = m.rawName }, ownerColor, cardName)
             end
+            local handled = FS4.StarterItems.applyToMonster(eff, m, ownerColor, cardName)
+            if handled ~= nil then return handled end
             local dmg = (eff.kind == "killMonster") and 99 or resolveAmount(eff, ownerColor)
             return FS4.Combat.hitMonster({ slotId = m.slotId, amount = dmg, color = ownerColor, source = cardName, name = m.rawName, triggers = true }) ~= nil
         elseif targetType == "p" then
@@ -3090,7 +3045,9 @@ do
     end
 
     function CardEngine.applyPickedTarget(ownerColor, targetType, idx)
+        local pt = FS4.State.data.pendingTargets[ownerColor]
         local result = applyTarget(ownerColor, targetType, idx)
+        if pt then FS4.StarterItems.askSecondTarget(pt, targetType, idx, ownerColor) end
         openNextTarget(ownerColor)
         -- O efeito roda fora da Pilha: atualiza a tela (espadinha, contadores) aqui
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
@@ -3119,12 +3076,12 @@ do
         if mode == "rollTable" and type(ef.rollTable) == "table" then
             local d6 = math.random(1, 6)
             local rtCopy = ef.rollTable
-            if ef.sourceCardGuid then
+            if ef.sourceCardGuid or ef.cardGuid then
                 rtCopy = {}
                 for i, r in ipairs(ef.rollTable) do
                     local rc = {}
                     for k, v in pairs(r) do rc[k] = v end
-                    rc.sourceCardGuid = ef.sourceCardGuid
+                    rc.sourceCardGuid, rc.cardGuid = ef.sourceCardGuid, rc.cardGuid or ef.cardGuid
                     rtCopy[i] = rc
                 end
             end
@@ -3141,7 +3098,11 @@ do
             })
             return true
         elseif mode == "choice" and type(ef.choices) == "table" then
-            return CardEngine.openChoiceModal(ownerColor, cardName, ef.choices)
+            local choices = {}
+            for i, ch in ipairs(ef.choices) do
+                choices[i] = withGuid(ch, ch.cardGuid or ef.cardGuid)
+            end
+            return CardEngine.openChoiceModal(ownerColor, cardName, choices)
         else
             if ef.target == "chooseMonsterOrPlayer" or ef.target == "chooseMonster" or ef.target == "choosePlayer" or ef.target == "chooseOtherPlayer" then
                 return CardEngine.openTargetPicker(ownerColor, cardName, ef, ef.target)
@@ -3196,8 +3157,7 @@ do
 
         -- Padrao oficial da maioria dos personagens de Four Souls: +1 jogada de Loot no turno!
         if not ranCustom then
-            FS4.State.data.lootPlaysMax = (FS4.State.data.lootPlaysMax or 1) + 1
-            FS4.State.data.lootPlaysRemaining = (FS4.State.data.lootPlaysRemaining or 0) + 1
+            FS4.Stack.grantLootPlay(playerColor, 1)
             FS4.Notifier.notify({
                 category = "LOOT",
                 title = FS4.Config.getPlayerLabel(playerColor) .. " ativou " .. charName .. " (+1 Loot)",
@@ -3243,7 +3203,7 @@ do
                     if ef.trigger == hookName then
                         matchedCustom = true
                         fired = fired + 1
-                        if ef.kind == "rechargeSelf" or ef.kind == "lookDeck" or ef.kind == "keeperSack" then
+                        if ef.kind == "rechargeSelf" or ef.kind == "lookDeck" or ef.kind == "keeperSack" or FS4.StarterItems.isImmediate(ef.kind) then
                             -- Recarga e olhar cartas nao precisam de resposta: aplica direto, sem Pilha.
                             -- O dano da Sacola do Keeper tem de vir antes da cura do fim do turno
                             CardEngine.executeEffect(withGuid(ef, c.realGuid), playerColor, c.name)

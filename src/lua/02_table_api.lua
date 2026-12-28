@@ -565,11 +565,30 @@ do
         return 0
     end
 
+    -- Cartas com dois lados de jogo (O Enigma e Anima Sola): recarregar nao pode desvirar
+    local TWO_SIDED = { ["b9fe1b"] = true, ["3dcef8"] = true }
+
+    function TableAPI.isFlipped(obj)
+        return TWO_SIDED[obj.getGUID()] == true and math.abs(((obj.getRotation().z or 0) % 360) - 180) < 60
+    end
+
+    -- Rotacao z que mantem o lado que esta para cima
+    function TableAPI.sideZ(obj)
+        return TableAPI.isFlipped(obj) and 180 or 0
+    end
+
+    -- Alma impressa no personagem (O Perdido): vale 1, mas nao e uma carta de alma
+    local function characterSouls(playerColor)
+        local pt = PONTOS[playerColor][1]
+        local card = pt and TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.4)
+        return TableAPI.isValid(card) and card.getGUID() == "fbf08b" and 1 or 0
+    end
+
     -- Conta quantas Almas um jogador possui nos slots de Soul (PONTOS[cor][17..20])
     function TableAPI.countPlayerSouls(playerColor)
         if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return 0 end
         local pontos = PONTOS[playerColor]
-        local total = 0
+        local total = characterSouls(playerColor)
         local seen = {}
 
         for idx = 17, 20 do

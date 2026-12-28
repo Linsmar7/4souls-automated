@@ -126,14 +126,16 @@ do
             return false
         end
         local own, name = FS4.CardsDB[effect.cardGuid].nome, FS4.CardsDB[rule].nome
-        if effect.permanent then
+        if effect.glitch then
+            d.glitchCopies[effect.cardGuid] = rule
+        elseif effect.permanent then
             d.permanentCopies[effect.cardGuid] = rule
             d.cardCounters[effect.cardGuid] = nil -- pontos nao sao copiados
         else
             d.copiedItems[effect.cardGuid] = rule
         end
-        say("TRIGGER", own .. " virou " .. name .. (effect.permanent and "" or " ate o fim do turno"), "Copia de um item em jogo. O nome aparece ao passar o mouse na carta.", color)
-        if d.activeColor == color then
+        say("TRIGGER", own .. " virou " .. name .. (effect.permanent and "" or effect.glitch and d.phase == "FIM" and " ate o proximo turno do dono" or " ate o fim do turno"), "Copia de um item em jogo. O nome aparece ao passar o mouse na carta.", color)
+        if d.activeColor == color and d.phase ~= "FIM" then
             for _, ef in ipairs(FS4.CardsDB[rule].efeitos or {}) do
                 if ef.trigger == "onTurnStart" and START_BONUSES[ef.kind] then CardEngine.runEffectDef(ef, color, own .. " -> " .. name) end
             end
@@ -510,7 +512,7 @@ do
                 if not d.gainedItems[guid] then
                     -- Espera a carta pousar: a animacao de compra termina com ela em pe
                     Wait.time(function()
-                        if FS4.TableAPI.isValid(card) then card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, 0 }, false, false) end
+                        if FS4.TableAPI.isValid(card) then card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, FS4.TableAPI.sideZ(card) }, false, false) end
                     end, 1)
                 end
                 d.gainedItems[guid] = owner -- trocar de dono nao e entrar em jogo de novo
