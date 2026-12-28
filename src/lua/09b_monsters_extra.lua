@@ -215,7 +215,7 @@ do
                         FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
                         FS4.Notifier.notify({ category = "MONSTRO", title = "Portal Sagrado: +1 ataque extra!", reason = mdef.desc, color = killerColor })
                     elseif mdef.onAnyMonsterDeath == "expandMonsterSlots" then
-                        FS4.State.data.monsterSlotsCount = math.min(5, (FS4.State.data.monsterSlotsCount or 2) + 1)
+                        FS4.MonsterSlots.expand(1)
                         FS4.Notifier.notify({ category = "MONSTRO", title = "Mulligan Amaldicoada: +1 slot de Monstro!", reason = mdef.desc })
                     elseif mdef.onAnyMonsterDeath == "damageRandom3" then
                         local pls = getPlayers()
@@ -490,7 +490,7 @@ do
     -- ------------------------------------------------------------------------
     -- PROCURAR NO BARALHO AO MORRER (Espreitador, O Mestre da Chuva)
     -- State.data.monsterSearches e uma fila salva com a partida. Enquanto houver procura, nenhum slot
-    -- e reposto (Combat.refillSlot), para o jogador poder usar o slot do monstro que morreu.
+    -- e reposto (MonsterSlots.refill), para o jogador poder usar o slot do monstro que morreu.
     -- ------------------------------------------------------------------------
     local SEARCHES = {
         spawnBloat = { what = "O Inchado", match = function(guid) return guid == "91d04a" end },
@@ -504,7 +504,7 @@ do
     local function finishSearch()
         if searches()[1] then table.remove(searches(), 1) end
         if searches()[1] then return nextSearch() end
-        for i = 1, 5 do FS4.Combat.refillSlot(i) end
+        for i = 1, 5 do FS4.MonsterSlots.refill(i) end
         if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then FS4.BoardButtons.refreshMonsterAttackButtons() end
         FS4.HUD.refreshAll()
     end
@@ -515,14 +515,9 @@ do
     end
 
     local function placeFound(guid, slotId, name)
-        local slot = FS4.Config.MONSTER_SLOTS[slotId]
-        local counter = getObjectFromGUID(slot.counterGuid)
-        if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("activateZone") end) end
         FS4.DeckLook.hold("MONSTER", 1)
         FS4.DeckLook.takeFromDeck("MONSTER", guid, function(card)
-            card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-            card.setRotationSmooth({ 0, 180, 0 }, false, false)
-            FS4.Notifier.notify({ category = "MONSTRO", title = FS4.CardsDB[guid].nome .. " entrou no Slot " .. slotId .. "!", reason = "Motivo: " .. name .. " morreu; o baralho de monstros foi embaralhado." })
+            FS4.Notifier.notify({ category = "MONSTRO", title = FS4.CardsDB[guid].nome .. " entrou no Slot " .. FS4.MonsterSlots.put(card, slotId) .. "!", reason = "Motivo: " .. name .. " morreu; o baralho de monstros foi embaralhado." })
         end, function()
             shuffleMonsters()
             FS4.DeckLook.hold("MONSTER", -1)
@@ -534,14 +529,7 @@ do
     local function askSlot(guid)
         local head = searches()[1]
         local name = FS4.CardsDB[head.guid].nome
-        local fighting = FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId or nil
-        local opts = {}
-        for i = 1, math.min(5, math.max(1, tonumber(FS4.State.data.monsterSlotsCount) or 2)) do
-            if i ~= fighting then
-                local kind, _, current = FS4.Combat.classifyMonsterSlot(i)
-                table.insert(opts, { label = "Slot " .. i .. (kind == "VAZIO" and " (vazio)" or (": cobrir " .. tostring(current))), kind = "searchedToSlot", targetGuid = guid, slotId = i, onClose = true })
-            end
-        end
+        local opts = FS4.MonsterSlots.options({ kind = "searchedToSlot", targetGuid = guid, onClose = true })
         if #opts == 0 then
             shuffleMonsters()
             FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": nenhum slot livre", reason = "Motivo: o unico slot esta sendo atacado; a carta ficou no baralho.", color = head.color })

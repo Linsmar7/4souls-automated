@@ -82,11 +82,6 @@ do
         return "EVENTO", info, name
     end
 
-    -- Slots de Monstro abertos na partida (os demais estao bloqueados e ficam vazios)
-    local function activeSlotCount()
-        return math.min(5, math.max(1, tonumber(FS4.State.data.monsterSlotsCount) or FS4.Config.DEFAULT_MONSTER_SLOTS))
-    end
-
     -- ------------------------------------------------------------------------
     -- RESOLVER CARTA DE EVENTO EM UM SLOT DE MONSTRO (ex: Bau Sombrio, Bau)
     -- ------------------------------------------------------------------------
@@ -284,33 +279,6 @@ do
         end
     end
 
-    -- Repoe um slot aberto que ficou vazio. O baralho pode estar ocupado (alguem olhando cartas): confere de novo na hora
-    local refilling = {} -- slots com uma carta a caminho: um segundo pedido nao tira outra
-    function Combat.refillSlot(slotId, notice)
-        local slot = FS4.Config.MONSTER_SLOTS[slotId]
-        if not slot or slotId > activeSlotCount() then return end
-        FS4.TableAPI.ensureDeckAvailable("MONSTER", function(deck)
-            if not FS4.TableAPI.isValid(deck) or FS4.State.data.bossRushOpen or FS4.MonstersExtra.isSearching() or refilling[slotId] then return end
-            if FS4.TableAPI.isValid(FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)) then return end
-            refilling[slotId] = true
-            FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(newCard)
-                if notice and FS4.TableAPI.isValid(newCard) then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = "Nova carta no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(newCard, "Monstro"),
-                        reason = notice
-                    })
-                end
-                Wait.time(function()
-                    refilling[slotId] = nil
-                    if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
-                        FS4.BoardButtons.refreshMonsterAttackButtons()
-                    end
-                end, 0.5)
-            end)
-        end)
-    end
-
     -- Ataque adicional que so vale contra um destes monstros (Rushar o Chefe!)
     function Combat.requireAttackOn(guids, color, cardName)
         local d = FS4.State.data
@@ -384,7 +352,7 @@ do
         if FS4.TableAPI.isValid(top) then
             FS4.TableAPI.discardCard(top, "MONSTER", false)
         end
-        Wait.time(function() Combat.refillSlot(slotId) end, 0.7)
+        Wait.time(function() FS4.MonsterSlots.refill(slotId) end, 0.7)
     end
 
     -- ------------------------------------------------------------------------
@@ -460,19 +428,7 @@ do
             end
 
             -- Repoe o slot de Monstro apos mover a Maldicao
-            Wait.time(function()
-                if pc.slotId > activeSlotCount() then return end
-                local still = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-                if not FS4.TableAPI.isValid(still) then
-                    FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
-                        Wait.time(function()
-                            if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
-                                FS4.BoardButtons.refreshMonsterAttackButtons()
-                            end
-                        end, 0.5)
-                    end)
-                end
-            end, 0.65)
+            Wait.time(function() FS4.MonsterSlots.refill(pc.slotId) end, 0.65)
         end
 
         FS4.Notifier.notify({
@@ -1122,24 +1078,12 @@ do
         if not FS4.Rooms.allowsAttack(attackerColor) then return false end
 
         -- Usa um slot aberto e vazio; se todos estiverem ocupados, o jogador escolhe qual cobrir
-        local targetSlot = nil
-        local options = {}
-        local fighting = Combat.isActive() and Combat.getCurrent().slotId or nil
-        for i = 1, activeSlotCount() do
-            local slot = FS4.Config.MONSTER_SLOTS[i]
-            local existing = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-            if i == coverSlotId then
-                targetSlot = slot
-                break
-            elseif not coverSlotId and not FS4.TableAPI.isValid(existing) then
-                targetSlot = slot
-                break
-            elseif i ~= fighting then
-                local _, _, name = Combat.classifyMonsterSlot(i)
-                table.insert(options, { label = "Slot " .. tostring(i) .. ": cobrir " .. tostring(name or "carta"), kind = "attackTopCoverSlot", slotId = i, turn = turn })
-            end
+        local slotId = nil
+        local options = FS4.MonsterSlots.options({ kind = "attackTopCoverSlot", turn = turn })
+        for _, opt in ipairs(options) do
+            if opt.slotId == coverSlotId or (not coverSlotId and FS4.MonsterSlots.isEmpty(opt.slotId)) then slotId = opt.slotId break end
         end
-        if not targetSlot then
+        if not slotId then
             if #options == 0 then
                 FS4.Notifier.warnPlayer(attackerColor, "Sem slot livre", "Termine o combate atual antes de atacar o topo.")
                 return false
@@ -1147,19 +1091,14 @@ do
             if #options > 1 then
                 return FS4.CardEngine.openChoiceModal(attackerColor, "Atacar o Topo", options)
             end
-            targetSlot = FS4.Config.MONSTER_SLOTS[options[1].slotId]
-        end
-
-        local counter = getObjectFromGUID(targetSlot.counterGuid)
-        if FS4.TableAPI.isValid(counter) then
-            pcall(function() counter.call("activateZone") end)
+            slotId = options[1].slotId
         end
 
         FS4.Rooms.payAttackTax(attackerColor)
         FS4.State.data.peekedAttack = nil
         FS4.State.data.deckAttackedThisTurn = true
         local attackerLabel = FS4.Config.getPlayerLabel(attackerColor)
-        FS4.TableAPI.drawTopToPosition("MONSTER", targetSlot.pos, { 0, 180, 0 }, function(card)
+        FS4.MonsterSlots.draw(slotId, function(card, realSlot)
             if not FS4.TableAPI.isValid(card) then return end
             -- Atacar o baralho cumpre a obrigacao, seja qual for a carta revelada
             local owed = tonumber(FS4.State.data.mustAttackDeck) or 0
@@ -1167,13 +1106,13 @@ do
 
             FS4.Notifier.notify({
                 category = "MONSTRO",
-                title = attackerLabel .. " revelou do Topo de Monstros (Slot " .. tostring(targetSlot.id) .. ")",
-                reason = "Motivo: Carta revelada do topo do baralho de Monstros no Slot " .. tostring(targetSlot.id) .. ".",
+                title = attackerLabel .. " revelou do Topo de Monstros (Slot " .. tostring(realSlot) .. ")",
+                reason = "Motivo: Carta revelada do topo do baralho de Monstros no Slot " .. tostring(realSlot) .. ".",
                 color = attackerColor
             })
 
             Wait.time(function()
-                Combat.startAttack(targetSlot.id, attackerColor, turn)
+                Combat.startAttack(realSlot, attackerColor, turn)
             end, 1.15)
         end)
 
@@ -1718,7 +1657,7 @@ do
             FS4.Rooms.onMonsterKilled(attackerColor, monsterName)
         end
 
-        Wait.time(function() Combat.refillSlot(slotId, "Motivo: Reposicao automatica apos derrota do monstro anterior.") end, 2.2)
+        Wait.time(function() FS4.MonsterSlots.refill(slotId, "Motivo: Reposicao automatica apos derrota do monstro anterior.") end, 2.2)
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end

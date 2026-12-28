@@ -550,23 +550,11 @@ do
     -- A carta escolhida ja esta no topo do baralho: vai para a Sala ou para um slot fora da luta
     KINDS.placeLookedTop = function(effect, color, cardName)
         if effect.deckKey == "ROOM" then return FS4.Rooms.swapRoom(color, "Motivo: " .. cardName .. ".") end
-        local fighting = FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId or nil
         if effect.slotId then
-            local slot = FS4.Config.MONSTER_SLOTS[effect.slotId]
-            local counter = getObjectFromGUID(slot.counterGuid)
-            if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("activateZone") end) end
-            FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function()
-                Wait.time(function() FS4.HUD.refreshAll() end, 0.6)
-            end)
+            FS4.MonsterSlots.draw(effect.slotId)
             return true
         end
-        local opts = {}
-        for i = 1, math.min(5, tonumber(FS4.State.data.monsterSlotsCount) or 2) do
-            if i ~= fighting then
-                local k, _, name = FS4.Combat.classifyMonsterSlot(i)
-                table.insert(opts, { label = "Slot " .. i .. (k == "VAZIO" and " (vazio)" or (": cobrir " .. tostring(name))), kind = "placeLookedTop", deckKey = "MONSTER", slotId = i })
-            end
-        end
+        local opts = FS4.MonsterSlots.options({ kind = "placeLookedTop", deckKey = "MONSTER" })
         if #opts == 0 then
             FS4.Notifier.warnPlayer(color, "Sem slot livre", "A carta ficou no topo do baralho de Monstros.")
             return true

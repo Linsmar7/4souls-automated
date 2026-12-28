@@ -358,12 +358,12 @@ do
         FS4.DeckLook.whenFree("MONSTER", function()
             local slots = {}
             for _, m in ipairs(monsterSlots()) do
-                if not FS4.Loots.isAttacked(m.slotId) and FS4.Loots.withSlotCard(m.slotId, m.guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then
+                if not FS4.MonsterSlots.isAttacked(m.slotId) and FS4.MonsterSlots.withCard(m.slotId, m.guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then
                     table.insert(slots, m.slotId)
                 end
             end
             say("MONSTRO", plain(cardName) .. ": " .. #slots .. " monstro(s) no fundo do baralho", "Escolha de " .. label(color) .. ".", color)
-            Wait.time(function() for _, i in ipairs(slots) do FS4.Combat.refillSlot(i) end end, 1)
+            Wait.time(function() for _, i in ipairs(slots) do FS4.MonsterSlots.refill(i) end end, 1)
         end)
         return true
     end

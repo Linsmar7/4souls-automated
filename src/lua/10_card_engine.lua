@@ -1955,17 +1955,12 @@ do
             return true
 
         elseif kind == "expandMonsterSlots" then
-            local cur = tonumber(FS4.State.data.monsterSlotsCount) or FS4.Config.DEFAULT_MONSTER_SLOTS
-            FS4.State.data.monsterSlotsCount = math.min(5, cur + amount)
             FS4.Notifier.notify({
                 category = "MONSTRO",
-                title = cardName .. ": Slots de Monstros expandidos para " .. tostring(FS4.State.data.monsterSlotsCount) .. "!",
+                title = cardName .. ": Slots de Monstros expandidos para " .. tostring(FS4.MonsterSlots.expand(amount)) .. "!",
                 reason = "Motivo: Efeito automatico de " .. cardName .. ".",
                 color = ownerColor
             })
-            if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
-                FS4.BoardButtons.refreshMonsterAttackButtons()
-            end
             return true
 
         elseif kind == "rollGainCoins" then

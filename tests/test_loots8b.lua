@@ -427,17 +427,17 @@ end)
 
 T("Carta do papai: escolhe os monstros do descarte e o espaco de cada um", function(M)
     por(M, 1, COMUM, 5) por(M, 2, COMUM2, 5) descarta(M, "MONSTER", ULTRA) descarta(M, "MONSTER", ASSOMBRA) descarta(M, "MONSTER", "062603")
-    usa(M, "dae66c") eq(tem(M, nomeDe(M, "062603")), false, "evento nao") opta(M, nomeDe(M, ULTRA)) opta(M, "Espaco 2") M.passar(1.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
+    usa(M, "dae66c") eq(tem(M, nomeDe(M, "062603")), false, "evento nao") opta(M, nomeDe(M, ULTRA)) opta(M, "Slot 2") M.passar(1.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
     opta(M, "Pronto") M.passar(1) eq(noDesc(M, "MONSTER", ASSOMBRA), true) eq(escolha(M), nil)
 end)
 
 T("Carta do papai: nunca no espaco atacado", function(M)
-    por(M, 1, COMUM, 5) por(M, 2, COMUM2, 5) descarta(M, "MONSTER", ULTRA) luta(M, 1) usa(M, "dae66c") opta(M, nomeDe(M, ULTRA)) if escolha(M) and tem(M, "Espaco 2") then opta(M, "Espaco 2") end M.passar(1.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
+    por(M, 1, COMUM, 5) por(M, 2, COMUM2, 5) descarta(M, "MONSTER", ULTRA) luta(M, 1) usa(M, "dae66c") opta(M, nomeDe(M, ULTRA)) if escolha(M) and tem(M, "Slot 2") then opta(M, "Slot 2") end M.passar(1.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
 end)
 
 T("Chave: +1 ataque ao jogador da vez, ou o topo num espaco a escolha", function(M)
     local a = D(M).attacksRemaining usa(M, "78ac26") opta(M, "+1 Ataque") eq(D(M).attacksRemaining, a + 1)
-    por(M, 1, COMUM, 5) por(M, 2, COMUM2, 5) noTopo(M, ULTRA) usa(M, "78ac26") M.G.FS4.CardEngine.pickChoice("Blue", 2) M.passar(0.8) opta(M, "Espaco 2") M.passar(2.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
+    por(M, 1, COMUM, 5) por(M, 2, COMUM2, 5) noTopo(M, ULTRA) usa(M, "78ac26") M.G.FS4.CardEngine.pickChoice("Blue", 2) M.passar(0.8) opta(M, "Slot 2") M.passar(2.5) eq(info(M, 2).guid, ULTRA) eq(info(M, 1).guid, COMUM)
 end)
 
 T("Chave de ouro: ataques ao baralho sem gastar, e o ataque normal continua valendo um", function(M)

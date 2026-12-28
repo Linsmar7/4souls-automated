@@ -199,23 +199,11 @@ do
     -- ------------------------------------------------------------------------
     -- ESPACOS DE MONSTRO
     -- ------------------------------------------------------------------------
-    local function openSlots() return math.min(5, math.max(1, tonumber(D().monsterSlotsCount) or FS4.Config.DEFAULT_MONSTER_SLOTS)) end
-    local function isAttacked(slotId) return FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId == slotId end
-    local function freeSlots()
-        local list = {}
-        for i = 1, openSlots() do if not isAttacked(i) then table.insert(list, i) end end
-        return list
-    end
-    local function slotLabel(i)
-        local kind, _, name = FS4.Combat.classifyMonsterSlot(i)
-        return "Espaco " .. i .. (kind == "VAZIO" and " (vazio)" or ": cobrir " .. tostring(name))
-    end
-    local function refreshSlots() Wait.time(function() FS4.BoardButtons.refreshMonsterAttackButtons() end, 0.6) end
+    local Slots = FS4.MonsterSlots
 
     -- Chave, O D10: a carta do topo vai para um espaco a escolha
     KINDS.placeTopMonsterNonCombat = function(_, color, cardName)
-        local opts = {}
-        for _, i in ipairs(freeSlots()) do table.insert(opts, { label = slotLabel(i), kind = "placeTopMonsterAt", slotId = i }) end
+        local opts = Slots.options({ kind = "placeTopMonsterAt" })
         if not opts[1] then
             FS4.Notifier.warnPlayer(color, cardName, "Todos os espacos de monstro estao sendo atacados.")
             return true
@@ -225,11 +213,10 @@ do
     end
 
     KINDS.placeTopMonsterAt = function(effect, color, cardName)
-        if isAttacked(effect.slotId) then return KINDS.placeTopMonsterNonCombat({}, color, cardName) end
-        FS4.TableAPI.drawTopToPosition("MONSTER", FS4.Config.MONSTER_SLOTS[effect.slotId].pos, { 0, 180, 0 }, function(card)
+        if Slots.isAttacked(effect.slotId) then return KINDS.placeTopMonsterNonCombat({}, color, cardName) end
+        Slots.draw(effect.slotId, function(card, slotId)
             if not valid(card) then return end
-            say("MONSTRO", plain(cardName) .. ": " .. nameOf(card, "Monstro") .. " no espaco " .. effect.slotId, "Topo do baralho de monstros, sem ataque.", color)
-            refreshSlots()
+            say("MONSTRO", plain(cardName) .. ": " .. nameOf(card, "Monstro") .. " no Slot " .. slotId, "Topo do baralho de monstros, sem ataque.", color)
         end)
         return true
     end
@@ -247,34 +234,13 @@ do
         if room and not effect.noRoom and fight.itemGuid ~= room then add("Descartar Sala Ativa", { slotKind = "ROOM", targetGuid = room }) end
         for i = 1, 5 do
             local kind, info, name = FS4.Combat.classifyMonsterSlot(i)
-            if (kind == "MONSTRO" or kind ~= "VAZIO" and not effect.onlyMonster) and not isAttacked(i) then
+            if (kind == "MONSTRO" or kind ~= "VAZIO" and not effect.onlyMonster) and not Slots.isAttacked(i) then
                 add("Descartar: " .. tostring(name), { slotKind = "MONSTER", slotId = i, targetGuid = info.guid })
             end
         end
         if not opts[1] then return true end
         if effect.optional then table.insert(opts, { label = "Nao descartar nada", kind = "nothing", onClose = true }) end
         return CardEngine.openChoiceModal(color, cardName .. " — Descartar Carta", opts)
-    end
-
-    -- Entrega a carta de cima do espaco. Um monstro que cobre outro forma um monte com ele no TTS, e a carta
-    -- de dentro do monte nao existe para getObjectFromGUID. false = a carta de cima ja nao e guid
-    function Loots.withSlotCard(slotId, guid, callback)
-        local slot = FS4.Config.MONSTER_SLOTS[slotId]
-        local top = slot and FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS) or nil
-        if not valid(top) then return false end
-        if top.tag ~= "Deck" then
-            if guid and top.getGUID() ~= guid then return false end
-            callback(top)
-            return true
-        end
-        local info = FS4.Combat.getMonsterInfo(slotId)
-        guid = guid or (info and info.guid)
-        if not info or info.guid ~= guid then return false end
-        local p = top.getPosition()
-        top.takeObject({ guid = guid, position = { p.x, p.y + 2, p.z }, smooth = false, callback_function = function(card)
-            if valid(card) then callback(card) end
-        end })
-        return true
     end
 
     KINDS.discardSlotCard = function(effect, color, cardName)
@@ -288,11 +254,11 @@ do
             return true
         end
         -- O monstro saiu ou foi atacado com a janela aberta: escolhe de novo
-        if isAttacked(effect.slotId) or not Loots.withSlotCard(effect.slotId, effect.targetGuid, function(card)
+        if Slots.isAttacked(effect.slotId) or not Slots.withCard(effect.slotId, effect.targetGuid, function(card)
             say("MONSTRO", cardName .. ": descartou " .. nameOf(card, "Monstro"), label(color) .. " descartou a carta do espaco " .. effect.slotId .. ".", color)
             FS4.TableAPI.discardCard(card, "MONSTER", false)
         end) then return again() end
-        Wait.time(function() FS4.Combat.refillSlot(effect.slotId) end, 0.7)
+        Wait.time(function() Slots.refill(effect.slotId) end, 0.7)
         return true
     end
 
@@ -302,10 +268,9 @@ do
         for i = 1, 5 do
             local kind = FS4.Combat.classifyMonsterSlot(i)
             -- So o monstro de cima esta em jogo: o que ele cobre continua embaixo
-            if kind == "MONSTRO" and not isAttacked(i) and Loots.withSlotCard(i, nil, function(card) FS4.TableAPI.discardCard(card, "MONSTER", false) end) then
-                local slot = FS4.Config.MONSTER_SLOTS[i]
+            if kind == "MONSTRO" and not Slots.isAttacked(i) and Slots.withCard(i, nil, function(card) FS4.TableAPI.discardCard(card, "MONSTER", false) end) then
                 n = n + 1
-                Wait.time(function() FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, refreshSlots) end, 0.7 + n * 0.25)
+                Wait.time(function() Slots.draw(i) end, 0.7 + n * 0.25)
             end
         end
         say("MONSTRO", cardName .. ": " .. n .. " monstro(s) trocados", "Todos os que nao estao sendo atacados.", color)
@@ -322,8 +287,8 @@ do
         FS4.Combat.endCombat("Cancelado por " .. cardName, true)
         FS4.Stack.fizzleCombatRolls(cardName .. " cancelou o ataque")
         FS4.DeckLook.whenFree("MONSTER", function()
-            if not Loots.withSlotCard(slotId, guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then return end
-            Wait.time(function() FS4.Combat.refillSlot(slotId) end, 0.8)
+            if not Slots.withCard(slotId, guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then return end
+            Wait.time(function() Slots.refill(slotId) end, 0.8)
         end)
         say("MONSTRO", cardName .. ": ataque cancelado, " .. name .. " foi para o fundo", "Fundo do baralho de monstros.", color)
         return true
@@ -343,12 +308,12 @@ do
         return list
     end
 
-    Loots.freeSlots, Loots.isAttacked, Loots.slotLabel, Loots.deadMonsters, Loots.refreshSlots = freeSlots, isAttacked, slotLabel, deadMonsters, refreshSlots
+    Loots.deadMonsters = deadMonsters
 
     KINDS.reviveDiscardMonsters = function(effect, color, cardName)
         cardName = plain(cardName)
         local left, opts = tonumber(effect.amount) or 3, {}
-        for _, m in ipairs(freeSlots()[1] and deadMonsters() or {}) do
+        for _, m in ipairs(Slots.free()[1] and deadMonsters() or {}) do
             table.insert(opts, { label = "Por em jogo: " .. m.name, kind = "revivePick", targetGuid = m.guid, amount = left })
         end
         if not opts[1] then
@@ -361,10 +326,7 @@ do
 
     KINDS.revivePick = function(effect, color, cardName)
         cardName = plain(cardName)
-        local opts = {}
-        for _, i in ipairs(freeSlots()) do
-            table.insert(opts, { label = slotLabel(i), kind = "revivePlace", slotId = i, targetGuid = effect.targetGuid, amount = effect.amount, mustChoose = true })
-        end
+        local opts = Slots.options({ kind = "revivePlace", targetGuid = effect.targetGuid, amount = effect.amount, mustChoose = true })
         if not opts[1] then return true end
         if #opts == 1 then return KINDS.revivePlace(opts[1], color, cardName) end
         return CardEngine.openChoiceModal(color, cardName .. " — Em qual espaco?", opts)
@@ -372,16 +334,12 @@ do
 
     KINDS.revivePlace = function(effect, color, cardName)
         cardName = plain(cardName)
-        if isAttacked(effect.slotId) then return KINDS.revivePick(effect, color, cardName) end
+        if Slots.isAttacked(effect.slotId) then return KINDS.revivePick(effect, color, cardName) end
         local there, left = false, (tonumber(effect.amount) or 1) - 1
         for _, m in ipairs(deadMonsters()) do there = there or m.guid == effect.targetGuid end
         if not there then return KINDS.reviveDiscardMonsters({ amount = left + 1 }, color, cardName) end
         FS4.TableAPI.withCard(effect.targetGuid, "MONSTER", function(card)
-            local pos = FS4.Config.MONSTER_SLOTS[effect.slotId].pos
-            card.setPositionSmooth({ pos.x, pos.y + 0.9, pos.z }, false, false)
-            card.setRotationSmooth({ 0, 180, 0 }, false, false)
-            say("MONSTRO", cardName .. ": " .. nameOf(card, "Monstro") .. " voltou no espaco " .. effect.slotId, "Escolha de " .. label(color) .. ".", color)
-            refreshSlots()
+            say("MONSTRO", cardName .. ": " .. nameOf(card, "Monstro") .. " voltou no Slot " .. Slots.put(card, effect.slotId), "Escolha de " .. label(color) .. ".", color)
         end)
         if left > 0 then
             Wait.time(function() if deadMonsters()[1] then KINDS.reviveDiscardMonsters({ amount = left }, color, cardName) end end, 0.9)

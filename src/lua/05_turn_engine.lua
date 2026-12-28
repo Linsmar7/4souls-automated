@@ -78,24 +78,21 @@ do
                 return
             end
 
-            local slot = FS4.Config.MONSTER_SLOTS[idx]
+            local slotId = idx
             idx = idx + 1
 
-            local existing = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-            if FS4.TableAPI.isValid(existing) then
+            if not FS4.MonsterSlots.isEmpty(slotId) then
                 step()
             else
-                local counter = getObjectFromGUID(slot.counterGuid)
-                if FS4.TableAPI.isValid(counter) then
-                    pcall(function() counter.call("activateZone") end)
-                end
-
                 local mdeck = FS4.TableAPI.getDeckObject("MONSTER")
                 local realGuid = pickRealMonsterGuid(mdeck)
                 if realGuid and FS4.TableAPI.isValid(mdeck) then
+                    local real = FS4.MonsterSlots.reserve(realGuid, slotId)
+                    if real ~= slotId then idx = slotId end -- um Indomavel abriu outro slot: este continua vazio
+                    local pos = FS4.Config.MONSTER_SLOTS[real].pos
                     mdeck.takeObject({
                         guid = realGuid,
-                        position = { slot.pos.x, slot.pos.y + 0.6, slot.pos.z },
+                        position = { pos.x, pos.y + 0.6, pos.z },
                         rotation = { 0, 180, 0 },
                         smooth = true,
                         callback_function = function(card)
@@ -104,7 +101,7 @@ do
                         end
                     })
                 else
-                    FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(card)
+                    FS4.MonsterSlots.draw(slotId, function(card)
                         if FS4.TableAPI.isValid(card) then placed = placed + 1 end
                         Wait.time(step, 0.30)
                     end)

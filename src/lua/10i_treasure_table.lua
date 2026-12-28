@@ -187,46 +187,42 @@ do
         if not valid(getObjectFromGUID(effect.cardGuid)) then return true end -- copia da Carta "?": nao ha carta para guardar embaixo
         local inside, opts = D().treasureKeep.balls[effect.cardGuid], {}
         if inside then
-            local free = FS4.Loots.freeSlots()
-            for _, i in ipairs(free) do
-                table.insert(opts, { label = "Soltar em: " .. FS4.Loots.slotLabel(i), kind = "friendBallDrop", slotId = i, cardGuid = effect.cardGuid, mustChoose = true })
-            end
+            opts = FS4.MonsterSlots.options({ kind = "friendBallDrop", cardGuid = effect.cardGuid, mustChoose = true }, "Soltar em: ")
             if #opts == 1 then return KINDS.friendBallDrop(opts[1], color, cardName) end
             if not opts[1] then return nothingToDo(effect.cardGuid, color, cardName, "Todos os espacos de monstro estao sendo atacados.") end
             return modal(color, plain(cardName) .. " — Soltar " .. inside.name, opts)
         end
         for _, m in ipairs(monsterSlots()) do
-            if not FS4.Loots.isAttacked(m.slotId) then table.insert(opts, { label = "Guardar: " .. m.name, kind = "friendBallCatch", slotId = m.slotId, targetGuid = m.guid, cardGuid = effect.cardGuid, mustChoose = true }) end
+            if not FS4.MonsterSlots.isAttacked(m.slotId) then table.insert(opts, { label = "Guardar: " .. m.name, kind = "friendBallCatch", slotId = m.slotId, targetGuid = m.guid, cardGuid = effect.cardGuid, mustChoose = true }) end
         end
         if not opts[1] then return nothingToDo(effect.cardGuid, color, cardName, "Nao ha monstro sem ataque para guardar.") end
         return modal(color, plain(cardName) .. " — Guardar qual monstro?", opts)
     end
     KINDS.friendBallCatch = function(effect, color, cardName)
         local balls = D().treasureKeep.balls
-        if balls[effect.cardGuid] or FS4.Loots.isAttacked(effect.slotId) or not FS4.Loots.withSlotCard(effect.slotId, effect.targetGuid, function(card)
+        if balls[effect.cardGuid] or FS4.MonsterSlots.isAttacked(effect.slotId) or not FS4.MonsterSlots.withCard(effect.slotId, effect.targetGuid, function(card)
             balls[effect.cardGuid] = { guid = effect.targetGuid, name = nameOf(card, "Monstro") }
             card.setLock(true)
             card.setPosition({ HOLD_POS.x + 4 * effect.slotId, HOLD_POS.y, HOLD_POS.z })
             ballNote(effect.cardGuid, balls[effect.cardGuid])
             say("MONSTRO", plain(cardName) .. ": guardou " .. balls[effect.cardGuid].name, "Esta embaixo da carta. Ative de novo para solta-lo.", color)
         end) then return KINDS.friendBall(effect, color, cardName) end
-        Wait.time(function() FS4.Combat.refillSlot(effect.slotId) end, 0.6)
+        Wait.time(function() FS4.MonsterSlots.refill(effect.slotId) end, 0.6)
         return true
     end
     KINDS.friendBallDrop = function(effect, color, cardName)
         local balls = D().treasureKeep.balls
         local inside = balls[effect.cardGuid]
-        if not inside or FS4.Loots.isAttacked(effect.slotId) then return KINDS.friendBall(effect, color, cardName) end
+        if not inside or FS4.MonsterSlots.isAttacked(effect.slotId) then return KINDS.friendBall(effect, color, cardName) end
         balls[effect.cardGuid] = nil
         ballNote(effect.cardGuid, nil)
         local card, active = getObjectFromGUID(inside.guid), D().activeColor
         if not valid(card) then warn(color, cardName, "O monstro guardado saiu de baixo da carta.") return true end
-        local p = FS4.Config.MONSTER_SLOTS[effect.slotId].pos
         card.setLock(false)
-        card.setPosition({ p.x, p.y + 1.5, p.z })
-        card.setRotation({ 0, 180, 0 })
+        local p = FS4.Config.MONSTER_SLOTS[effect.slotId].pos
+        card.setPosition({ p.x, p.y + 1.5, p.z }) -- sai de fora da mesa: aparece em cima do espaco e so desce
+        FS4.MonsterSlots.put(card, effect.slotId)
         say("MONSTRO", plain(cardName) .. ": soltou " .. inside.name, label(active) .. " deve atacar esse monstro.", active)
-        FS4.Loots.refreshSlots()
         FS4.Combat.requireAttackOn({ inside.guid }, active, plain(cardName))
         return true
     end

@@ -420,21 +420,15 @@ end
 
 function FS4_Board_RevealMonster(_, color)
     for _, slot in ipairs(FS4.Config.MONSTER_SLOTS) do
-        local existing = FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS)
-        if not FS4.TableAPI.isValid(existing) then
-            local counter = getObjectFromGUID(slot.counterGuid)
-            if FS4.TableAPI.isValid(counter) then
-                pcall(function() counter.call("activateZone") end)
-            end
-            FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, function(card)
+        if FS4.MonsterSlots.isEmpty(slot.id) then
+            FS4.MonsterSlots.draw(slot.id, function(card, slotId)
                 if FS4.TableAPI.isValid(card) then
                     FS4.Notifier.notify({
                         category = "MONSTRO",
-                        title = "Carta revelada no Slot " .. tostring(slot.id) .. ": " .. FS4.TableAPI.getCardDisplayName(card, "Monstro"),
+                        title = "Carta revelada no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(card, "Monstro"),
                         reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " puxou " .. FS4.TableAPI.getCardDisplayName(card, "Monstro") .. " do baralho.",
                         color = color
                     })
-                    Wait.time(function() FS4.BoardButtons.refreshMonsterAttackButtons() end, 0.9)
                 end
             end)
             return
@@ -470,23 +464,16 @@ for mIdx = 1, 5 do
             return
         end
 
-        local slotCfg = FS4.Config.MONSTER_SLOTS[slotId]
-        local hasCard = slotCfg and FS4.TableAPI.isValid(FS4.TableAPI.getTopCardAt(slotCfg.pos, FS4.Config.SLOT_RADIUS))
-        if not hasCard then
+        if FS4.MonsterSlots.isEmpty(slotId) then
             -- Revela monstro diretamente neste slot
-            local counter = getObjectFromGUID(slotCfg.counterGuid)
-            if FS4.TableAPI.isValid(counter) then
-                pcall(function() counter.call("activateZone") end)
-            end
-            FS4.TableAPI.drawTopToPosition("MONSTER", slotCfg.pos, { 0, 180, 0 }, function(card)
+            FS4.MonsterSlots.draw(slotId, function(card, realSlot)
                 if FS4.TableAPI.isValid(card) then
                     FS4.Notifier.notify({
                         category = "MONSTRO",
-                        title = "Monstro revelado no Slot " .. tostring(slotId),
+                        title = "Monstro revelado no Slot " .. tostring(realSlot),
                         reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " revelou novo monstro.",
                         color = color
                     })
-                    Wait.time(function() FS4.BoardButtons.refreshMonsterAttackButtons() end, 0.4)
                 end
             end)
             return

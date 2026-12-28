@@ -454,21 +454,13 @@ do
         local function finish()
             FS4.State.data.bossRushOpen = nil
             FS4.DeckLook.hold("MONSTER", -1)
-            for i = 1, 5 do FS4.Combat.refillSlot(i) end
+            for i = 1, 5 do FS4.MonsterSlots.refill(i) end
         end
         if not guid then
             finish()
             return FS4.Combat.requireAttackOn(effect.bosses, color, cardName)
         end
-        local fighting = FS4.Combat.isActive() and FS4.Combat.getCurrent().slotId or nil
-        local opts = {}
-        for i = 1, math.min(5, math.max(1, tonumber(FS4.State.data.monsterSlotsCount) or 2)) do
-            if i ~= fighting then
-                local k, _, name = FS4.Combat.classifyMonsterSlot(i)
-                table.insert(opts, { label = "Slot " .. i .. (k == "VAZIO" and " (vazio)" or (": cobrir " .. tostring(name))), kind = "bossRushPlace",
-                    slotId = i, bosses = effect.bosses, index = effect.index, rushName = cardName, onClose = true })
-            end
-        end
+        local opts = FS4.MonsterSlots.options({ kind = "bossRushPlace", bosses = effect.bosses, index = effect.index, rushName = cardName, onClose = true })
         if #opts == 0 then
             finish()
             FS4.Notifier.warnPlayer(color, "Sem slot livre", "Os chefes ficaram no topo do baralho de Monstros.")
@@ -479,13 +471,7 @@ do
     end
 
     KINDS.bossRushPlace = function(effect, color)
-        local slot = FS4.Config.MONSTER_SLOTS[effect.slotId]
-        local counter = getObjectFromGUID(slot.counterGuid)
-        if FS4.TableAPI.isValid(counter) then pcall(function() counter.call("activateZone") end) end
-        FS4.DeckLook.takeFromDeck("MONSTER", effect.bosses[effect.index], function(card)
-            card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-            card.setRotationSmooth({ 0, 180, 0 }, false, false)
-        end, function()
+        FS4.DeckLook.takeFromDeck("MONSTER", effect.bosses[effect.index], function(card) FS4.MonsterSlots.put(card, effect.slotId) end, function()
             Wait.time(function()
                 KINDS.bossRushAsk({ bosses = effect.bosses, index = effect.index + 1 }, color, effect.rushName)
                 FS4.HUD.refreshAll()

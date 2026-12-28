@@ -209,7 +209,7 @@ do
 
     -- O D10
     KINDS.mayPlaceTopMonster = function(_, color, cardName)
-        if not FS4.Loots.freeSlots()[1] then return true end
+        if not FS4.MonsterSlots.free()[1] then return true end
         return modal(color, plain(cardName) .. " — Por o topo dos monstros em jogo?", { { label = "Escolher o espaco", kind = "placeTopMonsterNonCombat" }, decline() })
     end
 
