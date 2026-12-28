@@ -252,6 +252,12 @@ do
             end
         end
 
+        -- Dois de Paus: ate o fim do turno, o escolhido ganha o dobro
+        if FS4.State.data.doubleLootColor == playerColor then
+            count = count * 2
+            FS4.Notifier.notify({ category = "LOOT", title = "Dois de Paus: " .. FS4.Config.getPlayerLabel(playerColor) .. " ganha " .. count .. " loot", reason = "Motivo: O loot dele e dobrado ate o fim do turno.", color = playerColor })
+        end
+
         -- Alma da Gula: confere a mao depois que as cartas chegam
         if FS4.BonusSouls and FS4.BonusSouls.checkAll then
             Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 1 + count * 0.25)

@@ -328,7 +328,33 @@ do
         return n
     end
 
+    -- "+1 ataque / compra / loot / ataque no seu turno" vale tambem se o tesouro chegar no meio do turno.
+    -- granted lembra quem ja deu o bonus neste turno
+    local function startBonuses(color)
+        local list = {}
+        for _, e in ipairs(CardEngine.scanPlayerBoard(color)) do
+            local rule = CardEngine.ruleGuid(e.realGuid)
+            local db = FS4.CardsDB[rule]
+            for _, ef in ipairs(db and db.tipo == "TESOURO" and e.customEffects or {}) do
+                if ef.trigger == "onTurnStart" and CardEngine.START_BONUSES[ef.kind] then table.insert(list, { key = e.realGuid .. rule, name = e.name, effect = ef }) end
+            end
+        end
+        return list
+    end
+    function Treasures.grantLate()
+        local d = D()
+        if not d.started or d.phase ~= "ACAO" or not FS4.Config.isValidPlayerColor(d.activeColor) then return end
+        for _, b in ipairs(startBonuses(d.activeColor)) do
+            if not d.treasureTurn.granted[b.key] then
+                d.treasureTurn.granted[b.key] = true
+                CardEngine.runEffectDef(b.effect, d.activeColor, b.name)
+                FS4.HUD.refreshAll()
+            end
+        end
+    end
+
     function Treasures.onTurnStart(color)
+        for _, b in ipairs(startBonuses(color)) do D().treasureTurn.granted[b.key] = true end
         if has(color, "0a5c97") then KINDS.cookieStart({}, color, nameOf("0a5c97")) end
         if has(color, "7929c3") then
             local all = everyone(color)

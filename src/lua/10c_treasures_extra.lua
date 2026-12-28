@@ -95,7 +95,7 @@ do
         ["1ca1e8"] = { -- Limonada Salgada
             active = true,
             onActivate = function(ctx)
-                FS4.State.data.saltyLemonadeActive = true
+                FS4.State.data.saltyLemonadeActive = ctx.ownerColor
                 FS4.Notifier.notify({ category = "TRIGGER", title = "Limonada Salgada ativa ate o fim do turno!", reason = "Motivo: Cada vez que alguem rolar 1 ou 2 em ataque, todos os monstros sofrem 1 dano.", color = ctx.ownerColor })
             end
         },
@@ -662,7 +662,7 @@ do
     function TExtra.onAnyRollResolved(rollerColor, finalVal, isAttackRoll)
         -- Limonada Salgada (1ca1e8)
         if FS4.State.data.saltyLemonadeActive and isAttackRoll and (finalVal == 1 or finalVal == 2) then
-            FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, rollerColor, "Limonada Salgada")
+            FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, FS4.Config.isValidPlayerColor(FS4.State.data.saltyLemonadeActive) and FS4.State.data.saltyLemonadeActive or rollerColor, "Limonada Salgada")
         end
         FS4.Treasures.onNumberRolled(rollerColor, finalVal, isAttackRoll)
         -- Gatilhos globais por numero para todos os jogadores na mesa

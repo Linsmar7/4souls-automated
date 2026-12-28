@@ -481,5 +481,6 @@ do
     -- Uma vez por segundo, com a mesa ja varrida
     function Treasures.watch()
         if next(D().treasureKeep.balls) then watchBalls() end
+        Treasures.grantLate()
     end
 end

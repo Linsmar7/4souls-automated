@@ -110,7 +110,8 @@ do
     end
 
     -- O que o item daria no inicio do turno, que ja passou: vale agora
-    local START_BONUSES = { extraAttack = true, extraShopBuy = true, extraLootPlay = true, tempAttackBonus = true }
+    local START_BONUSES = { extraAttack = true, extraShopBuy = true, extraLootPlay = true, tempAttackBonus = true, silenceOthersThisTurn = true }
+    CardEngine.START_BONUSES = START_BONUSES
 
     KINDS.becomeCopy = function(effect, color, cardName)
         local d = FS4.State.data
@@ -136,6 +137,7 @@ do
         end
         say("TRIGGER", own .. " virou " .. name .. (effect.permanent and "" or effect.glitch and d.phase == "FIM" and " ate o proximo turno do dono" or " ate o fim do turno"), "Copia de um item em jogo. O nome aparece ao passar o mouse na carta.", color)
         if d.activeColor == color and d.phase ~= "FIM" then
+            d.treasureTurn.granted[effect.cardGuid .. rule] = true
             for _, ef in ipairs(FS4.CardsDB[rule].efeitos or {}) do
                 if ef.trigger == "onTurnStart" and START_BONUSES[ef.kind] then CardEngine.runEffectDef(ef, color, own .. " -> " .. name) end
             end
