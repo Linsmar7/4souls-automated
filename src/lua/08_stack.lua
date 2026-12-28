@@ -231,6 +231,8 @@ do
                     FS4.State.data.trinketsInPlay[guid] = true
                     card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
                     card.setRotationSmooth(slotDest.rot, false, false)
+                    -- Trinket que da ataque (Chifre curvo): a espadinha muda assim que a carta chega
+                    for _, sec in ipairs({ 0.3, 1 }) do Wait.time(FS4.Combat.refreshAttackCounters, sec) end
                 end
             end)
         elseif FS4.TableAPI.isValid(cardObj) then

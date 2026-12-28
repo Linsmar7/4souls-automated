@@ -69,8 +69,8 @@ do
         ["7b3f82"] = { passive = "pvpPlus4", desc = "A Sereia: PvP +4" },
 
         -- Gatilhos em combate (dano, rolagem de ataque, ativacao de item)
-        ["08b04f"] = { passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1; morre quando outro monstro morrer" },
-        ["689c91"] = { passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
+        ["08b04f"] = { cannotBeAttacked = true, passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Cabeca da Morte: monstros +1; morre quando outro monstro morrer" },
+        ["689c91"] = { cannotBeAttacked = true, passiveRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
         ["a82bb7"] = { passiveRollMod = 1, onDeath = "returnToMonsterDeck", desc = "Delirio: outros monstros +1 dado; volta ao deck ao morrer" },
         ["12a90b"] = { onMonsterDamaged = "scourgeVote", desc = "O Acoite: votacao chicote vs recuar" },
         ["12fbcd"] = { onMonsterDealsDamage = "healSelf1", desc = "Verruga: cura 1 ao causar dano" },
@@ -110,6 +110,11 @@ do
     }
 
     -- Chamado sempre que qualquer rolagem resolve na Pilha
+    function MExtra.canBeAttacked(guid)
+        local def = guid and MExtra.DEFS[guid] or nil
+        return not (def and def.cannotBeAttacked)
+    end
+
     function MExtra.onAnyRollResolved(rollerColor, finalVal)
         for _, m in ipairs(getActiveMonsters()) do
             local def = MExtra.DEFS[m.guid]

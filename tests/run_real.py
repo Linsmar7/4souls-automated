@@ -27,6 +27,16 @@ CAMPOS = ("GUID", "Name", "Nickname", "Description", "GMNotes", "Tags", "Transfo
           "LuaScriptState", "ContainedObjects", "FogColor")
 
 
+# O Lua do TTS da erro onde o LuaJIT aceita calado: faz o LuaJIT reclamar tambem
+ESTRITO = """
+local remove = table.remove
+table.remove = function(t, p)
+    if p == nil then return remove(t) end
+    if (p < 1 or p > #t) and not (p == 0 and #t == 0) then error("bad argument #1 to 'remove' (position out of bounds)", 2) end
+    return remove(t, p)
+end
+"""
+
 ENSAIO = """
 local M = MESA.nova({})
 local f
@@ -136,6 +146,8 @@ def main() -> int:
         nome = None
     if nome:
         chunks.append((nome, ler(HERE / nome)))
+    if not moon:
+        chunks.insert(0, ("estrito.lua", ESTRITO))
     return 0 if (roda_moonsharp if moon else roda_luajit)(chunks) else 1
 
 

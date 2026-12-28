@@ -43,6 +43,8 @@ do
 
     -- Helper: entrega a carta atual para outro jogador (escolhido via Target Picker ou proximo)
     local function giveCardToOtherPlayer(cardGuid, fromColor, cardName)
+        local db = FS4.CardsDB and FS4.CardsDB[cardGuid] or nil
+        cardName = cardName or (db and db.nome) or "Carta"
         local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
         local opts = {}
         for _, c in ipairs(players) do

@@ -289,6 +289,7 @@ do
             playerColor = endingColor,
             roomName = roomName
         }
+        FS4.State.data.phase = "FIM" -- ja passou a vez: nao declara mais ataques
 
         FS4.Notifier.notify({
             category = "SISTEMA",

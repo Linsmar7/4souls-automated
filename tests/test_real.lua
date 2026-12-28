@@ -4,7 +4,8 @@ local SACO, CANTIL, BUMBO = "120f83", "f9787b", "c35204"
 local ok, falhas = 0, 0
 local opcoes = {}
 
-local function T(nome, f)
+local function T(nome, f, jogadores)
+    opcoes.jogadores = jogadores
     local M = MESA.nova(opcoes)
     M.comecar("Blue")
     local certo, e = pcall(f, M, M.G.FS4)
@@ -108,9 +109,107 @@ local TESTES = {
         FS4.Combat.rollAttackDie("Blue") FS4.Stack.resolveTop("Blue") M.passar(1)
         eq(M.obj("902fb6").getVar("val"), 7, "vida do monstro")
     end },
+    { "O Instavel: descartar item da Loja troca a carta do slot", function(M, FS4)
+        FS4.Shop.refillEmptySlots("teste", true) M.passar(3)
+        local antes, outra = FS4.Shop.getCardInSlot(2).getGUID(), FS4.Shop.getCardInSlot(1).getGUID()
+        FS4.CardEngine.runEffectDef(FS4.CardsDB["a26af7"].efeitos[1], "Blue", "O Instavel")
+        M.G.FS4_UI_ChoicePick(M.Player.Blue, nil, "fs4_choice_btn_Blue_2")
+        M.G.FS4_UI_ChoicePick(M.Player.Blue, nil, "fs4_choice_btn_Blue_2") M.passar(3)
+        eq(FS4.Shop.getCardInSlot(1).getGUID(), outra, "slot 1")
+        eq(FS4.Shop.getCardInSlot(2) ~= nil and FS4.Shop.getCardInSlot(2).getGUID() ~= antes, true, "slot 2 com carta nova")
+        eq(FS4.State.data.pendingChoices.Blue, nil, "janela")
+    end },
+    { "carta Assombrada vai para o outro jogador quando o dono morre", function(M, FS4)
+        local o = M.darItem("Blue", 4, "0141a7") M.passar(2)
+        local aviso
+        local notificar = FS4.Notifier.notify
+        FS4.Notifier.notify = function(n) if tostring(n.title):find("entregue para", 1, true) then aviso = n.title end return notificar(n) end
+        FS4.CardEngine.dealNonCombatDamageToPlayer("Blue", 9, "teste") M.passar(3)
+        eq(FS4.CardButtons.findCardOwner(o), "Red", "novo dono")
+        eq(aviso and aviso:sub(1, #FS4.CardsDB["0141a7"].nome), FS4.CardsDB["0141a7"].nome, "aviso")
+    end },
+    { "carta Assombrada com 3 jogadores: quem morreu escolhe", function(M, FS4)
+        local o = M.darItem("Blue", 4, "0141a7") M.passar(2)
+        FS4.CardEngine.dealNonCombatDamageToPlayer("Blue", 9, "teste") M.passar(2)
+        eq(FS4.State.data.pendingChoices.Blue ~= nil, true, "janela")
+        M.G.FS4_UI_ChoicePick(M.Player.Blue, nil, "fs4_choice_btn_Blue_2") M.passar(3)
+        eq(FS4.CardButtons.findCardOwner(o), "Green", "novo dono")
+    end, { "Blue", "Red", "Green" } },
+    { "Pedro e Cabeca da Morte nao podem ser atacados, e o ataque nao e gasto", function(M, FS4)
+        for i, guid in ipairs({ "689c91", "08b04f" }) do
+            M.porMonstro(i, guid) M.passar(3)
+            FS4.Combat.startAttack(i, "Blue") M.passar(1)
+            eq(FS4.Combat.isActive(), false, "luta " .. guid)
+        end
+        eq(FS4.State.data.attacksRemaining, 1, "ataques")
+        eq(FS4.State.data.attacksDeclaredThisTurn, 0, "declarados")
+    end },
+    { "atacar o topo e revelar Pedro cancela o ataque, que fica gasto", function(M, FS4)
+        local comprar = FS4.TableAPI.drawTopToPosition
+        FS4.TableAPI.drawTopToPosition = function(_, _, _, f) f(M.porMonstro(1, "689c91")) end
+        FS4.Combat.attackTopDeck("Blue", 1) M.passar(4)
+        FS4.TableAPI.drawTopToPosition = comprar
+        eq(FS4.Combat.isActive(), false, "luta")
+        eq(FS4.State.data.attacksRemaining, 0, "ataques")
+        eq(FS4.State.data.phase, "ACAO", "fase")
+    end },
+    { "atacar o topo e passar a vez logo depois nao leva a luta para o outro turno", function(M, FS4)
+        local comprar = FS4.TableAPI.drawTopToPosition
+        FS4.TableAPI.drawTopToPosition = function(_, _, _, f) f(M.porMonstro(1, "f198c7")) end
+        FS4.Combat.attackTopDeck("Blue", 1) M.passar(0.5)
+        FS4.TableAPI.drawTopToPosition = comprar
+        passarVez(M)
+        eq(FS4.State.data.activeColor, "Red", "vez")
+        eq(FS4.Combat.isActive(), false, "luta")
+        FS4.Combat.startAttack(1, "Red")
+        eq(FS4.Combat.getCurrent().attackerColor, "Red", "quem luta depois")
+    end },
+    { "responder no turno seguinte qual slot cobrir nao comeca luta", function(M, FS4)
+        M.porMonstro(1, "f198c7") M.porMonstro(2, "6f8f7e") M.passar(3)
+        FS4.Combat.attackTopDeck("Blue") passarVez(M)
+        eq(FS4.State.data.pendingChoices.Blue ~= nil, true, "janela")
+        M.G.FS4_UI_ChoicePick(M.Player.Blue, nil, "fs4_choice_btn_Blue_1") M.passar(4)
+        eq(FS4.Combat.isActive(), false, "luta")
+    end },
+    { "depois de passar a vez, escolher a Sala nao abre brecha para atacar", function(M, FS4)
+        M.porMonstro(1, "f198c7") M.darItem("Red", 4, SACO) M.passar(3)
+        local d = FS4.State.data
+        d.roomsEnabled = true FS4.Rooms.revealInitialRoom(true) M.passar(3)
+        d.monsterDiedThisTurn = true
+        M.G.FS4_UI_EndTurn(M.Player.Blue) M.passar(0.5)
+        eq(d.pendingRoomChoice ~= nil, true, "pergunta da Sala")
+        FS4.Combat.startAttack(1, "Blue")
+        eq(FS4.Combat.isActive(), false, "luta com a pergunta aberta")
+        M.G.FS4_UI_RoomSwap(M.Player.Blue)
+        for _ = 1, 40 do
+            if d.activeColor ~= "Blue" then break end
+            FS4.Combat.startAttack(1, "Blue") FS4.Combat.startItemAttack(SACO, "Blue")
+            eq(FS4.Combat.isActive(), false, "luta no fim do turno") M.passar(0.1)
+        end
+        M.passar(4)
+        eq(d.activeColor, "Red", "vez")
+        eq(FS4.Combat.isActive(), false, "luta depois")
+        FS4.Combat.startAttack(1, "Red")
+        eq(FS4.Combat.isActive(), true, "o proximo jogador ataca")
+    end },
+    { "Chifre curvo jogado da mao: a espadinha acompanha em 1,5 s", function(M, FS4)
+        FS4.CardButtons.playLootFromHand(M.trazer("d50cd2", { 0, 3, 0 }, 180), "Blue") M.passar(1)
+        FS4.Stack.resolveTop("Blue") M.passar(1.5)
+        eq(M.mostra("Blue", "Ataque"), "2", "espadinha")
+    end },
+    { "filas de escolha, de alvo e de olhar cartas esvaziam sem erro", function(M, FS4)
+        M.porMonstro(1, "f198c7") M.passar(3)
+        for _, n in ipairs({ "A", "B" }) do FS4.CardEngine.openTargetPicker("Blue", n, { kind = "dealDamage", amount = 1 }, "chooseMonster") end
+        for _ = 1, 2 do FS4.CardEngine.applyPickedTarget("Blue", "m", 1) M.passar(1) end
+        eq(M.obj("902fb6").getVar("val"), 6, "vida do monstro")
+        eq(FS4.State.data.pendingTargets.Blue, nil, "alvo aberto")
+        for _, n in ipairs({ "A", "B" }) do FS4.CardEngine.openChoiceModal("Blue", n, { { label = "1c", kind = "gainCoins", amount = 1 } }) end
+        for _ = 1, 2 do M.G.FS4_UI_ChoicePick(M.Player.Blue, nil, "fs4_choice_btn_Blue_1") M.passar(1) end
+        eq(FS4.State.data.pendingChoices.Blue, nil, "escolha aberta")
+    end },
 }
 
-for _, t in ipairs(TESTES) do T(t[1], t[2]) end
+for _, t in ipairs(TESTES) do T(t[1], t[2], t[3]) end
 print(ok .. " ok, " .. falhas .. " falhas")
 if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end
 
@@ -136,7 +235,7 @@ for _, m in ipairs(MUTACOES) do
         if not i then error("trecho da mutacao nao existe mais no codigo: " .. m[1], 0) end
         return src:sub(1, i - 1) .. m[3] .. src:sub(j + 1)
     end }
-    for _, t in ipairs(TESTES) do T(t[1], t[2]) end
+    for _, t in ipairs(TESTES) do T(t[1], t[2], t[3]) end
     print((falhas > 0 and "percebida " or "ESCAPOU   ") .. m[1] .. " (" .. falhas .. " teste(s) falharam)")
     if falhas == 0 then escaparam = escaparam + 1 end
 end

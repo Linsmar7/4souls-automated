@@ -516,6 +516,13 @@ do
         return false
     end
 
+    -- Quem ja passou a vez nao declara mais ataques (a troca de Sala e o fim do turno levam alguns segundos)
+    local function warnTurnOver(color)
+        if FS4.State.data.phase ~= "FIM" then return false end
+        FS4.Notifier.warnPlayer(color, "Turno terminando", "A vez ja foi passada: espere o proximo turno para atacar.")
+        return true
+    end
+
     -- Modificador de dado de UM monstro neste turno: do jogador, do proprio monstro, de todos e da Sala
     function Combat.getMonsterRollMod(color, guid)
         local d = FS4.State.data
@@ -607,6 +614,7 @@ do
             FS4.Notifier.warnPlayer(attackerColor, "Item fora da mesa", "O item precisa estar na mesa de um jogador para ser atacado.")
             return false
         end
+        if warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
 
         local hp = math.max(0, (tonumber(db.vida) or 1) - (tonumber((FS4.State.data.itemDamage or {})[guid]) or 0))
@@ -672,7 +680,8 @@ do
         return ok and type(res) == "table" and res.ok and res or nil
     end
 
-    function Combat.startAttack(slotId, attackerColor)
+    -- topDeckTurn: turno em que o ataque ao topo do baralho foi declarado (nil = ataque direto ao slot)
+    function Combat.startAttack(slotId, attackerColor, topDeckTurn)
         if not FS4.Config.isValidPlayerColor(attackerColor) then
             FS4.Notifier.warnPlayer(attackerColor, "Cor invalida", "Sente em uma cor de jogador para atacar.")
             return false
@@ -690,7 +699,21 @@ do
             return Combat.resolveEventSlot(slotId, attackerColor)
         end
 
+        -- O monstro do topo chegou depois de a vez passar: fica no slot, sem luta
+        if topDeckTurn and topDeckTurn ~= FS4.State.data.turnNumber then return false end
+        if warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
+        if FS4.MonstersExtra and not FS4.MonstersExtra.canBeAttacked(info.guid) then
+            -- Livro de regras: revelado por um ataque ao topo, ele fica no slot e o ataque (ja declarado) e cancelado
+            if topDeckTurn then
+                commitAttack(attackerColor)
+                FS4.State.data.phase = "ACAO"
+                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            end
+            FS4.Notifier.warnPlayer(attackerColor, tostring(monsterName) .. " nao pode ser atacado",
+                topDeckTurn and "O ataque ao topo do baralho foi cancelado." or "Escolha outro monstro ou o topo do baralho.")
+            return false
+        end
 
         local stats = info.stats
         local vidaAtual = tonumber(info.vida) or tonumber(stats.vida) or 1
@@ -744,12 +767,19 @@ do
         return true
     end
 
-    function Combat.attackTopDeck(attackerColor, coverSlotId)
+    -- declaredTurn: turno em que o jogador abriu a escolha do slot (nil = agora)
+    function Combat.attackTopDeck(attackerColor, coverSlotId, declaredTurn)
         if not FS4.Config.isValidPlayerColor(attackerColor) then
             FS4.Notifier.warnPlayer(attackerColor, "Cor invalida", "Sente em uma cor de jogador para atacar.")
             return false
         end
 
+        local turn = FS4.State.data.turnNumber
+        if declaredTurn and declaredTurn ~= turn then
+            FS4.Notifier.warnPlayer(attackerColor, "Ataque cancelado", "O turno em que voce atacou o topo ja acabou.")
+            return false
+        end
+        if warnTurnOver(attackerColor) then return false end
         if isFightOngoing() then return warnFightOngoing(attackerColor) end
 
         -- Usa um slot aberto e vazio; se todos estiverem ocupados, o jogador escolhe qual cobrir
@@ -767,7 +797,7 @@ do
                 break
             elseif i ~= fighting then
                 local _, _, name = Combat.classifyMonsterSlot(i)
-                table.insert(options, { label = "Slot " .. tostring(i) .. ": cobrir " .. tostring(name or "carta"), kind = "attackTopCoverSlot", slotId = i })
+                table.insert(options, { label = "Slot " .. tostring(i) .. ": cobrir " .. tostring(name or "carta"), kind = "attackTopCoverSlot", slotId = i, turn = turn })
             end
         end
         if not targetSlot then
@@ -798,7 +828,7 @@ do
             })
 
             Wait.time(function()
-                Combat.startAttack(targetSlot.id, attackerColor)
+                Combat.startAttack(targetSlot.id, attackerColor, turn)
             end, 1.15)
         end)
 

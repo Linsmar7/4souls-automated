@@ -389,7 +389,7 @@ do
         for _, dk in ipairs(keys) do returnToDeck(color, look, dk, finished) end
         if #keys == 0 then left = 1; finished() end
 
-        local nextLook = queue[color] and table.remove(queue[color], 1) or nil
+        local nextLook = queue[color] and queue[color][1] and table.remove(queue[color], 1) or nil
         if nextLook then Look.open(color, nextLook) end
         return true
     end

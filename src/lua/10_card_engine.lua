@@ -783,7 +783,7 @@ do
             return true
 
         elseif kind == "attackTopCoverSlot" then
-            return FS4.Combat.attackTopDeck(ownerColor, effect.slotId)
+            return FS4.Combat.attackTopDeck(ownerColor, effect.slotId, effect.turn)
 
         elseif kind == "secondHandAccept" then
             FS4.TableAPI.drawLootToPlayer(ownerColor, 1, function()
@@ -2488,7 +2488,7 @@ do
 
         elseif kind == "swapShopSlotId" then
             local sId = tonumber(effect.slotId) or 1
-            return FS4.Shop.swapSlot(sId, ownerColor)
+            return FS4.Shop.discardAndReplace(sId, ownerColor)
 
         elseif kind == "cancelCombatAndExtraAttack" then
             if FS4.Combat and FS4.Combat.isActive() then
@@ -2871,7 +2871,8 @@ do
 
     local function dequeue(queueName, color)
         local queue = FS4.State.data[queueName][color]
-        return queue and table.remove(queue, 1) or nil
+        -- No Lua do TTS, table.remove(lista vazia, 1) da erro
+        return queue and queue[1] and table.remove(queue, 1) or nil
     end
 
     local function openNextChoice(color)
