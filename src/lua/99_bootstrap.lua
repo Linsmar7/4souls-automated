@@ -46,6 +46,11 @@ do
             FS4.State.reset()
         end
 
+        -- Reenvia a tela inteira apos o carregamento, caso o XML ainda nao estivesse pronto
+        for _, sec in ipairs({ 3, 8 }) do
+            Wait.time(function() FS4.HUD.clearCache() FS4.HUD.refreshAll() end, sec)
+        end
+
         Wait.frames(function()
             FS4.HUD.refreshAll()
             if FS4.CardButtons and FS4.CardButtons.refreshAll then
@@ -60,10 +65,11 @@ do
     end
 
     function onPlayerTurn(player, previous_player)
-        if type(_orig_onPlayerTurn) == "function" then
-            _orig_onPlayerTurn(player, previous_player)
-        end
-        FS4.TurnEngine.handleTTSPlayerTurn(player, previous_player)
+        FS4.TurnEngine.handleTTSPlayerTurn(player, previous_player, function()
+            if type(_orig_onPlayerTurn) == "function" then
+                _orig_onPlayerTurn(player, previous_player)
+            end
+        end)
     end
 
     function onObjectDrop(player_color, objeto)
@@ -88,13 +94,15 @@ do
         end
     end
 
-    -- Girar carta manualmente (Q/E) NAO ativa mais habilidades por acidente!
-    -- Apenas atualiza o estado visual do botao 3D ('Ativar' / 'Virado') na carta.
+    -- Girar 90° (Q/E) uma carta com ↷ ativa a habilidade; "Desfazer" na Pilha cancela um giro acidental.
     function onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
         if type(_orig_onObjectRotate) == "function" then
             _orig_onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
         end
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
+        if FS4.CardButtons and FS4.CardButtons.onPlayerRotated then
+            FS4.Notifier.guard("Ativar carta", FS4.CardButtons.onPlayerRotated, obj, spin, old_spin, player_color)
+        end
         Wait.time(function()
             if FS4.CardButtons and FS4.CardButtons.refreshCard then
                 FS4.CardButtons.refreshCard(obj, nil)
@@ -116,7 +124,7 @@ do
             end
         end
         Wait.frames(function()
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.clearCache() FS4.HUD.refreshAll() end
         end, 5)
     end
 
@@ -412,10 +420,10 @@ do
         elseif lower:sub(1, 7) == "!atacar" then
             local alvo = lower:match("^!atacar%s+(%S+)")
             if alvo == "topo" then
-                FS4.Combat.attackTopDeck(color)
+                if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.attackTopDeck(color) end
             else
                 local slotNum = tonumber(alvo) or 1
-                FS4.Combat.startAttack(slotNum, color)
+                if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.startAttack(slotNum, color) end
             end
             return false
         elseif lower == "!rolar" then
@@ -434,8 +442,7 @@ do
                     details = "Motivo: Empilhado via chat por " .. FS4.Config.getPlayerLabel(color) .. "."
                 })
             else
-                FS4.State.data.stackOpen = not FS4.State.data.stackOpen
-                FS4.HUD.refreshStack()
+                FS4.HUD.toggleStack(color)
             end
             return false
         elseif lower == "!resolver" then
@@ -451,7 +458,7 @@ do
             FS4.TurnEngine.startGame(color)
             return false
         elseif lower == "!passar" then
-            FS4.TurnEngine.passTurn(color)
+            if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.TurnEngine.passTurn(color) end
             return false
         elseif lower == "!repor" then
             FS4.Shop.refillEmptySlots("Motivo: Comando !repor executado por " .. FS4.Config.getPlayerLabel(color) .. ".", false)

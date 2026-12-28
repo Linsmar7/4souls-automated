@@ -30,6 +30,23 @@ function FS4_curarMonstro()
     return { curado = false }
 end
 
+-- Quando um monstro cobre outro, as cartas viram um Deck com GUID proprio:
+-- o banco de cartas precisa do GUID da carta visivel, nao o do monte.
+local function guidVisivel(top)
+    if not top then return nil end
+    local guid = cartaVisivel(top)
+    return guid
+end
+
+local function nomeVisivel(top)
+    if not top then return "" end
+    if top.tag == "Deck" then
+        local cartas = top.getObjects() or {}
+        return cartas[#cartas] and (cartas[#cartas].name or "") or ""
+    end
+    return top.getName()
+end
+
 function FS4_obterInfoMonstro()
     local top = hasMonster() and getTopCard() or nil
     local stats = top and statsFor(top) or nil
@@ -38,8 +55,8 @@ function FS4_obterInfoMonstro()
         ocupado = top ~= nil,
         vida = val,
         stats = stats,
-        guid = top and top.getGUID() or nil,
-        name = top and top.getName() or ""
+        guid = guidVisivel(top),
+        name = nomeVisivel(top)
     }
 end
 
@@ -67,7 +84,7 @@ function FS4_causarDanoMonstro(params)
         vidaAntes = vidaAntes,
         vidaDepois = vidaDepois,
         morreu = vidaDepois <= 0,
-        guid = top and top.getGUID() or nil,
+        guid = guidVisivel(top),
         stats = stats
     }
 end

@@ -447,13 +447,13 @@ end
 function FS4_Board_TurnAction(_, color)
     if not FS4.State.data.started then
         FS4.TurnEngine.startGame(color)
-    else
+    elseif FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then
         FS4.TurnEngine.passTurn(color)
     end
 end
 
 function FS4_Board_AttackTopMonster(_, color)
-    FS4.Combat.attackTopDeck(color)
+    if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.attackTopDeck(color) end
 end
 
 for mIdx = 1, 5 do
@@ -461,6 +461,7 @@ for mIdx = 1, 5 do
     _G["FS4_Board_AttackMonster_" .. tostring(slotId)] = function(_, color, alt_click)
         local combat = FS4.Combat.getCurrent()
         if combat.active and combat.slotId == slotId then
+            if not FS4.TurnEngine.canAct(color, combat.attackerColor) then return end
             if alt_click then
                 FS4.Combat.endCombat("Combate encerrado na mesa por " .. FS4.Config.getPlayerLabel(color))
             else
@@ -529,7 +530,7 @@ for mIdx = 1, 5 do
                 end
             end
         else
-            FS4.Combat.startAttack(slotId, color)
+            if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.startAttack(slotId, color) end
         end
     end
 end

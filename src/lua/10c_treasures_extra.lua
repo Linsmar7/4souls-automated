@@ -144,9 +144,11 @@ do
             active = true,
             onActivate = function(ctx)
                 for _, c in ipairs(getOtherPlayers(ctx.ownerColor)) do
-                    FS4.TableAPI.drawLootToPlayer(c, 1)
+                    FS4.CardEngine.openChoiceModal(c, ctx.name .. " (" .. FS4.Config.getColorName(ctx.ownerColor) .. ")", {
+                        { label = "Ganhar 1 Loot e dar 1 carta", kind = "secondHandAccept", destColor = ctx.ownerColor },
+                        { label = "Recusar", kind = "reminder", desc = "Recusou o Loot de " .. ctx.name }
+                    })
                 end
-                FS4.Notifier.notify({ category = "LOOT", title = "Roupas de Segunda Mao: outros ganharam +1 Loot (devem te dar 1!)", reason = "Motivo: Cada jogador que aceitou o Loot da 1 carta de Loot a " .. FS4.Config.getPlayerLabel(ctx.ownerColor) .. ".", color = ctx.ownerColor })
             end
         },
         ["6b124c"] = { -- Tabuleiro Ouija

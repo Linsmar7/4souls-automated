@@ -7,16 +7,31 @@ FS4 = FS4 or {}
 do
     local HUD = {}
 
+    local LOG_ROWS = 16        -- linhas fs4_log_row_N em global_ui.xml
+    local LOG_ROW_HEIGHT = 66  -- altura de cada linha + espaco
+
+    -- So envia ao TTS o que mudou: cada atualizacao de UI trafega para todos os jogadores
+    local sent = {}
+
+    function HUD.clearCache()
+        sent = {}
+    end
+
+    local function send(key, val, fn)
+        if sent[key] == val then return end
+        local ok = pcall(fn)
+        -- Enquanto o XML carrega o TTS ignora as chamadas; nao marca como enviado
+        if ok and not UI.loading then sent[key] = val end
+    end
+
     local function setAttr(id, attr, val)
-        pcall(function()
-            UI.setAttribute(id, attr, tostring(val))
-        end)
+        val = tostring(val)
+        send(id .. "." .. attr, val, function() UI.setAttribute(id, attr, val) end)
     end
 
     local function setVal(id, text)
-        pcall(function()
-            UI.setValue(id, tostring(text or ""))
-        end)
+        text = tostring(text or "")
+        send(id, text, function() UI.setValue(id, text) end)
     end
 
     -- Helper: calcula string "Blue|Red" de cores que tem um painel aberto individualmente
@@ -33,7 +48,9 @@ do
     -- ------------------------------------------------------------------------
     -- BANNER RAPIDO DE AVISO (APENAS TITULO, 1.5s; MOTIVO FICA NO LOG/CHAT)
     -- ------------------------------------------------------------------------
-    function HUD.showToast(category, title, accentHex)
+    function HUD.showToast(category, title, accentHex, reason)
+        reason = tostring(reason or ""):gsub("^Motivo%s*%b():%s*", ""):gsub("^Motivo:%s*", "")
+        setVal("fs4_toast_reason", reason)
         setAttr("fs4_toast_accent", "color", accentHex or "#F4C542")
         setVal("fs4_toast_cat", tostring(category or "INFO"))
         setAttr("fs4_toast_cat", "color", accentHex or "#F4C542")
@@ -43,6 +60,20 @@ do
 
     function HUD.hideToast()
         setAttr("fs4_toast_panel", "active", "false")
+    end
+
+    -- Proxima acao de quem esta na vez, para ninguem precisar adivinhar o que falta
+    local function nextActionHint(d)
+        if FS4.Stack and FS4.Stack.count() > 0 then return "Resolva a Pilha" end
+        if FS4.Combat and FS4.Combat.isActive() then return "Role o ataque" end
+        if type(d.pendingRoomChoice) == "table" then return "Troque ou mantenha a Sala" end
+        if (tonumber(d.mandatoryAttacksRemaining) or 0) > 0 then return "Ataque obrigatorio!" end
+        local left = {}
+        if (tonumber(d.lootPlaysRemaining) or 0) > 0 then table.insert(left, "jogue Loot") end
+        if (tonumber(d.shopBuysRemaining) or 0) > 0 then table.insert(left, "compre") end
+        if (tonumber(d.attacksRemaining) or 0) > 0 then table.insert(left, "ataque") end
+        if #left == 0 then return "Passe o turno", true end
+        return "Pode: " .. table.concat(left, ", ")
     end
 
     -- ------------------------------------------------------------------------
@@ -97,7 +128,11 @@ do
             )
             setAttr("fs4_btn_start", "active", "false")
             setAttr("fs4_btn_endturn", "active", "true")
+            local hint, done = nextActionHint(d)
+            setVal("fs4_hint_text", hint)
+            setAttr("fs4_btn_endturn", "colors", done and "#2B7A34|#369440|#1E5A25|#2C3A2E" or "#B86B28|#D47D32|#8E501C|#4A3A2E")
         end
+        setAttr("fs4_hint_text", "active", d.started and "true" or "false")
 
         local stackCount = FS4.Stack and FS4.Stack.count() or 0
         setVal("fs4_btn_stack_txt", "Pilha (" .. tostring(stackCount) .. ")")
@@ -111,6 +146,8 @@ do
 
         local autoDrawLabel = d.autoDrawOnTurnStart and "AutoLoot: ON" or "AutoLoot: OFF"
         setVal("fs4_btn_autodraw_txt", autoDrawLabel)
+        -- Desligado sem querer, o Loot do turno para de vir: deixa o botao vermelho
+        setAttr("fs4_btn_autodraw", "colors", d.autoDrawOnTurnStart and "#2A2320|#3D332E|#1D1816|#181412" or "#9E2A2B|#BC3637|#7A1F20|#3D2626")
     end
 
     -- ------------------------------------------------------------------------
@@ -120,8 +157,9 @@ do
         local d = FS4.State.data
         local items = d.stack or {}
         local count = #items
-        local isOpen = d.stackOpen == true
+        local vis, isOpen = buildVisibilityString(d.stackOpenByColor)
 
+        setAttr("fs4_stack_panel", "visibility", vis)
         setAttr("fs4_stack_panel", "active", isOpen and "true" or "false")
         if not isOpen then return end
 
@@ -168,6 +206,14 @@ do
         setVal("fs4_stack_autocombat_txt", autoLabel)
     end
 
+    -- Cada jogador abre e fecha a propria janela da Pilha
+    function HUD.toggleStack(color)
+        if not FS4.Config.isValidPlayerColor(color) then return end
+        local open = FS4.State.data.stackOpenByColor
+        open[color] = not open[color]
+        HUD.refreshStack()
+    end
+
     function HUD.refreshShop()
         if FS4.BoardButtons and FS4.BoardButtons.refreshShop then
             FS4.BoardButtons.refreshShop()
@@ -185,30 +231,34 @@ do
         if not anyOpen then return end
 
         local entries = d.log or {}
-        if #entries == 0 then
-            setVal("fs4_log_body", "Nenhum evento registrado ainda.\nInicie a partida ou clique em um botao da mesa.")
-            return
-        end
+        local shown = math.min(#entries, LOG_ROWS)
+        setAttr("fs4_log_empty", "active", (shown == 0) and "true" or "false")
+        setAttr("fs4_log_list", "height", math.max(1, shown) * LOG_ROW_HEIGHT)
 
-        local lines = {}
-        local limit = math.min(#entries, 18)
-        for i = 1, limit do
+        for i = 1, LOG_ROWS do
             local e = entries[i]
-            local turnTag = (e.turn and e.turn > 0) and ("T" .. tostring(e.turn) .. " ") or ""
-            local line = turnTag .. "[" .. tostring(e.category or "INFO") .. "] " .. tostring(e.title or "")
-            if e.reason and e.reason ~= "" then
-                line = line .. "\n  " .. tostring(e.reason)
+            local n = tostring(i)
+            setAttr("fs4_log_row_" .. n, "active", e and "true" or "false")
+            if e then
+                local cat = tostring(e.category or "INFO")
+                local accent = e.accentHex or "#F4C542"
+                -- O painel ja separa titulo e motivo; o prefixo "Motivo:" so repetiria a informacao
+                local reason = tostring(e.reason or ""):gsub("^Motivo%s*%b():%s*", ""):gsub("^Motivo:%s*", "")
+                setAttr("fs4_log_row_" .. n, "color", (cat == "TURNO") and "#3A2C1CFF" or "#1E1916FF")
+                setAttr("fs4_log_bar_" .. n, "color", accent)
+                setAttr("fs4_log_meta_" .. n, "color", accent)
+                setVal("fs4_log_meta_" .. n, ((e.turn and e.turn > 0) and ("Turno " .. tostring(e.turn) .. "\n") or "") .. cat)
+                setVal("fs4_log_title_" .. n, e.title)
+                setVal("fs4_log_reason_" .. n, reason)
             end
-            table.insert(lines, line)
         end
-
-        setVal("fs4_log_body", table.concat(lines, "\n\n"))
     end
 
     -- ------------------------------------------------------------------------
     -- COMBATE ATIVO, RECOMPENSA (SO PRO KILLER), SALA (SO PRO ATIVO), MALDICAO
     -- ------------------------------------------------------------------------
     function HUD.refreshCombat()
+        if FS4.Combat and FS4.Combat.syncMonsterHP then FS4.Combat.syncMonsterHP() end
         local c = FS4.Combat and FS4.Combat.getCurrent() or { active = false }
         local active = c.active == true
         setAttr("fs4_combat_bar", "active", active and "true" or "false")
@@ -286,9 +336,20 @@ do
         local lootSt = pd.discardedLoot and "OK: Loot descartado" or "Escolha 1 Loot abaixo"
         setVal("fs4_death_status_" .. color, "OK: Virado e -1c  |  " .. itemSt .. "  |  " .. lootSt)
 
+        -- 5 botoes por linha; linhas extras (ate 3) so aparecem quando precisa
+        local extraRows = 0
+        for kind, list in pairs({ item = pd.items or {}, loot = pd.loots or {} }) do
+            for row = 2, 3 do
+                local show = #list > (row - 1) * 5
+                if show then extraRows = extraRows + 1 end
+                setAttr("fs4_death_" .. kind .. "row_" .. color .. "_" .. tostring(row), "active", show and "true" or "false")
+            end
+        end
+        setAttr(panelId, "height", 216 + extraRows * 33)
+
         local items = pd.items or {}
         setAttr("fs4_death_noitems_" .. color, "active", (#items == 0) and "true" or "false")
-        for i = 1, 5 do
+        for i = 1, 15 do
             local bId = "fs4_death_item_" .. color .. "_" .. tostring(i)
             if items[i] then
                 setAttr(bId, "active", "true")
@@ -300,7 +361,7 @@ do
 
         local loots = pd.loots or {}
         setAttr("fs4_death_noloots_" .. color, "active", (#loots == 0) and "true" or "false")
-        for i = 1, 5 do
+        for i = 1, 15 do
             local bId = "fs4_death_loot_" .. color .. "_" .. tostring(i)
             if loots[i] then
                 setAttr(bId, "active", "true")
@@ -459,9 +520,10 @@ do
         end
     end
 
-    function HUD.refreshAll()
+    local function refreshEverything()
         HUD.refreshTopBar()
         HUD.refreshCombat()
+        if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
         HUD.refreshStack()
         HUD.refreshReward()
         HUD.refreshRoomPrompt()
@@ -477,6 +539,10 @@ do
         end
     end
 
+    function HUD.refreshAll()
+        FS4.TableAPI.withScanCache(refreshEverything)
+    end
+
     FS4.HUD = HUD
 end
 
@@ -489,12 +555,12 @@ function FS4_UI_StartGame(player)
 end
 
 function FS4_UI_EndTurn(player)
-    FS4.TurnEngine.passTurn(player and player.color or nil)
+    local color = player and player.color or nil
+    if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.TurnEngine.passTurn(color) end
 end
 
 function FS4_UI_ToggleStack(player)
-    FS4.State.data.stackOpen = not FS4.State.data.stackOpen
-    FS4.HUD.refreshStack()
+    FS4.HUD.toggleStack(player and player.color or nil)
 end
 
 function FS4_UI_ToggleLog(player)
@@ -616,8 +682,16 @@ function FS4_UI_ToggleAutoStackDrops(player)
 end
 
 -- Combate e Recompensas
-function FS4_UI_CombatRoll(player) FS4.Combat.rollAttackDie(player and player.color or nil) end
-function FS4_UI_CombatEnd(player) FS4.Combat.endCombat("Encerrado por " .. FS4.Config.getPlayerLabel(player and player.color or nil)) end
+function FS4_UI_CombatRoll(player)
+    local color = player and player.color or nil
+    if FS4.TurnEngine.canAct(color, FS4.Combat.getCurrent().attackerColor) then FS4.Combat.rollAttackDie(color) end
+end
+function FS4_UI_CombatEnd(player)
+    local color = player and player.color or nil
+    if FS4.TurnEngine.canAct(color, FS4.Combat.getCurrent().attackerColor) then
+        FS4.Combat.endCombat("Encerrado por " .. FS4.Config.getPlayerLabel(color))
+    end
+end
 function FS4_UI_RewardCoins3(player) FS4.Combat.claimQuickReward("moedas", 3, player and player.color or nil) end
 function FS4_UI_RewardCoins5(player) FS4.Combat.claimQuickReward("moedas", 5, player and player.color or nil) end
 function FS4_UI_RewardCoins7(player) FS4.Combat.claimQuickReward("moedas", 7, player and player.color or nil) end

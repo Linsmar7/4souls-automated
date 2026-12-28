@@ -1,7 +1,8 @@
 -- ============================================================================
 -- 13_card_buttons.lua — Sistema Unificado de Ativacao Intencional nas Cartas!
--- • Cartas Ativas (Personagens / Itens ↷) na mesa ganham botao 3D "Ativar"
---   (vira 90° e empilha na Pilha; sem disparo acidental ao girar com Q/E!).
+-- • Cartas Ativas (Personagens / Itens ↷) NAO tem botao em cima (cobria o texto):
+--   girar a carta 90° com Q/E ativa e empilha o efeito na Pilha. O clique
+--   direito ("Ativar efeito") faz o mesmo.
 -- • Cartas Pagas ($) e Salas Pagas ganham botoes 3D com o custo real ($3c,
 --   -1 Vida, Desc. Loot, -2 Pts, Destruir), cobram o custo e empilham!
 -- • Cartas com Contadores mostram badge "Pts: N" clicavel direto na carta!
@@ -13,6 +14,8 @@ FS4 = FS4 or {}
 do
     local CardButtons = {}
     local contextAttached = {}
+    local activateAttached = {}
+    local lastActivation = {} -- [guid] = Time.time: evita ativar duas vezes no mesmo giro
 
     local function isCardTapped(obj, ownerColor)
         local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
@@ -54,6 +57,39 @@ do
         return false
     end
 
+    -- Carta com habilidade ↷ (Personagem, item ativo ou efeito onActivate)?
+    local function isActivatable(guid)
+        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
+        return (type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil)
+            or (db ~= nil and (db.tipo == "PERSONAGEM" or db.subtipo == "ATIVO"))
+            or (cdef ~= nil and cdef.active == true)
+            or hasOnActivateEffect(db)
+    end
+
+    CardButtons.isActivatable = isActivatable
+
+    local function angleFromUpright(spin, ownerColor)
+        local base = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
+        local diff = math.abs((spin - base) % 360)
+        return diff > 180 and 360 - diff or diff
+    end
+
+    -- Um jogador girou a carta: ao passar de em pe para deitada (90°, para qualquer lado), ativa.
+    -- Recarregar (voltar a ficar em pe) e giros feitos pelo proprio mod nao ativam nada.
+    function CardButtons.onPlayerRotated(obj, spin, oldSpin, playerColor)
+        if not FS4.State.data.started or not playerColor or playerColor == "" then return end
+        if not tonumber(spin) or not tonumber(oldSpin) then return end
+        if obj.held_by_color and obj.held_by_color ~= "" then return end
+        local guid = obj.getGUID()
+        if not isActivatable(guid) then return end
+        local owner = CardButtons.findCardOwner(obj)
+        if not FS4.Config.isValidPlayerColor(owner) then return end
+        local now = angleFromUpright(spin, owner)
+        if angleFromUpright(oldSpin, owner) >= 70 or now < 70 or now > 110 then return end
+        CardButtons.handleActivateClick(obj, playerColor, true)
+    end
+
     -- Atualiza os botoes 3D de UMA carta especifica na mesa ou na Sala ativa
     function CardButtons.refreshCard(obj, ownerColor)
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
@@ -70,13 +106,7 @@ do
         if not ownerColor then return end
 
         local isRoom = (ownerColor == "ROOM")
-        local isChar = (not isRoom) and ((type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil) or (db and db.tipo == "PERSONAGEM"))
-        local isActive = (not isRoom) and (
-            isChar
-            or (db and db.subtipo == "ATIVO")
-            or (cdef and cdef.active == true)
-            or hasOnActivateEffect(db)
-        )
+        local isActive = (not isRoom) and isActivatable(guid)
         local paidList = (cdef and type(cdef.paid) == "table") and cdef.paid or nil
         local hasCounters = (cdef and cdef.hasCounters == true)
 
@@ -108,18 +138,10 @@ do
             end)
         end
 
-        -- 2) Botoes na borda inferior da carta (Ativar + Pagos $)
+        if isActive then CardButtons.attachActivateContextMenu(obj) end
+
+        -- 2) Botoes na borda inferior da carta (so habilidades Pagas $)
         local btns = {}
-        if isActive then
-            local tapped = isCardTapped(obj, ownerColor)
-            table.insert(btns, {
-                fn = "FS4_CB_Activate",
-                label = tapped and "Virado" or "Ativar",
-                tip = tapped and "Carta ja ativada neste turno (recarrega no inicio do turno)" or "Ativar habilidade ↷ (vira 90° e envia pra Pilha)",
-                color = tapped and { 0.28, 0.25, 0.24, 0.92 } or { 0.88, 0.56, 0.16, 0.96 },
-                fcolor = tapped and { 0.72, 0.68, 0.65 } or { 0.08, 0.06, 0.04 }
-            })
-        end
         if paidList then
             for i = 1, math.min(3, #paidList) do
                 local p = paidList[i]
@@ -172,6 +194,20 @@ do
         end
     end
 
+    -- Efeito automatico de Personagens/Itens ativos pelo clique direito, sem cobrir a carta
+    function CardButtons.attachActivateContextMenu(card)
+        local guid = card.getGUID()
+        -- Compara o objeto, nao so o GUID: ao sair de um baralho/bolsa a carta e recriada sem o menu
+        if activateAttached[guid] == card then return end
+        activateAttached[guid] = card
+        pcall(function()
+            card.clearContextMenu()
+            card.addContextMenuItem("▶ Ativar efeito", function(playerColor)
+                CardButtons.handleActivateClick(card, playerColor)
+            end)
+        end)
+    end
+
     -- Adiciona opcao "▶ Jogar na Pilha" no menu de clique direito de cartas de Loot na mao
     function CardButtons.attachLootContextMenu(card)
         if not FS4.TableAPI.isValid(card) or card.tag ~= "Card" then return end
@@ -195,6 +231,7 @@ do
             FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
             return
         end
+        if not FS4.Stack.registerLootPlay(playerColor) then return end
         local guid = card.getGUID()
         local cardName = FS4.TableAPI.getCardDisplayName(card, "Carta de Loot")
         -- Move a carta da mao direto para a Zona da Pilha e empilha!
@@ -218,7 +255,7 @@ do
         })
     end
 
-    function CardButtons.refreshAll()
+    local function refreshEverything()
         -- Atualiza cartas nas mesas dos 6 jogadores
         for _, pColor in ipairs(FS4.Config.COLORS) do
             if type(PONTOS) == "table" and PONTOS[pColor] then
@@ -246,8 +283,15 @@ do
     -- ------------------------------------------------------------------------
     -- EXECUCAO INTENCIONAL: ATIVAR (↷) E PAGAR ($) -> EMPILHA NA PILHA!
     -- ------------------------------------------------------------------------
-    function CardButtons.handleActivateClick(obj, clickerColor)
+    function CardButtons.refreshAll()
+        FS4.TableAPI.withScanCache(refreshEverything)
+    end
+
+    -- alreadyRotated: o proprio jogador ja girou a carta (nao gira de novo nem recusa por estar virada)
+    function CardButtons.handleActivateClick(obj, clickerColor, alreadyRotated)
         if not FS4.TableAPI.isValid(obj) then return end
+        local last = lastActivation[obj.getGUID()]
+        if last and (Time.time or 0) - last < 1 then return end
         local ownerColor = CardButtons.findCardOwner(obj)
         if not FS4.Config.isValidPlayerColor(ownerColor) then
             ownerColor = FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or FS4.State.data.activeColor
@@ -257,6 +301,11 @@ do
         local silenced = FS4.State.data.silencedExceptColor
         if silenced and silenced ~= ownerColor then
             FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
+            return
+        end
+
+        if not alreadyRotated and isCardTapped(obj, ownerColor) then
+            FS4.Notifier.warnPlayer(clickerColor, "Carta ja virada", "Esta carta ja foi ativada (recarrega no inicio do turno).")
             return
         end
 
@@ -273,14 +322,10 @@ do
             end
         end
 
-        if isCardTapped(obj, ownerColor) then
-            FS4.Notifier.warnPlayer(clickerColor, "Carta ja virada", "Esta carta ja foi ativada (recarrega no inicio do turno).")
-            return
-        end
-
-        -- Vira a carta 90 graus automaticamente e atualiza botao para "Virado"
+        -- Vira a carta 90 graus automaticamente
         local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-        obj.setRotationSmooth({ 0, baseRot + 90, 0 }, false, false)
+        lastActivation[obj.getGUID()] = Time.time or 0
+        if not alreadyRotated then obj.setRotationSmooth({ 0, baseRot + 90, 0 }, false, false) end
         Wait.time(function() CardButtons.refreshCard(obj, ownerColor) end, 0.35)
 
         local guid = obj.getGUID()
@@ -306,7 +351,7 @@ do
             type = "HABILIDADE",
             ownerColor = ownerColor,
             title = "Ativar: " .. cardName,
-            details = "Motivo: " .. FS4.Config.getPlayerLabel(ownerColor) .. " clicou em Ativar ↷ em " .. cardName .. ".",
+            details = "Motivo: " .. FS4.Config.getPlayerLabel(ownerColor) .. " ativou " .. cardName .. ".",
             cardGuid = guid,
             effect = {
                 kind = "resolveCardActivation",
@@ -392,9 +437,6 @@ end
 -- ============================================================================
 -- CALLBACKS GLOBAIS DOS BOTOES 3D NAS CARTAS
 -- ============================================================================
-function FS4_CB_Activate(obj, player_color, alt_click)
-    if FS4 and FS4.CardButtons then FS4.CardButtons.handleActivateClick(obj, player_color) end
-end
 function FS4_CB_Pay1(obj, player_color, alt_click)
     if FS4 and FS4.CardButtons then FS4.CardButtons.handlePayClick(obj, player_color, 1) end
 end

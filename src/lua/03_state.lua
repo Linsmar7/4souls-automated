@@ -33,6 +33,11 @@ do
             tempAllRollsBonusByColor = {},
             damagePreventByColor = {},
             tickUsedThisTurn = false,
+            damageTakenThisTurn = {},
+            tempLifeByColor = {},
+            bittenLeafUsed = {},
+            headlessRevived = false,
+            headlessBuff = false,
             extraTurnForColor = nil,
             goldTrinketLinkedGuid = {},
             rewardMultiplierThisTurn = 1,
@@ -60,7 +65,11 @@ do
             pendingTargets = {},     -- [color] = { cardName, effect, targets = { {kind, slotId, color, label}, ... } }
             logOpenByColor = {},     -- [color] = true/false
             scoreOpenByColor = {},   -- [color] = true/false
-            stackOpen = false,
+            stackOpenByColor = {},   -- [color] = true/false
+            pendingChoiceQueue = {}, -- [color] = escolhas esperando a atual ser respondida
+            pendingTargetQueue = {}, -- [color] = alvos esperando o atual ser respondido
+            trinketsInPlay = {},     -- [guid] = true (trinket que ja gastou sua jogada de Loot)
+            skipNextTurn = {},
             winSouls = FS4.Config.DEFAULT_WIN_SOULS,
             winnerColor = nil,
             autoStackDice = true,
@@ -83,83 +92,49 @@ do
         State.data = defaultData()
     end
 
+    -- Nova partida: zera o jogo, mas mantem as opcoes escolhidas pelo host e os paineis abertos
+    function State.resetForNewGame()
+        local old = State.data
+        State.data = defaultData()
+        for _, k in ipairs({
+            "roomsEnabled", "winSouls", "autoDrawOnTurnStart", "autoHealOnTurnEnd", "autoStackDice",
+            "autoStackDrops", "combatRollAutoSec", "logOpenByColor", "scoreOpenByColor", "stackOpenByColor"
+        }) do
+            if old[k] ~= nil then State.data[k] = old[k] end
+        end
+    end
+
+    -- Copia apenas dados simples: funcoes e objetos do TTS derrubam o JSON.encode do onSave
+    local function plainCopy(value, parents)
+        local t = type(value)
+        if t == "string" or t == "number" or t == "boolean" then return value end
+        if t ~= "table" or parents[value] then return nil end
+        parents[value] = true
+        local out = {}
+        if #value > 0 then
+            for _, v in ipairs(value) do
+                local copy = plainCopy(v, parents)
+                if copy ~= nil then table.insert(out, copy) end
+            end
+        else
+            for k, v in pairs(value) do
+                if type(k) == "string" or type(k) == "number" then out[k] = plainCopy(v, parents) end
+            end
+        end
+        parents[value] = nil
+        return out
+    end
+
     function State.serialize()
-        local d = State.data
-        return {
-            started = d.started,
-            turnNumber = d.turnNumber,
-            activeColor = d.activeColor,
-            phase = d.phase,
-            activePlayers = d.activePlayers,
-            lootPlaysRemaining = d.lootPlaysRemaining,
-            lootPlaysMax = d.lootPlaysMax,
-            shopBuysRemaining = d.shopBuysRemaining,
-            shopBuysMax = d.shopBuysMax,
-            attacksRemaining = d.attacksRemaining,
-            attacksMax = d.attacksMax,
-            attackRollsThisTurn = d.attackRollsThisTurn,
-            nextAttackRollPenalty = d.nextAttackRollPenalty,
-            rollsByColorThisTurn = d.rollsByColorThisTurn,
-            blackHeartMark = d.blackHeartMark,
-            monsterRollModByColor = d.monsterRollModByColor,
-            tempAttackBonusByColor = d.tempAttackBonusByColor,
-            tempRollBonusByColor = d.tempRollBonusByColor,
-            tempAllRollsBonusByColor = d.tempAllRollsBonusByColor,
-            damagePreventByColor = d.damagePreventByColor,
-            tickUsedThisTurn = d.tickUsedThisTurn,
-            extraTurnForColor = d.extraTurnForColor,
-            goldTrinketLinkedGuid = d.goldTrinketLinkedGuid,
-            rewardMultiplierThisTurn = d.rewardMultiplierThisTurn,
-            coinGainCountThisTurn = d.coinGainCountThisTurn,
-            unlimitedTopDeckAttacksThisTurn = d.unlimitedTopDeckAttacksThisTurn,
-            silencedExceptColor = d.silencedExceptColor,
-            eternalItemsThisTurn = d.eternalItemsThisTurn,
-            holyCardPreventDeath = d.holyCardPreventDeath,
-            freeShopBuyThisTurn = d.freeShopBuyThisTurn,
-            cardCounters = d.cardCounters,
-            shopSlotsCount = d.shopSlotsCount,
-            monsterSlotsCount = d.monsterSlotsCount,
-            shopPrice = d.shopPrice,
-            autoDrawOnTurnStart = d.autoDrawOnTurnStart,
-            autoHealOnTurnEnd = d.autoHealOnTurnEnd,
-            roomsEnabled = d.roomsEnabled,
-            monsterDiedThisTurn = d.monsterDiedThisTurn,
-            pendingRoomChoice = d.pendingRoomChoice,
-            pendingCurse = d.pendingCurse,
-            pendingReward = d.pendingReward,
-            pendingDeaths = d.pendingDeaths,
-            pendingDrafts = d.pendingDrafts,
-            pendingChoices = d.pendingChoices,
-            pendingTargets = d.pendingTargets,
-            logOpenByColor = d.logOpenByColor,
-            scoreOpenByColor = d.scoreOpenByColor,
-            stackOpen = d.stackOpen,
-            winSouls = d.winSouls,
-            winnerColor = d.winnerColor,
-            autoStackDice = d.autoStackDice,
-            autoStackDrops = d.autoStackDrops,
-            combatRollAutoSec = d.combatRollAutoSec,
-            stackSeq = d.stackSeq,
-            stack = d.stack,
-            combat = d.combat,
-            log = d.log,
-            triggers = d.triggers
-        }
+        return plainCopy(State.data, {})
     end
 
     function State.deserialize(saved)
         State.data = defaultData()
         if type(saved) ~= "table" then return end
 
-        local nullable = {
-            activeColor = true, winnerColor = true, pendingReward = true,
-            pendingRoomChoice = true, pendingCurse = true, silencedExceptColor = true,
-            extraTurnForColor = true
-        }
         for k, v in pairs(saved) do
-            if State.data[k] ~= nil or nullable[k] then
-                State.data[k] = v
-            end
+            State.data[k] = v
         end
 
         if type(State.data.triggers) ~= "table" then
@@ -175,6 +150,9 @@ do
         if type(State.data.pendingDrafts) ~= "table" then State.data.pendingDrafts = {} end
         if type(State.data.pendingChoices) ~= "table" then State.data.pendingChoices = {} end
         if type(State.data.pendingTargets) ~= "table" then State.data.pendingTargets = {} end
+        for _, k in ipairs({ "stackOpenByColor", "pendingChoiceQueue", "pendingTargetQueue", "trinketsInPlay", "skipNextTurn" }) do
+            if type(State.data[k]) ~= "table" then State.data[k] = {} end
+        end
         if type(State.data.logOpenByColor) ~= "table" then State.data.logOpenByColor = {} end
         if type(State.data.scoreOpenByColor) ~= "table" then State.data.scoreOpenByColor = {} end
         if type(State.data.rollsByColorThisTurn) ~= "table" then State.data.rollsByColorThisTurn = {} end
@@ -256,6 +234,10 @@ do
         State.data.tempAllRollsBonusByColor = {}
         State.data.damagePreventByColor = {}
         State.data.tickUsedThisTurn = false
+        State.data.damageTakenThisTurn = {}
+        State.data.tempLifeByColor = {}
+        State.data.bittenLeafUsed = {}
+        State.data.headlessBuff = false
         State.data.rewardMultiplierThisTurn = 1
         State.data.coinGainCountThisTurn = {}
         State.data.unlimitedTopDeckAttacksThisTurn = false

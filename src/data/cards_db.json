@@ -6332,7 +6332,7 @@
         "kind": "extraLootPlay",
         "mode": "simple",
         "target": "self",
-        "trigger": "onTurnStart"
+        "trigger": "onActivate"
       }
     ],
     "enviadaTTS": true,
@@ -9531,17 +9531,13 @@
     "descricao": "Cada vez que você for receber dano, role-\n6: Previna 1 desse dano",
     "efeitos": [
       {
-        "mode": "rollTable",
-        "rollTable": [
-          {
-            "amount": 1,
-            "desc": "preveniu 1 de dano",
-            "kind": "preventDamage",
-            "max": 6,
-            "min": 6
-          }
-        ],
-        "trigger": "onResolve"
+        "amount": 1,
+        "desc": "Ao receber dano, role: 6 previne 1",
+        "kind": "rollPreventDamage",
+        "mode": "simple",
+        "rollNumber": 6,
+        "target": "self",
+        "trigger": "passive"
       }
     ],
     "enviadaTTS": true,
@@ -16109,7 +16105,7 @@
       "Eternal",
       "Item"
     ],
-    "tipo": "PERSONAGEM"
+    "tipo": "ITEM_INICIAL"
   },
   "ef14bd": {
     "descricao": "Ganhe 1c",
@@ -16960,7 +16956,7 @@
             "min": 4
           }
         ],
-        "trigger": "onResolve"
+        "trigger": "onTurnEnd"
       }
     ],
     "enviadaTTS": true,

@@ -121,8 +121,8 @@ do
     local function autoCloseIfEmpty()
         if Stack.count() == 0 then
             Wait.time(function()
-                if Stack.count() == 0 and FS4.State.data.stackOpen then
-                    FS4.State.data.stackOpen = false
+                if Stack.count() == 0 and next(FS4.State.data.stackOpenByColor) then
+                    FS4.State.data.stackOpenByColor = {}
                     if FS4.HUD and FS4.HUD.refreshStack then FS4.HUD.refreshStack() end
                 end
             end, 0.35)
@@ -188,7 +188,7 @@ do
         }
 
         table.insert(d.stack, item)
-        d.stackOpen = true
+        d.stackOpenByColor[item.ownerColor] = true -- abre so para quem agiu; os demais usam o botao Pilha
 
         local pos = #d.stack
         local summary = Stack.formatItemLabel(item)
@@ -212,6 +212,70 @@ do
 
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         return item
+    end
+
+    local function isTrinketCard(guid, cardObj)
+        local db = guid and FS4.CardsDB and FS4.CardsDB[guid] or nil
+        if db then return db.subtipo == "TRINKET" end
+        return FS4.TableAPI.isValid(cardObj) and cardObj.hasTag("L_TRINKET")
+    end
+
+    -- Loot resolvido: Trinket vai para a mesa do dono; os demais vao para o descarte
+    local function settleResolvedLoot(item)
+        local guid = item.cardGuid
+        local cardObj = getObjectFromGUID(guid)
+        if isTrinketCard(guid, cardObj) then
+            FS4.TableAPI.withCard(guid, "LOOT", function(card)
+                local slotDest = FS4.TableAPI.findFreeItemSlot(item.ownerColor)
+                if slotDest then
+                    FS4.State.data.trinketsInPlay[guid] = true
+                    card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
+                    card.setRotationSmooth(slotDest.rot, false, false)
+                end
+            end)
+        elseif FS4.TableAPI.isValid(cardObj) then
+            FS4.TableAPI.discardCard(cardObj, "LOOT", false)
+        end
+    end
+
+    -- Regras que valem para qualquer forma de jogar Loot (soltar na mesa ou clique direito)
+    function Stack.registerLootPlay(playerColor)
+        -- Sala Sombra da Fome (57a51f): maximo 1 loot por turno por jogador!
+        local rule = FS4.Rooms and FS4.Rooms.getActiveRule and FS4.Rooms.getActiveRule() or nil
+        if rule and rule.max1ActAnd1Loot then
+            local d = FS4.State.data
+            d.lootsPlayedByColorThisTurn = d.lootsPlayedByColorThisTurn or {}
+            local played = d.lootsPlayedByColorThisTurn[playerColor] or 0
+            if played >= 1 then
+                FS4.Notifier.warnPlayer(playerColor, "Sombra da Fome", "Jogadores nao podem jogar mais de 1 carta de Loot por turno!")
+                return false
+            end
+            d.lootsPlayedByColorThisTurn[playerColor] = played + 1
+        end
+        if FS4.Rooms and FS4.Rooms.recordSocialGoal then FS4.Rooms.recordSocialGoal("loots", 1) end
+        return true
+    end
+
+    local function isNearBoard(playerColor, pos)
+        for idx = 1, 14 do
+            local pt = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][idx] or nil
+            if pt and FS4.TableAPI.distXZ(pos, { x = pt[1], z = pt[3] }) <= 1.35 then return true end
+        end
+        return false
+    end
+
+    -- Esquece trinkets que sairam da mesa: se forem comprados de novo, voltam a gastar 1 Loot
+    function Stack.pruneTrinketsInPlay()
+        for guid in pairs(FS4.State.data.trinketsInPlay) do
+            local card = getObjectFromGUID(guid)
+            local onBoard = false
+            if FS4.TableAPI.isValid(card) then
+                for _, c in ipairs(FS4.Config.COLORS) do
+                    if isNearBoard(c, card.getPosition()) then onBoard = true break end
+                end
+            end
+            if not onBoard then FS4.State.data.trinketsInPlay[guid] = nil end
+        end
     end
 
     -- ------------------------------------------------------------------------
@@ -241,38 +305,38 @@ do
             })
             -- Gancho de II. A Alta Sacerdotisa (dano igual ao numero rolado no alvo escolhido)
             if item.rollSource == "HIGH_PRIESTESS" and item.hpTarget and FS4.CardEngine and FS4.CardEngine.resolveHighPriestessRoll then
-                pcall(function() FS4.CardEngine.resolveHighPriestessRoll(item.ownerColor, finalVal, item.hpTarget, item.cardName) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.resolveHighPriestessRoll(item.ownerColor, finalVal, item.hpTarget, item.cardName) end)
             end
             -- Gancho de Ficha de Poker (1a vez que ganha moedas no turno: 1-3 -> 1c, 4-6 -> dobro)
             if item.rollSource == "POKER_CHIP" and item.pokerChipAmount and FS4.CardEngine and FS4.CardEngine.resolvePokerChipRoll then
-                pcall(function() FS4.CardEngine.resolvePokerChipRoll(item.ownerColor, finalVal, item.pokerChipAmount) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.resolvePokerChipRoll(item.ownerColor, finalVal, item.pokerChipAmount) end)
             end
             -- Gancho de Tabela de Dado d6 dinamica (configurada no Revisor HTML!)
             if item.rollSource == "CARD_ROLL" and type(item.rollTable) == "table" and FS4.CardEngine and FS4.CardEngine.resolveRollTable then
-                pcall(function() FS4.CardEngine.resolveRollTable(item.rollTable, finalVal, item.ownerColor, item.cardName or item.title) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.resolveRollTable(item.rollTable, finalVal, item.ownerColor, item.cardName or item.title) end)
             end
             -- Gancho de Eventos com Rolagem (ex: Bau Sombrio / Bau)
             if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
-                pcall(function() FS4.Combat.onEventRollResolved(item, finalVal) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onEventRollResolved(item, finalVal) end)
             end
             -- Gancho de Combate + Sala ativa + cartas com trigger onRollNumber!
             if FS4.Combat and FS4.Combat.onRollResolved then
-                pcall(function() FS4.Combat.onRollResolved(item, finalVal) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onRollResolved(item, finalVal) end)
             end
             if FS4.Rooms and FS4.Rooms.onRollResolved then
-                pcall(function() FS4.Rooms.onRollResolved(item.ownerColor, finalVal) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Rooms.onRollResolved(item.ownerColor, finalVal) end)
             end
             if FS4.CardEngine and FS4.CardEngine.onAnyRollResolved then
-                pcall(function() FS4.CardEngine.onAnyRollResolved(item.ownerColor, finalVal) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.CardEngine.onAnyRollResolved(item.ownerColor, finalVal) end)
             end
             if FS4.TreasuresExtra and FS4.TreasuresExtra.onAnyRollResolved then
-                pcall(function() FS4.TreasuresExtra.onAnyRollResolved(item.ownerColor, finalVal, item.rollSource == "COMBATE") end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.TreasuresExtra.onAnyRollResolved(item.ownerColor, finalVal, item.rollSource == "COMBATE") end)
             end
             if FS4.MonstersExtra and FS4.MonstersExtra.onAnyRollResolved then
-                pcall(function() FS4.MonstersExtra.onAnyRollResolved(item.ownerColor, finalVal) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.MonstersExtra.onAnyRollResolved(item.ownerColor, finalVal) end)
             end
             if tonumber(finalVal) == 6 and FS4.Rooms and FS4.Rooms.recordSocialGoal then
-                pcall(function() FS4.Rooms.recordSocialGoal("sixes", 1) end)
+                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Rooms.recordSocialGoal("sixes", 1) end)
             end
         elseif type(item.effect) == "table" then
             local eff = item.effect
@@ -293,37 +357,11 @@ do
         elseif item.type == "LOOT" and FS4.CardEngine and FS4.CardEngine.resolveLootOnStack and FS4.CardEngine.resolveLootOnStack(item) then
             -- Se for Trinket (Acessorio), move para a mesa do dono; se a carta ja se moveu (ex: O Sol / Moeda grudada), nao descarta!
             if item.cardGuid and not item.keepCardAfterResolve then
-                local cardObj = getObjectFromGUID(item.cardGuid)
-                if FS4.TableAPI.isValid(cardObj) then
-                    local db = FS4.CardsDB and FS4.CardsDB[item.cardGuid] or nil
-                    local isTrinket = (db and db.subtipo == "TRINKET") or cardObj.hasTag("L_TRINKET")
-                    if isTrinket then
-                        local slotDest = FS4.TableAPI.findFreeItemSlot(item.ownerColor)
-                        if slotDest then
-                            cardObj.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
-                            cardObj.setRotationSmooth(slotDest.rot, false, false)
-                        end
-                    else
-                        FS4.TableAPI.discardCard(cardObj, "LOOT", false)
-                    end
-                end
+                settleResolvedLoot(item)
             end
         else
             if item.type == "LOOT" and item.cardGuid then
-                local cardObj = getObjectFromGUID(item.cardGuid)
-                if FS4.TableAPI.isValid(cardObj) then
-                    local db = FS4.CardsDB and FS4.CardsDB[item.cardGuid] or nil
-                    local isTrinket = (db and db.subtipo == "TRINKET") or cardObj.hasTag("L_TRINKET")
-                    if isTrinket then
-                        local slotDest = FS4.TableAPI.findFreeItemSlot(item.ownerColor)
-                        if slotDest then
-                            cardObj.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
-                            cardObj.setRotationSmooth(slotDest.rot, false, false)
-                        end
-                    else
-                        FS4.TableAPI.discardCard(cardObj, "LOOT", false)
-                    end
-                end
+                settleResolvedLoot(item)
             end
             FS4.Notifier.notify({
                 category = "PILHA",
@@ -365,6 +403,15 @@ do
             autoCloseIfEmpty()
         end
         return fizzled
+    end
+
+    -- Um efeito com erro sai da Pilha, avisa no log e nao trava os proximos
+    local resolveTopRaw = Stack.resolveTop
+    function Stack.resolveTop(clickedByColor)
+        local top = Stack.peek()
+        local ok, res = FS4.Notifier.guard(top and top.title or "Pilha", resolveTopRaw, clickedByColor)
+        if not ok and FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        return res
     end
 
     -- Resolve toda a pilha em cascata (do topo ate a base)
@@ -680,7 +727,15 @@ do
         local playZonePos = { x = 1.71, z = -2.95 }
         local inDiscard = FS4.TableAPI.distXZ(dropPos, discardPos) <= 2.15
         local inPlayZone = FS4.TableAPI.distXZ(dropPos, playZonePos) <= 1.85
-        if not inDiscard and not inPlayZone then
+        -- Trinket equipado direto da mao para a propria mesa tambem e uma jogada de Loot
+        local equipping = not inDiscard and not inPlayZone
+            and isTrinketCard(guid, obj) and isNearBoard(playerColor, dropPos)
+        if equipping then
+            if FS4.State.data.trinketsInPlay[guid] then return end
+            for _, it in ipairs(Stack.getItems()) do
+                if it.cardGuid == guid then return end -- ja foi paga ao entrar na Pilha
+            end
+        elseif not inDiscard and not inPlayZone then
             return
         end
 
@@ -694,21 +749,7 @@ do
             )
             return
         end
-        -- Sala Sombra da Fome (57a51f): maximo 1 loot por turno por jogador!
-        if FS4.Rooms and FS4.Rooms.getActiveRule then
-            local rRule = FS4.Rooms.getActiveRule()
-            if rRule and rRule.max1ActAnd1Loot then
-                FS4.State.data.lootsPlayedByColorThisTurn = FS4.State.data.lootsPlayedByColorThisTurn or {}
-                if (FS4.State.data.lootsPlayedByColorThisTurn[playerColor] or 0) >= 1 then
-                    FS4.Notifier.warnPlayer(playerColor, "Sombra da Fome", "Jogadores nao podem jogar mais de 1 carta de Loot por turno!")
-                    return
-                end
-                FS4.State.data.lootsPlayedByColorThisTurn[playerColor] = (FS4.State.data.lootsPlayedByColorThisTurn[playerColor] or 0) + 1
-            end
-        end
-        if FS4.Rooms and FS4.Rooms.recordSocialGoal then
-            FS4.Rooms.recordSocialGoal("loots", 1)
-        end
+        if not Stack.registerLootPlay(playerColor) then return end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
         local deducted = false
         if FS4.State.data.activeColor == playerColor then
@@ -716,6 +757,22 @@ do
             deducted = true
         end
 
+        if equipping then
+            FS4.State.data.trinketsInPlay[guid] = true
+            FS4.Notifier.notify({
+                category = "LOOT",
+                title = FS4.Config.getPlayerLabel(playerColor) .. " equipou " .. cardName,
+                reason = "Motivo: Trinket colocado na mesa" .. (deducted and " (gastou 1 jogada de Loot)." or "."),
+                color = playerColor
+            })
+            if FS4.CardEngine and FS4.CardEngine.resolveLootOnStack then
+                FS4.CardEngine.resolveLootOnStack({ type = "LOOT", ownerColor = playerColor, title = cardName, cardGuid = guid })
+            end
+            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            return
+        end
+
+        FS4.State.data.trinketsInPlay[guid] = nil
         Stack.push({
             type = "LOOT",
             ownerColor = playerColor,

@@ -23,6 +23,7 @@ BASE_MOD_PATH = ROOT / "reference" / "3832076756.json"
 SRC_LUA_DIR = ROOT / "src" / "lua"
 SRC_XML_PATH = ROOT / "src" / "xml" / "global_ui.xml"
 PATCH_MOEDAS_PATH = ROOT / "src" / "patches" / "moedas_instant.lua"
+PATCH_ATAQUE_PATH = ROOT / "src" / "patches" / "ataque_bonus.lua"
 PATCH_VIDA_PLAYER_PATH = ROOT / "src" / "patches" / "vida_player_combat.lua"
 PATCH_VIDA_MONSTRO_PATH = ROOT / "src" / "patches" / "vida_monstro_heal.lua"
 CARDS_DB_JSON_PATH = ROOT / "src" / "data" / "cards_db.json"
@@ -52,63 +53,63 @@ def build_testlab_xml_panel() -> str:
     <VerticalLayout padding="10 10 8 8" spacing="6" childForceExpandHeight="false">
         <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="6" childForceExpandWidth="false">
             <Text color="#63B3ED" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">DIRETOR DE CENARIOS QA — 4 BOTS</Text>
-            <Button class="fs4BtnDanger" preferredWidth="62" preferredHeight="22" fontSize="10" onClick="FS4_LAB_Stop">Parar</Button>
+            <Button class="fs4BtnDanger" preferredWidth="62" preferredHeight="22" fontSize="11" onClick="FS4_LAB_Stop">Parar</Button>
             <Button class="fs4BtnSubtle" preferredWidth="24" preferredHeight="22" onClick="FS4_LAB_Toggle">X</Button>
         </HorizontalLayout>
 
         <!-- Caixa de Narracao ao Vivo do Passo Atual -->
         <Panel color="#1B2636F5" outline="#63B3ED90" outlineSize="1 -1" preferredHeight="54">
             <VerticalLayout padding="6 6 4 4" spacing="2" childForceExpandHeight="false">
-                <Text id="fs4_lab_status_title" color="#F6E05E" fontSize="11" fontStyle="Bold" preferredHeight="18" alignment="MiddleLeft">Pronto — escolha um cenario abaixo</Text>
-                <Text id="fs4_lab_status_detail" color="#E2E8F0" fontSize="10" preferredHeight="26" alignment="UpperLeft">Os 4 bots executarao as acoes passo a passo na mesa.</Text>
+                <Text id="fs4_lab_status_title" color="#F6E05E" fontSize="12" fontStyle="Bold" preferredHeight="18" alignment="MiddleLeft">Pronto — escolha um cenario abaixo</Text>
+                <Text id="fs4_lab_status_detail" color="#E2E8F0" fontSize="11" preferredHeight="26" alignment="UpperLeft">Os 4 bots executarao as acoes passo a passo na mesa.</Text>
             </VerticalLayout>
         </Panel>
 
-        <Text color="#90CDF4" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">CENARIOS REAIS AUTOMATIZADOS (CLIQUE PARA ASSISTIR):</Text>
+        <Text color="#90CDF4" fontSize="12" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">CENARIOS REAIS AUTOMATIZADOS (CLIQUE PARA ASSISTIR):</Text>
 
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
-            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_C1">1. Combate + Passivos</Button>
-            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_C2">2. Guerra na Pilha</Button>
+            <Button class="fs4BtnPrimary" fontSize="11" onClick="FS4_LAB_C1">1. Combate + Passivos</Button>
+            <Button class="fs4BtnStack" fontSize="11" onClick="FS4_LAB_C2">2. Guerra na Pilha</Button>
         </HorizontalLayout>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
-            <Button class="fs4BtnDanger" fontSize="10" onClick="FS4_LAB_C3">3. Mortes &amp; Protecoes</Button>
-            <Button class="fs4BtnPrimary" fontSize="10" onClick="FS4_LAB_C4">4. Botoes 3D &amp; Pagos</Button>
+            <Button class="fs4BtnDanger" fontSize="11" onClick="FS4_LAB_C3">3. Mortes &amp; Protecoes</Button>
+            <Button class="fs4BtnPrimary" fontSize="11" onClick="FS4_LAB_C4">4. Botoes 3D &amp; Pagos</Button>
         </HorizontalLayout>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_C5">5. Salas &amp; Triggers</Button>
-            <Button class="fs4BtnSuccess" fontSize="10" onClick="FS4_LAB_C6">6. Economia &amp; Poker</Button>
+            <Button class="fs4Btn" fontSize="11" onClick="FS4_LAB_C5">5. Salas &amp; Triggers</Button>
+            <Button class="fs4BtnSuccess" fontSize="11" onClick="FS4_LAB_C6">6. Economia &amp; Poker</Button>
         </HorizontalLayout>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
-            <Button class="fs4Btn" fontSize="10" onClick="FS4_LAB_C7">7. Eventos &amp; Chefes</Button>
-            <Button class="fs4BtnStack" fontSize="10" onClick="FS4_LAB_C8">8. Tarots (Sol/Caos)</Button>
+            <Button class="fs4Btn" fontSize="11" onClick="FS4_LAB_C7">7. Eventos &amp; Chefes</Button>
+            <Button class="fs4BtnStack" fontSize="11" onClick="FS4_LAB_C8">8. Tarots (Sol/Caos)</Button>
         </HorizontalLayout>
 
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="5" childForceExpandWidth="true">
-            <Button class="fs4BtnSuccess" fontSize="11" onClick="FS4_LAB_RunAll">RODAR TODOS OS 8 CENARIOS EM SEQUENCIA</Button>
+            <Button class="fs4BtnSuccess" fontSize="12" onClick="FS4_LAB_RunAll">RODAR TODOS OS 8 CENARIOS EM SEQUENCIA</Button>
         </HorizontalLayout>
 
         <!-- Velocidade & Bots -->
         <HorizontalLayout preferredHeight="22" flexibleHeight="0" spacing="4" childForceExpandWidth="false">
-            <Text id="fs4_lab_speed_lbl" color="#CBD5E0" fontSize="10" flexibleWidth="1" alignment="MiddleLeft">Velocidade: Normal (1.8s)</Text>
-            <Button class="fs4BtnSubtle" preferredWidth="52" fontSize="9" onClick="FS4_LAB_SpdSlow">Lento</Button>
-            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="9" onClick="FS4_LAB_SpdNorm">Normal</Button>
-            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="9" onClick="FS4_LAB_SpdFast">Rapido</Button>
-            <Button class="fs4Btn" preferredWidth="58" fontSize="9" onClick="FS4_LAB_Bots">4 Bots</Button>
+            <Text id="fs4_lab_speed_lbl" color="#CBD5E0" fontSize="11" flexibleWidth="1" alignment="MiddleLeft">Velocidade: Normal (1.8s)</Text>
+            <Button class="fs4BtnSubtle" preferredWidth="52" fontSize="10" onClick="FS4_LAB_SpdSlow">Lento</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="10" onClick="FS4_LAB_SpdNorm">Normal</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="54" fontSize="10" onClick="FS4_LAB_SpdFast">Rapido</Button>
+            <Button class="fs4Btn" preferredWidth="58" fontSize="10" onClick="FS4_LAB_Bots">4 Bots</Button>
         </HorizontalLayout>
 
         <!-- Dado d6 forcado -->
         <HorizontalLayout preferredHeight="24" flexibleHeight="0" spacing="3" childForceExpandWidth="false">
-            <Text id="fs4_lab_d6_lbl" color="#F6E05E" fontSize="10" preferredWidth="108" alignment="MiddleLeft">Dado: Normal</Text>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_1">1</Button>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_2">2</Button>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_3">3</Button>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_4">4</Button>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_5">5</Button>
-            <Button class="fs4Btn" preferredWidth="32" fontSize="10" onClick="FS4_LAB_D6_6">6</Button>
-            <Button class="fs4BtnSubtle" preferredWidth="40" fontSize="9" onClick="FS4_LAB_D6_0">Rnd</Button>
+            <Text id="fs4_lab_d6_lbl" color="#F6E05E" fontSize="11" preferredWidth="108" alignment="MiddleLeft">Dado: Normal</Text>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_1">1</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_2">2</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_3">3</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_4">4</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_5">5</Button>
+            <Button class="fs4Btn" preferredWidth="32" fontSize="11" onClick="FS4_LAB_D6_6">6</Button>
+            <Button class="fs4BtnSubtle" preferredWidth="40" fontSize="10" onClick="FS4_LAB_D6_0">Rnd</Button>
         </HorizontalLayout>
 
-        <Text color="#A0AEC0" fontSize="9" preferredHeight="24" alignment="MiddleLeft">Chat livre: !dar &lt;nome/guid&gt; | !monstro &lt;nome&gt; | !sala &lt;nome&gt; | !lab</Text>
+        <Text color="#A0AEC0" fontSize="10" preferredHeight="24" alignment="MiddleLeft">Chat livre: !dar &lt;nome/guid&gt; | !monstro &lt;nome&gt; | !sala &lt;nome&gt; | !lab</Text>
     </VerticalLayout>
 </Panel>"""
 
@@ -192,6 +193,8 @@ def sync_cards_db_lua_from_json() -> dict:
             parts.append(f'maldicaoAoMorrer="{lua_escape(e["maldicaoAoMorrer"])}"')
         if e.get("descricao"):
             parts.append(f'descricao="{lua_escape(e["descricao"])}"')
+        if e.get("tipo") == "MONSTRO" and e.get("ataque") is not None:
+            parts.append(f'ataque={int(e["ataque"])}')
         if isinstance(e.get("recompensas"), dict):
             r = e["recompensas"]
             rparts = [f"{k}={int(r[k])}" for k in ("moedas", "loots", "tesouros", "almas") if r.get(k)]
@@ -215,14 +218,31 @@ def build_per_color_xml_panels() -> str:
     """Gera paineis individuais (visibility='<Color>') de Morte e Draft de 3 Personagens para as 6 cores."""
     blocks = []
     for c in PLAYER_COLORS:
+        def death_rows(kind: str, btn_class: str, handler: str, label: str) -> str:
+            """Linhas 2 e 3 (botoes 6..15), escondidas ate o jogador ter tantas cartas."""
+            rows = []
+            for row in (2, 3):
+                btns = "\n".join(
+                    f'            <Button id="fs4_death_{kind}_{c}_{i}" active="false" class="{btn_class}" onClick="{handler}">'
+                    f'<Text id="fs4_death_{kind}_txt_{c}_{i}" fontSize="11" color="#FFFFFF" raycastTarget="false">{label} {i}</Text></Button>'
+                    for i in range(row * 5 - 4, row * 5 + 1)
+                )
+                rows.append(
+                    f'        <HorizontalLayout id="fs4_death_{kind}row_{c}_{row}" active="false" preferredHeight="28" '
+                    f'flexibleHeight="0" spacing="4" childForceExpandWidth="true">\n{btns}\n        </HorizontalLayout>'
+                )
+            return "\n".join(rows)
+
+        item_rows = death_rows("item", "fs4BtnDanger", "FS4_UI_DeathDestroyItem", "Item")
+        loot_rows = death_rows("loot", "fs4Btn", "FS4_UI_DeathDiscardLoot", "Loot")
         item_btns = "\n".join(
             f'            <Button id="fs4_death_item_{c}_{i}" active="false" class="fs4BtnDanger" onClick="FS4_UI_DeathDestroyItem">'
-            f'<Text id="fs4_death_item_txt_{c}_{i}" fontSize="10" color="#FFFFFF" raycastTarget="false">Item {i}</Text></Button>'
+            f'<Text id="fs4_death_item_txt_{c}_{i}" fontSize="11" color="#FFFFFF" raycastTarget="false">Item {i}</Text></Button>'
             for i in range(1, 6)
         )
         loot_btns = "\n".join(
             f'            <Button id="fs4_death_loot_{c}_{i}" active="false" class="fs4Btn" onClick="FS4_UI_DeathDiscardLoot">'
-            f'<Text id="fs4_death_loot_txt_{c}_{i}" fontSize="10" color="#FFFFFF" raycastTarget="false">Loot {i}</Text></Button>'
+            f'<Text id="fs4_death_loot_txt_{c}_{i}" fontSize="11" color="#FFFFFF" raycastTarget="false">Loot {i}</Text></Button>'
             for i in range(1, 6)
         )
         blocks.append(f"""<!-- Painel Individual de Penalidade de Morte ({c}) -->
@@ -244,20 +264,22 @@ def build_per_color_xml_panels() -> str:
             <Button id="fs4_death_ref_{c}" class="fs4BtnSubtle" preferredWidth="68" preferredHeight="22" onClick="FS4_UI_DeathRefresh">Atualizar</Button>
             <Button id="fs4_death_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="22" onClick="FS4_UI_DeathClose">X</Button>
         </HorizontalLayout>
-        <Text id="fs4_death_status_{c}" color="#F0E4E0" fontSize="11" preferredHeight="18" alignment="MiddleLeft">OK: Virado e -1c</Text>
-        <Text color="#F4C542" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">1) Escolha 1 Item equipado para destruir:</Text>
+        <Text id="fs4_death_status_{c}" color="#F0E4E0" fontSize="12" preferredHeight="18" alignment="MiddleLeft">OK: Virado e -1c</Text>
+        <Text color="#F4C542" fontSize="12" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">1) Escolha 1 Item equipado para destruir:</Text>
         <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Text id="fs4_death_noitems_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhum item nao-eterno na mesa.</Text>
+            <Text id="fs4_death_noitems_{c}" active="false" color="#B8ADA3" fontSize="12" alignment="MiddleLeft">Nenhum item nao-eterno na mesa.</Text>
 {item_btns}
         </HorizontalLayout>
-        <Text color="#56CCF2" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">2) Escolha 1 carta de Loot da sua mao para descartar:</Text>
+{item_rows}
+        <Text color="#56CCF2" fontSize="12" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">2) Escolha 1 carta de Loot da sua mao para descartar:</Text>
         <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Text id="fs4_death_noloots_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhuma carta de Loot na mao.</Text>
+            <Text id="fs4_death_noloots_{c}" active="false" color="#B8ADA3" fontSize="12" alignment="MiddleLeft">Nenhuma carta de Loot na mao.</Text>
 {loot_btns}
         </HorizontalLayout>
+{loot_rows}
         <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="8" childForceExpandWidth="true">
-            <Button id="fs4_death_end_{c}" class="fs4BtnPrimary" fontSize="11" onClick="FS4_UI_DeathEndTurn">Encerrar Turno (Morte)</Button>
-            <Button id="fs4_death_done_{c}" class="fs4BtnSuccess" fontSize="11" onClick="FS4_UI_DeathClose">Concluir / Fechar</Button>
+            <Button id="fs4_death_end_{c}" class="fs4BtnPrimary" fontSize="12" onClick="FS4_UI_DeathEndTurn">Encerrar Turno (Morte)</Button>
+            <Button id="fs4_death_done_{c}" class="fs4BtnSuccess" fontSize="12" onClick="FS4_UI_DeathClose">Concluir / Fechar</Button>
         </HorizontalLayout>
     </VerticalLayout>
 </Panel>
@@ -290,8 +312,8 @@ def build_per_color_xml_panels() -> str:
             <Text id="fs4_draft_txt_{c}_3" fontSize="12" fontStyle="Bold" color="#FFFFFF" raycastTarget="false">Opcao 3</Text>
         </Button>
         <HorizontalLayout preferredHeight="28" flexibleHeight="0" spacing="8" childForceExpandWidth="true">
-            <Button id="fs4_draft_reroll_{c}" class="fs4Btn" fontSize="11" onClick="FS4_UI_DraftReroll">Sortear Outros 3</Button>
-            <Button id="fs4_draft_cancel_{c}" class="fs4BtnSubtle" fontSize="11" onClick="FS4_UI_DraftClose">Cancelar</Button>
+            <Button id="fs4_draft_reroll_{c}" class="fs4Btn" fontSize="12" onClick="FS4_UI_DraftReroll">Sortear Outros 3</Button>
+            <Button id="fs4_draft_cancel_{c}" class="fs4BtnSubtle" fontSize="12" onClick="FS4_UI_DraftClose">Cancelar</Button>
         </HorizontalLayout>
     </VerticalLayout>
 </Panel>
@@ -347,25 +369,25 @@ def build_per_color_xml_panels() -> str:
             <Text id="fs4_target_title_{c}" color="#F4C542" fontSize="13" fontStyle="Bold" flexibleWidth="1" alignment="MiddleLeft">ESCOLHA O ALVO</Text>
             <Button id="fs4_target_x_{c}" class="fs4BtnSubtle" preferredWidth="26" preferredHeight="24" onClick="FS4_UI_TargetClose">X</Button>
         </HorizontalLayout>
-        <Text color="#FF8A80" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Monstros na mesa:</Text>
+        <Text color="#FF8A80" fontSize="12" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Monstros na mesa:</Text>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Text id="fs4_target_nomon_{c}" active="false" color="#B8ADA3" fontSize="11" alignment="MiddleLeft">Nenhum monstro disponivel.</Text>
-            <Button id="fs4_target_m_{c}_1" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_1" fontSize="10" color="#FFFFFF" raycastTarget="false">M1</Text></Button>
-            <Button id="fs4_target_m_{c}_2" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_2" fontSize="10" color="#FFFFFF" raycastTarget="false">M2</Text></Button>
-            <Button id="fs4_target_m_{c}_3" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_3" fontSize="10" color="#FFFFFF" raycastTarget="false">M3</Text></Button>
-            <Button id="fs4_target_m_{c}_4" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_4" fontSize="10" color="#FFFFFF" raycastTarget="false">M4</Text></Button>
-            <Button id="fs4_target_m_{c}_5" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_5" fontSize="10" color="#FFFFFF" raycastTarget="false">M5</Text></Button>
+            <Text id="fs4_target_nomon_{c}" active="false" color="#B8ADA3" fontSize="12" alignment="MiddleLeft">Nenhum monstro disponivel.</Text>
+            <Button id="fs4_target_m_{c}_1" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_1" fontSize="11" color="#FFFFFF" raycastTarget="false">M1</Text></Button>
+            <Button id="fs4_target_m_{c}_2" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_2" fontSize="11" color="#FFFFFF" raycastTarget="false">M2</Text></Button>
+            <Button id="fs4_target_m_{c}_3" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_3" fontSize="11" color="#FFFFFF" raycastTarget="false">M3</Text></Button>
+            <Button id="fs4_target_m_{c}_4" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_4" fontSize="11" color="#FFFFFF" raycastTarget="false">M4</Text></Button>
+            <Button id="fs4_target_m_{c}_5" active="false" class="fs4BtnDanger" onClick="FS4_UI_TargetPick"><Text id="fs4_target_m_txt_{c}_5" fontSize="11" color="#FFFFFF" raycastTarget="false">M5</Text></Button>
         </HorizontalLayout>
-        <Text color="#56CCF2" fontSize="11" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Jogadores:</Text>
+        <Text color="#56CCF2" fontSize="12" fontStyle="Bold" preferredHeight="16" alignment="MiddleLeft">Jogadores:</Text>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button id="fs4_target_p_{c}_1" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_1" fontSize="10" color="#FFFFFF" raycastTarget="false">P1</Text></Button>
-            <Button id="fs4_target_p_{c}_2" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_2" fontSize="10" color="#FFFFFF" raycastTarget="false">P2</Text></Button>
-            <Button id="fs4_target_p_{c}_3" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_3" fontSize="10" color="#FFFFFF" raycastTarget="false">P3</Text></Button>
+            <Button id="fs4_target_p_{c}_1" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_1" fontSize="11" color="#FFFFFF" raycastTarget="false">P1</Text></Button>
+            <Button id="fs4_target_p_{c}_2" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_2" fontSize="11" color="#FFFFFF" raycastTarget="false">P2</Text></Button>
+            <Button id="fs4_target_p_{c}_3" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_3" fontSize="11" color="#FFFFFF" raycastTarget="false">P3</Text></Button>
         </HorizontalLayout>
         <HorizontalLayout preferredHeight="30" flexibleHeight="0" spacing="4" childForceExpandWidth="true">
-            <Button id="fs4_target_p_{c}_4" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_4" fontSize="10" color="#FFFFFF" raycastTarget="false">P4</Text></Button>
-            <Button id="fs4_target_p_{c}_5" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_5" fontSize="10" color="#FFFFFF" raycastTarget="false">P5</Text></Button>
-            <Button id="fs4_target_p_{c}_6" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_6" fontSize="10" color="#FFFFFF" raycastTarget="false">P6</Text></Button>
+            <Button id="fs4_target_p_{c}_4" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_4" fontSize="11" color="#FFFFFF" raycastTarget="false">P4</Text></Button>
+            <Button id="fs4_target_p_{c}_5" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_5" fontSize="11" color="#FFFFFF" raycastTarget="false">P5</Text></Button>
+            <Button id="fs4_target_p_{c}_6" active="false" class="fs4Btn" onClick="FS4_UI_TargetPick"><Text id="fs4_target_p_txt_{c}_6" fontSize="11" color="#FFFFFF" raycastTarget="false">P6</Text></Button>
         </HorizontalLayout>
     </VerticalLayout>
 </Panel>""")
@@ -660,6 +682,8 @@ def build(testlab: bool = False) -> Path:
     vida_player_patch = PATCH_VIDA_PLAYER_PATH.read_text(encoding="utf-8")
     vida_monstro_patch = PATCH_VIDA_MONSTRO_PATH.read_text(encoding="utf-8")
 
+    ataque_patch = PATCH_ATAQUE_PATH.read_text(encoding="utf-8")
+    ataques_patched = 0
     moedas_patched = 0
     vidas_patched = 0
     monstros_patched = 0
@@ -672,6 +696,9 @@ def build(testlab: bool = False) -> Path:
         if nick == "Moedas" and lua.strip():
             obj["LuaScript"] = patch_moedas_script(lua, moedas_patch)
             moedas_patched += 1
+        elif nick == "Ataque" and lua.strip():
+            obj["LuaScript"] = patch_vida_monstro_script(lua, ataque_patch)
+            ataques_patched += 1
         elif nick == "Vida" and lua.strip():
             obj["LuaScript"] = patch_vida_monstro_script(lua, vida_player_patch)
             vidas_patched += 1
@@ -687,6 +714,8 @@ def build(testlab: bool = False) -> Path:
 
     if moedas_patched != 6:
         raise RuntimeError(f"Esperado 6 contadores de Moedas, encontrados: {moedas_patched}")
+    if ataques_patched != 6:
+        raise RuntimeError(f"Esperado 6 contadores de Ataque, encontrados: {ataques_patched}")
     if vidas_patched != 6:
         raise RuntimeError(f"Esperado 6 contadores de Vida, encontrados: {vidas_patched}")
     if monstros_patched != 5:

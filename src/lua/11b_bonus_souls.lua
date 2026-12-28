@@ -97,8 +97,12 @@ do
         end)
     end
 
+    local lastAward = {} -- [guid] = Time.time: a carta ainda esta voando ate o jogador
+
     function BonusSouls.awardCard(card, winnerColor, reason)
         if not FS4.TableAPI.isValid(card) or not FS4.Config.isValidPlayerColor(winnerColor) then return false end
+        local last = lastAward[card.getGUID()]
+        if last and (Time.time or 0) - last < 3 then return false end
         -- Respeita Sala Vespera de Todas as Bencaos (081a9a) e Maldicao dos Sem Almas (6fd940)
         if FS4.Rooms and FS4.Rooms.getActiveRule then
             local rRule, rName = FS4.Rooms.getActiveRule()
@@ -125,6 +129,7 @@ do
         if not destPos then return false end
 
         local soulName = FS4.TableAPI.getCardDisplayName(card, "Alma Bonus")
+        lastAward[card.getGUID()] = Time.time or 0
         pcall(function() card.clearButtons() end)
         card.setPositionSmooth(destPos, false, false)
         card.setRotationSmooth(destRot, false, false)
@@ -144,6 +149,7 @@ do
 
         Wait.time(function()
             FS4.TableAPI.checkVictory(winnerColor)
+            BonusSouls.checkAll(winnerColor)
             if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
         end, 0.75)
         return true
@@ -179,6 +185,31 @@ do
 
     function BonusSouls.onMonsterKilled(killerColor)
         bumpCounterSoul("f20590", "Alma de Luxuria", killerColor)
+    end
+
+    function BonusSouls.awardByGuid(guid, winnerColor, reason)
+        return BonusSouls.awardCard(getActiveBonusSoulCards()[guid], winnerColor, reason)
+    end
+
+    -- Entrega ao unico da lista; em empate, o jogador ativo escolhe entre os empatados
+    local function awardLowest(card, lowest, active, reason)
+        if #lowest == 1 then return BonusSouls.awardCard(card, lowest[1], reason) end
+        local guid = card.getGUID()
+        local last = lastAward[guid]
+        if last and (Time.time or 0) - last < 3 then return false end
+        local d = FS4.State.data
+        for _, pt in pairs(d.pendingTargets or {}) do
+            if pt.effect and pt.effect.soulGuid == guid then return false end
+        end
+        for _, queue in pairs(d.pendingTargetQueue or {}) do
+            for _, q in ipairs(queue) do
+                if q.effect and q.effect.soulGuid == guid then return false end
+            end
+        end
+        local name = FS4.TableAPI.getCardDisplayName(card, "Alma Bonus")
+        return FS4.CardEngine.openTargetPicker(active, name .. " (empate)", {
+            kind = "awardBonusSoul", soulGuid = guid, soulReason = reason, onlyColors = lowest
+        }, "choosePlayer")
     end
 
     -- Verifica todas as condicoes instantaneas das Almas Bonus reveladas na mesa
@@ -237,7 +268,7 @@ do
                 end
             end
             if triggered and #lowest > 0 then
-                BonusSouls.awardCard(cards["586c41"], lowest[1], "Um jogador alcancou 3 Almas; menor numero de Almas (" .. tostring(minS) .. ") recebe Alma de Inveja!")
+                awardLowest(cards["586c41"], lowest, active, "Um jogador alcancou 3 Almas; menor numero de Almas (" .. tostring(minS) .. ") recebe Alma de Inveja!")
             end
         end
 
@@ -257,7 +288,7 @@ do
                 end
             end
             if triggered and #lowest > 0 then
-                BonusSouls.awardCard(cards["b80341"], lowest[1], "Um jogador alcancou 4 Itens; menor numero de Itens (" .. tostring(minI) .. ") recebe Alma da Preguica!")
+                awardLowest(cards["b80341"], lowest, active, "Um jogador alcancou 4 Itens; menor numero de Itens (" .. tostring(minI) .. ") recebe Alma da Preguica!")
             end
         end
     end

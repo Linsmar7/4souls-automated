@@ -10,6 +10,11 @@ FS4 = FS4 or {}
 do
     local CharDraft = {}
     local CHAR_BAG_GUID = "1fc4e0"
+    -- O script base cadastra O Perdido com o GUID trocado (bfb08b); a carta real e fbf08b.
+    -- Sem isso ele nunca e sorteado nem aceito de volta na bolsa.
+    if type(PERSONAGENS) == "table" and PERSONAGENS["bfb08b"] and not PERSONAGENS["fbf08b"] then
+        PERSONAGENS["fbf08b"], PERSONAGENS["bfb08b"] = PERSONAGENS["bfb08b"], nil
+    end
     local edenDraftByColor = {}
     local EDEN_SLOTS = { 2, 4, 6 }
     -- Controle do Draft Simultaneo de Inicio de Partida (timer de 3 minutos = 180s)
@@ -28,6 +33,154 @@ do
         { 3, 10 },
         { 5, 12 }
     }
+
+    local SLOT_ORDER = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
+    local deliverySeq = {}   -- [color] = n: um novo sorteio cancela as entregas do anterior
+
+    local function rotYOf(color)
+        return (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 0
+    end
+
+    local function isStarter(guid)
+        return (type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil)
+            or (type(ITENS) == "table" and ITENS[guid] ~= nil)
+    end
+
+    -- Slot livre? Duas cartas no mesmo lugar viram um baralho no TTS e deixam de ser encontradas pelo GUID.
+    -- ignore[guid] = true para cartas que ja estao saindo do slot.
+    local function isSlotFree(color, idx, ignore)
+        local pt = PONTOS[color][idx]
+        if not pt then return false end
+        for _, obj in ipairs(getObjects()) do
+            if FS4.TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck")
+               and not (ignore and ignore[obj.getGUID()]) then
+                local pos = obj.getPosition()
+                if pos.y > 0.5 and FS4.TableAPI.distXZ(pos, { x = pt[1], z = pt[3] }) <= 1.6 then return false end
+            end
+        end
+        return true
+    end
+
+    local function firstFreeSlot(color, preferred, ignore)
+        if isSlotFree(color, preferred, ignore) then return preferred end
+        for _, idx in ipairs(SLOT_ORDER) do
+            if idx ~= preferred and isSlotFree(color, idx, ignore) then return idx end
+        end
+        return preferred
+    end
+
+    -- Leva a carta ao slot esteja ela na mesa, na bolsa de Personagens ou dentro de qualquer baralho/bolsa
+    local function fetchCard(guid, color, slotIdx, onArrive)
+        local pt = PONTOS[color][slotIdx]
+        local pos = { pt[1], pt[2] + 0.6, pt[3] }
+        local rot = { 0, rotYOf(color), 0 }
+        local obj = getObjectFromGUID(guid)
+        if FS4.TableAPI.isValid(obj) then
+            pcall(function() obj.clearButtons() end)
+            obj.setPositionSmooth(pos, false, false)
+            obj.setRotationSmooth(rot, false, false)
+            if onArrive then Wait.frames(function() onArrive(obj) end, 4) end
+            return true
+        end
+
+        local containers = { getObjectFromGUID(CHAR_BAG_GUID) }
+        for _, o in ipairs(getObjects()) do
+            if FS4.TableAPI.isValid(o) and (o.tag == "Deck" or o.tag == "Bag") then table.insert(containers, o) end
+        end
+        for _, box in ipairs(containers) do
+            for _, info in ipairs(box.getObjects() or {}) do
+                if info.guid == guid then
+                    return pcall(function()
+                        box.takeObject({
+                            guid = guid, position = pos, rotation = rot, smooth = true,
+                            callback_function = function(spawned)
+                                if onArrive then Wait.frames(function() onArrive(spawned) end, 4) end
+                            end
+                        })
+                    end)
+                end
+            end
+        end
+        return false
+    end
+
+    -- Entrega com conferencia: se a carta nao chegou a mesa do jogador, tenta de novo e, por fim, avisa
+    local function deliverCard(guid, color, preferredSlot, label, ignore, attempt)
+        attempt = attempt or 1
+        local seq = deliverySeq[color]
+        ignore = ignore or {}
+        ignore[guid] = true
+        fetchCard(guid, color, firstFreeSlot(color, preferredSlot, ignore))
+        Wait.time(function()
+            if deliverySeq[color] ~= seq then return end
+            local obj = getObjectFromGUID(guid)
+            if FS4.TableAPI.isValid(obj) then
+                if obj.held_by_color and obj.held_by_color ~= "" then return end
+                for idx = 1, 14 do
+                    local pt = PONTOS[color][idx]
+                    if FS4.TableAPI.distXZ(obj.getPosition(), { x = pt[1], z = pt[3] }) <= 1.6 then return end
+                end
+            end
+            if attempt < 3 then
+                deliverCard(guid, color, preferredSlot, label, { [guid] = true }, attempt + 1)
+            else
+                FS4.Notifier.notify({
+                    category = "AVISO",
+                    title = tostring(label) .. " nao encontrado(a) para " .. FS4.Config.getPlayerLabel(color),
+                    reason = "Motivo: A carta nao esta na mesa, na bolsa de Personagens nem em um baralho. Coloque-a manualmente.",
+                    color = color
+                })
+            end
+        end, 1.5)
+    end
+
+    -- Devolve a bolsa os Personagens/Itens Iniciais que ficaram na area do jogador (partida anterior,
+    -- sorteio reiniciado), inclusive os que se empilharam em um baralho. Devolve quantos encontrou.
+    local function returnStartersToBag(color, keep)
+        local bag = getObjectFromGUID(CHAR_BAG_GUID)
+        if not FS4.TableAPI.isValid(bag) or type(PONTOS) ~= "table" or not PONTOS[color] then return 0 end
+        local count = 0
+        local function shouldReturn(guid)
+            return isStarter(guid) and not (keep and keep[guid]) and not CharDraft.isDraftCard(guid)
+        end
+        local found = {}
+        for _, obj in ipairs(getObjects()) do
+            if FS4.TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck") then
+                for idx = 1, 14 do
+                    local pt = PONTOS[color][idx]
+                    if pt and FS4.TableAPI.distXZ(obj.getPosition(), { x = pt[1], z = pt[3] }) <= 1.6 then
+                        table.insert(found, obj)
+                        break
+                    end
+                end
+            end
+        end
+        for _, obj in ipairs(found) do
+            if obj.tag == "Card" then
+                if shouldReturn(obj.getGUID()) then
+                    count = count + 1
+                    pcall(function() obj.clearButtons() end)
+                    pcall(function() bag.putObject(obj) end)
+                end
+            else
+                local inside = {}
+                for _, info in ipairs(obj.getObjects() or {}) do
+                    if shouldReturn(info.guid) then table.insert(inside, info.guid) end
+                end
+                local p = obj.getPosition()
+                for n, guid in ipairs(inside) do
+                    count = count + 1
+                    pcall(function()
+                        obj.takeObject({
+                            guid = guid, position = { p.x, p.y + 1.5 + n, p.z }, smooth = false,
+                            callback_function = function(card) pcall(function() bag.putObject(card) end) end
+                        })
+                    end)
+                end
+            end
+        end
+        return count
+    end
 
     function CharDraft.isDraftCard(guid)
         if not guid then return false end
@@ -57,6 +210,14 @@ do
         if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return end
         local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
         edenDraftByColor[playerColor] = {}
+        local slots = {}
+        for _, s in ipairs(EDEN_SLOTS) do if isSlotFree(playerColor, s) then table.insert(slots, s) end end
+        for _, s in ipairs(SLOT_ORDER) do
+            if #slots >= 3 then break end
+            if s % 2 == 1 or s > 6 then
+                if isSlotFree(playerColor, s) then table.insert(slots, s) end
+            end
+        end
 
         local function drawNext(idx)
             if idx > 3 then
@@ -68,7 +229,7 @@ do
                 })
                 return
             end
-            local pt = PONTOS[playerColor][EDEN_SLOTS[idx]]
+            local pt = slots[idx] and PONTOS[playerColor][slots[idx]]
             if not pt then drawNext(idx + 1) return end
             FS4.TableAPI.drawTopToPosition("TREASURE", { x = pt[1], y = pt[2] + 0.6, z = pt[3] }, { 0, rotY, 0 }, function(card)
                 if FS4.TableAPI.isValid(card) then
@@ -108,7 +269,9 @@ do
         local chosenGuid = list[pickIdx]
         edenDraftByColor[playerColor] = nil
 
-        local p2 = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][2] or nil
+        local leaving = {}
+        for _, g in pairs(list) do leaving[g] = true end
+        local p2 = type(PONTOS) == "table" and PONTOS[playerColor] and PONTOS[playerColor][firstFreeSlot(playerColor, 2, leaving)] or nil
         local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
         local tDeckPos = FS4.Config.DECKS and FS4.Config.DECKS.TREASURE and FS4.Config.DECKS.TREASURE.pos or { x = -34.49, y = 1.60, z = 0.00 }
 
@@ -253,12 +416,27 @@ do
         gameDraft.ready = {}
         gameDraft.onComplete = onCompleteCallback
 
+        -- Limpa a mesa de uma partida anterior: Personagens e Itens Iniciais voltam para a bolsa
+        local returned = 0
+        for _, c in ipairs(FS4.Config.COLORS) do
+            deliverySeq[c] = (deliverySeq[c] or 0) + 1
+            returned = returned + returnStartersToBag(c)
+            for _, g in pairs(edenDraftByColor[c] or {}) do
+                local old, tdeck = getObjectFromGUID(g), FS4.TableAPI.getDeckObject("TREASURE")
+                if FS4.TableAPI.isValid(old) and FS4.TableAPI.isValid(tdeck) then
+                    pcall(function() old.clearButtons() tdeck.putObject(old) end)
+                end
+            end
+            edenDraftByColor[c] = nil
+        end
+        local openDelay = (returned > 0) and 0.8 or 0
+
         -- Abre o draft visual de 3 personagens para TODOS os jogadores (com pequeno atraso entre cores)
         for i, c in ipairs(playersList) do
             Wait.time(function()
                 if gameDraft.token ~= myToken or not gameDraft.active then return end
                 CharDraft.openDraft(c)
-            end, (i - 1) * 0.40)
+            end, openDelay + (i - 1) * 0.40)
         end
 
         FS4.Notifier.notify({
@@ -411,51 +589,35 @@ do
             table.insert(picks, pool[i])
         end
 
-        FS4.State.data.pendingDrafts[playerColor] = {
-            playerColor = playerColor,
-            options = picks
-        }
+        local draft = { playerColor = playerColor, options = picks }
+        FS4.State.data.pendingDrafts[playerColor] = draft
+        deliverySeq[playerColor] = (deliverySeq[playerColor] or 0) + 1
 
-        -- Retira fisicamente as 3 cartas de Personagem + seus Itens Iniciais na mesa do jogador!
-        local bag = getObjectFromGUID(CHAR_BAG_GUID)
-        local pts = type(PONTOS) == "table" and PONTOS[playerColor] or nil
-        local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 0
-
-        if FS4.TableAPI.isValid(bag) and pts then
+        -- Coloca as 3 opcoes (Personagem + Item Inicial) em slots LIVRES da mesa do jogador.
+        -- Sem espaco, a opcao aparece so no painel e a carta vem da bolsa ao ser escolhida.
+        if type(PONTOS) == "table" and PONTOS[playerColor] then
+            local free = {}
+            for idx = 1, 14 do free[idx] = isSlotFree(playerColor, idx) end
+            local pairsToTry = { PREVIEW_SLOTS[1], PREVIEW_SLOTS[2], PREVIEW_SLOTS[3], { 2, 9 }, { 4, 11 }, { 6, 13 }, { 7, 14 } }
             for idx, opt in ipairs(picks) do
-                local pair = PREVIEW_SLOTS[idx]
-                local charPt = pair and pts[pair[1]]
-                local itemPt = pair and pts[pair[2]]
-
-                if charPt and opt.guid then
-                    pcall(function()
-                        bag.takeObject({
-                            guid = opt.guid,
-                            position = { charPt[1], charPt[2] + 0.65, charPt[3] },
-                            rotation = { 0, rotY, 0 },
-                            smooth = true,
-                            callback_function = function(spawned)
-                                Wait.frames(function()
-                                    attachPickButton(spawned, playerColor, idx)
-                                end, 4)
+                for _, pair in ipairs(pairsToTry) do
+                    if free[pair[1]] and free[pair[2]] then
+                        free[pair[1]], free[pair[2]] = false, false
+                        fetchCard(opt.guid, playerColor, pair[1], function(spawned)
+                            if FS4.State.data.pendingDrafts[playerColor] == draft then
+                                attachPickButton(spawned, playerColor, idx)
                             end
-                        })
-                    end)
-                end
-
-                if itemPt and opt.itemGUID then
-                    Wait.time(function()
-                        if FS4.TableAPI.isValid(bag) then
-                            pcall(function()
-                                bag.takeObject({
-                                    guid = opt.itemGUID,
-                                    position = { itemPt[1], itemPt[2] + 0.65, itemPt[3] },
-                                    rotation = { 0, rotY, 0 },
-                                    smooth = true
-                                })
-                            end)
+                        end)
+                        if opt.itemGUID then
+                            Wait.time(function()
+                                -- Se o jogador ja escolheu, o item desta opcao nao deve mais sair da bolsa
+                                if FS4.State.data.pendingDrafts[playerColor] == draft then
+                                    fetchCard(opt.itemGUID, playerColor, pair[2])
+                                end
+                            end, 0.12 * idx)
                         end
-                    end, 0.12 * idx)
+                        break
+                    end
                 end
             end
         end
@@ -489,60 +651,33 @@ do
             FS4.HUD.refreshDraftForColor(playerColor)
         end
 
-        local bag = getObjectFromGUID(CHAR_BAG_GUID)
         if type(PONTOS) ~= "table" or not PONTOS[playerColor] then
             return false
         end
 
-        local p1 = PONTOS[playerColor][1]
-        local p2 = PONTOS[playerColor][2]
-        local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 0
-
-        -- Move a carta do Personagem escolhido (ja na mesa) para o Slot 1 e limpa botao de draft
-        local charObj = chosen.guid and getObjectFromGUID(chosen.guid) or nil
-        if FS4.TableAPI.isValid(charObj) then
-            pcall(function() charObj.clearButtons() end)
-            charObj.setPositionSmooth({ p1[1], p1[2] + 0.5, p1[3] }, false, false)
-            charObj.setRotationSmooth({ 0, rotY, 0 }, false, false)
-        elseif FS4.TableAPI.isValid(bag) and chosen.guid then
-            pcall(function()
-                bag.takeObject({
-                    guid = chosen.guid,
-                    position = { p1[1], p1[2] + 0.6, p1[3] },
-                    rotation = { 0, rotY, 0 },
-                    smooth = true
-                })
-            end)
+        -- Personagem anterior (sorteio refeito no meio da partida) volta para a bolsa com seu item
+        local moving = { [chosen.guid] = true }
+        if chosen.itemGUID then moving[chosen.itemGUID] = true end
+        returnStartersToBag(playerColor, moving)
+        for _, opt in ipairs(draft.options) do
+            moving[opt.guid] = true
+            if opt.itemGUID then moving[opt.itemGUID] = true end
         end
+        deliverySeq[playerColor] = (deliverySeq[playerColor] or 0) + 1
 
-        -- Move o Item Inicial correspondente para o Slot 2 (ou abre escolha de 3 Tesouros se for Eden!)
+        -- Personagem no Slot 1 e Item Inicial no Slot 2 (ou escolha de 3 Tesouros se for Eden!)
+        local charObj = getObjectFromGUID(chosen.guid)
+        if FS4.TableAPI.isValid(charObj) then pcall(function() charObj.clearButtons() end) end
+        deliverCard(chosen.guid, playerColor, 1, chosen.nome, moving)
         if chosen.isEden then
             Wait.time(function()
                 CharDraft.startEdenTreasurePick(playerColor)
             end, 0.45)
         elseif chosen.itemGUID then
-            local itemObj = getObjectFromGUID(chosen.itemGUID)
-            if FS4.TableAPI.isValid(itemObj) then
-                pcall(function() itemObj.clearButtons() end)
-                itemObj.setPositionSmooth({ p2[1], p2[2] + 0.5, p2[3] }, false, false)
-                itemObj.setRotationSmooth({ 0, rotY, 0 }, false, false)
-            elseif FS4.TableAPI.isValid(bag) then
-                Wait.time(function()
-                    if FS4.TableAPI.isValid(bag) then
-                        pcall(function()
-                            bag.takeObject({
-                                guid = chosen.itemGUID,
-                                position = { p2[1], p2[2] + 0.6, p2[3] },
-                                rotation = { 0, rotY, 0 },
-                                smooth = true
-                            })
-                        end)
-                    end
-                end, 0.25)
-            end
+            deliverCard(chosen.itemGUID, playerColor, 2, chosen.item, moving)
         end
 
-        -- Atualiza botoes 3D normais ('Ativar' / Pagos) nas cartas escolhidas
+        -- Atualiza botoes 3D normais (Pagos / Pts) e o menu de clique direito nas cartas escolhidas
         Wait.time(function()
             if FS4.CardButtons and FS4.CardButtons.refreshAll then
                 FS4.CardButtons.refreshAll()

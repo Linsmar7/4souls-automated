@@ -9,6 +9,8 @@ do
     local lastEndedTurnKey = nil
     local lastStartedTurnKey = nil
     local startingLock = false
+    local passLock = nil       -- { key, at }: evita passar o mesmo turno duas vezes (clique duplo, troca de Sala)
+    local approvedPass = nil   -- { from, to }: troca de turn_color que o proprio mod ja validou
 
     -- Empilha triggers registrados para onTurnStart ou onTurnEnd na Pilha (LIFO)
     local function runTriggers(hookName, playerColor)
@@ -149,7 +151,7 @@ do
             isSoloFallback = true
         end
 
-        FS4.State.reset()
+        FS4.State.resetForNewGame()
         FS4.State.data.started = false
         FS4.State.data.activePlayers = seated
         FS4.State.data.phase = "PREPARACAO"
@@ -293,15 +295,24 @@ do
             return 0
         end
         lastEndedTurnKey = key
+
+        -- Combate e rolagens de ataque pendentes nao passam para o turno seguinte
+        if FS4.Combat and FS4.Combat.isActive() then
+            FS4.Combat.endCombat("Fim do turno", true)
+        end
+        if FS4.Stack and FS4.Stack.fizzleCombatRolls then
+            FS4.Stack.fizzleCombatRolls("Fim do turno")
+        end
         FS4.State.data.phase = "FIM"
 
         -- 1. Triggers manuais + triggers automaticos de cartas na mesa + Sala ativa no fim do turno
-        runTriggers("onTurnEnd", endingColor)
+        local guard = FS4.Notifier.guard
+        guard("Lembretes do fim do turno", runTriggers, "onTurnEnd", endingColor)
         if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
-            FS4.CardEngine.triggerBoardHook("onTurnEnd", endingColor)
+            guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
         end
         if FS4.Rooms and FS4.Rooms.onTurnEnd then
-            FS4.Rooms.onTurnEnd(endingColor)
+            guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
         end
 
         -- 2. Curar todos os monstros danificados
@@ -350,10 +361,10 @@ do
         end
 
         if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnEnd then
-            FS4.TreasuresExtra.onTurnEnd(endingColor)
+            guard("Tesouros (fim do turno)", FS4.TreasuresExtra.onTurnEnd, endingColor)
         end
         if FS4.MonstersExtra and FS4.MonstersExtra.onTurnEnd then
-            FS4.MonstersExtra.onTurnEnd(endingColor)
+            guard("Monstros (fim do turno)", FS4.MonstersExtra.onTurnEnd, endingColor)
         end
 
         return healedMonsters
@@ -380,6 +391,8 @@ do
         FS4.State.data.lootsPlayedByColorThisTurn = {}
         FS4.State.data.pendingRoomChoice = nil
         FS4.State.resetTurnCounters()
+        local guard = FS4.Notifier.guard
+        if FS4.Stack and FS4.Stack.pruneTrinketsInPlay then guard("Trinkets", FS4.Stack.pruneTrinketsInPlay) end
 
         -- Checa se este jogador deve PULAR o turno (Sala Assombracao b38e58 ou Evento Transbordar! 22b47f)
         if FS4.State.data.skipNextTurn and FS4.State.data.skipNextTurn[newColor] then
@@ -391,7 +404,7 @@ do
                 color = newColor
             })
             Wait.time(function()
-                TurnEngine.passTurn(newColor)
+                TurnEngine.passTurn(newColor, true)
             end, 1.1)
             return
         end
@@ -410,7 +423,8 @@ do
         -- 2) Start-of-Turn Triggers (manuais + cartas na mesa + Sala ativa)
         -- 3) Loot Step (+1 Loot para o jogador ativo)
         Wait.frames(function()
-            TurnEngine.rechargePlayerCards(newColor)
+            -- Cada etapa e protegida: um erro em uma carta ou Sala nao pode impedir o Loot do turno
+            guard("Recarga do inicio do turno", TurnEngine.rechargePlayerCards, newColor)
             Wait.time(function()
                 if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
             end, 0.45)
@@ -425,20 +439,24 @@ do
             end
 
             -- Passo 2: Triggers de inicio de turno
-            runTriggers("onTurnStart", newColor)
+            guard("Lembretes do inicio do turno", runTriggers, "onTurnStart", newColor)
             if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
-                FS4.CardEngine.triggerBoardHook("onTurnStart", newColor)
+                guard("Cartas da mesa (inicio do turno)", FS4.CardEngine.triggerBoardHook, "onTurnStart", newColor)
             end
             if FS4.Rooms and FS4.Rooms.onTurnStart then
-                FS4.Rooms.onTurnStart(newColor)
+                guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
             end
             if FS4.TreasuresExtra and FS4.TreasuresExtra.onTurnStart then
-                FS4.TreasuresExtra.onTurnStart(newColor)
+                guard("Tesouros (inicio do turno)", FS4.TreasuresExtra.onTurnStart, newColor)
             end
 
             local function finalizeStart(drewCount)
                 if drewCount and drewCount > 0 then
                     table.insert(reasons, "+" .. tostring(drewCount) .. " Loot automatico")
+                elseif not FS4.State.data.autoDrawOnTurnStart then
+                    table.insert(reasons, "AutoLoot DESLIGADO: puxe 1 Loot pelo botao da mesa")
+                else
+                    table.insert(reasons, "Loot do turno NAO entregue: puxe 1 pelo botao da mesa")
                 end
 
                 local label = FS4.Config.getPlayerLabel(newColor)
@@ -473,26 +491,40 @@ do
     -- Segue a End Phase oficial: se um monstro morreu no turno e Salas estao
     -- ligadas, pergunta se deseja Trocar ou Manter a Sala antes de passar!
     -- ------------------------------------------------------------------------
-    function TurnEngine.completePassTurnAfterRoom(current)
-        local healedMonsters = TurnEngine.runEndOfTurn(current)
+    -- XIX. O Sol: se houver turno extra agendado, inicia-o e devolve true
+    local function startExtraTurnIfAny(current, healedMonsters)
+        local extraColor = FS4.State.data.extraTurnForColor
+        if not extraColor or not FS4.Config.isValidPlayerColor(extraColor) then return false end
+        FS4.State.data.extraTurnForColor = nil
+        FS4.Notifier.notify({
+            category = "TURNO",
+            title = "TURNO EXTRA para " .. FS4.Config.getPlayerLabel(extraColor) .. " (XIX. O Sol)!",
+            reason = "Motivo: Efeito de turno extra ativado — mantendo o turno com " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
+            color = extraColor
+        })
+        if type(encerrarTurnoIsaac) == "function" then encerrarTurnoIsaac() end
+        Wait.frames(function()
+            if type(iniciarTurnoIsaac) == "function" then iniciarTurnoIsaac(extraColor) end
+            TurnEngine.onTurnStart(extraColor, current, healedMonsters)
+            if Turns.enable and Turns.turn_color ~= extraColor then
+                Turns.turn_color = extraColor
+            end
+        end, 5)
+        return true
+    end
 
-        -- XIX. O Sol: turno extra garantido para o jogador!
-        if FS4.State.data.extraTurnForColor and FS4.Config.isValidPlayerColor(FS4.State.data.extraTurnForColor) then
-            local extraColor = FS4.State.data.extraTurnForColor
-            FS4.State.data.extraTurnForColor = nil
-            FS4.Notifier.notify({
-                category = "TURNO",
-                title = "TURNO EXTRA para " .. FS4.Config.getPlayerLabel(extraColor) .. " (XIX. O Sol)!",
-                reason = "Motivo: Efeito de turno extra ativado — mantendo o turno com " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
-                color = extraColor
-            })
-            if type(encerrarTurnoIsaac) == "function" then encerrarTurnoIsaac() end
-            Wait.frames(function()
-                if type(iniciarTurnoIsaac) == "function" then iniciarTurnoIsaac(extraColor) end
-                TurnEngine.onTurnStart(extraColor, current, healedMonsters)
-            end, 5)
-            return
-        end
+    function TurnEngine.completePassTurnAfterRoom(current)
+        -- So quem esta com a vez pode passa-la, e uma unica vez por turno. Sem isso, um segundo
+        -- clique (ou o fim da troca de Sala) avancava a vez de novo e ela voltava para o jogador.
+        local active = FS4.State.data.activeColor
+        if active and active ~= current then return end
+        local key = tostring(FS4.State.data.turnNumber) .. ":" .. tostring(current)
+        local now = Time.time or 0
+        if passLock and passLock.key == key and (now - passLock.at) < 5 then return end
+        passLock = { key = key, at = now }
+
+        local healedMonsters = TurnEngine.runEndOfTurn(current)
+        if startExtraTurnIfAny(current, healedMonsters) then return end
 
         -- Atualiza lista de jogadores caso alguem tenha entrado ou saido no multiplayer
         local seated = FS4.TableAPI.getSeatedColors()
@@ -501,10 +533,19 @@ do
         end
 
         -- Se o sistema de turnos do TTS estiver ativo com >= 2 jogadores, avanca por ele
-        if Turns.enable then
+        if Turns.enable and Turns.turn_color == current then
             local nextColor = Turns.getNextTurnColor()
             if nextColor and nextColor ~= "" and nextColor ~= current then
+                approvedPass = { from = current, to = nextColor }
+                local turnBefore = FS4.State.data.turnNumber
                 Turns.turn_color = nextColor
+                -- Se o TTS nao disparar onPlayerTurn, inicia o turno assim mesmo (senao nao ha recarga nem Loot)
+                Wait.time(function()
+                    local d = FS4.State.data
+                    if d.turnNumber == turnBefore and d.activeColor == current and Turns.turn_color == nextColor then
+                        onPlayerTurn(Player[nextColor], Player[current])
+                    end
+                end, 1.5)
                 return
             end
         end
@@ -621,44 +662,71 @@ do
     end
 
     -- Hook chamado pelo wrapper de onPlayerTurn no bootstrap (botao nativo End Turn do TTS!)
-    local bouncingTurn = false
-    function TurnEngine.handleTTSPlayerTurn(player, previous_player)
-        if not player or not FS4.Config.isValidPlayerColor(player.color) then return end
-        if bouncingTurn then
-            bouncingTurn = false
+    -- runBase executa o onPlayerTurn do script base; so roda quando o turno realmente muda.
+    function TurnEngine.handleTTSPlayerTurn(player, previous_player, runBase)
+        local function base()
+            if type(runBase) == "function" then FS4.Notifier.guard("Turno do mod base", runBase) end
+        end
+        if not player or not FS4.Config.isValidPlayerColor(player.color) then
+            base()
             return
         end
 
+        local d = FS4.State.data
+        local running = d.started and (d.turnNumber or 0) > 0
         local prevColor = (previous_player and FS4.Config.isValidPlayerColor(previous_player.color) and previous_player.color)
-            or FS4.State.data.activeColor
+            or d.activeColor
 
-        if FS4.State.data.started and FS4.State.data.turnNumber > 0 and prevColor then
-            -- 1) Bloqueia End Turn nativo do TTS se houver ataque obrigatorio pendente!
-            local blocked, blockReason = TurnEngine.checkMandatoryAttackBlock(prevColor)
-            if blocked then
-                FS4.Notifier.warnPlayer(prevColor, "Ataque Obrigatorio!", blockReason)
-                if Turns.enable and prevColor ~= player.color then
-                    bouncingTurn = true
-                    Turns.turn_color = prevColor
-                end
-                return
-            end
+        if running and prevColor then
+            -- A vez no TTS voltou para quem ja esta jogando: foi o proprio mod que a devolveu
+            if prevColor ~= player.color and player.color == d.activeColor then return end
 
-            -- 2) Se um monstro morreu neste turno e Salas ON, abre modal de Trocar/Manter Sala antes de passar!
-            if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(prevColor) then
-                if Turns.enable and prevColor ~= player.color then
-                    bouncingTurn = true
-                    Turns.turn_color = prevColor
+            local approved = approvedPass ~= nil and approvedPass.from == prevColor and approvedPass.to == player.color
+            approvedPass = nil
+            if not approved then
+                local function giveTurnBack()
+                    if Turns.enable and prevColor ~= player.color then
+                        Turns.turn_color = prevColor
+                    end
                 end
-                return
+
+                -- 1) Bloqueia End Turn nativo do TTS se houver ataque obrigatorio pendente!
+                local blocked, blockReason = TurnEngine.checkMandatoryAttackBlock(prevColor)
+                if blocked then
+                    FS4.Notifier.warnPlayer(prevColor, "Ataque Obrigatorio!", blockReason)
+                    giveTurnBack()
+                    return
+                end
+
+                -- 2) Se um monstro morreu neste turno e Salas ON, abre modal de Trocar/Manter Sala antes de passar!
+                if FS4.Rooms and FS4.Rooms.checkEndOfTurnRoomChoice and FS4.Rooms.checkEndOfTurnRoomChoice(prevColor) then
+                    giveTurnBack()
+                    return
+                end
+
+                -- 3) Turno extra (XIX. O Sol)
+                if d.extraTurnForColor and startExtraTurnIfAny(prevColor, TurnEngine.runEndOfTurn(prevColor)) then
+                    return
+                end
             end
         end
 
+        -- Mesma ordem do botao "Passar Turno": efeitos de fim de turno antes de o script base curar os
+        -- jogadores. Se veio do botao, runEndOfTurn ja rodou neste turno e nao repete.
         local healedMonsters = 0
-        if prevColor and FS4.State.data.turnNumber > 0 then
+        if prevColor and d.turnNumber > 0 then
             healedMonsters = TurnEngine.runEndOfTurn(prevColor)
         end
+        base()
         TurnEngine.onTurnStart(player.color, prevColor, healedMonsters)
+    end
+
+    -- Botoes e comandos: so o dono da acao; o Host (ou o Mestre, em Black) pode agir por alguem ausente
+    function TurnEngine.canAct(clickerColor, ownerColor)
+        if not clickerColor or not ownerColor or clickerColor == ownerColor or clickerColor == "Black" then return true end
+        if Player[clickerColor] and Player[clickerColor].host then return true end
+        FS4.Notifier.warnPlayer(clickerColor, "Nao e sua vez", "So " .. FS4.Config.getPlayerLabel(ownerColor) .. " (ou o Host) pode fazer isso agora.")
+        return false
     end
 
     FS4.TurnEngine = TurnEngine

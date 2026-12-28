@@ -306,7 +306,9 @@ do
 
     function Rooms.resolveRoomChoice(shouldSwap, clickedByColor)
         local prc = FS4.State.data.pendingRoomChoice
-        local ownerColor = (prc and prc.playerColor) or clickedByColor or FS4.State.data.activeColor
+        if type(prc) ~= "table" then return end -- ja respondida (clique duplo)
+        local turnOfChoice = FS4.State.data.turnNumber
+        local ownerColor = prc.playerColor or clickedByColor or FS4.State.data.activeColor
         FS4.State.data.pendingRoomChoice = nil
         FS4.State.data.monsterDiedThisTurn = false
         if FS4.HUD and FS4.HUD.refreshRoomPrompt then FS4.HUD.refreshRoomPrompt() end
@@ -316,7 +318,9 @@ do
                 ownerColor,
                 "Motivo (End Phase): Um monstro morreu no turno e " .. FS4.Config.getPlayerLabel(ownerColor) .. " escolheu trocar a Sala.",
                 function()
-                    FS4.TurnEngine.completePassTurnAfterRoom(ownerColor)
+                    if FS4.State.data.turnNumber == turnOfChoice then
+                        FS4.TurnEngine.completePassTurnAfterRoom(ownerColor)
+                    end
                 end
             )
         else
@@ -385,6 +389,17 @@ do
         return 1
     end
 
+    -- Luxuria de Sangue!: na 1a declaracao de ataque do turno, deve atacar mais uma vez
+    function Rooms.onAttackDeclared()
+        local rule, name = Rooms.getActiveRule()
+        local d = FS4.State.data
+        if not rule or not rule.mustAttackAndExtra or d.attacksDeclaredThisTurn ~= 1 then return end
+        d.attacksMax = (d.attacksMax or 1) + 1
+        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        d.mandatoryAttacksRemaining = (d.mandatoryAttacksRemaining or 0) + 1
+        d.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar mais uma vez neste turno!"
+    end
+
     function Rooms.onTurnStart(playerColor)
         local rule, name = Rooms.getActiveRule()
         if not rule then return end
@@ -398,10 +413,9 @@ do
             FS4.State.data.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar o deck de monstros neste turno!"
         end
         if rule.mustAttackAndExtra then
-            FS4.State.data.attacksMax = (FS4.State.data.attacksMax or 1) + 1
-            FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 1) + 1
+            -- O ataque adicional vem ao declarar o primeiro (Rooms.onAttackDeclared)
             FS4.State.data.mandatoryAttacksRemaining = math.max(FS4.State.data.mandatoryAttacksRemaining or 0, 1)
-            FS4.State.data.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar neste turno (+1 ataque)!"
+            FS4.State.data.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar neste turno!"
         end
 
         if rule.onTurnStart then

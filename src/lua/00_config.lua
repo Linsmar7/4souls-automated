@@ -105,7 +105,7 @@ do
     Config.DEFAULT_WIN_SOULS = 4
 
     -- UI
-    Config.TOAST_DURATION = 1.5
+    Config.TOAST_DURATION = 3
     Config.MAX_LOG_ENTRIES = 35
     Config.SLOT_RADIUS = 1.45
     Config.DECK_RADIUS = 1.75

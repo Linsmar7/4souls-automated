@@ -9,6 +9,28 @@ do
     local TableAPI = {}
     local counterCache = {}
 
+    -- Durante uma atualizacao de tela nada se move: varre a mesa uma vez e reaproveita a lista
+    local scanCache = nil
+
+    local function buildScan()
+        local list = {}
+        for _, obj in ipairs(getObjects()) do
+            if obj ~= nil and not obj.isDestroyed() and (obj.tag == "Card" or obj.tag == "Deck") then
+                table.insert(list, { obj = obj, pos = obj.getPosition(), tag = obj.tag })
+            end
+        end
+        return list
+    end
+
+    function TableAPI.withScanCache(fn)
+        if scanCache then return fn() end
+        scanCache = buildScan()
+        local ok, res = pcall(fn)
+        scanCache = nil
+        if not ok then error(res, 0) end
+        return res
+    end
+
     function TableAPI.distXZ(a, b)
         local ax = a.x or a[1] or 0
         local az = a.z or a[3] or 0
@@ -70,9 +92,9 @@ do
 
         local bestObj = nil
         local bestY = -999
-        for _, obj in ipairs(getObjects()) do
-            if TableAPI.isValid(obj) and (obj.tag == "Deck" or obj.tag == "Card") then
-                local opos = obj.getPosition()
+        for _, entry in ipairs(scanCache or buildScan()) do
+            local obj, opos = entry.obj, entry.pos
+            if TableAPI.isValid(obj) then
                 if opos.y > -1.0 and TableAPI.distXZ(opos, pos) <= radius then
                     -- Prefere Deck sobre Card se ambos estiverem no local, ou o mais alto
                     local score = opos.y + (obj.tag == "Deck" and 10 or 0)
@@ -91,9 +113,9 @@ do
         radius = radius or FS4.Config.SLOT_RADIUS
         local best = nil
         local bestY = -999
-        for _, obj in ipairs(getObjects()) do
-            if TableAPI.isValid(obj) and (obj.tag == "Card" or obj.tag == "Deck") then
-                local opos = obj.getPosition()
+        for _, entry in ipairs(scanCache or buildScan()) do
+            local obj, opos = entry.obj, entry.pos
+            if TableAPI.isValid(obj) then
                 if opos.y > 0.5 and opos.y < 6.0 and TableAPI.distXZ(opos, pos) <= radius then
                     if opos.y > bestY then
                         bestY = opos.y
@@ -165,6 +187,40 @@ do
         end, 0.65)
     end
 
+    -- O deal() do TTS pode falhar sem erro. Confere se a carta saiu do baralho ou chegou na mao;
+    -- se nada aconteceu, leva a carta do topo direto para a area da mao.
+    local function deckQuantity(deck)
+        local ok, n = pcall(function() return deck.getQuantity() end)
+        return ok and tonumber(n) or nil
+    end
+
+    local function verifyDeal(deck, playerColor, qtyBefore, handBefore)
+        Wait.time(function()
+            if not TableAPI.isValid(deck) then return end -- era a ultima carta: o baralho deixou de existir
+            local qtyNow = deckQuantity(deck)
+            if not qtyBefore or not qtyNow or qtyNow < qtyBefore then return end
+            if TableAPI.getHandCount(playerColor) > handBefore then return end
+
+            local ok = pcall(function()
+                local hand = Player[playerColor].getHandTransform()
+                local pos = { hand.position.x, hand.position.y, hand.position.z }
+                if deck.tag == "Deck" then
+                    deck.takeObject({ position = pos, rotation = { 0, 180, 0 }, smooth = false })
+                else
+                    deck.setPosition(pos)
+                end
+            end)
+            FS4.Notifier.notify({
+                category = ok and "LOOT" or "AVISO",
+                title = ok and ("Loot reenviado para " .. FS4.Config.getPlayerLabel(playerColor))
+                    or ("Loot NAO entregue para " .. FS4.Config.getPlayerLabel(playerColor)),
+                reason = ok and "Motivo: O TTS nao entregou a carta na primeira tentativa."
+                    or "Motivo: O TTS nao entregou a carta. Use o botao 'Puxar Loot'.",
+                color = playerColor
+            })
+        end, 0.9)
+    end
+
     -- Compra N cartas do baralho de Loot para a mao do jogador
     -- isLootStep=true evita bonus do Dedao Sortudo ("exceto no estagio de loot")
     function TableAPI.drawLootToPlayer(playerColor, count, callback, isLootStep)
@@ -188,6 +244,11 @@ do
             end
         end
 
+        -- Alma da Gula: confere a mao depois que as cartas chegam
+        if FS4.BonusSouls and FS4.BonusSouls.checkAll then
+            Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 1 + count * 0.25)
+        end
+
         local drawn = 0
         local function drawNext()
             if drawn >= count then
@@ -201,9 +262,12 @@ do
                     return
                 end
 
+                local qtyBefore = deckQuantity(deck)
+                local handBefore = TableAPI.getHandCount(playerColor)
                 local ok = pcall(function()
                     deck.deal(1, playerColor)
                 end)
+                if ok and count == 1 then verifyDeal(deck, playerColor, qtyBefore, handBefore) end
 
                 if ok then
                     drawn = drawn + 1
@@ -283,6 +347,53 @@ do
             card.setPositionSmooth({ cfg.discardPos.x, y, cfg.discardPos.z }, false, false)
             card.setRotationSmooth({ 0, 180, 0 }, false, false)
         end
+        return true
+    end
+
+    -- Entrega a carta ao callback mesmo que ela ja tenha se fundido ao monte de descarte
+    -- (no TTS uma carta dentro de um Deck deixa de existir para getObjectFromGUID).
+    function TableAPI.withCard(guid, deckKey, callback)
+        local card = guid and getObjectFromGUID(guid) or nil
+        if TableAPI.isValid(card) then
+            callback(card)
+            return true
+        end
+        local discard = TableAPI.getDiscardObject(deckKey)
+        if not guid or not TableAPI.isValid(discard) or discard.tag ~= "Deck" then return false end
+        for _, info in ipairs(discard.getObjects() or {}) do
+            if info.guid == guid then
+                local dp = discard.getPosition()
+                discard.takeObject({
+                    guid = guid,
+                    position = { dp.x, dp.y + 2.0, dp.z },
+                    smooth = false,
+                    callback_function = function(taken)
+                        if TableAPI.isValid(taken) then callback(taken) end
+                    end
+                })
+                return true
+            end
+        end
+        return false
+    end
+
+    -- Guarda uma carta no topo ou no fundo de um baralho
+    function TableAPI.putInDeck(card, deckKey, toBottom)
+        if not TableAPI.isValid(card) then return false end
+        local cfg = FS4.Config.DECKS[deckKey]
+        if not cfg then return false end
+        local deck = TableAPI.getDeckObject(deckKey)
+        if not TableAPI.isValid(deck) or deck == card then
+            card.setPosition({ cfg.pos.x, cfg.pos.y + 0.3, cfg.pos.z })
+            card.setRotation({ 0, 180, 180 })
+            return true
+        end
+        -- O TTS insere a carta na ponta do baralho mais proxima dela
+        local dp = deck.getPosition()
+        local rot = deck.getRotation()
+        card.setPosition({ dp.x, dp.y + (toBottom and -1.0 or 1.5), dp.z })
+        card.setRotation({ rot.x, rot.y, rot.z })
+        deck.putObject(card)
         return true
     end
 

@@ -22,6 +22,20 @@ do
     --   color     : cor do jogador relacionado (opcional)
     --   duration  : segundos do banner (padrao 4.5)
     --   silentChat: true para nao duplicar no chat
+    -- Executa fn protegido: um erro em uma carta nao pode interromper o turno/Pilha nem sumir em silencio
+    function Notifier.guard(label, fn, ...)
+        local ok, res = pcall(fn, ...)
+        if not ok then
+            pcall(Notifier.notify, {
+                category = "AVISO",
+                title = "Erro em: " .. tostring(label or "efeito"),
+                reason = "Motivo: " .. tostring(res) .. ". O jogo continua; resolva este efeito manualmente."
+            })
+            return false, nil
+        end
+        return true, res
+    end
+
     function Notifier.notify(opts)
         if type(opts) ~= "table" then return end
 
@@ -52,11 +66,11 @@ do
             printToAll(msg, catStyle.rgb)
         end
 
-        -- 3. Banner enxuto no topo-centro da tela (apenas titulo rapido; motivo fica no Log/chat)
+        -- 3. Banner enxuto no topo-centro da tela (titulo + motivo)
         toastSeq = toastSeq + 1
         local mySeq = toastSeq
         if FS4.HUD and FS4.HUD.showToast then
-            FS4.HUD.showToast(cat, title, accentHex)
+            FS4.HUD.showToast(cat, title, accentHex, reason)
         end
 
         Wait.time(function()

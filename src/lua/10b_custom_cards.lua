@@ -340,22 +340,14 @@ do
             end }}
         },
         ["38b8e0"] = { -- Tratamento Experimental
-            paid = {{ label = "Destruir (d6)", costType = "destroySelf", cost = 1, desc = "Tratamento Experimental (d6)", handler = function(ctx)
-                local d6 = math.random(1, 6)
-                if d6 == 1 then
-                    FS4.CardEngine.executeEffect({ kind = "killPlayer" }, ctx.ownerColor, ctx.name .. " (1)")
-                elseif d6 == 2 then
-                    FS4.CardEngine.executeEffect({ kind = "drawLoot", amount = 3 }, ctx.ownerColor, ctx.name .. " (2)")
-                elseif d6 == 3 then
-                    FS4.CardEngine.executeEffect({ kind = "gainCoins", amount = 9 }, ctx.ownerColor, ctx.name .. " (3)")
-                elseif d6 == 4 then
-                    FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 1 }, ctx.ownerColor, ctx.name .. " (4)")
-                elseif d6 == 5 then
-                    FS4.CardEngine.executeEffect({ kind = "gainTreasure", amount = 2 }, ctx.ownerColor, ctx.name .. " (5)")
-                else
-                    turnCardIntoSoul(ctx.guid, ctx.ownerColor, ctx.name .. " (6)")
-                end
-            end }}
+            paid = {{ label = "Destruir (d6)", costType = "destroySelf", cost = 1, desc = "Tratamento Experimental (d6)", rollTable = {
+                { min = 1, max = 1, kind = "killPlayer" },
+                { min = 2, max = 2, kind = "drawLoot", amount = 3 },
+                { min = 3, max = 3, kind = "gainCoins", amount = 9 },
+                { min = 4, max = 4, kind = "gainTreasure", amount = 1 },
+                { min = 5, max = 5, kind = "gainTreasure", amount = 2 },
+                { min = 6, max = 6, kind = "becomeSoul" }
+            }}}
         },
         ["4bb6cf"] = { -- Bolinhas de Gude
             active = true,
