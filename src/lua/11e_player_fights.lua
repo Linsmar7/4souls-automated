@@ -291,6 +291,7 @@ do
     -- ------------------------------------------------------------------------
     -- Antes da pena: Facada nas Costas
     function Duel.onPlayerKilled(dead, killerColor)
+        FS4.Treasures.onPlayerKilled(dead, killerColor)
         if not killerColor or not FS4.CardEngine.hasBoardGuid(killerColor, BACKSTABBER) then return end
         FS4.TableAPI.drawLootToPlayer(killerColor, 1)
         say("LOOT", FS4.CardsDB[BACKSTABBER].nome .. ": +1 Loot para " .. label(killerColor), "Matou " .. label(dead) .. ".", killerColor)

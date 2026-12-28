@@ -233,7 +233,7 @@ T("Aureola: protege no 1 e no 6", function(M) item(M, "Red", AUREOLA) daVida(M, 
 T("Aureola: atacando monstro, protege no 1", function(M) por(M, 1, COMUM) item(M, "Blue", AUREOLA) luta(M) ataca(M, 1) eq(vida(M, "Blue"), 2, "1") end)
 T("Placenta e Aureola valem para quem ataca junto", function(M) for _, x in ipairs({ { PLACENTA, 4 }, { AUREOLA, 1 } }) do por(M, 1, ULTRA) item(M, "Red", x[1]) M.passar(1) daVida(M, "Red", 5) luta(M) D(M).monsterRollModAll = 2 ataca(M, 6) resolve(M, x[2]) eq(vida(M, "Red"), 5, x[1]) M.G.FS4.Combat.endCombat("x", true) M.obj(x[1]).setPosition({ 60, 2, 60 }) M.passar(1) end end)
 for _, x in ipairs({ { ENXOFRE, 1 }, { POLIFEMO, 2 }, { IPECAC, 1 }, { ABADDON, 3 }, { FACA, 1 } }) do
-    T("Ataque +" .. x[2] .. " (" .. x[1] .. ") conta para quem ataca junto, e a espadinha mostra", function(M) por(M, 1, ULTRA) item(M, "Red", x[1]) local a = ataque(M, "Red") luta(M) M.passar(0.5) eq(ataque(M, "Red"), a + x[2], "espadinha") ataca(M, 6) local v = hp(M, 1) resolve(M, 6) eq(v - hp(M, 1), a + x[2], "dano") M.G.FS4.Combat.endCombat("x", true) M.passar(1) eq(ataque(M, "Red"), a, "acabou") end)
+    T("Ataque +" .. x[2] .. " (" .. x[1] .. ") conta para quem ataca junto, e a espadinha mostra", function(M) por(M, 1, ULTRA) item(M, "Red", x[1]) local a = ataque(M, "Red") luta(M) M.passar(0.5) eq(ataque(M, "Red"), a + x[2], "espadinha") ataca(M, 6) local v = hp(M, 1) resolve(M, 6) eq(v - hp(M, 1), a + x[2] + (x[1] == FACA and 1 or 0), "dano (a Faca causa mais 1 no 6)") M.G.FS4.Combat.endCombat("x", true) M.passar(1) eq(ataque(M, "Red"), a, "acabou") end)
 end
 
 print(ok .. " ok, " .. falhas .. " falhas")

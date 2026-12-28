@@ -462,11 +462,16 @@ do
         return true
     end
 
-    -- UMBIGO: recarrega o personagem ao sofrer dano
-    KINDS.rechargeOwnCharacter = function(_, color, cardName)
+    -- UMBIGO: "voce pode recarregar seu personagem" ao sofrer dano
+    KINDS.rechargeOwnCharacter = function(effect, color, cardName)
         local p = PONTOS[color][1]
         local card = FS4.TableAPI.getTopCardAt({ x = p[1], y = p[2], z = p[3] }, 1.4)
         if not valid(card) or not FS4.CardButtons.isCardTapped(card, color) then return true end
+        if not effect.accept then
+            return modal(color, plain(cardName) .. " — Recarregar seu personagem?", {
+                { label = "Recarregar " .. nameOf(card), kind = "rechargeOwnCharacter", accept = true }, { label = "Nao recarregar", kind = "nothing", onClose = true }
+            })
+        end
         card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, FS4.TableAPI.sideZ(card) }, false, false)
         say("TRIGGER", plain(cardName) .. ": " .. label(color) .. " recarregou o personagem", "Sofreu dano.", color)
         return true

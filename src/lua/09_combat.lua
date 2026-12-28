@@ -903,7 +903,7 @@ do
             end
             if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
         end
-        FS4.TreasuresExtra.onCombatDamageDealt(color, c.slotId)
+        FS4.TreasuresExtra.onCombatDamageDealt(color, c.slotId, nil, k.roll)
     end
 
     local function afterEffectHit(hit, res)
@@ -937,6 +937,7 @@ do
         end
         local res = damageTarget(hit.itemGuid and Combat.getCurrent() or { slotId = hit.slotId, attackerColor = hit.color }, hit.amount)
         if not res then return nil end
+        FS4.Treasures.onDamageDealt(hit.combat and hit.color or FS4.PlayerFights.getCredit(hit.color, hit.source, "dealDamage"), hit.amount)
         if hit.combat then afterCombatHit(hit, res) else afterEffectHit(hit, res) end
         FS4.MonstersExtra.onDamaged(hit.slotId, res, askMonsterRoll)
         return res
@@ -1425,7 +1426,8 @@ do
             color = dealer
         })
         FS4.CardEngine.onPlayerTookDamage(victim, dmg)
-        FS4.TreasuresExtra.onCombatDamageDealt(dealer, nil, victim)
+        FS4.Treasures.onDamageDealt(dealer, dmg)
+        FS4.TreasuresExtra.onCombatDamageDealt(dealer, nil, victim, roll)
         if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
     end
 
@@ -1551,7 +1553,10 @@ do
                 if FS4.CardEngine and FS4.CardEngine.onPlayerTookDamage then
                     FS4.CardEngine.onPlayerTookDamage(attackerColor, monsterAtk)
                 end
-                if c.targetColor then FS4.TreasuresExtra.onCombatDamageDealt(c.targetColor, nil, attackerColor) end
+                if c.targetColor then
+                    FS4.Treasures.onDamageDealt(c.targetColor, monsterAtk)
+                    FS4.TreasuresExtra.onCombatDamageDealt(c.targetColor, nil, attackerColor)
+                end
                 -- Efeitos do monstro ao causar dano de combate ao jogador (Escolex, O Inchado, Cogumelo, Gordo Encantado, Keeper Encantado, Redondinho, Fantasma Vermelho, Minhoca Redonda)
                 if (mGuid == "f0baa7" or mGuid == "6459f8") and FS4.CardEngine then
                     FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = 1 }, attackerColor, c.monsterName)

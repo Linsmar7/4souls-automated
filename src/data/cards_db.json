@@ -1537,8 +1537,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ao rolar 4: +1 loot (descarte 1)",
-        "kind": "drawLoot",
+        "desc": "Ao rolar 4: pode Loot 1 e descartar 1",
+        "kind": "mayLootThenDiscard",
         "mode": "simple",
         "rollNumber": 4,
         "target": "self",
@@ -3336,8 +3336,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ao rolar 5, descarte 1 monstro",
-        "kind": "discardMonsterOrRoom",
+        "desc": "Ao rolar 5, pode trocar 1 monstro",
+        "kind": "roboSpider",
         "mode": "simple",
         "rollNumber": 5,
         "target": "self",
@@ -4900,10 +4900,10 @@
       {
         "mode": "simple",
         "trigger": "onTakeDamage",
-        "kind": "rechargeSelf",
+        "kind": "mayRechargeSelf",
         "target": "self",
         "amount": 1,
-        "desc": "Ao sofrer dano, recarrega"
+        "desc": "Ao sofrer dano, pode recarregar isto"
       }
     ]
   },
@@ -7413,8 +7413,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ao rolar 1, rerole 1 item",
-        "kind": "rerollItem",
+        "desc": "Ao rolar 1, pode rerolar 1 item de quem rolou",
+        "kind": "rerollRollerItem",
         "mode": "simple",
         "rollNumber": 1,
         "target": "self",
@@ -9304,11 +9304,11 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ao rolar 6, 1 dano no jogador",
-        "kind": "dealDamage",
+        "desc": "Ao rolar 6, pode causar 1 de dano a quem rolou",
+        "kind": "hurtRoller",
         "mode": "simple",
         "rollNumber": 6,
-        "target": "choosePlayer",
+        "target": "self",
         "trigger": "onRollNumber"
       }
     ],
@@ -11615,8 +11615,8 @@
       },
       {
         "amount": 1,
-        "desc": "Ao rolar 1, recarregue",
-        "kind": "rechargeSelf",
+        "desc": "Ao rolar 1, pode recarregar isto",
+        "kind": "mayRechargeSelf",
         "mode": "simple",
         "rollNumber": 1,
         "target": "self",
@@ -12474,7 +12474,7 @@
       },
       {
         "amount": 1,
-        "desc": "Recarrega seu personagem",
+        "desc": "Pode recarregar seu personagem",
         "kind": "rechargeOwnCharacter",
         "mode": "simple",
         "target": "self",
@@ -16951,8 +16951,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Ao rolar 3, topo de monstros -> slot livre",
-        "kind": "placeTopMonsterNonCombat",
+        "desc": "Ao rolar 3, pode por o topo de monstros em um espaco",
+        "kind": "mayPlaceTopMonster",
         "mode": "simple",
         "rollNumber": 3,
         "target": "self",

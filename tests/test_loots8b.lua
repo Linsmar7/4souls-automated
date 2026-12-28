@@ -345,7 +345,7 @@ T("Feijao Branco (5 copias): cancela item e loot, nunca rolagem ou gatilho", fun
 end)
 
 T("Pilulas 15186d: 1-2 so cancela loot, 3-4 os outros descartam, 5-6 nada", function(M)
-    item(M, "Red", SACO, 4) gira(M, "Red", SACO) usaDado(M, "15186d", 1) eq(pilha(M), 1, "a habilidade fica") resolve(M)
+    item(M, "Red", SACO, 4) gira(M, "Red", SACO) usaDado(M, "15186d", 1) eq(pilha(M), 1, "a habilidade fica") resolve(M) M.G.FS4.CardEngine.closeChoice("Red") -- o Saco pergunta ao rolar 1
     joga(M, "f84102", "Red") daMoedas(M, "Red", 0) usaDado(M, "15186d", 2) eq(pilha(M), 0) eq(moedas(M, "Red"), 0)
     nMao(M, "Red", 3) nMao(M, "Green", 0) nMao(M, "Blue", 2) usaDado(M, "15186d", 3) M.G.FS4.CardEngine.pickChoice("Red", 1) M.passar(1) eq(mao(M, "Red"), 2) eq(mao(M, "Blue"), 2)
     usaDado(M, "15186d", 6) eq(mao(M, "Red"), 2) eq(escolha(M), nil)

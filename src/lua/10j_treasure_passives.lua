@@ -164,4 +164,145 @@ do
     function Treasures.activationCost(color, cost, isItemCard)
         return math.max(0, cost - (isItemCard and has(color, "fbd4db") and 1 or 0))
     end
+
+    -- ------------------------------------------------------------------------
+    -- REACOES A UM NUMERO NO DADO. effect.rollerColor = quem rolou. "Pode" sempre deixa recusar
+    -- ------------------------------------------------------------------------
+    local function decline(text) return { label = text or "Nao fazer nada", kind = "nothing", onClose = true } end
+
+    -- Saco de Moedas, Mosca Inteligente: "voce pode recarregar isso"
+    KINDS.mayRechargeSelf = function(effect, color, cardName)
+        local card = getObjectFromGUID(effect.cardGuid or "")
+        if not valid(card) or not FS4.CardButtons.isCardTapped(card, color) then return true end
+        return modal(color, plain(cardName) .. " — Recarregar?", { { label = "Recarregar " .. plain(cardName), kind = "rechargeSelf", cardGuid = effect.cardGuid }, decline("Nao recarregar") })
+    end
+
+    -- Aranha Robo: so monstro sem ataque; a carta do topo entra no lugar
+    KINDS.roboSpider = function(_, color, cardName) return KINDS.discardMonsterOrRoom({ noRoom = true, onlyMonster = true, optional = true }, color, cardName) end
+
+    -- Barbeador da Mamae
+    KINDS.hurtRoller = function(effect, color, cardName)
+        local roller = effect.rollerColor
+        if not roller or FS4.TableAPI.getLife(roller) <= 0 then return true end
+        return modal(color, plain(cardName) .. " — " .. label(roller) .. " rolou 6", { { label = "Causar 1 de dano a " .. colorName(roller), kind = "hurtRollerNow", rollerColor = roller }, decline("Nao causar dano") })
+    end
+    KINDS.hurtRollerNow = function(effect, color, cardName)
+        return CardEngine.applyEffectToPlayer(color, effect.rollerColor, { kind = "dealDamage", amount = 1 }, plain(cardName))
+    end
+
+    -- Bug do Milenio!: um item de quem rolou
+    KINDS.rerollRollerItem = function(effect, color, cardName)
+        local opts = {}
+        for _, it in ipairs(effect.rollerColor and itemsOf(effect.rollerColor) or {}) do table.insert(opts, { label = "Rerolar: " .. it.name, kind = "rerollRollerPick", targetGuid = it.guid, rollerColor = effect.rollerColor }) end
+        if not opts[1] then return true end
+        table.insert(opts, decline("Nao rerolar nada"))
+        return modal(color, plain(cardName) .. " — Item de " .. label(effect.rollerColor), opts)
+    end
+    KINDS.rerollRollerPick = function(effect, color, cardName)
+        if not findItem(effect.rollerColor, effect.targetGuid) then return KINDS.rerollRollerItem(effect, color, cardName) end
+        return KINDS.rerollItemGuid({ targetGuid = effect.targetGuid }, color, cardName)
+    end
+
+    -- Caixa da Mamae
+    KINDS.mayLootThenDiscard = function(_, color, cardName)
+        return modal(color, plain(cardName) .. " — Pegar 1 loot e descartar 1?", { { label = "Loot 1, depois descartar 1", kind = "lootThenDiscard", amount = 1 }, decline() })
+    end
+
+    -- O D10
+    KINDS.mayPlaceTopMonster = function(_, color, cardName)
+        if not FS4.Loots.freeSlots()[1] then return true end
+        return modal(color, plain(cardName) .. " — Por o topo dos monstros em jogo?", { { label = "Escolher o espaco", kind = "placeTopMonsterNonCombat" }, decline() })
+    end
+
+    -- Ampulheta: desativa um item de qualquer jogador
+    KINDS.hourglass = function(_, color, cardName)
+        local opts = {}
+        for _, c in ipairs(FS4.GroupFights.turnOrderFrom(color)) do
+            for _, e in ipairs(CardEngine.scanPlayerBoard(c)) do
+                if CardEngine.isRechargeableItem(e.realGuid) and valid(e.obj) and not FS4.CardButtons.isCardTapped(e.obj, c) then
+                    table.insert(opts, { label = "Desativar: " .. e.name .. " (" .. colorName(c) .. ")", kind = "hourglassPick", targetGuid = e.realGuid, itemOwnerColor = c })
+                end
+            end
+        end
+        if not opts[1] then return true end
+        table.insert(opts, decline("Nao desativar nada"))
+        return modal(color, plain(cardName) .. " — Desativar um item?", opts)
+    end
+    KINDS.hourglassPick = function(effect, color, cardName)
+        local card, owner = getObjectFromGUID(effect.targetGuid), effect.itemOwnerColor
+        if not valid(card) or FS4.CardButtons.findCardOwner(card) ~= owner or FS4.CardButtons.isCardTapped(card, owner) then return KINDS.hourglass({}, color, cardName) end
+        card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, FS4.TableAPI.sideZ(card) }, false, false)
+        say("TRIGGER", plain(cardName) .. ": desativou " .. FS4.TableAPI.getCardDisplayName(card, "Item"), "Escolha de " .. label(color) .. "; o item e de " .. label(owner) .. ".", color)
+        return true
+    end
+
+    -- Dedo!: um item seu por um de quem rolou
+    KINDS.fingerSwap = function(effect, color, cardName)
+        local roller, opts = effect.rollerColor, {}
+        if not itemsOf(color)[1] then return true end
+        for _, it in ipairs(itemsOf(roller)) do table.insert(opts, { label = "Pegar: " .. it.name, kind = "fingerMine", rollerColor = roller, targetGuid = it.guid }) end
+        if not opts[1] then return true end
+        table.insert(opts, decline("Nao trocar"))
+        return modal(color, plain(cardName) .. " — Trocar com " .. label(roller) .. "?", opts)
+    end
+    KINDS.fingerMine = function(effect, color, cardName)
+        local opts = {}
+        for _, it in ipairs(itemsOf(color)) do table.insert(opts, { label = "Dar: " .. it.name, kind = "fingerDone", rollerColor = effect.rollerColor, targetGuid = effect.targetGuid, mine = it.guid }) end
+        table.insert(opts, decline("Nao trocar"))
+        return modal(color, plain(cardName) .. " — Dar qual item em troca?", opts)
+    end
+    KINDS.fingerDone = function(effect, color, cardName)
+        if not findItem(color, effect.mine) or not findItem(effect.rollerColor, effect.targetGuid) then return KINDS.fingerSwap(effect, color, cardName) end
+        return Treasures.swapCards(effect.mine, color, effect.targetGuid, effect.rollerColor, cardName)
+    end
+
+    -- Chamado por TExtra.onAnyRollResolved
+    function Treasures.onNumberRolled(roller, value, isAttack)
+        for _, c in ipairs(FS4.GroupFights.turnOrderFrom(D().activeColor)) do
+            if value == 2 and has(c, "37fc48") then KINDS.hourglass({}, c, FS4.CardsDB["37fc48"].nome) end
+            if value == 2 and c ~= roller and has(c, "d95f7b") then KINDS.fingerSwap({ rollerColor = roller }, c, FS4.CardsDB["d95f7b"].nome) end
+        end
+        -- Ipecac: "cada vez que voce rolar uma jogada de ataque de 6"
+        if isAttack and value == 6 and has(roller, "8a36dc") then
+            CardEngine.runEffectDef({ kind = "dealDamage", amount = 1, target = "otherPlayers" }, roller, FS4.CardsDB["8a36dc"].nome)
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- DANO CAUSADO: Cabeca do Keeper (qualquer dano), Enxofre e Faca da Mamae (combate em monstro)
+    -- ------------------------------------------------------------------------
+    local KEEPERS_HEAD = "644be7"
+    function Treasures.onDamageDealt(color, amount)
+        if not color or amount <= 0 or amount >= 99 or not has(color, KEEPERS_HEAD) then return end
+        FS4.TableAPI.changeCoins(color, 1)
+        say("TRIGGER", FS4.CardsDB[KEEPERS_HEAD].nome .. ": +1c (" .. label(color) .. ")", "Causou dano.", color)
+    end
+    function Treasures.onPlayerKilled(dead, killer)
+        if not killer or killer == dead or not has(killer, KEEPERS_HEAD) then return end
+        FS4.TableAPI.changeCoins(killer, 2)
+        say("TRIGGER", FS4.CardsDB[KEEPERS_HEAD].nome .. ": +2c (" .. label(killer) .. ")", "Matou " .. label(dead) .. ".", killer)
+    end
+    function Treasures.onCombatDamageToMonster(color, roll)
+        if has(color, "c8a151") then
+            CardEngine.openTargetPicker(color, FS4.CardsDB["c8a151"].nome .. " — 1 de dano a outro jogador", { kind = "dealDamage", amount = 1, mustChoose = true }, "chooseOtherPlayer")
+        end
+        if roll == 6 and has(color, "3ba083") then
+            CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, color, FS4.CardsDB["3ba083"].nome)
+        end
+    end
+
+    -- ------------------------------------------------------------------------
+    -- PONTOS E NIVEIS QUE MUDAM O ATAQUE: Achocolatado (2 pontos), Doguinho Sangrento (nivel 4+)
+    -- ------------------------------------------------------------------------
+    DEFS["e4009a"].hasLevels = true
+    function Treasures.getAttackBonuses(color)
+        local list = {}
+        local milk, m = has(color, "516e61")
+        if milk and FS4.CustomCards.getCounters(m.realGuid) == 2 then table.insert(list, { 1, "Achocolatado" }) end
+        local dog, g = has(color, "e4009a")
+        if dog and FS4.CustomCards.getCounters(g.realGuid) >= 4 then table.insert(list, { 1, "Doguinho Sangrento nivel 4+" }) end
+        return list
+    end
+    -- "Monstros tem +1 dado no seu turno": Bebe Assombrado, Polifemo
+    function Treasures.getMonsterRollMod(active) return (has(active, "b6af15") and 1 or 0) + (has(active, "66c838") and 1 or 0) end
 end

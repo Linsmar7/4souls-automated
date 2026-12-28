@@ -496,6 +496,10 @@ do
     function Treasures.changeDamage(color, dmg, source)
         local d = D()
         if dmg <= 0 or dmg >= 99 then return dmg end
+        if CardEngine.isAround("8b2bea") and CardEngine.hasBoardGuid(color, "8b2bea") then
+            say("TRIGGER", "Papai Assombrado: " .. dmg .. " de dano vira " .. (dmg + 1), label(color) .. " sofre 1 a mais.", color)
+            dmg = dmg + 1
+        end
         if (d.reduceNextDamage[color] or 0) > 0 then
             d.reduceNextDamage[color] = nil
             if dmg > 1 then say("TRIGGER", "Sutia da Mamae: " .. dmg .. " de dano vira 1 (" .. label(color) .. ")", "Fonte: " .. tostring(source or "efeito") .. ".", color) end

@@ -458,6 +458,7 @@ do
         if FS4.TableAPI.isValid(vc) then
             pcall(FS4.PlayerFights.withKiller, killer, function() vc.call("FS4_causarDanoJogador", { dano = amount }) end)
         end
+        FS4.Treasures.onDamageDealt(killer, amount)
         CardEngine.onPlayerTookDamage(targetColor, amount)
         return true
     end
@@ -2475,7 +2476,9 @@ do
                 if c.customEffects then
                     for _, ef in ipairs(c.customEffects) do
                         if ef.trigger == "onRollNumber" and tonumber(ef.rollNumber) == tonumber(finalVal) then
-                            CardEngine.runEffectDef(withGuid(ef, c.realGuid), pColor, c.name)
+                            local own = withGuid(ef, c.realGuid)
+                            own.rollerColor = rollerColor
+                            CardEngine.runEffectDef(own, pColor, c.name)
                         end
                     end
                 end

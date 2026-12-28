@@ -367,7 +367,7 @@ do
     function TExtra.getMonsterRollMod()
         local active = FS4.State.data.activeColor
         if not FS4.Config.isValidPlayerColor(active) then return 0 end
-        local mod = 0
+        local mod = FS4.Treasures.getMonsterRollMod(active)
         if hasGuid(active, THE_WIZ) then mod = mod + 1 end
         if hasGuid(active, SOY_MILK) then mod = mod + 1 end
         if hasGuid(active, HANDICAP_SIGN) then
@@ -390,6 +390,7 @@ do
         if hasGuid(color, EMPTY_VESSEL) and FS4.TableAPI.getHandCount(color) == 0 then table.insert(list, { 1, "Cantil Vazio" }) end
         if bumboLevel(color) >= 10 then table.insert(list, { 1, "Bum-Bo! nivel 10+" }) end
         for _, bonus in ipairs(FS4.StarterItems.getAttackBonuses(color)) do table.insert(list, bonus) end
+        for _, bonus in ipairs(FS4.Treasures.getAttackBonuses(color)) do table.insert(list, bonus) end
         -- "Ganha +1 de ataque" (Enxofre, Polifemo...) so entra no inicio do turno do dono (Pilha).
         -- Quando ele luta fora da vez (contra um jogador, ou atacando junto), vale daqui
         local d = FS4.State.data
@@ -455,7 +456,7 @@ do
     end
 
     -- slotId = monstro atacado (nil quando o alvo e um item); victim = jogador ferido, quando o alvo e um jogador
-    function TExtra.onCombatDamageDealt(color, slotId, victim)
+    function TExtra.onCombatDamageDealt(color, slotId, victim, roll)
         if hasGuid(color, THE_WIZ) then
             local others = victim and {} or nil
             for _, c in ipairs(victim and FS4.State.data.activePlayers or {}) do if c ~= victim then table.insert(others, c) end end
@@ -463,6 +464,7 @@ do
         end
         FS4.StarterItems.onCombatDamageDealt(color)
         if not slotId then return end
+        FS4.Treasures.onCombatDamageToMonster(color, roll)
         if hasGuid(color, SOY_MILK) then
             FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1, excludeSlotId = slotId }, color, "Leite de Soja")
         end
@@ -590,7 +592,7 @@ do
             local bonusOn = false
             for _, v in pairs(FS4.State.data.lifeBonusByColor or {}) do bonusOn = bonusOn or v ~= 0 end
             if bonusOn or lifeItemState() then TExtra.syncLifeBonus() end
-            if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) or FS4.StarterItems.changesAttack() then FS4.Combat.refreshAttackCounters() end
+            if FS4.CardEngine.isAround(EMPTY_VESSEL) or FS4.CardEngine.isAround(BUMBO) or FS4.CardEngine.isAround("516e61") or FS4.CardEngine.isAround("e4009a") or FS4.StarterItems.changesAttack() then FS4.Combat.refreshAttackCounters() end
             FS4.StarterItems.watch()
         end)
     end
@@ -701,16 +703,11 @@ do
         if FS4.State.data.saltyLemonadeActive and isAttackRoll and (finalVal == 1 or finalVal == 2) then
             FS4.CardEngine.executeEffect({ kind = "damageAllMonsters", amount = 1 }, rollerColor, "Limonada Salgada")
         end
+        FS4.Treasures.onNumberRolled(rollerColor, finalVal, isAttackRoll)
         -- Gatilhos globais por numero para todos os jogadores na mesa
         for _, c in ipairs(getPlayers()) do
             if finalVal == 6 and hasGuid(c, "30c6bb") then
                 FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 1, look = "discard", public = true }, c, "Ralador de Queijo")
-            end
-            if finalVal == 2 and hasGuid(c, "37fc48") then
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Ampulheta (" .. FS4.Config.getColorName(c) .. "): pode desativar 1 item!", reason = "Motivo: Alguem rolou 2.", color = c })
-            end
-            if finalVal == 2 and hasGuid(c, "d95f7b") and c ~= rollerColor then
-                FS4.Notifier.notify({ category = "TRIGGER", title = "Dedo! (" .. FS4.Config.getColorName(c) .. "): pode trocar 1 item com " .. FS4.Config.getColorName(rollerColor), reason = "Motivo: Alguem rolou 2.", color = c })
             end
             if finalVal == 3 and hasGuid(c, "60785a") and c ~= rollerColor then
                 FS4.CardEngine.executeEffect({ kind = "stealHandLoot", casterColor = c }, rollerColor, "Passaro Morto")
