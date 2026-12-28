@@ -173,12 +173,12 @@ end)
 T("Lemegeton: ativado na vez de outro, espera o seu turno", function(M) vira(M) M.darItem("Blue", 2, LEMEGETON) ativa(M, "Blue", LEMEGETON) M.passar(3) vira(M) eq(escolha(M), nil, "turno do Red") vira(M) eq(escolha(M) ~= nil, true, "turno do Blue") eq(preso(M, "Red"), true, "Red espera") opta(M, "Destruir") eq(preso(M, "Red"), false, "livre") end)
 
 -- Adubo -------------------------------------------------------------------------------------------------------------------
-T("Adubo: o proximo loot de qualquer jogador vem do descarte", function(M, FS4)
+T("Adubo: o proximo loot de qualquer jogador vem inteiro do descarte, ate onde houver carta", function(M, FS4)
     item(M, "Blue", ADUBO) semLoot(M, "Blue") M.passar(1) local h = mao(M, "Blue") ativa(M, "Blue", ADUBO) M.passar(1) eq(mao(M, "Blue"), h, "ativar nao da loot") local d = FS4.TableAPI.getDiscardObject("LOOT") local ordem = {} for _, x in ipairs(d.tag == "Deck" and d.getObjects() or { { guid = d.getGUID() } }) do ordem[#ordem + 1] = x.guid end
-    local topoDescarte = #ordem > 0 and d.takeObject and ordem[#ordem] or d.getGUID() salva(M) local r = mao(M, "Red") daLoot(M, "Red", 2) eq(mao(M, "Red"), r + 2, "2 cartas") eq(temNaMao(M, "Red", topoDescarte), true, "uma veio do topo do descarte")
-    local d2 = FS4.TableAPI.getDiscardObject("LOOT") eq(d2 and (d2.tag == "Deck" and #d2.getObjects() or 1) or 0, #ordem - 1, "so uma")
+    local topoDescarte = #ordem > 0 and d.takeObject and ordem[#ordem] or d.getGUID() salva(M) local r = mao(M, "Red") daLoot(M, "Red", 2) local n = math.min(2, #ordem) eq(mao(M, "Red"), r + n, "so do descarte") eq(temNaMao(M, "Red", topoDescarte), true, "uma veio do topo do descarte")
+    local d2 = FS4.TableAPI.getDiscardObject("LOOT") eq(d2 and (d2.tag == "Deck" and #d2.getObjects() or 1) or 0, #ordem - n, "sairam do descarte")
 end)
-T("Adubo: descarte vazio nao trava o loot", function(M, FS4) item(M, "Blue", ADUBO) ativa(M, "Blue", ADUBO) local d = FS4.TableAPI.getDiscardObject("LOOT") if d then d.setPosition({ 70, 2, 70 }) end M.passar(1) local h = mao(M, "Blue") daLoot(M, "Blue", 1) eq(mao(M, "Blue"), h + 1, "do baralho") end)
+T("Adubo: com o descarte vazio nao vem carta e o efeito acaba", function(M, FS4) item(M, "Blue", ADUBO) ativa(M, "Blue", ADUBO) local d = FS4.TableAPI.getDiscardObject("LOOT") if d then d.setPosition({ 70, 2, 70 }) end M.passar(1) local h = mao(M, "Blue") daLoot(M, "Blue", 1) eq(mao(M, "Blue"), h, "nada") daLoot(M, "Blue", 1) eq(mao(M, "Blue"), h + 1, "o seguinte vem do baralho") end)
 
 -- Aranha Mutante ----------------------------------------------------------------------------------------------------------
 T("Aranha: o proximo dado de outro jogador vira 4, e voce escolhe", function(M, FS4)

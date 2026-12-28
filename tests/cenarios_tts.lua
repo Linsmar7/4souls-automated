@@ -46,11 +46,20 @@ local function darItem(cor, slot, guid)
     return o
 end
 -- Guarda a carta fora da mesa, presa e longe das outras, para nao virar um monte com elas
-local guardadas = 0
+local guardadas = {}
+local function vagaFora()
+    local n = 1
+    while true do
+        local o, p = guardadas[n], { ((n - 1) % 20) * 5 - 47, 3, 60 + math.floor((n - 1) / 20) * 7 }
+        if o == nil or o.isDestroyed() or not o.getLock() or FS4.TableAPI.distXZ(o.getPosition(), p) > 1 then return n, p end
+        n = n + 1
+    end
+end
 local function guardar(guid)
-    guardadas = guardadas + 1
-    local o = pegar(guid, { guardadas * 5 - 40, 3, 60 })
+    local n, p = vagaFora()
+    local o = pegar(guid, p)
     o.setLock(true)
+    guardadas[n] = o
     return o
 end
 local function tirar(guid) guardar(guid) esperar(2.5) end
@@ -107,8 +116,63 @@ local function porSala(guid)
     local o = pegar(guid, { p.x, 2.6, p.z }) esperar(3)
     return o
 end
--- Recomeca o turno do Azul com dois jogadores, sem Salas
-local function recomecar()
+-- ----------------------------------------------------------------------------
+-- Limpeza entre cenarios: o que um cenario deixou (ou nao tirou porque falhou no meio) nao pode
+-- estragar os seguintes. Tudo o que nao estava nos espacos no comeco da rodada sai deles, inclusive montes
+-- ----------------------------------------------------------------------------
+local function copiar(v)
+    if type(v) ~= "table" then return v end
+    local t = {}
+    for k, x in pairs(v) do t[k] = copiar(x) end
+    return t
+end
+local ESPACOS = { FS4.Config.LOOT_PLAY_POS, FS4.Config.DECKS.ROOM.slotPos }
+for _, s in ipairs(FS4.Config.MONSTER_SLOTS) do table.insert(ESPACOS, s.pos) end
+for _, c in ipairs(FS4.Config.COLORS) do for _, p in ipairs(PONTOS[c]) do table.insert(ESPACOS, p) end end
+local function nosEspacos()
+    local lista = {}
+    for _, o in ipairs(getObjects()) do
+        if (o.type == "Card" or o.type == "Deck") and not o.getLock() then
+            local pos = o.getPosition()
+            for _, p in ipairs(ESPACOS) do
+                if FS4.TableAPI.distXZ(pos, p) <= 1.6 then table.insert(lista, o) break end
+            end
+        end
+    end
+    return lista
+end
+local INICIO = { cartas = {}, moedas = {}, estado = copiar(S) }
+for _, o in ipairs(nosEspacos()) do INICIO.cartas[o.getGUID()] = true end
+for _, c in ipairs(FS4.Config.COLORS) do INICIO.moedas[c] = FS4.TableAPI.getCoins(c) end
+
+local function limparMesa()
+    FS4.Combat.endCombat("teste", true)
+    -- Uma carta ainda a caminho so aparece na conferida seguinte
+    for _ = 1, 6 do
+        local tirou = false
+        for _, o in ipairs(nosEspacos()) do
+            if not INICIO.cartas[o.getGUID()] then
+                local n, p = vagaFora()
+                o.setPosition(p) o.setLock(true)
+                guardadas[n], tirou = o, true
+            end
+        end
+        for _, c in ipairs(FS4.Config.COLORS) do
+            for _, carta in ipairs(mao(c)) do FS4.TableAPI.discardCard(carta, "LOOT", true) tirou = true esperar(0.2) end
+        end
+        if not tirou then break end
+        esperar(1.5) -- o mod percebe que a carta saiu (vida, espadinha, copias)
+    end
+    for k in pairs(copiar(S)) do if INICIO.estado[k] == nil then S[k] = nil end end
+    local turno = S.turnNumber
+    for k, v in pairs(INICIO.estado) do S[k] = copiar(v) end
+    S.turnNumber = turno
+    for c, n in pairs(INICIO.moedas) do FS4.TableAPI.changeCoins(c, n - FS4.TableAPI.getCoins(c), true, true, true) end
+end
+
+-- Recomeca o turno do Azul com dois jogadores, sem Salas. manter = nao tira o que o cenario anterior deixou
+local function recomecar(manter)
+    if not manter then limparMesa() end
     Turns.enable = false
     FS4.Combat.endCombat("teste", true)
     for _, c in ipairs({ "Blue", "Red" }) do
@@ -296,7 +360,9 @@ local CENARIOS = {
         for i = 1, 5 - andou do eq(agora[i], antes[i + andou], "posicao " .. i) end
         eq(agora[6 - andou], "a82bb7", "posicao do Delirio")
         eq(agora[7 - andou], antes[6], "a carta seguinte")
-        tirarItens("Blue") -- a recompensa dele e um tesouro
+        -- A recompensa sao 2 tesouros: cada um no seu espaco, e nao um em cima do outro
+        eq(#FS4.Combat.getDestroyableItems("Blue"), 2, "tesouros na mesa")
+        tirarItens("Blue")
     end },
     { "Gurdy Jr.: girar um item fere quem o ataca", function()
         porMonstro(1, "b080e7")
@@ -375,7 +441,8 @@ local CENARIOS = {
         S.combat.monsterHP = 1
         resolver(3) esperar(10)
         eq(FS4.Combat.isActive(), false, "luta")
-        eq(FS4.TableAPI.countPlayerSouls("Red"), 1, "alma de quem matou")
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma do jogador ativo") eq(FS4.TableAPI.countPlayerSouls("Red"), 0, "alma de quem matou")
+        eq(#FS4.Combat.getDestroyableItems("Red") >= 1, true, "tesouro do Vermelho")
         eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
         eq(FS4.Rooms.getActiveRoomGuid() ~= nil and FS4.Rooms.getActiveRoomGuid() ~= "6f4e00", true, "Sala nova")
         S.roomsEnabled = false
@@ -452,12 +519,12 @@ local CENARIOS = {
         eq(#FS4.Combat.getDestroyableItems("Blue") >= 1, true, "tesouro do Azul")
         tirar("1bbbee") tirarItens("Blue") tirarItens("Red")
     end },
-    { "Ultra Greed: quem ataca junto e mata leva as 40 moedas e a alma", function()
+    { "Ultra Greed: quem ataca junto e mata leva as 40 moedas, e a alma e do jogador ativo", function()
         porMonstro(1, "9c8b15") vidaMonstro(1, 2)
         local b, r = FS4.TableAPI.getCoins("Blue"), FS4.TableAPI.getCoins("Red")
         FS4.Combat.startAttack(1, "Blue") atacar(6) resolver(6) esperar(6)
         eq(FS4.TableAPI.getCoins("Red"), r + 40, "moedas do Vermelho") eq(FS4.TableAPI.getCoins("Blue"), b, "moedas do Azul")
-        eq(FS4.TableAPI.countPlayerSouls("Red"), 1, "alma")
+        eq(FS4.TableAPI.countPlayerSouls("Blue"), 1, "alma do Azul") eq(FS4.TableAPI.countPlayerSouls("Red"), 0, "alma do Vermelho")
         tirar("9c8b15") FS4.TableAPI.changeCoins("Red", -40)
     end },
     { "Sobra de Olho da Mamae: o Vermelho muda o alvo do ataque do Azul", function()
@@ -582,19 +649,19 @@ local CENARIOS = {
         eq(getObjectFromGUID("79d4c2").getDescription():find("Copia de", 1, true), nil, "nota depois de sair")
         tirar("c8a151")
     end },
-    { "Adubo: o proximo loot sai do topo do descarte", function()
+    { "Adubo: o proximo loot, inteiro, sai do topo do descarte", function()
         FS4.TableAPI.drawLootToPlayer("Blue", 2) esperar(3)
         local a, b = mao("Blue")[1], mao("Blue")[2]
         FS4.TableAPI.discardCard(a, "LOOT", true) esperar(2)
         FS4.TableAPI.discardCard(b, "LOOT", true) esperar(3)
         local pilha = FS4.TableAPI.getDiscardObject("LOOT").getObjects()
-        local topo, n = pilha[#pilha].guid, #mao("Blue")
+        local topo, segunda, n = pilha[#pilha].guid, pilha[#pilha - 1].guid, #mao("Blue")
         S.compost = 1
-        FS4.TableAPI.drawLootToPlayer("Blue", 1) esperar(3)
-        eq(#mao("Blue"), n + 1, "cartas na mao")
-        local veio = false
-        for _, c in ipairs(mao("Blue")) do if c.getGUID() == topo then veio = true end end
-        eq(veio, true, "a carta do topo do descarte veio")
+        FS4.TableAPI.drawLootToPlayer("Blue", 2) esperar(4)
+        eq(#mao("Blue"), n + 2, "cartas na mao")
+        local veio = 0
+        for _, c in ipairs(mao("Blue")) do if c.getGUID() == topo or c.getGUID() == segunda then veio = veio + 1 end end
+        eq(veio, 2, "as duas cartas de cima do descarte vieram")
         eq(S.compost, 0, "so uma vez")
     end },
     { "Martelo de Leilao: o Vermelho cobre, paga e leva o item; a Loja repoe", function()
@@ -797,6 +864,46 @@ local CENARIOS = {
         eq(FS4.CardButtons.findCardOwner(getObjectFromGUID("38091b")), "Red", "dono")
         eq(FS4.CustomCards.getCounters("38091b"), 3, "pontos") FS4.CustomCards.setCounters("38091b", 0) tirar("38091b")
     end },
+    -- Etapa R: regras pelo livro
+    { "Item entregue deitado: continua deitado, com os pontos, na mesa do Ciano (outro angulo) e na do Verde", function()
+        local o = darItem("Blue", 4, "33bd1b")
+        FS4.CustomCards.setCounters("33bd1b", 2)
+        o.setRotation({ 0, FS4.Config.COLOR_INFO.Blue.rotY + 90, 0 }) esperar(1)
+        for _, c in ipairs({ "Teal", "Green" }) do
+            FS4.CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = "33bd1b", destColor = c }, "Blue", "teste") esperar(4)
+            eq(FS4.CardButtons.findCardOwner(o), c, "dono")
+            local giro = (o.getRotation().y - FS4.Config.COLOR_INFO[c].rotY) % 360
+            eq(giro > 60 and giro < 120, true, "deitada para " .. c .. " (" .. tostring(giro) .. ")")
+            eq(FS4.CustomCards.getCounters("33bd1b"), 2, "pontos")
+        end
+        o.setRotation({ 0, FS4.Config.COLOR_INFO.Green.rotY, 0 }) esperar(1)
+        FS4.CardEngine.executeEffect({ kind = "transferCardGuidToPlayer", targetGuid = "33bd1b", destColor = "Teal" }, "Green", "teste") esperar(4)
+        eq(FS4.CardButtons.isCardTapped(o, "Teal"), false, "a que estava em pe chega em pe")
+    end },
+    { "Loot sem jogada sobrando: solto no descarte, o loot e o acessorio voltam para a mao", function()
+        local d = FS4.Config.DECKS.LOOT.discardPos
+        for i, lugar in ipairs({ { d.x, 2.2, d.z }, { PONTOS.Blue[6][1], 2.2, PONTOS.Blue[6][3] } }) do
+            local g = ({ "f84102", "0792fd" })[i] -- a segunda e um acessorio, solto na propria mesa
+            local o = guardar(g) o.setLock(false) o.deal(1, "Blue") esperar(2)
+            eq(#mao("Blue"), i, "preparo: na mao")
+            S.lootPlaysRemaining = 0
+            o = getObjectFromGUID(g)
+            o.setPosition(lugar) onObjectDrop("Blue", o) esperar(3)
+            eq(#mao("Blue"), i, "cartas na mao") eq(FS4.Stack.count(), 0, "Pilha")
+        end
+        S.lootPlaysRemaining = 1
+        FS4.CardButtons.playLootFromHand(getObjectFromGUID("f84102"), "Blue") esperar(2)
+        eq(FS4.Stack.count(), 1, "com uma jogada, entra na Pilha") eq(#mao("Blue"), 1, "saiu da mao")
+    end },
+    { "Ehwaz: monstro que cobre outro sai sozinho, e o de baixo fica", function()
+        porMonstro(1, MONSTRO) porMonstro(1, "c8a342")
+        eq(getObjectFromGUID(MONSTRO), nil, "preparo: viraram um monte")
+        FS4.CardEngine.executeEffect({ kind = "ehwazReplaceMonsters" }, "Blue", "Ehwaz") esperar(5)
+        local s, embaixo = FS4.Config.MONSTER_SLOTS[1].pos, false
+        local monte = FS4.TableAPI.getTopCardAt(s, 1.45)
+        for _, x in ipairs(monte.type == "Deck" and monte.getObjects() or {}) do embaixo = embaixo or x.guid == MONSTRO end
+        eq(embaixo, true, "o de baixo ficou, coberto pelo novo") eq(FS4.Combat.getMonsterInfo(1).guid ~= "c8a342", true, "o de cima saiu")
+    end },
     -- Os dois ultimos deixam as cartas na mesa: run_tts.py abre o menu de verdade e tira a foto
     { "Bum-Bo!: marcador Nv fora da carta (por numero)", function()
         FS4.TableAPI.changeCoins("Blue", 2)
@@ -811,7 +918,7 @@ local CENARIOS = {
     { "Saco de Pancadas na mesa do Vermelho, para abrir o menu", function()
         local o = darItem("Red", 4, SACO)
         eq(FS4.CardButtons.findCardOwner(o), "Red", "dono")
-    end },
+    end, manter = true },
 }
 
 local co = coroutine.create(function()
@@ -820,7 +927,7 @@ local co = coroutine.create(function()
     for _, c in ipairs(CENARIOS) do if not TESTE_SO or c[1]:find(TESTE_SO, 1, true) then
         -- Um coroutine por cenario: o erro de um nao derruba os outros
         local acabou, certo, erro = false, false, nil
-        local filho = coroutine.create(function() recomecar() c[2]() acabou, certo = true, true end)
+        local filho = coroutine.create(function() recomecar(c.manter) c[2]() acabou, certo = true, true end)
         local vivo, e = coroutine.resume(filho)
         if not vivo then acabou, erro = true, e end
         local limite = 90

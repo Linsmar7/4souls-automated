@@ -421,16 +421,7 @@ do
     function Combat.placeCurse(card, targetColor)
         local destPos, destRot = nil, { 0, (FS4.Config.COLOR_INFO[targetColor] and FS4.Config.COLOR_INFO[targetColor].rotY) or 0, 0 }
         if type(PONTOS) == "table" and PONTOS[targetColor] then
-            for _, idx in ipairs({ 15, 16 }) do
-                local pt = PONTOS[targetColor][idx]
-                if pt then
-                    local p = { x = pt[1], y = pt[2], z = pt[3] }
-                    if not FS4.TableAPI.getTopCardAt(p, 1.35) then
-                        destPos = p
-                        break
-                    end
-                end
-            end
+            destPos = FS4.TableAPI.freeSpot(targetColor, { 15, 16 })
         end
         if not destPos then
             local free = FS4.TableAPI.findFreeItemSlot(targetColor)
@@ -1641,9 +1632,10 @@ do
         local monsterName = combatData.monsterName or ("Monstro (Slot " .. tostring(slotId) .. ")")
         local slot = FS4.Config.MONSTER_SLOTS[slotId]
         local counter = slot and getObjectFromGUID(slot.counterGuid) or nil
-        -- Livro de regras: recompensa e alma sao do jogador ativo, nao importa quem matou (Ultra Greed diz o contrario)
-        local winner = not FS4.MonstersExtra.killerGetsRewards(monsterGuid or combatData.monsterGuid)
-            and FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) and FS4.State.data.activeColor or killerColor
+        -- Livro de regras: recompensa (passo 3) e alma (passo 5) sao do jogador ativo, nao importa quem matou.
+        -- Ultra Greed muda so a recompensa
+        local soulWinner = FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) and FS4.State.data.activeColor or killerColor
+        local winner = FS4.MonstersExtra.killerGetsRewards(monsterGuid or combatData.monsterGuid) and killerColor or soulWinner
 
         if (monsterGuid or combatData.monsterGuid) == HEADLESS_GUID then
             local d = FS4.State.data
@@ -1680,7 +1672,7 @@ do
         if FS4.TableAPI.isValid(counter) then
             Wait.time(function()
                 if FS4.TableAPI.isValid(counter) then
-                    pcall(function() counter.call("FS4_derrotarMonstro", { atacante = winner }) end)
+                    pcall(function() counter.call("FS4_derrotarMonstro", { atacante = soulWinner }) end)
                 end
             end, 0.35)
         end

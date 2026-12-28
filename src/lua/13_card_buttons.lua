@@ -286,6 +286,7 @@ do
             FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
             return
         end
+        if not FS4.Stack.canPlayLoot(playerColor) then return FS4.Stack.refuseLoot(playerColor, card) end
         if not FS4.Stack.registerLootPlay(playerColor) then return end
         local guid = card.getGUID()
         local cardName = FS4.TableAPI.getCardDisplayName(card, "Carta de Loot")

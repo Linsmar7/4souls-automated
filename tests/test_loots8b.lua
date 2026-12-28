@@ -112,7 +112,7 @@ local SACO, NAVALHA, BOOM, FUNDIDORA, DADO6, BONUS_A, MALDICAO = "ab06ff", "a6f4
 local function joga(M, g, c)
     c = c or "Blue"
     local o = M.trazer(g, { 60, 2, 60 }) M.passar(0.5) o.deal(1, c) M.passar(1)
-    D(M).lootPlaysRemaining = 3
+    if c == D(M).activeColor then D(M).lootPlaysRemaining = 3 else D(M).extraLootPlays[c] = 3 end
     M.G.FS4.CardButtons.playLootFromHand(M.obj(g), c) M.passar(0.3)
     eq(topo(M) and topo(M).cardGuid, g, "loot na Pilha")
 end

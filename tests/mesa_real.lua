@@ -12,7 +12,7 @@
 MESA = {}
 
 local QUADRO = 1 / 60
-local TEMPO_SUAVE = 0.30  -- quanto demora um setPositionSmooth
+local TEMPO_SUAVE = 0.30  -- quanto demora um setPositionSmooth (no jogo, uma viagem longa passa de 1 s: opcoes.suave)
 local RAIO_MONTE = 0.7    -- cartas mais proximas que isso, com a mesma face, viram um monte
 
 local carregar = setfenv and function(fonte, nome, env)
@@ -274,16 +274,17 @@ function MESA.nova(opcoes)
         local d = o._d
         if d.morto then return end
         sairDaMao(o)
+        d.pos = o.getPosition() -- um movimento novo parte de onde a carta esta, no meio do anterior
         d.vez = (d.vez or 0) + 1
         local vez = d.vez
         if not suave then d.pos = vetor(p) if not d.travado then pousar(o) end return end
-        d.viagem = vez
+        d.viagem, d.trajeto = vez, { de = d.pos, para = vetor(p), t0 = M.agora }
         Wait.time(function()
             if d.morto or d.vez ~= vez then return end
             d.viagem = nil
             d.pos = vetor(p)
             if not d.travado then pousar(o) end
-        end, TEMPO_SUAVE)
+        end, opcoes.suave or TEMPO_SUAVE)
     end
     -- Monte com uma carta so deixa de existir e vira a carta
     local function conferirMonte(o)
@@ -309,7 +310,13 @@ function MESA.nova(opcoes)
     function METODO.setDescription(o, n) o._d.dados.Description = n end
     function METODO.getGMNotes(o) return o._d.dados.GMNotes or "" end
     function METODO.setGMNotes(o, n) o._d.dados.GMNotes = n end
-    function METODO.getPosition(o) return vetor(o._d.pos) end
+    -- No meio de um movimento suave a carta esta no meio do caminho, nao parada na origem
+    function METODO.getPosition(o)
+        local d, t = o._d, o._d.trajeto
+        if not t or d.viagem ~= d.vez or not d.viagem then return vetor(d.pos) end
+        local f = math.min(1, (M.agora - t.t0) / (opcoes.suave or TEMPO_SUAVE))
+        return vetor({ t.de.x + (t.para.x - t.de.x) * f, t.de.y + (t.para.y - t.de.y) * f, t.de.z + (t.para.z - t.de.z) * f })
+    end
     function METODO.getRotation(o) return vetor(o._d.rot) end
     function METODO.getScale(o) return vetor({ 1, 1, 1 }) end
     function METODO.setScale() return true end
@@ -604,9 +611,13 @@ function MESA.nova(opcoes)
         local p = G.PONTOS[cor][slot]
         local o = M.trazer(guid, { p[1], 1.9, p[3] }, G.FS4.Config.COLOR_INFO[cor].rotY)
         M.passar(0.2)
+        -- Preparo de teste: sem jogada de loot, o acessorio entra como se ja estivesse em jogo (senao volta a mao)
+        local pilha = G.FS4.Stack
+        if pilha.canPlayLoot and not pilha.canPlayLoot(cor) then pilha.markTrinket(guid, o) end
         evento("onObjectDrop", cor, o) -- o jogador soltou a carta com a mao
         return o
     end
+    function M.soltou(cor, o) evento("onObjectDrop", cor, o) end -- o jogador soltou a carta com a mao
     function M.porMonstro(slot, guid)
         local s = G.FS4.Config.MONSTER_SLOTS[slot].pos
         return M.trazer(guid, { s.x, 2.2, s.z }, 180)

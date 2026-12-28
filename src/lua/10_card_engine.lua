@@ -1824,10 +1824,7 @@ do
             local card = effect.targetGuid and getObjectFromGUID(effect.targetGuid) or nil
             local dest = effect.destColor
             if FS4.TableAPI.isValid(card) and FS4.Config.isValidPlayerColor(dest) then
-                local slotDest = FS4.TableAPI.findFreeItemSlot(dest)
-                if slotDest then
-                    card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
-                    card.setRotationSmooth(slotDest.rot, false, false)
+                if FS4.TableAPI.sendItemTo(card, dest) then
                     FS4.Notifier.notify({
                         category = "TRIGGER",
                         title = cardName .. " entregue para " .. FS4.Config.getPlayerLabel(dest),

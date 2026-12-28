@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roda os cenarios da parte 1 DENTRO do Tabletop Simulator e devolve passou/falhou.
+"""Roda os cenarios DENTRO do Tabletop Simulator e devolve passou/falhou.
 
 Antes: scripts/build_mod.py, e o jogo ja aberto no menu principal (este comando nao abre nem fecha o jogo).
 Usa a linha de comando oficial do TTS 2.0 (tts.exe), que precisa de Settings > Other > AI Assistant Access ligado.
@@ -13,7 +13,7 @@ O save de teste tem nome proprio. O save do usuario nunca e lido nem alterado.
 O proprio TTS grava os TS_AutoSave* enquanto a mesa de teste esta aberta: a primeira rodada, a partir do menu
 principal, copia os que existiam para dist/autosaves_antes. Para devolve-los, feche o jogo e copie de volta.
 Para testar outro save compilado (ex.: uma versao antiga), indique o arquivo em SAVE.
-Saida: 0 passou, 1 falhou, 2 nao deu para rodar.
+Saida: 0 passou, 1 falhou, 2 nao deu para rodar (tudo, ou so o menu ou a foto do fim; os cenarios saem mesmo assim).
 """
 import argparse
 import json
@@ -163,7 +163,27 @@ def foto(nome: str, *visao: str) -> None:
     print(f"      foto: {FOTOS / nome}")
 
 
-def rodar(filtro: str | None) -> int:
+def menu_saco(linhas: list[str]) -> None:
+    """O menu do clique direito de verdade, aberto e clicado pelo proprio jogo."""
+    tts("camera", "view", "--guid", SACO, "--distance", "14", "--pitch", "75")
+    leitura, opcao = abrir_menu(SACO)
+    linhas.append(("ok    " if opcao else "FALHA ") + 'Saco de Pancadas: "Atacar este item" aparece no clique direito')
+    try:
+        foto("menu_saco.png")
+    except (NaoRodou, OSError, subprocess.SubprocessError) as e:
+        print("      sem foto do menu:", e)
+    if not opcao:
+        tts("menu", "dismiss")
+        return
+    clicar(leitura, opcao)
+    time.sleep(1)
+    luta = lua("return tostring(FS4.Combat.isActive() and FS4.Combat.getCurrent().itemGuid)")
+    linhas.append(("ok    " if luta == SACO else "FALHA ") + "Saco de Pancadas: clicar na opcao comeca a luta contra ele")
+    lua('FS4.Combat.endCombat("teste", true) return 1')
+
+
+def rodar(filtro: str | None) -> tuple[int, int]:
+    """Devolve (falhas, partes que nao rodaram)."""
     lua(f"TESTE_SO = {json.dumps(filtro) if filtro else 'nil'}\n" + (HERE / "cenarios_tts.lua").read_text(encoding="utf-8"))
     for _ in range(1000):
         if lua('return TESTE_AUTO.fim and "sim" or "nao"') == "sim":
@@ -171,30 +191,33 @@ def rodar(filtro: str | None) -> int:
         time.sleep(1)
     else:
         raise NaoRodou("os cenarios nao terminaram a tempo")
+    # Mostra ja o que os cenarios deram: as partes de baixo (menu e fotos) podem falhar sem levar isto junto
     linhas = json.loads(lua("return JSON.encode(TESTE_AUTO.linhas)"))
+    for linha in linhas:
+        print(linha, flush=True)
+    nao_rodou = []
+
+    def parte(nome: str, funcao) -> None:
+        novas = []
+        try:
+            funcao(novas)
+        except (NaoRodou, OSError, subprocess.SubprocessError) as e:
+            nao_rodou.append(nome)
+            novas.append(f"NAO RODOU {nome}: {e}")
+        for linha in novas:
+            print(linha, flush=True)
+        linhas.extend(x for x in novas if not x.startswith("NAO RODOU"))
 
     if not filtro or filtro in "Saco de Pancadas na mesa do Vermelho":
-        # O menu do clique direito de verdade, aberto e clicado pelo proprio jogo
-        tts("camera", "view", "--guid", SACO, "--distance", "14", "--pitch", "75")
-        leitura, opcao = abrir_menu(SACO)
-        foto("menu_saco.png")
-        linhas.append(("ok    " if opcao else "FALHA ") + 'Saco de Pancadas: "Atacar este item" aparece no clique direito')
-        if opcao:
-            clicar(leitura, opcao)
-            time.sleep(1)
-            luta = lua("return tostring(FS4.Combat.isActive() and FS4.Combat.getCurrent().itemGuid)")
-            linhas.append(("ok    " if luta == SACO else "FALHA ") + "Saco de Pancadas: clicar na opcao comeca a luta contra ele")
-            lua('FS4.Combat.endCombat("teste", true) return 1')
-        else:
-            tts("menu", "dismiss")
+        parte("menu do Saco de Pancadas", menu_saco)
     if not filtro or filtro in "Bum-Bo!":
-        foto("bumbo_nv.png", "--guid", BUMBO, "--distance", "8", "--pitch", "85")
+        parte("foto do Bum-Bo!", lambda _: foto("bumbo_nv.png", "--guid", BUMBO, "--distance", "8", "--pitch", "85"))
 
-    for linha in linhas:
-        print(linha)
     falhas = sum(not linha.startswith("ok") for linha in linhas)
     print(f"{len(linhas) - falhas} ok, {falhas} falhas (dentro do TTS)")
-    return falhas
+    if nao_rodou:
+        print("Partes que nao rodaram:", ", ".join(nao_rodou))
+    return falhas, len(nao_rodou)
 
 
 def main() -> int:
@@ -206,7 +229,7 @@ def main() -> int:
     destino = None
     try:
         destino = carregar(a.mutacao, a.trocar_mesa)
-        falhas = rodar(MUTACOES[a.mutacao][2] if a.mutacao else None)
+        falhas, faltou = rodar(MUTACOES[a.mutacao][2] if a.mutacao else None)
     except NaoRodou as e:
         print("NAO RODOU:", e)
         return 2
@@ -216,7 +239,7 @@ def main() -> int:
     if a.mutacao:
         print("mutacao percebida" if falhas else "A MUTACAO ESCAPOU")
         return 0 if falhas else 1
-    return 1 if falhas else 0
+    return 1 if falhas else 2 if faltou else 0
 
 
 if __name__ == "__main__":

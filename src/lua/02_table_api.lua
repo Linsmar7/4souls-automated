@@ -272,6 +272,10 @@ do
             if whenDone then whenDone(n) end
         end
 
+        -- Adubo: este loot inteiro sai do topo do descarte
+        local fromDiscard = FS4.ItemAsks and FS4.ItemAsks.claimDiscard(playerColor, count) or nil
+        if fromDiscard then count = #fromDiscard end
+
         local drawn = 0
         local function drawNext()
             if drawn >= count then
@@ -297,8 +301,9 @@ do
                 end
             end
 
-            -- Adubo: esta carta sai do topo do descarte
-            if FS4.ItemAsks and FS4.ItemAsks.drawFromDiscard(playerColor) then return dealt(true) end
+            if fromDiscard then
+                return dealt(TableAPI.withCard(fromDiscard[drawn + 1], "LOOT", function(card) card.deal(1, playerColor) end))
+            end
 
             TableAPI.ensureDeckAvailable("LOOT", function(deck)
                 if not TableAPI.isValid(deck) then
@@ -320,14 +325,16 @@ do
     end
 
     -- Retira a carta do topo de um baralho e posiciona na mesa (lida com Deck e Card unica)
+    -- targetPos pode ser uma funcao que devolve lugar e rotacao: so e chamada quando a carta sai mesmo
+    -- (o baralho pode estar ocupado com alguem olhando cartas)
     function TableAPI.drawTopToPosition(deckKey, targetPos, targetRot, callback)
-        targetRot = targetRot or { 0, 180, 0 }
-
         TableAPI.ensureDeckAvailable(deckKey, function(deck)
             if not TableAPI.isValid(deck) then
                 if callback then callback(nil) end
                 return
             end
+            if type(targetPos) == "function" then targetPos, targetRot = targetPos() end
+            targetRot = targetRot or { 0, 180, 0 }
 
             local dest = {
                 targetPos.x or targetPos[1],
@@ -440,6 +447,26 @@ do
     -- Slots do jogador (PONTOS[cor][1..14])
     -- Prefere slots 4..14 para nao sobrescrever personagem/item inicial (1..3)
     -- ------------------------------------------------------------------------
+    -- Uma carta a caminho ainda nao ocupa o espaco: sem reservar, dois tesouros ganhos juntos caiam no
+    -- mesmo lugar e viravam um monte, que o mod nao le como item
+    local RESERVE_SECONDS = 3
+    local reserved = {}
+
+    function TableAPI.freeSpot(playerColor, order, radius)
+        local pontos, now = PONTOS[playerColor], Time.time or 0
+        for _, idx in ipairs(order) do
+            local pt, key = pontos[idx], playerColor .. idx
+            if pt and (reserved[key] or 0) <= now then
+                local pos = { x = pt[1], y = pt[2], z = pt[3] }
+                if not TableAPI.getTopCardAt(pos, radius or 1.35) then
+                    reserved[key] = now + RESERVE_SECONDS
+                    return pos, idx
+                end
+            end
+        end
+        return nil
+    end
+
     function TableAPI.findFreeItemSlot(playerColor)
         if type(PONTOS) ~= "table" or not PONTOS[playerColor] then
             return nil
@@ -448,16 +475,8 @@ do
         local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 0
 
         local searchOrder = { 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 3, 2, 1 }
-        for _, idx in ipairs(searchOrder) do
-            local pt = pontos[idx]
-            if pt then
-                local pos = { x = pt[1], y = pt[2], z = pt[3] }
-                local existing = TableAPI.getTopCardAt(pos, 1.35)
-                if not existing then
-                    return { index = idx, pos = pos, rot = { 0, rotY, 0 } }
-                end
-            end
-        end
+        local spot, spotIdx = TableAPI.freeSpot(playerColor, searchOrder)
+        if spot then return { index = spotIdx, pos = spot, rot = { 0, rotY, 0 } } end
 
         -- Se todos os 14 slots estiverem ocupados, empilha no slot 14 um pouco mais alto
         local fallback = pontos[14]
@@ -466,6 +485,22 @@ do
             pos = { x = fallback[1], y = fallback[2] + 0.8, z = fallback[3] },
             rot = { 0, rotY, 0 }
         }
+    end
+
+    -- Item dado, roubado ou trocado: vai para um espaco livre do novo dono do jeito que estava (deitado
+    -- continua deitado, no angulo da mesa dele). Os pontos sao guardados pelo GUID e vao junto.
+    -- Carta que nao vinha da mesa de um jogador (Loja, baralho) chega em pe. Receber nao e ganhar
+    function TableAPI.sendItemTo(card, playerColor)
+        if not TableAPI.isValid(card) then return false end
+        local slot = TableAPI.findFreeItemSlot(playerColor)
+        if not slot then return false end
+        local from, guid = FS4.CardButtons.findCardOwner(card), card.getGUID()
+        local tapped = FS4.Config.isValidPlayerColor(from) and FS4.CardButtons.isCardTapped(card, from)
+        FS4.CardEngine.receivedNotGained(guid, playerColor)
+        FS4.Stack.markTrinket(guid, card)
+        card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
+        card.setRotationSmooth({ 0, (slot.rot[2] + (tapped and 90 or 0)) % 360, TableAPI.sideZ(card) }, false, false)
+        return true
     end
 
     -- ------------------------------------------------------------------------

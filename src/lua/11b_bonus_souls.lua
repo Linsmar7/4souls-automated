@@ -66,15 +66,8 @@ do
     local function findFreeSoulSlot(color)
         if type(PONTOS) ~= "table" or not PONTOS[color] then return nil end
         local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 180
-        for idx = 17, 20 do
-            local pt = PONTOS[color][idx]
-            if pt then
-                local existing = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.2)
-                if not existing then
-                    return { x = pt[1], y = pt[2] + 0.5, z = pt[3] }, { 0, rotY, 0 }
-                end
-            end
-        end
+        local pos = FS4.TableAPI.freeSpot(color, { 17, 18, 19, 20 }, 1.2)
+        if pos then return { x = pos.x, y = pos.y + 0.5, z = pos.z }, { 0, rotY, 0 } end
         local last = PONTOS[color][20]
         return last and { x = last[1], y = last[2] + 0.9, z = last[3] } or nil, { 0, rotY, 0 }
     end

@@ -7228,12 +7228,12 @@
   },
   "6f4e00": {
     "ataque": 1,
-    "descricao": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro e quem matou também ganha 1 alma (a própria carta)",
+    "descricao": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro.\n+1 alma",
     "enviadaTTS": true,
     "exp": "REQUIEM",
     "maldicaoAoMorrer": "manter",
     "nome": "Gus",
-    "notasImplementadas": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro e quem matou também ganha 1 alma (a própria carta)",
+    "notasImplementadas": "Esta sala pode ser atacada. Quando um ataque é declarado sobre isso, cada jogador não ativo rola-\n4-6: ele deve fazer uma jogada de ataque contra isso após cada jogada de ataque que o jogador ativo fizer.\nRecompensa: Cada jogador ganha +1 tesouro.\n+1 alma",
     "recompensas": {
       "tesouros": 1
     },

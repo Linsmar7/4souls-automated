@@ -184,6 +184,14 @@ do
         return true
     end
 
+    -- Lugar para uma carta que ainda vai sair do baralho: escolhido na hora em que ela sai
+    local function freeItemSpot(playerColor)
+        return function()
+            local slot = FS4.TableAPI.findFreeItemSlot(playerColor)
+            return slot.pos, slot.rot
+        end
+    end
+
     -- Compra cega do topo do baralho de Tesouros (regra oficial: 10c pelo topo do deck)
     function Shop.buyTopDeck(playerColor)
         if not FS4.Config.isValidPlayerColor(playerColor) then
@@ -221,9 +229,6 @@ do
             return false
         end
 
-        local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
-        if not slotDest then return false end
-
         if usedCreditCard and FS4.State.data.freeShopBuyThisTurn then
             FS4.State.data.freeShopBuyThisTurn[playerColor] = nil
         end
@@ -231,7 +236,7 @@ do
             FS4.TableAPI.changeCoins(playerColor, -price)
         end
 
-        FS4.TableAPI.drawTopToPosition("TREASURE", slotDest.pos, slotDest.rot, function(card)
+        FS4.TableAPI.drawTopToPosition("TREASURE", freeItemSpot(playerColor), nil, function(card)
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
             local playerLabel = FS4.Config.getPlayerLabel(playerColor)
 
@@ -303,10 +308,7 @@ do
     function Shop.gainTopDeck(playerColor, reason, howMany)
         if not FS4.Config.isValidPlayerColor(playerColor) then return false end
         if howMany ~= 0 then FS4.Treasures.onTreasuresGained(playerColor, howMany or 1) end
-        local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
-        if not slotDest then return false end
-
-        FS4.TableAPI.drawTopToPosition("TREASURE", slotDest.pos, slotDest.rot, function(card)
+        FS4.TableAPI.drawTopToPosition("TREASURE", freeItemSpot(playerColor), nil, function(card)
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
             local playerLabel = FS4.Config.getPlayerLabel(playerColor)
             FS4.Notifier.notify({

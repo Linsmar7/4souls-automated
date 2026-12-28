@@ -324,6 +324,36 @@ do
         return true
     end
 
+    -- Sem jogada sobrando nao se joga loot. Antes de a partida comecar, a mesa e livre
+    function Stack.canPlayLoot(color)
+        local d = FS4.State.data
+        if not d.started then return true end
+        return ((color == d.activeColor and d.lootPlaysRemaining or d.extraLootPlays[color]) or 0) > 0
+    end
+
+    -- A carta que nao pode ser jogada volta para a mao. O TTS pode nao entregar na primeira tentativa, ou
+    -- a carta pode ter caido no monte de descarte: confere e tenta de novo
+    function Stack.returnToHand(card, color)
+        if not FS4.TableAPI.isValid(card) then return end
+        local guid = card.getGUID()
+        local function inHand()
+            for _, c in ipairs(Player[color].getHandObjects()) do if c.getGUID() == guid then return true end end
+            return false
+        end
+        if inHand() then return end
+        recentDrops[guid] = nil
+        card.deal(1, color)
+        Wait.time(function()
+            if not inHand() then FS4.TableAPI.withCard(guid, "LOOT", function(c) c.deal(1, color) end) end
+        end, 1)
+    end
+
+    function Stack.refuseLoot(color, card)
+        FS4.Notifier.warnPlayer(color, "Sem jogada de Loot",
+            (card and "A carta fica na sua mao. " or "") .. "Ative seu personagem ou um item que de mais uma jogada.")
+        Stack.returnToHand(card, color)
+    end
+
     -- Regras que valem para qualquer forma de jogar Loot (soltar na mesa ou clique direito)
     function Stack.registerLootPlay(playerColor)
         -- Sala Sombra da Fome (57a51f): maximo 1 loot por turno por jogador!
@@ -350,8 +380,20 @@ do
         return false
     end
 
-    -- Esquece trinkets que sairam da mesa: se forem comprados de novo, voltam a gastar 1 Loot
+    -- Trinket que ja esta em jogo: mexer nele na mesa nao e jogar loot
+    function Stack.markTrinket(guid, card)
+        if isTrinketCard(guid, card) then FS4.State.data.trinketsInPlay[guid] = true end
+    end
+
+    -- Esquece trinkets que sairam da mesa: se forem comprados de novo, voltam a gastar 1 Loot.
+    -- E lembra dos que ja estao nela sem terem sido jogados (postos por um efeito ou com o mod desligado)
     function Stack.pruneTrinketsInPlay()
+        for _, c in ipairs(FS4.State.data.activePlayers or {}) do
+            for _, e in ipairs(FS4.CardEngine.scanPlayerBoard(c)) do
+                local guid = e.realGuid or e.guid
+                Stack.markTrinket(guid, getObjectFromGUID(guid))
+            end
+        end
         for guid in pairs(FS4.State.data.trinketsInPlay) do
             local card = getObjectFromGUID(guid)
             local onBoard = false
@@ -851,9 +893,10 @@ do
                 "Silenciado ate o fim do turno!",
                 "Cartao de Saida da Cadeia impede outros jogadores de jogar cartas de loot neste turno."
             )
-            return
+            return Stack.returnToHand(obj, playerColor)
         end
-        if not Stack.registerLootPlay(playerColor) then return end
+        if not Stack.canPlayLoot(playerColor) then return Stack.refuseLoot(playerColor, obj) end
+        if not Stack.registerLootPlay(playerColor) then return Stack.returnToHand(obj, playerColor) end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Carta de Loot")
         local deducted = Stack.spendLootPlay(playerColor)
 

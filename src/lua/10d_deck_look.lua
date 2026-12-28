@@ -532,11 +532,7 @@ do
     end
 
     KINDS.giveDeckCurse = function(effect, target, cardName)
-        local dest
-        for _, idx in ipairs({ 15, 16 }) do
-            local pt = PONTOS[target][idx]
-            if not dest and pt and not FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35) then dest = { x = pt[1], y = pt[2], z = pt[3] } end
-        end
+        local dest = FS4.TableAPI.freeSpot(target, { 15, 16 })
         local free = not dest and FS4.TableAPI.findFreeItemSlot(target) or nil
         dest = dest or (free and free.pos)
         if not dest then

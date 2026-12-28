@@ -301,9 +301,9 @@ do
         local n = 0
         for i = 1, 5 do
             local kind = FS4.Combat.classifyMonsterSlot(i)
-            if kind == "MONSTRO" and not isAttacked(i) then
+            -- So o monstro de cima esta em jogo: o que ele cobre continua embaixo
+            if kind == "MONSTRO" and not isAttacked(i) and Loots.withSlotCard(i, nil, function(card) FS4.TableAPI.discardCard(card, "MONSTER", false) end) then
                 local slot = FS4.Config.MONSTER_SLOTS[i]
-                FS4.TableAPI.discardCard(FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS), "MONSTER", false)
                 n = n + 1
                 Wait.time(function() FS4.TableAPI.drawTopToPosition("MONSTER", slot.pos, { 0, 180, 0 }, refreshSlots) end, 0.7 + n * 0.25)
             end
@@ -318,19 +318,13 @@ do
             FS4.Notifier.warnPlayer(color, cardName, "Nao ha ataque a um monstro para cancelar.")
             return true
         end
-        local slot, name = FS4.Config.MONSTER_SLOTS[c.slotId], tostring(c.monsterName)
+        local slotId, guid, name = c.slotId, c.monsterGuid, tostring(c.monsterName)
         FS4.Combat.endCombat("Cancelado por " .. cardName, true)
         FS4.Stack.fizzleCombatRolls(cardName .. " cancelou o ataque")
-        local card = slot and FS4.TableAPI.getTopCardAt(slot.pos, FS4.Config.SLOT_RADIUS) or nil
-        if valid(card) then
-            local guid = card.getGUID()
-            FS4.DeckLook.whenFree("MONSTER", function()
-                local still = getObjectFromGUID(guid)
-                if not valid(still) then return end
-                FS4.TableAPI.putInDeck(still, "MONSTER", true)
-                Wait.time(function() FS4.Combat.refillSlot(c.slotId) end, 0.8)
-            end)
-        end
+        FS4.DeckLook.whenFree("MONSTER", function()
+            if not Loots.withSlotCard(slotId, guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then return end
+            Wait.time(function() FS4.Combat.refillSlot(slotId) end, 0.8)
+        end)
         say("MONSTRO", cardName .. ": ataque cancelado, " .. name .. " foi para o fundo", "Fundo do baralho de monstros.", color)
         return true
     end

@@ -277,15 +277,16 @@ do
         return true
     end
 
-    -- Cada jogador ganha a recompensa; a carta vira alma de quem matou (texto da nossa carta)
+    -- Cada jogador ganha a recompensa; a carta vira alma do jogador ativo (livro: Monster Death, passo 5), nao importa quem matou
     function Rooms.onRoomKilled(guid, killer)
         local db = FS4.CardsDB[guid]
-        say("MONSTRO", db.nome .. " DERROTADO por " .. label(killer) .. "!", "Cada jogador ganha a recompensa, e quem matou ganha a carta como alma.", killer)
+        say("MONSTRO", db.nome .. " DERROTADO por " .. label(killer) .. "!", "Cada jogador ganha a recompensa, e o jogador ativo ganha a carta como alma.", killer)
+        local winner = FS4.Config.isValidPlayerColor(FS4.State.data.activeColor) and FS4.State.data.activeColor or killer
         for i, c in ipairs(getPlayers()) do
             Wait.time(function() FS4.Combat.payRewards(c, db.recompensas, db.nome) end, (i - 1) * 0.9 + 0.1)
         end
         local function settle(card)
-            if not FS4.BonusSouls.awardCard(card, killer, "Matou " .. db.nome .. ".") then FS4.TableAPI.discardCard(card, "ROOM", false) end
+            if not FS4.BonusSouls.awardCard(card, winner, db.nome .. " morreu no turno dele.") then FS4.TableAPI.discardCard(card, "ROOM", false) end
         end
         local card = Rooms.getActiveRoomCard()
         if card.tag == "Deck" then

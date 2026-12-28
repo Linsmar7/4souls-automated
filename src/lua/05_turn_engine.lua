@@ -345,15 +345,12 @@ do
             healedMonsters = FS4.TableAPI.healAllMonsters()
         end
 
-        -- 3. Checar limite de mao. Maldicao das Maozinhas: 2 cartas, "no final de cada turno" (tambem no dos outros)
-        local tinyHands = {}
-        for _, c in ipairs(#FS4.State.data.activePlayers > 0 and FS4.State.data.activePlayers or { endingColor }) do
-            if FS4.CardEngine.hasBoardGuid(c, "b00de2") then
-                tinyHands[c] = true
-                guard("Maldicao das Maozinhas", FS4.CardEngine.executeEffect, { kind = "discardDownTo", limit = 2 }, c, "Maldicao das Maozinhas")
-            end
+        -- 3. Checar limite de mao, so de quem termina o turno (livro: End Phase, passo 2). Maldicao das Maozinhas: 2 cartas
+        if FS4.CardEngine.hasBoardGuid(endingColor, "b00de2") then
+            guard("Maldicao das Maozinhas", FS4.CardEngine.executeEffect, { kind = "discardDownTo", limit = 2 }, endingColor, "Maldicao das Maozinhas")
+        else
+            guard("Limite de cartas na mao", FS4.Loots.handLimit, endingColor)
         end
-        if not tinyHands[endingColor] then guard("Limite de cartas na mao", FS4.Loots.handLimit, endingColor) end
 
         -- Maldicao do Impulso (1eb7e5): no fim do turno, desativa todos os itens e o personagem!
         if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(endingColor, "1eb7e5") then
@@ -664,6 +661,7 @@ do
             FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
             return
         end
+        if not FS4.Stack.canPlayLoot(playerColor) then return FS4.Stack.refuseLoot(playerColor) end
         local deducted = FS4.Stack.spendLootPlay(playerColor)
         if FS4.Stack and FS4.Stack.push then
             FS4.Stack.push({

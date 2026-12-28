@@ -4,6 +4,7 @@
 Uso (depois de scripts/build_mod.py):
   python tests/run_real.py                                  roda test_real.lua
   python tests/run_real.py bots.lua 1 20                    partidas de bots, sementes 1 a 20
+  python tests/run_real.py cenarios_tts.lua 1.2             ensaio dos cenarios do TTS; cada carta leva 1,2 s para chegar (e parte do nome, para rodar um so)
   python tests/run_real.py --moonsharp                      o mesmo teste no Lua do proprio TTS
   python tests/run_real.py --moonsharp --mock test_parte1.lua   um teste antigo no Lua do TTS
 
@@ -38,10 +39,10 @@ end
 """
 
 ENSAIO = """
-local M = MESA.nova({})
+local M = MESA.nova({ suave = tonumber(ARGS[1]) })
 local f
 if setfenv then f = setfenv(assert(loadstring(CENARIOS, "=cenarios_tts.lua")), M.G) else f = assert(load(CENARIOS, "=cenarios_tts.lua", "t", M.G)) end
-M.passar(3) f()
+M.passar(3) M.G.TESTE_SO = ARGS[2] f()
 for _ = 1, 1500 do if M.G.TESTE_AUTO.fim then break end M.passar(1) end
 for _, l in ipairs(M.G.TESTE_AUTO.linhas) do print(l) end
 for _, e in ipairs(M.erros) do print("ERRO DE SCRIPT " .. e) end

@@ -222,11 +222,11 @@ end)
 -- ============================================================================
 -- REGRAS GERAIS
 -- ============================================================================
-T("Loots: soltar mais uma carta sem jogada sobrando nao deixa a conta em -1", function(M)
+T("Loots: soltar mais uma carta sem jogada sobrando volta para a mao, e a conta nao fica em -1", function(M)
     nMao(M, "Blue", 2)
     local h = M.Player.Blue.getHandObjects()
     for i = 1, 2 do local p = M.G.FS4.Config.DECKS.LOOT.discardPos local g = h[i].getGUID() h[i].setPosition({ p.x + 0.8 * i, 2, p.z }) M.G.FS4.Stack.onCardDropped("Blue", h[i]) M.passar(0.5) end
-    eq(D(M).lootPlaysRemaining, 0, "conta") eq(pilha(M), 2, "as duas entraram na Pilha")
+    eq(D(M).lootPlaysRemaining, 0, "conta") eq(pilha(M), 1, "so a primeira entrou na Pilha") M.passar(2) eq(mao(M, "Blue"), 1, "a segunda voltou para a mao")
 end)
 
 T("Loots: jogada dada fora da vez e gasta por quem ganhou, e Desfazer devolve a ele", function(M, FS4)

@@ -132,18 +132,12 @@ do
         if FS4.BonusSouls.isSoulBlocked(ownerColor) then return false end
         local card = cardGuid and getObjectFromGUID(cardGuid) or nil
         if FS4.TableAPI.isValid(card) and type(PONTOS) == "table" and PONTOS[ownerColor] then
-            for idx = 17, 20 do
-                local pt = PONTOS[ownerColor][idx]
-                if pt then
-                    local pos = { x = pt[1], y = pt[2], z = pt[3] }
-                    if not FS4.TableAPI.getTopCardAt(pos, 1.35) then
-                        local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-                        card.setPositionSmooth({ pos.x, pos.y + 0.6, pos.z }, false, false)
-                        card.setRotationSmooth({ 0, rotY, 0 }, false, false)
-                        card.clearButtons()
-                        break
-                    end
-                end
+            local pos = FS4.TableAPI.freeSpot(ownerColor, { 17, 18, 19, 20 })
+            if pos then
+                local rotY = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
+                card.setPositionSmooth({ pos.x, pos.y + 0.6, pos.z }, false, false)
+                card.setRotationSmooth({ 0, rotY, 0 }, false, false)
+                card.clearButtons()
             end
         end
         FS4.Notifier.notify({
@@ -497,7 +491,7 @@ do
             onActivate = function(ctx)
                 local card = getObjectFromGUID(ctx.guid)
                 if FS4.TableAPI.isValid(card) then FS4.TableAPI.discardCard(card, "TREASURE", false) end
-                FS4.State.data.lootPlaysRemaining = 99
+                FS4.Stack.grantLootPlay(ctx.ownerColor, 99)
                 FS4.Notifier.notify({ category = "LOOT", title = ctx.name .. ": jogadas de Loot ILIMITADAS neste turno!", reason = "Motivo: Caixa! destruida.", color = ctx.ownerColor })
                 if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
             end

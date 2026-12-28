@@ -540,15 +540,14 @@ do
     end
 
     -- ------------------------------------------------------------------------
-    -- ADUBO: o proximo loot que um jogador for pegar vem do topo do descarte
+    -- ADUBO: a proxima acao de loot de um jogador, inteira (loot 3 = 3 cartas), vem do topo do descarte
     -- ------------------------------------------------------------------------
     KINDS.compost = function(_, color, cardName)
         D().compost = (tonumber(D().compost) or 0) + 1
-        say("LOOT", cardName .. ": o proximo loot vem do descarte", "Vale para o proximo jogador que for pegar um loot.", color)
+        say("LOOT", cardName .. ": o proximo loot vem do descarte", "Vale para o proximo jogador que for pegar loot, e para todas as cartas daquele loot.", color)
         return true
     end
 
-    -- TableAPI.drawLootToPlayer pergunta antes de cada carta. true = ela veio do descarte
     -- A carta de cima do descarte de loot vai para a mao. false = descarte vazio
     function Asks.takeTopDiscard(color)
         local pile = FS4.TableAPI.getDiscardObject("LOOT")
@@ -564,13 +563,22 @@ do
         return true
     end
 
-    function Asks.drawFromDiscard(color)
+    -- TableAPI.drawLootToPlayer pergunta uma vez por loot. nil = sem Adubo; senao, as cartas (GUID) que saem
+    -- do descarte, a de cima primeiro. Com menos cartas la, sao so as que houver, e o efeito acaba
+    function Asks.claimDiscard(color, count)
         local d = D()
-        if (tonumber(d.compost) or 0) <= 0 then return false end
-        if not Asks.takeTopDiscard(color) then return false end -- descarte vazio: continua esperando
+        if (tonumber(d.compost) or 0) <= 0 then return nil end
         d.compost = d.compost - 1
-        say("LOOT", "Adubo: " .. label(color) .. " pegou o topo do descarte de loot", "O loot viria do baralho.", color)
-        return true
+        local pile, list = FS4.TableAPI.getDiscardObject("LOOT"), {}
+        if FS4.TableAPI.isValid(pile) then
+            local cards = pile.tag == "Deck" and pile.getObjects() or { { guid = pile.getGUID() } }
+            local first, step = #cards, -1 -- no TTS, a ultima da lista e a de cima de um monte virado para cima
+            if pile.is_face_down then first, step = 1, 1 end
+            for i = first, first + step * (math.min(count, #cards) - 1), step do table.insert(list, cards[i].guid) end
+        end
+        say("LOOT", "Adubo: " .. label(color) .. " pega " .. #list .. " loot(s) do topo do descarte",
+            #list < count and ("O descarte so tinha " .. #list .. " de " .. count .. ". O efeito acabou.") or "O loot viria do baralho.", color)
+        return list
     end
 
     -- ------------------------------------------------------------------------

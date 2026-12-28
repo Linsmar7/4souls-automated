@@ -255,7 +255,7 @@ local function partida(semente)
                 if LOOTS and FS4.Stack.count() < 6 then daLoot(outro) end
                 local naMao = pessoa(outro).getHandObjects()
                 local carta = naMao[LOOTS and #naMao or 1]
-                if carta and (LOOTS and FS4.Stack.count() < 6 or outro == c and (d.lootPlaysRemaining or 0) > 0) then anota(outro .. " responde com " .. carta.getName()) FS4.CardButtons.playLootFromHand(carta, outro) return end
+                if carta and (LOOTS and FS4.Stack.count() < 6 or outro == c and (d.lootPlaysRemaining or 0) > 0) then if LOOTS and not FS4.Stack.canPlayLoot(outro) then FS4.Stack.grantLootPlay(outro, 1) end anota(outro .. " responde com " .. carta.getName()) FS4.CardButtons.playLootFromHand(carta, outro) return end
             end
             anota("resolve " .. tostring(topo.title) .. (topo.rollBase and (" [dado " .. topo.rollBase .. "]") or ""))
             -- O numero da carta leva ate 2,5 s para atualizar depois que um item entra na mesa
@@ -290,10 +290,14 @@ local function partida(semente)
             G.FS4_UI_EndTurn(pessoa(c))
             M.passar(4)
             -- So quem ainda esta na vez pode cumprir o ataque obrigatorio
-            local bloqueado = D().activeColor == c and FS4.TurnEngine.checkMandatoryAttackBlock(c)
+            local bloqueado, porque = false, nil
+            if D().activeColor == c then bloqueado, porque = FS4.TurnEngine.checkMandatoryAttackBlock(c) end
             if bloqueado then
                 acoes = -4
-                if FS4.PlayerFights.canDeclare(c) and r(1, 2) == 1 then G.FS4_UI_AttackPlayer(pessoa(c)) else FS4.Combat.startAttack(r(1, 2), c) end
+                anota("ataque obrigatorio: " .. tostring(porque))
+                local _, noTopo = FS4.Combat.getRequiredTarget()
+                if noTopo then FS4.Combat.attackTopDeck(c) M.passar(1.5) -- Gaper: so o topo do baralho serve
+                elseif FS4.PlayerFights.canDeclare(c) and r(1, 2) == 1 then G.FS4_UI_AttackPlayer(pessoa(c)) else FS4.Combat.startAttack(r(1, 2), c) end
             end
         elseif dado <= 3 then
             local mao = pessoa(c).getHandObjects()
