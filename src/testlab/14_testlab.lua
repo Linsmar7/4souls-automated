@@ -410,7 +410,7 @@ do
                 TestLab.spawnCard("19e9ea", "MONSTER", "Blue") -- Bau Sombrio
             end, wait = stepDelay + 0.5 },
             { msg = "Resolvendo Bau Sombrio no Slot 1 -> rola d6 e paga +3c!", fn = function()
-                FS4.Combat.resolveEventSlot(1, "Blue")
+                FS4.MonsterEvents.resolve(1, "Blue")
                 Wait.time(function() FS4.Stack.resolveTop("Blue"); TestLab.setForcedD6(0) end, 0.8)
             end },
             { msg = "Colocando 'Pin' no Slot 1 -> Azul ataca e rola 6 (Pin e IMUNE em 6!)...", fn = function()

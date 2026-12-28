@@ -287,6 +287,27 @@ do
     Look.takeFromDeck = takeFromDeck
     Look.deckOrder = deckOrder
 
+    -- Poe uma carta que esta na mesa ou no descarte como a carta numero position a partir do topo
+    function Look.insertAt(deckKey, guid, position, done)
+        local above, order = {}, deckOrder(deckKey)
+        for g, i in pairs(order) do if i < position then above[i] = g end end
+        -- Espera a carta terminar de cair no descarte
+        Wait.time(function()
+            local found = FS4.TableAPI.withCard(guid, deckKey, function(card)
+                FS4.TableAPI.putInDeck(card, deckKey, false)
+                -- Ela entra em cima; as que estavam no topo voltam por cima dela, uma por vez
+                local i = #above + 1
+                local function nextCard()
+                    i = i - 1
+                    if not above[i] then return done() end
+                    takeFromDeck(deckKey, above[i], function(c) FS4.TableAPI.putInDeck(c, deckKey, false) end, nextCard)
+                end
+                Wait.time(nextCard, 0.3)
+            end)
+            if not found then done() end
+        end, 0.5)
+    end
+
     -- Segura as compras deste baralho enquanto um efeito mexe nele (delta +1 segura, -1 solta)
     function Look.hold(deckKey, delta) busy[deckKey] = math.max(0, (busy[deckKey] or 0) + delta) end
 

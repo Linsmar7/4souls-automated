@@ -180,8 +180,6 @@ do
             rollSource = entry.rollSource,
             rollerGuid = entry.rollerGuid,
             combatSlotId = entry.combatSlotId,
-            eventKind = entry.eventKind,
-            eventSlotId = entry.eventSlotId,
             rollTable = entry.rollTable,
             pokerChipAmount = entry.pokerChipAmount,
             hpTarget = entry.hpTarget,
@@ -448,10 +446,6 @@ do
             if item.rollEffect then
                 item.rollEffect.roll = finalVal
                 FS4.Notifier.guard(item.title, function() FS4.CardEngine.executeEffect(item.rollEffect, item.rollEffect.forColor, item.cardName) end)
-            end
-            -- Gancho de Eventos com Rolagem (ex: Bau Sombrio / Bau)
-            if item.rollSource == "EVENTO" and item.eventKind and FS4.Combat and FS4.Combat.onEventRollResolved then
-                FS4.Notifier.guard(item.cardName or item.title or "Rolagem", function() FS4.Combat.onEventRollResolved(item, finalVal) end)
             end
             -- Habilidade de monstro que faz o jogador ativo rolar (O Duque das Moscas, Globin)
             if item.monsterRoll and FS4.Combat and FS4.Combat.onMonsterAbilityRoll then

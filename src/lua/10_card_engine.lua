@@ -235,6 +235,7 @@ do
     -- [kind] = function(effect, ownerColor, cardName): efeitos registrados por outros modulos
     local KINDS = {}
     CardEngine.KINDS = KINDS
+    CardEngine.ON_MONSTER = {} -- [kind] = funcao(monstro { guid }, quem escolheu, carta, efeito): o que o efeito faz quando o alvo escolhido e um monstro
 
     -- Regra que a carta segue agora: a dela, ou a do item que ela copiou. Pontos e recarga continuam
     -- na carta de verdade (Diplopia: ate o fim do turno; Massa de Modelar e Heranca: enquanto em jogo)
@@ -1661,24 +1662,6 @@ do
             })
             return true
 
-        elseif kind == "theFoolEndTurn" then
-            if FS4.Combat and FS4.Combat.isActive() then
-                FS4.Combat.endCombat("Cancelado por " .. tostring(cardName), true)
-            end
-            if FS4.Stack and FS4.Stack.clearAll then
-                FS4.Stack.clearAll(ownerColor)
-            end
-            FS4.Notifier.notify({
-                category = "TURNO",
-                title = cardName .. ": Pilha cancelada e turno encerrado!",
-                reason = "Motivo: " .. tostring(cardName) .. " cancelou tudo que nao se resolveu e finalizou o turno.",
-                color = ownerColor
-            })
-            Wait.time(function()
-                FS4.TurnEngine.passTurn(ownerColor, effect.force == true)
-            end, 0.45)
-            return true
-
         -- ====================================================================
         -- ACOES DE PERSONAGENS, ITENS INICIAIS E SALAS (LOTE 4)
         -- ====================================================================
@@ -1954,39 +1937,6 @@ do
                 title = cardName .. ": Slots de Monstros expandidos para " .. tostring(FS4.MonsterSlots.expand(amount)) .. "!",
                 reason = "Motivo: Efeito automatico de " .. cardName .. ".",
                 color = ownerColor
-            })
-            return true
-
-        elseif kind == "greedWipeRichest" then
-            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-            local maxC = -1
-            for _, c in ipairs(players) do
-                local v = FS4.TableAPI.getCoins(c)
-                if v > maxC then maxC = v end
-            end
-            local opts = {}
-            for _, c in ipairs(players) do
-                if FS4.TableAPI.getCoins(c) == maxC then
-                    table.insert(opts, { label = FS4.Config.getColorName(c) .. " (" .. tostring(maxC) .. "c -> 0c)", kind = "wipeCoinsOfColor", targetColor = c })
-                end
-            end
-            if #opts == 1 then
-                return CardEngine.executeEffect(opts[1], ownerColor, cardName)
-            elseif #opts > 1 then
-                return CardEngine.openChoiceModal(ownerColor, cardName .. " — Zerar Moedas do Mais Rico", opts)
-            end
-            return true
-
-        elseif kind == "wipeCoinsOfColor" then
-            local tc = effect.targetColor or ownerColor
-            if FS4.Loots.isShielded(tc, cardName, "perder dinheiro") then return true end
-            local cur = FS4.TableAPI.getCoins(tc)
-            if cur > 0 then FS4.TableAPI.changeCoins(tc, -cur) end
-            FS4.Notifier.notify({
-                category = "LOJA",
-                title = cardName .. ": " .. FS4.Config.getPlayerLabel(tc) .. " perdeu todas as " .. tostring(cur) .. "c!",
-                reason = "Motivo: Evento Ganancia zerou as moedas do jogador mais rico.",
-                color = tc
             })
             return true
 
@@ -2281,6 +2231,10 @@ do
                 local _, info = FS4.Combat.classifyMonsterSlot(m.slotId)
                 if not info or not info.guid then return false end
                 return CardEngine.executeEffect({ kind = eff.kind, amount = eff.amount, monsterGuid = info.guid, monsterName = m.rawName }, ownerColor, cardName)
+            end
+            if CardEngine.ON_MONSTER[eff.kind] then
+                local _, info = FS4.Combat.classifyMonsterSlot(m.slotId)
+                return info ~= nil and info.guid ~= nil and CardEngine.ON_MONSTER[eff.kind]({ guid = info.guid }, ownerColor, cardName, eff)
             end
             local handled = FS4.StarterItems.applyToMonster(eff, m, ownerColor, cardName)
             if handled ~= nil then return handled end

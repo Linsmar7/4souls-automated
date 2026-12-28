@@ -483,6 +483,14 @@
     "efeitos": [
       {
         "amount": 1,
+        "desc": "monstros do descarte para o topo do baralho",
+        "kind": "digMonsters",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      },
+      {
+        "amount": 1,
         "desc": "+1 ataque extra (pode devolver monstros ao topo)",
         "kind": "extraAttack",
         "mode": "simple",
@@ -1113,6 +1121,15 @@
         "mode": "simple",
         "target": "chooseOtherPlayer",
         "trigger": "afterMonsterRewards"
+      },
+      {
+        "amount": 1,
+        "desc": "1 de dano em um jogador",
+        "kind": "dealDamage",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onAttackRoll",
+        "rollNumber": 6
       }
     ],
     "enviadaTTS": true,
@@ -2154,10 +2171,10 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Deve atacar o deck de monstros 2x neste turno",
-        "kind": "extraAttack",
+        "desc": "dois ataques obrigatorios no baralho",
+        "kind": "mustAttackDeck",
         "mode": "simple",
-        "target": "activePlayer",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],
@@ -2302,7 +2319,17 @@
       "M_BAD",
       "REQUIEM"
     ],
-    "tipo": "EVENTO_MONSTRO"
+    "tipo": "EVENTO_MONSTRO",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cada jogador rola",
+        "kind": "overflowRolls",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ]
   },
   "238453": {
     "ataque": 1,
@@ -2617,7 +2644,18 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 3
+    "vida": 3,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "roubar 1 loot de um jogador",
+        "kind": "stealRandomLoot",
+        "mode": "simple",
+        "target": "chooseOtherPlayer",
+        "trigger": "onAttackRoll",
+        "rollNumber": 3
+      }
+    ]
   },
   "2a6bac": {
     "descricao": "Cada vez que você morrer, antes de pagar as penalidades, ganhe 8c",
@@ -3123,18 +3161,30 @@
     "efeitos": [
       {
         "mode": "rollTable",
+        "trigger": "onResolve",
         "rollTable": [
           {
-            "amount": 2,
-            "desc": "Bau Sagrado (1-2): previne 2 dano (+1 ataque)",
-            "kind": "preventDamage",
+            "desc": "previne 2 de dano e +1 ataque",
+            "kind": "sequence",
             "max": 2,
             "min": 1,
-            "target": "self"
+            "target": "self",
+            "effects": [
+              {
+                "amount": 2,
+                "kind": "preventDamage",
+                "target": "self"
+              },
+              {
+                "amount": 1,
+                "kind": "extraAttack",
+                "target": "self"
+              }
+            ]
           },
           {
             "amount": 7,
-            "desc": "Bau Sagrado (3-5): +7c",
+            "desc": "+7c",
             "kind": "gainCoins",
             "max": 5,
             "min": 3,
@@ -3142,14 +3192,13 @@
           },
           {
             "amount": 1,
-            "desc": "Bau Sagrado (6): vira Alma!",
-            "kind": "lostSoul",
+            "desc": "vira uma alma",
+            "kind": "eventBecomesSoul",
             "max": 6,
             "min": 6,
             "target": "self"
           }
-        ],
-        "trigger": "onResolve"
+        ]
       }
     ],
     "enviadaTTS": true,
@@ -3161,7 +3210,8 @@
       "FOUR_SOULS",
       "M_GOOD"
     ],
-    "tipo": "EVENTO_MONSTRO"
+    "tipo": "EVENTO_MONSTRO",
+    "almas": 1
   },
   "3280f2": {
     "descricao": "Toda vez que um monstro morrer, ponha um ponto nisto.\nRemova 1 ou mais pontos disto: Loot 1. Se 3 ou mais pontos foram removidos, dê um de dano a um monstro ao invés disso",
@@ -6072,25 +6122,11 @@
     "descricao": "Escolha um jogador ou monstro, então role-\n1-4: você e aquele jogador ou monstro sofrem 2 de dano.\n5-6: aquele jogador ou monstro sofrem 4 de dano.",
     "efeitos": [
       {
-        "mode": "rollTable",
-        "rollTable": [
-          {
-            "amount": 2,
-            "desc": "Barril TNT (1-4): voce e alvo sofrem 2 dano",
-            "kind": "dealDamage",
-            "max": 4,
-            "min": 1,
-            "target": "chooseMonsterOrPlayer"
-          },
-          {
-            "amount": 4,
-            "desc": "Barril TNT (5-6): alvo sofre 4 dano",
-            "kind": "dealDamage",
-            "max": 6,
-            "min": 5,
-            "target": "chooseMonsterOrPlayer"
-          }
-        ],
+        "amount": 1,
+        "desc": "jogador ou monstro ao lado do barril",
+        "kind": "lightBarrel",
+        "mode": "simple",
+        "target": "chooseMonsterOrPlayer",
         "trigger": "onResolve"
       }
     ],
@@ -6220,7 +6256,18 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 2
+    "vida": 2,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano",
+        "kind": "damageSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 6
+      }
+    ]
   },
   "614f19": {
     "descricao": "Role-\n1-2: Ganhe 1 Tesouro\n3-4: Ganhe 1 Loot\n5-6: Ganhe 2 Loot",
@@ -6509,10 +6556,10 @@
           {
             "amount": 1,
             "desc": "Ataque adicional no deck de monstros",
-            "kind": "extraAttack",
+            "kind": "mustAttackDeck",
             "max": 2,
             "min": 1,
-            "target": "activePlayer"
+            "target": "self"
           },
           {
             "amount": 3,
@@ -6538,12 +6585,7 @@
     "exp": "GOLD_BOX",
     "nome": "Eu Sou Um Erro!",
     "notasImplementadas": "Role-\n1-2: Você deve fazer um ataque adicional no deck de monstros.\n3-4: Ganhe 3 loot\n5-6: Ganhe +1 tesouro",
-    "recompensas": {
-      "loots": 3,
-      "tesouros": 1
-    },
     "revisada": true,
-    "rolagem": 1,
     "tags": [
       "GOLD_BOX",
       "M_GOOD"
@@ -7451,6 +7493,15 @@
         "mode": "simple",
         "target": "self",
         "trigger": "monsterReward"
+      },
+      {
+        "amount": 1,
+        "desc": "+1 de dado ate o fim do turno",
+        "kind": "tempMonsterRollMod",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 3
       }
     ],
     "enviadaTTS": true,
@@ -7895,7 +7946,18 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 4
+    "vida": 4,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cada monstro +1 de dado ate o fim do turno",
+        "kind": "allMonstersRollMod",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 1
+      }
+    ]
   },
   "78ac26": {
     "descricao": "Escolha um-\n- O jogador ativo pode atacar mais uma vez neste turno.\n- Ponha a carta do topo do deck de monstros em um espaço de monstro que não está sendo atacado",
@@ -8603,7 +8665,25 @@
       "M_BAD",
       "REQUIEM"
     ],
-    "tipo": "EVENTO_MONSTRO"
+    "tipo": "EVENTO_MONSTRO",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "quem tem mais itens morre",
+        "kind": "mostItemsDie",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      },
+      {
+        "amount": 6,
+        "desc": "volta como a 6a carta do baralho",
+        "kind": "returnToMonsterDeck",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ]
   },
   "811653": {
     "descricao": "Você não pode recarregar mais de 1 item durante a etapa de recarga.",
@@ -9170,8 +9250,8 @@
     "efeitos": [
       {
         "amount": 1,
-        "desc": "Penteadeira: rerole itens seus",
-        "kind": "rerollItem",
+        "desc": "rerola quantos itens seus quiser",
+        "kind": "rerollOwnItems",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -9974,7 +10054,18 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 2
+    "vida": 2,
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "+2 de ataque ate o fim do turno",
+        "kind": "monsterTempAtkPlus",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 1
+      }
+    ]
   },
   "936e88": {
     "descricao": "Ganhe 1c",
@@ -10161,7 +10252,18 @@
       "card"
     ],
     "tipo": "MONSTRO",
-    "vida": 6
+    "vida": 6,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "um jogador vivo morre",
+        "kind": "killPlayer",
+        "mode": "simple",
+        "target": "choosePlayer",
+        "trigger": "onAttackRoll",
+        "rollNumber": 6
+      }
+    ]
   },
   "986c5d": {
     "descricao": "Sofra 2 de dano!",
@@ -10495,7 +10597,7 @@
       {
         "amount": 1,
         "desc": "Termine o turno e cancele tudo que nao se resolveu",
-        "kind": "foolEndTurn",
+        "kind": "theFoolEndTurn",
         "mode": "simple",
         "target": "self",
         "trigger": "onResolve"
@@ -10927,7 +11029,17 @@
       "M_GOOD",
       "REQUIEM"
     ],
-    "tipo": "EVENTO_MONSTRO"
+    "tipo": "EVENTO_MONSTRO",
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "ataque adicional contra um jogador",
+        "kind": "bloodlustEvent",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onResolve"
+      }
+    ]
   },
   "a19804": {
     "descricao": "A primeira vez que você sofre dano a cada turno, você pode recarregar um item",
@@ -11240,42 +11352,56 @@
     "descricao": "Role-\n1-2: Sofra 1 de dano\n3-4: Sofra 1 de dano e loot 1\n5-6: Sofra 1 de dano e ganhe +1 tesouro",
     "efeitos": [
       {
-        "amount": 1,
-        "desc": "Bau Espinhoso: 1 dano",
-        "kind": "damageSelf",
-        "mode": "simple",
-        "target": "self",
-        "trigger": "onResolve"
-      },
-      {
         "mode": "rollTable",
+        "trigger": "onResolve",
         "rollTable": [
           {
             "amount": 1,
-            "desc": "Bau Espinhoso (1-2): apenas o dano",
-            "kind": "reminder",
+            "desc": "1 de dano",
+            "kind": "damageSelf",
             "max": 2,
             "min": 1,
             "target": "self"
           },
           {
-            "amount": 1,
-            "desc": "Bau Espinhoso (3-4): +1 Loot",
-            "kind": "drawLoot",
+            "desc": "1 de dano e +1 loot",
+            "kind": "sequence",
             "max": 4,
             "min": 3,
-            "target": "self"
+            "target": "self",
+            "effects": [
+              {
+                "amount": 1,
+                "kind": "damageSelf",
+                "target": "self"
+              },
+              {
+                "amount": 1,
+                "kind": "drawLoot",
+                "target": "self"
+              }
+            ]
           },
           {
-            "amount": 1,
-            "desc": "Bau Espinhoso (5-6): +1 Tesouro",
-            "kind": "gainTreasure",
+            "desc": "1 de dano e +1 tesouro",
+            "kind": "sequence",
             "max": 6,
             "min": 5,
-            "target": "self"
+            "target": "self",
+            "effects": [
+              {
+                "amount": 1,
+                "kind": "damageSelf",
+                "target": "self"
+              },
+              {
+                "amount": 1,
+                "kind": "gainTreasure",
+                "target": "self"
+              }
+            ]
           }
-        ],
-        "trigger": "onResolve"
+        ]
       }
     ],
     "enviadaTTS": true,
@@ -11594,9 +11720,9 @@
       {
         "amount": 2,
         "desc": "2 dano em alvo",
-        "kind": "dealDamage",
+        "kind": "splitDamage",
         "mode": "simple",
-        "target": "chooseMonsterOrPlayer",
+        "target": "self",
         "trigger": "onMonsterDeath"
       }
     ],
@@ -12400,7 +12526,7 @@
       {
         "amount": 1,
         "desc": "+1 ataque adicional",
-        "kind": "extraAttack",
+        "kind": "extraMandatoryAttack",
         "mode": "simple",
         "target": "activePlayer",
         "trigger": "onMonsterDeath"
@@ -12966,7 +13092,18 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 2
+    "vida": 2,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "cancela tudo e encerra o turno",
+        "kind": "theFoolEndTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 6
+      }
+    ]
   },
   "bebd38": {
     "ataque": 1,
@@ -13708,7 +13845,18 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 4
+    "vida": 4,
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "cura 2",
+        "kind": "healThisMonster",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 1
+      }
+    ]
   },
   "c90503": {
     "ataque": 1,
@@ -14828,7 +14976,7 @@
       {
         "amount": -2,
         "desc": "Proxima jogada de ataque tem -2",
-        "kind": "nextAttackRollMod",
+        "kind": "nextAnyAttackRollMod",
         "mode": "simple",
         "target": "self",
         "trigger": "onDamageTaken"
@@ -14997,7 +15145,18 @@
       "M_BASIC"
     ],
     "tipo": "MONSTRO",
-    "vida": 5
+    "vida": 5,
+    "efeitos": [
+      {
+        "amount": 1,
+        "desc": "1 de dano",
+        "kind": "damageSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 5
+      }
+    ]
   },
   "d88ffb": {
     "descricao": "Dê 1 de dano em um monstro ou jogador",
@@ -15746,7 +15905,27 @@
       "M_BOSS"
     ],
     "tipo": "MONSTRO",
-    "vida": 4
+    "vida": 4,
+    "efeitos": [
+      {
+        "amount": 2,
+        "desc": "2 de dano",
+        "kind": "damageSelf",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 2
+      },
+      {
+        "amount": 1,
+        "desc": "cancela tudo e encerra o turno",
+        "kind": "theFoolEndTurn",
+        "mode": "simple",
+        "target": "self",
+        "trigger": "onAttackRoll",
+        "rollNumber": 6
+      }
+    ]
   },
   "e53888": {
     "descricao": "Se isso for destruído e não houver nenhum ponto nisto, ao invés de o destruir ponha um ponto nisto.\nVocê tem +1 de vida enquanto isto tiver um ponto",
@@ -16310,10 +16489,18 @@
     "efeitos": [
       {
         "amount": 2,
-        "desc": "Bomba Troll de Ouro: 2 dano (4a do topo)",
+        "desc": "2 de dano em um jogador",
         "kind": "dealDamage",
         "mode": "simple",
         "target": "choosePlayer",
+        "trigger": "onResolve"
+      },
+      {
+        "amount": 4,
+        "desc": "volta como a 4a carta do baralho",
+        "kind": "returnToMonsterDeck",
+        "mode": "simple",
+        "target": "self",
         "trigger": "onResolve"
       }
     ],

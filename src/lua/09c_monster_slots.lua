@@ -156,5 +156,12 @@ do
         return true
     end
 
+    -- Descarta a carta de cima e, se nao havia outra embaixo, repoe o espaco
+    function Slots.discard(slotId, guid, refillDelay)
+        if not Slots.withCard(slotId, guid, function(card) FS4.TableAPI.discardCard(card, "MONSTER", false) end) then return false end
+        Wait.time(function() Slots.refill(slotId) end, refillDelay)
+        return true
+    end
+
     FS4.MonsterSlots = Slots
 end

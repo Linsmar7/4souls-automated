@@ -318,10 +318,14 @@ do
     -- ------------------------------------------------------------------------
     -- A Pa: monstro que nao seja evento, do descarte para o topo
     onActivate("41bc02", function(ctx) KINDS.shovelMonster({ cardGuid = ctx.guid }, ctx.ownerColor, ctx.name) end)
+    -- many = quantos quiser, um de cada vez (Vamos Ir Mais Fundo!)
     KINDS.shovelMonster = function(effect, color, cardName)
         local opts = {}
-        for _, m in ipairs(FS4.Loots.deadMonsters()) do table.insert(opts, { label = "Por no topo: " .. m.name, kind = "shovelPick", targetGuid = m.guid, cardGuid = effect.cardGuid, mustChoose = true }) end
+        for _, m in ipairs(FS4.Loots.deadMonsters()) do
+            table.insert(opts, { label = "Por no topo: " .. m.name, kind = "shovelPick", targetGuid = m.guid, cardGuid = effect.cardGuid, many = effect.many, mustChoose = not effect.many })
+        end
         if not opts[1] then return nothingToDo(effect.cardGuid, color, cardName, "Nao ha monstro no descarte (evento nao conta).") end
+        if effect.many then table.insert(opts, 1, { label = "Pronto, mais nenhum", kind = "nothing", onClose = true }) end
         return modal(color, plain(cardName) .. " — Monstro do descarte", opts)
     end
     KINDS.shovelPick = function(effect, color, cardName)
@@ -334,6 +338,7 @@ do
                 if not valid(card) then return end
                 say("MONSTRO", plain(cardName) .. ": " .. nameOf(card, "Monstro") .. " foi para o topo", "Escolha de " .. label(color) .. ".", color)
                 FS4.TableAPI.putInDeck(card, "MONSTER", false)
+                if effect.many then Wait.time(function() if FS4.Loots.deadMonsters()[1] then KINDS.shovelMonster(effect, color, cardName) end end, 0.6) end
             end)
         end)
         return true
@@ -540,9 +545,17 @@ do
         CardEngine.openTargetPicker(ctx.ownerColor, ctx.name .. " — Rerolar todos os itens de", { kind = "rerollAllOf", mustChoose = true }, "choosePlayer")
     end)
     KINDS.rerollAllOf = function(_, color, cardName)
-        local n = 0
-        for _, it in ipairs(FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color))) do
-            if not CardEngine.tryInterceptDestroy(it.guid, color, it.name) then
+        local picked = {}
+        for i, it in ipairs(FS4.Combat.withoutCurses(FS4.Combat.getDestroyableItems(color))) do picked[i] = it.guid end
+        return KINDS.rerollItemsOf({ picked = picked }, color, cardName)
+    end
+
+    -- Destroi juntos estes itens do jogador (picked = guids) e so depois da um tesouro por item destruido
+    KINDS.rerollItemsOf = function(effect, color, cardName)
+        local isPicked, n = {}, 0
+        for _, guid in ipairs(effect.picked) do isPicked[guid] = true end
+        for _, it in ipairs(FS4.Combat.getDestroyableItems(color)) do
+            if isPicked[it.guid] and not CardEngine.tryInterceptDestroy(it.guid, color, it.name) then
                 FS4.TableAPI.discardCard(getObjectFromGUID(it.guid), "TREASURE", false)
                 CardEngine.onCardDestroyed(it.guid, color, it.name)
                 n = n + 1

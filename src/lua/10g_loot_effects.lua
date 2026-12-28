@@ -82,9 +82,14 @@ do
         KINDS["magicianApplyTo" .. n] = function(effect, color, cardName) return KINDS.magicianApplyNum({ stackId = effect.stackId, amount = n }, color, cardName) end
     end
 
-    -- 0. O Tolo: um ataque obrigatorio nao impede, porque nao e o jogador que passa a vez
-    KINDS.foolEndTurn = function(_, color, cardName)
-        return CardEngine.executeEffect({ kind = "theFoolEndTurn", force = true }, color, cardName)
+    -- "Cancele tudo que nao foi resolvido e termine o turno" (0. O Tolo, Armadilha!, Steven...).
+    -- Um ataque obrigatorio nao impede: nao e o jogador que passa a vez
+    KINDS.theFoolEndTurn = function(_, color, cardName)
+        if FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por " .. cardName, true) end
+        FS4.Stack.clearAll(color)
+        say("TURNO", cardName .. ": Pilha cancelada e turno encerrado!", cardName .. " cancelou tudo que nao se resolveu e finalizou o turno.", color)
+        Wait.time(function() FS4.TurnEngine.passTurn(color, true) end, 0.45)
+        return true
     end
 
     -- ------------------------------------------------------------------------
@@ -534,11 +539,6 @@ do
 
     -- Alma Perdida: a propria carta vira alma. Sem poder ganhar almas, vai para o descarte
     KINDS.lostSoul = function(effect, color, cardName)
-        local db = FS4.CardsDB[effect.sourceCardGuid]
-        if not db or db.tipo ~= "LOOT" then -- Bau Sagrado (6): ainda e o jogador quem poe a carta
-            say("MONSTRO", cardName .. ": +1 Alma para " .. label(color) .. "!", "Coloque esta carta na sua area de Almas.", color)
-            return true
-        end
         FS4.TableAPI.withCard(effect.sourceCardGuid, "LOOT", function(card)
             if not FS4.BonusSouls.awardCard(card, color, cardName .. " entrou em jogo e virou alma.") then FS4.TableAPI.discardCard(card, "LOOT", false) end
         end)

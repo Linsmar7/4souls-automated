@@ -485,9 +485,9 @@ for mIdx = 1, 5 do
             return
         elseif kind == "EVENTO" then
             if alt_click then
-                FS4.Combat.discardEventAndRefill(slotId, color)
+                FS4.MonsterSlots.discard(slotId, nil, 0.7)
             else
-                FS4.Combat.resolveEventSlot(slotId, color)
+                FS4.MonsterEvents.resolve(slotId, color)
             end
             return
         end

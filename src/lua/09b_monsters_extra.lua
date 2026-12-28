@@ -31,21 +31,22 @@ do
 
     -- [guid] = regra. faceDown = a regra quando a carta esta com a outra face para cima (Os Cavaleiros)
     MExtra.DEFS = {
-        -- Gatilhos globais por numero rolado (enquanto na mesa)
-        ["0689fc"] = { rollNum = 2, kind = "mayRechargeItem", desc = "Olho da Mae Sagrado: ao rolar 2, pode recarregar 1 item" },
-        ["2b6f3f"] = { rollNum = 3, kind = "allMonstersRollMod", amount = -1, desc = "Cerebro Sagrado: ao rolar 3, monstros tem -1 dado ate fim do turno" },
-        ["4c505d"] = { rollNum = 4, kind = "gainCoinsRoller", amount = 2, desc = "Cabeca Sagrada do Keeper: ao rolar 4, ganha 2c" },
-        ["599c7d"] = { rollNum = 3, kind = "healAllMonsters", amount = 2, desc = "Globin Amaldicoado: ao rolar 3, cada monstro cura 2" },
-        ["b9664e"] = { rollNum = 6, kind = "healRoller", amount = 1, desc = "Cocozao Sagrado: ao rolar 6, cura 1" },
-        ["d457a2"] = { rollNum = 1, kind = "loseCoinsRoller", amount = 2, desc = "Keeper Amaldicoado: ao rolar 1, perde 2c" },
-        ["384f02"] = { rollNum = 2, kind = "damageRoller", amount = 2, desc = "Gorfador Amaldicoado: ao rolar 2, sofre 2 de dano" },
-        ["56b488"] = { rollNum = 5, kind = "drawLootRoller", amount = 1, desc = "Diarreia Sagrada: ao rolar 5, ganha +1 Loot" },
-        ["6ef387"] = { rollNum = 6, kind = "cancelAndEndTurn", desc = "Mao Amaldicoada da Mae: ao rolar 6, cancela pilha e encerra turno" },
-        ["76f94c"] = { rollNum = 1, kind = "gainCoinsRoller", amount = 1, desc = "Cocozinho Sagrado: ao rolar 1, ganha +1c" },
-        ["80914b"] = { rollNum = 6, kind = "peek3Notice", desc = "Ossudo Sagrado: ao rolar 6, pode olhar 3 do topo de 1 deck" },
-        ["9bf212"] = { rollNum = 4, kind = "activeMonstersAtkMod", amount = 1, desc = "Gaper Amaldicoado: ao rolar 4, monstros ativos ganham +1 ATK" },
-        ["b09eae"] = { rollNum = 5, kind = "discardLootRoller", amount = 1, desc = "Gordo Amaldicoado: ao rolar 5, descarta 1 Loot" },
-        ["c89dbb"] = { rollNum = 1, kind = "drawLootRoller", amount = 1, onDeath = "spawnCurse", desc = "O Mestre da Chuva: ao rolar 1, ganha 1 loot; ao morrer, revela Maldicao" },
+        -- Quando um jogador rola este numero, com o monstro em jogo. O efeito e de quem rolou (onlyActive: so do jogador ativo)
+        ["0689fc"] = { rollNum = 2, effect = { kind = "mayRechargeItem" }, desc = "Olho da Mae Sagrado: ao rolar 2, pode recarregar 1 item" },
+        ["2b6f3f"] = { rollNum = 3, effect = { kind = "allMonstersRollMod", amount = -1 }, desc = "Cerebro Sagrado: ao rolar 3, monstros tem -1 dado ate fim do turno" },
+        ["4c505d"] = { rollNum = 4, effect = { kind = "gainCoins", amount = 2 }, desc = "Cabeca Sagrada do Keeper: ao rolar 4, ganha 2c" },
+        ["599c7d"] = { rollNum = 3, effect = { kind = "healAllMonsters", amount = 2 }, desc = "Globin Amaldicoado: ao rolar 3, cada monstro cura 2" },
+        ["b9664e"] = { rollNum = 6, effect = { kind = "healPlayer", amount = 1 }, desc = "Cocozao Sagrado: ao rolar 6, cura 1" },
+        ["d457a2"] = { rollNum = 1, effect = { kind = "loseCoins", amount = 2 }, desc = "Keeper Amaldicoado: ao rolar 1, perde 2c" },
+        ["384f02"] = { rollNum = 2, effect = { kind = "damageSelf", amount = 2 }, desc = "Gorfador Amaldicoado: ao rolar 2, sofre 2 de dano" },
+        ["027f04"] = { rollNum = 4, effect = { kind = "damageAllPlayers", amount = 1 }, desc = "Tumor Amaldicoado: ao rolar 4, cada jogador sofre 1 de dano" },
+        ["56b488"] = { rollNum = 5, effect = { kind = "drawLoot", amount = 1 }, desc = "Diarreia Sagrada: ao rolar 5, ganha +1 Loot" },
+        ["6ef387"] = { rollNum = 6, effect = { kind = "theFoolEndTurn" }, onlyActive = true, desc = "Mao Amaldicoada da Mae: ao rolar 6, cancela a Pilha e encerra o turno" },
+        ["76f94c"] = { rollNum = 1, effect = { kind = "gainCoins", amount = 1 }, desc = "Cocozinho Sagrado: ao rolar 1, ganha +1c" },
+        ["80914b"] = { rollNum = 6, effect = { kind = "lookDeck", amount = 3, look = "order" }, desc = "Ossudo Sagrado: ao rolar 6, pode olhar 3 do topo de 1 deck" },
+        ["9bf212"] = { rollNum = 4, effect = { kind = "activeMonstersAtkMod", amount = 1 }, desc = "Gaper Amaldicoado: ao rolar 4, monstros ativos ganham +1 ATK" },
+        ["b09eae"] = { rollNum = 5, effect = { kind = "forceDiscardLoot", amount = 1 }, desc = "Gordo Amaldicoado: ao rolar 5, descarta 1 Loot" },
+        ["c89dbb"] = { rollNum = 1, effect = { kind = "drawLoot", amount = 1 }, onDeath = "spawnCurse", desc = "O Mestre da Chuva: ao rolar 1, ganha 1 loot; ao morrer, revela Maldicao" },
         ["bebd38"] = { twoDiceRolls = true, desc = "Assombracao Amaldicoada: rola 2 dados, esquerda escolhe" },
 
         -- Gatilhos ao declarar ataque
@@ -63,10 +64,12 @@ do
         ["689c91"] = { cannotBeAttacked = true, monstersRollMod = 1, dieWhenOtherMonsterDies = true, desc = "Pedro: monstros +1 dado; morre quando outro monstro morrer" },
         ["a82bb7"] = { otherMonstersRollMod = 1, onDeath = "sixthFromTop", desc = "Delirio: outros monstros +1 dado; volta ao deck ao morrer" },
         ["12a90b"] = { votesOnDamage = true, desc = "O Acoite: votacao chicote vs recuar" },
-        ["2a4389"] = { attackRoll = 3, attackRollEffect = "stealRandomLoot", desc = "Anel de Moscas: rolagem 3 rouba 1 loot" },
         ["45c819"] = { dodgesEvenAttackRolls = true, desc = "Nulo: sofre dano em rolagem sim e rolagem nao" },
+        ["ae9fce"] = { immuneOn = { 6 }, desc = "Pin: sem dano em jogadas de ataque de 6" },
+        ["2f5aff"] = { immuneOn = { 6 }, desc = "Saltador: sem dano em jogadas de ataque de 6" },
+        ["fcce35"] = { immuneOn = { 6 }, desc = "Saltador Flamejante: sem dano em jogadas de ataque de 6" },
+        ["c5df93"] = { immuneOn = { 4, 5 }, desc = "Rainha da Carnica: sem dano em jogadas de ataque de 4 ou 5" },
         ["41445c"] = { alsoHitOn = 1, desc = "Cavaleiro: com 1, o jogador atacante tambem causa dano" },
-        ["713bbd"] = { attackRoll = 3, attackRollEffect = "selfRollPlus1", desc = "Diabrete: rolagem 3 de ataque -> ele tem +1 dado ate o fim do turno" },
         ["de2275"] = { lowLife = { hp = 2, roll = 1 }, desc = "Larry Jr.: +1 dado com 2 de vida ou menos" },
         ["123428"] = { lowLife = { hp = 1, roll = 2 }, desc = "+2 dado com 1 de vida" },
         ["01306f"] = { lowLife = { hp = 2, roll = -1 }, desc = "-1 dado com 2 de vida ou menos" },
@@ -75,29 +78,27 @@ do
         ["a546cc"] = { doublesDamageOn = 1, desc = "Mamae!: dano dobrado em jogadas de ataque de 1" },
         ["e6f216"] = { doublesDamageOn = 1, desc = "dano dobrado em jogadas de ataque de 1" },
         ["bf2184"] = { extraDamageOn = 2, desc = "Gorfador: +1 de dano em jogadas de ataque de 2" },
-        ["7853da"] = { attackRoll = 1, attackRollEffect = "allMonstersRollPlus1", desc = "Pernas Longas do Papai: rolagem 1 de ataque -> monstros +1 dado" },
         ["7d6d63"] = { redirectsCombatDamage = true, desc = "Hornfel: previne e causa 1 dano a jogador aleatorio" },
         ["9c8b15"] = { killerGetsRewards = true, allPlayersAttack = true, desc = "Ultra Greed: todos os outros jogadores atacam apos cada rolagem" },
         ["b080e7"] = { attackerItemDamage = 1, desc = "Gurdy Jr.: ativar item causa 1 dano ao atacante" },
         ["b14f19"] = { anyItemDamage = 1, desc = "Gorfador Psi Amaldicoado: ativar item causa 1 dano" },
         ["be90fb"] = { evadesFirstDeath = true, desc = "Cavaleiro Sem-Cabeca: evita 1a morte, cura 2 HP" },
-        ["c8a342"] = { attackRoll = 1, attackRollEffect = "healSelf2", desc = "Larvao: rolagem 1 de ataque cura 2 coracoes" },
-        ["411ed6"] = { cancelsSecondAttackRoll = true, desc = "Cocozinhos: a 2a jogada de ataque do turno cancela o ataque" },
+        ["411ed6"] = { immuneOn = { 1, 3, 4, 5, 6 }, cancelsSecondAttackRoll = true, desc = "Cocozinhos: so sofre dano com 2; a 2a jogada de ataque do turno cancela o ataque" },
         ["d41fb9"] = { rollPreventsDamage = true, desc = "O Duque das Moscas: ao sofrer dano, rola 1 previne" },
         ["d6a9a9"] = { rollsAt1HP = "globin", desc = "Globin: ao atingir 1 HP, 1-4 sofre 1 dano / 5-6 cura 2" },
 
-        -- Gatilhos de morte de monstro / fim de turno
+        -- Gatilhos de morte de monstro / fim de turno. onAnyMonsterDeath: "cada vez que um monstro morrer", ele mesmo tambem
         ["2269e1"] = { onDeath = "spawnBloat", desc = "Espreitador: ao morrer, coloca O Inchado no slot" },
         ["31d3d6"] = { onDeath = "stealSoul", desc = "O Cordeiro: ao morrer, rouba 1 alma de outro jogador" },
         ["38cf60"] = { onDeath = "stealNonEternal", desc = "Mao Morta da Mamae: ao morrer, rouba 1 item nao-eterno" },
         ["3d2b30"] = { onDeath = "giveSoulToOther", desc = "Monstro Encantado: ao ganhar essa alma, da para outro jogador" },
-        ["4b8ca1"] = { onAnyMonsterDeath = "extraAttack", desc = "Portal Sagrado: cada vez que um monstro morrer, +1 ataque" },
-        ["6cbb45"] = { onAnyMonsterDeath = "expandMonsterSlots", desc = "Mulligan Amaldicoada: cada vez que um monstro morrer, +1 slot de monstro" },
-        ["9aa582"] = { onAnyMonsterDeath = "damageRandom3", desc = "Mulliboom Amaldicoado: cada vez que um monstro morrer, 3 dano aleatorio" },
+        ["4b8ca1"] = { onAnyMonsterDeath = { kind = "extraAttack", amount = 1 }, desc = "Portal Sagrado: cada vez que um monstro morrer, +1 ataque" },
+        ["6cbb45"] = { onAnyMonsterDeath = { kind = "expandMonsterSlots", amount = 1 }, desc = "Mulligan Amaldicoada: cada vez que um monstro morrer, +1 slot de monstro" },
+        ["9aa582"] = { onAnyMonsterDeath = { kind = "damageRandomPlayer", amount = 3 }, desc = "Mulliboom Amaldicoado: cada vez que um monstro morrer, 3 dano aleatorio" },
         ["a28f54"] = { onDeath = "roll16TopDeck", desc = "Aranha Mumificada: ao morrer, 1 ou 6 volta ao topo do deck" },
         ["d1db09"] = { onDeath = "roll16TopDeck", desc = "Mumia: ao morrer, 1 ou 6 volta ao topo do deck" },
         ["a41518"] = { onDeath = "momsHeartWin", desc = "Coracao da Mamae: quem tiver mais almas vence" },
-        ["a88cfa"] = { onAnyMonsterDeath = "mayGainCoins", amount = 3, countsOwnDeath = true, desc = "Ganancioso Sagrado: cada monstro que morrer, o jogador ativo pode ganhar 3c" },
+        ["a88cfa"] = { onAnyMonsterDeath = { kind = "mayGainCoins", amount = 3 }, desc = "Ganancioso Sagrado: cada monstro que morrer, o jogador ativo pode ganhar 3c" },
         ["588b10"] = { doublesRewardIfKilledOn = 6, desc = "Cocozao: morto em jogada de ataque 6, recompensa em dobro" },
         ["d40082"] = { onTurnEnd = "activeLoot1", desc = "Gorfado Psi Sagrado: fim do turno, jogador ativo loot 1" },
         ["f4f3cd"] = { onDeath = "peekHandNotice", desc = "Olho da Mamae: ao morrer, olhe a mao de um jogador" },
@@ -117,48 +118,27 @@ do
 
     function MExtra.canBeAttacked(guid) return not defOf(guid).cannotBeAttacked end
 
+    local function reactsToRoll(def, color, roll)
+        return def.rollNum == roll and (not def.onlyActive or color == FS4.State.data.activeColor)
+    end
+
     -- Chamado sempre que qualquer rolagem resolve na Pilha
     function MExtra.onAnyRollResolved(rollerColor, finalVal)
         for _, m in ipairs(getActiveMonsters()) do
-            local def = MExtra.DEFS[m.guid]
-            if def and def.rollNum and tonumber(def.rollNum) == tonumber(finalVal) then
-                if def.kind == "damageRoller" then
-                    FS4.CardEngine.dealNonCombatDamageToPlayer(rollerColor, def.amount or 1, def.desc)
-                elseif def.kind == "drawLootRoller" then
-                    FS4.TableAPI.drawLootToPlayer(rollerColor, def.amount or 1)
-                elseif def.kind == "gainCoinsRoller" then
-                    FS4.TableAPI.changeCoins(rollerColor, def.amount or 1)
-                elseif def.kind == "loseCoinsRoller" then
-                    FS4.CardEngine.executeEffect({ kind = "loseCoins", amount = def.amount }, rollerColor, FS4.CardsDB[m.guid].nome)
-                elseif def.kind == "healRoller" then
-                    FS4.CardEngine.executeEffect({ kind = "healPlayer", amount = def.amount }, rollerColor, FS4.CardsDB[m.guid].nome)
-                elseif def.kind == "healAllMonsters" then
-                    for _, other in ipairs(getActiveMonsters()) do FS4.Combat.healMonster(other.slotId, def.amount, FS4.CardsDB[m.guid].nome) end
-                elseif def.kind == "discardLootRoller" then
-                    FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = def.amount or 1 }, rollerColor, def.desc)
-                elseif def.kind == "allMonstersRollMod" then
-                    FS4.State.data.monsterRollModAll = (tonumber(FS4.State.data.monsterRollModAll) or 0) + def.amount
-                    FS4.Notifier.notify({ category = "MONSTRO", title = "Todos os monstros tem " .. tostring(def.amount) .. " de dado neste turno", reason = "Motivo: " .. def.desc .. ".", color = rollerColor })
-                elseif def.kind == "activeMonstersAtkMod" then
-                    -- So os monstros em jogo agora: quem chegar depois nao ganha
-                    local mods = FS4.State.data.monsterAtkModByGuid
-                    for _, other in ipairs(getActiveMonsters()) do
-                        mods[other.guid] = (tonumber(mods[other.guid]) or 0) + def.amount
-                    end
-                    FS4.Notifier.notify({ category = "MONSTRO", title = "Monstros ativos: +" .. tostring(def.amount) .. " de ataque neste turno", reason = "Motivo: " .. def.desc .. ".", color = rollerColor })
-                elseif def.kind == "mayRechargeItem" then
-                    FS4.CardEngine.executeEffect({ kind = "rechargeChosenItem" }, rollerColor, FS4.CardsDB[m.guid].nome)
-                elseif def.kind == "peek3Notice" then
-                    FS4.CardEngine.executeEffect({ kind = "lookDeck", amount = 3, look = "order" }, rollerColor, "Ossudo Sagrado")
-                elseif def.kind == "cancelAndEndTurn" and rollerColor == FS4.State.data.activeColor then
-                    FS4.Notifier.notify({ category = "MONSTRO", title = "Mao Amaldicoada da Mae (6!): turno encerrado!", reason = def.desc, color = rollerColor })
-                    if FS4.Stack and FS4.Stack.clearAll then FS4.Stack.clearAll(rollerColor) end
-                    Wait.time(function() FS4.TurnEngine.passTurn(rollerColor) end, 0.5)
-                else
-                    FS4.Notifier.notify({ category = "MONSTRO", title = def.desc, reason = "Motivo: Rolagem " .. tostring(finalVal) .. " ativou monstro na mesa.", color = rollerColor })
-                end
+            local def = defOf(m.guid)
+            if reactsToRoll(def, rollerColor, finalVal) then
+                FS4.CardEngine.executeEffect(FS4.CardEngine.withGuid(def.effect, m.guid), rollerColor, FS4.CardsDB[m.guid].nome)
             end
         end
+    end
+
+    -- Mao Amaldicoada da Mae: a jogada de ataque que encerra o turno nao chega a dar dano (quem encerra e onAnyRollResolved)
+    function MExtra.endsTurnOnRoll(color, roll)
+        for _, m in ipairs(getActiveMonsters()) do
+            local def = defOf(m.guid)
+            if def.effect and def.effect.kind == "theFoolEndTurn" and reactsToRoll(def, color, roll) then return true end
+        end
+        return false
     end
 
     -- Chamado no fim de cada turno
@@ -182,7 +162,8 @@ do
         local active = FS4.State.data.activeColor or killerColor
         if def and def.onDeath then
             if def.onDeath == "sixthFromTop" then
-                MExtra.returnSixthFromTop(deadGuid)
+                FS4.DeckLook.insertAt("MONSTER", deadGuid, 6, function() MExtra.releaseDeck(deadGuid) end)
+                FS4.Notifier.notify({ category = "MONSTRO", title = FS4.CardsDB[deadGuid].nome .. " voltou ao baralho (6a carta do topo)", reason = "Motivo: habilidade ao morrer." })
             elseif def.onDeath == "peekHandNotice" then
                 FS4.CardEngine.openTargetPicker(FS4.State.data.activeColor or killerColor, "Olho da Mamae — Olhar a mao de:", { kind = "lookHand" }, "chooseOtherPlayer")
             elseif def.onDeath == "stealSoul" then
@@ -200,41 +181,20 @@ do
             end
         end
 
-        if def and def.countsOwnDeath then MExtra.onOtherDeath(def, deadGuid, active) end
-        -- Gatilhos de OUTROS monstros na mesa quando qualquer monstro morre!
-        for _, m in ipairs(getActiveMonsters()) do
-            if m.guid ~= deadGuid then
-                local mdef = MExtra.DEFS[m.guid]
-                if mdef then
-                    MExtra.onOtherDeath(mdef, m.guid, active)
-                    if mdef.onAnyMonsterDeath == "extraAttack" then
-                        FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
-                        FS4.Notifier.notify({ category = "MONSTRO", title = "Portal Sagrado: +1 ataque extra!", reason = mdef.desc, color = killerColor })
-                    elseif mdef.onAnyMonsterDeath == "expandMonsterSlots" then
-                        FS4.MonsterSlots.expand(1)
-                        FS4.Notifier.notify({ category = "MONSTRO", title = "Mulligan Amaldicoada: +1 slot de Monstro!", reason = mdef.desc })
-                    elseif mdef.onAnyMonsterDeath == "damageRandom3" then
-                        local pls = getPlayers()
-                        if #pls > 0 then
-                            local victim = pls[math.random(1, #pls)]
-                            FS4.CardEngine.dealNonCombatDamageToPlayer(victim, 3, "Mulliboom Amaldicoado")
-                            FS4.Notifier.notify({ category = "MORTE", title = "Mulliboom Amaldicoado: 3 dano em " .. FS4.Config.getColorName(victim) .. "!", reason = mdef.desc, color = victim })
-                        end
-                    elseif mdef.dieWhenOtherMonsterDies and m.vida > 0 then
-                        -- Morte de verdade: paga a recompensa, conta para outras cartas e repoe o slot
-                        local name = FS4.CardsDB[m.guid].nome
-                        FS4.Notifier.notify({ category = "MONSTRO", title = name .. " morreu junto!", reason = mdef.desc })
-                        FS4.Combat.hitMonster({ slotId = m.slotId, amount = 99, color = active, source = name, name = name, silent = true })
-                    end
-                end
-            end
+        -- Quem acabou de morrer ainda pode aparecer no espaco: conta uma vez so
+        local guids = { deadGuid }
+        for _, m in ipairs(getActiveMonsters()) do if m.guid ~= deadGuid then table.insert(guids, m.guid) end end
+        for _, guid in ipairs(guids) do
+            local effect = defOf(guid).onAnyMonsterDeath
+            if effect then FS4.CardEngine.executeEffect(effect, active, FS4.CardsDB[guid].nome) end
         end
-    end
-
-    -- Ganancioso Sagrado: "cada vez que um monstro morrer", ele mesmo tambem
-    function MExtra.onOtherDeath(def, guid, active)
-        if def.onAnyMonsterDeath == "mayGainCoins" then
-            FS4.CardEngine.executeEffect({ kind = "mayGainCoins", amount = def.amount }, active, FS4.CardsDB[guid].nome)
+        for _, m in ipairs(getActiveMonsters()) do
+            if m.guid ~= deadGuid and m.vida > 0 and defOf(m.guid).dieWhenOtherMonsterDies then
+                -- Morte de verdade: paga a recompensa, conta para outras cartas e repoe o slot
+                local name = FS4.CardsDB[m.guid].nome
+                FS4.Notifier.notify({ category = "MONSTRO", title = name .. " morreu junto!", reason = defOf(m.guid).desc })
+                FS4.Combat.hitMonster({ slotId = m.slotId, amount = 99, color = active, source = name, name = name, silent = true })
+            end
         end
     end
 
@@ -328,10 +288,7 @@ do
         elseif def.onDeclare == "dogmaDiscardOthers" then
             for i = 1, 5 do
                 local kind, info = FS4.Combat.classifyMonsterSlot(i)
-                if kind == "MONSTRO" and info.guid ~= monsterGuid
-                   and FS4.MonsterSlots.withCard(i, info.guid, function(card) FS4.TableAPI.discardCard(card, "MONSTER", false) end) then
-                    Wait.time(function() FS4.MonsterSlots.refill(i) end, 1.2)
-                end
+                if kind == "MONSTRO" and info.guid ~= monsterGuid then FS4.MonsterSlots.discard(i, info.guid, 1.2) end
             end
             FS4.Notifier.notify({ category = "MONSTRO", title = "Dogma: outros monstros descartados!", reason = def.desc, color = attackerColor })
         end
@@ -386,41 +343,18 @@ do
     -- Cavaleiro: com este resultado o jogador atacante fere o monstro, mesmo errando
     function MExtra.isAlsoHitOn(guid, roll) return defOf(guid).alsoHitOn == roll end
 
-    -- Resultado final de uma jogada de ataque, antes do dano dela
-    function MExtra.onAttackRoll(c, roll)
-        local def = c.itemGuid and {} or defOf(c.monsterGuid)
-        if def.attackRoll ~= roll then return end
-        local what = def.attackRollEffect
-        local color, name = c.attackerColor, tostring(c.monsterName)
-        if what == "allMonstersRollPlus1" then
-            FS4.State.data.monsterRollModAll = (tonumber(FS4.State.data.monsterRollModAll) or 0) + 1
-            FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": todos os monstros +1 de dado neste turno", reason = "Motivo: jogada de ataque " .. roll .. ".", color = color })
-        elseif what == "selfRollPlus1" then
-            FS4.CardEngine.executeEffect({ kind = "tempMonsterRollMod", amount = 1, monsterGuid = c.monsterGuid, monsterName = name }, color, name)
-        elseif what == "healSelf2" then
-            FS4.Combat.healMonster(c.slotId, 2, name)
-        elseif what == "stealRandomLoot" then
-            local victims = {}
-            for _, p in ipairs(getPlayers()) do
-                if p ~= color and #FS4.Combat.getHandLootCards(p) > 0 then table.insert(victims, p) end
-            end
-            local steal = { kind = "stealRandomLoot", amount = 1, onlyColors = victims }
-            if #victims == 1 then
-                FS4.CardEngine.applyEffectToPlayer(color, victims[1], steal, name)
-            elseif #victims > 1 then
-                FS4.CardEngine.openTargetPicker(color, name .. " — Roubar 1 loot de:", steal, "chooseOtherPlayer")
-            else
-                FS4.Notifier.notify({ category = "MONSTRO", title = name .. ": ninguem tem loot para roubar", reason = "Motivo: jogada de ataque " .. roll .. ".", color = color })
-            end
-        end
-    end
-
     -- Nulo: a 1a jogada de ataque contra ele fere, a 2a nao, a 3a fere... enquanto estiver em jogo
-    function MExtra.dodgesAttackRoll(c)
-        if c.itemGuid or not defOf(c.monsterGuid).dodgesEvenAttackRolls then return false end
+    local function dodgesByTurn()
         local d = FS4.State.data
         d.nullAttackRolls = (tonumber(d.nullAttackRolls) or 0) + 1
         return d.nullAttackRolls % 2 == 0
+    end
+
+    -- O monstro nao sofre dano desta jogada de ataque, mesmo que ela acerte. Chamar uma vez por jogada (o Nulo conta)
+    function MExtra.avoidsAttackRoll(c, roll)
+        local def = c.itemGuid and NO_RULE or defOf(c.monsterGuid)
+        for _, n in ipairs(def.immuneOn or {}) do if n == roll then return true end end
+        return def.dodgesEvenAttackRolls == true and dodgesByTurn()
     end
 
     -- Saiu de jogo (morreu, foi descartado ou coberto): se voltar, conta do comeco
@@ -501,28 +435,6 @@ do
         end
         releases[guid] = release
         Wait.time(function() if releases[guid] == release then release() end end, 10) -- a carta nao chegou ao descarte
-    end
-
-    function MExtra.returnSixthFromTop(guid)
-        local function done() releaseDeck(guid) end
-        local above, order = {}, FS4.DeckLook.deckOrder("MONSTER")
-        for g, i in pairs(order) do if i <= 5 then above[i] = g end end
-        -- Espera a carta terminar de cair no descarte
-        Wait.time(function()
-            local found = FS4.TableAPI.withCard(guid, "MONSTER", function(card)
-                FS4.TableAPI.putInDeck(card, "MONSTER", false)
-                -- Ele entra em cima; as 5 que estavam no topo voltam por cima dele, uma por vez
-                local i = #above + 1
-                local function nextCard()
-                    i = i - 1
-                    if not above[i] then return done() end
-                    FS4.DeckLook.takeFromDeck("MONSTER", above[i], function(c) FS4.TableAPI.putInDeck(c, "MONSTER", false) end, nextCard)
-                end
-                Wait.time(nextCard, 0.3)
-                FS4.Notifier.notify({ category = "MONSTRO", title = FS4.CardsDB[guid].nome .. " voltou ao baralho (6a carta do topo)", reason = "Motivo: habilidade ao morrer." })
-            end)
-            if not found then done() end
-        end, 0.5)
     end
 
     -- ------------------------------------------------------------------------

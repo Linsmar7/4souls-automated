@@ -24,6 +24,7 @@ do
             mandatoryAttacksRemaining = 0,
             mandatoryAttackReason = nil,
             attackRollsThisTurn = 0,
+            nextAnyAttackRollMod = 0, -- a proxima jogada de ataque de qualquer jogador (Multi-Cerebro -2)
             nextAttackRollMod = 0,   -- so a proxima jogada de ataque do jogador ativo (Mordizita -1, Minhoca Redonda +1)
             rollsByColorThisTurn = {},
             blackHeartMark = {},
@@ -284,6 +285,7 @@ do
         State.data.bossRushOpen = nil
         State.data.attackRollsThisTurn = 0
         State.data.nextAttackRollMod = 0
+        State.data.nextAnyAttackRollMod = 0
         State.data.rollsByColorThisTurn = {}
         State.data.blackHeartMark = {}
         State.data.monsterRollModByColor = {}

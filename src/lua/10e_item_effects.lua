@@ -364,7 +364,7 @@ do
     -- Monstro Encantado: a carta esperou no descarte (que pode ter voltado para o baralho)
     KINDS.gainDeadSoul = function(effect, winner, cardName)
         cardName = cardName:gsub(" — .*$", "")
-        local function award(card) FS4.BonusSouls.awardCard(card, winner, cardName .. ": o jogador ativo escolheu quem ganha.") end
+        local function award(card) FS4.BonusSouls.awardCard(card, winner, cardName .. ": " .. (effect.reason or "o jogador ativo escolheu quem ganha.")) end
         if FS4.TableAPI.withCard(effect.soulGuid, "MONSTER", award) then return true end
         FS4.TableAPI.ensureDeckAvailable("MONSTER", function()
             FS4.DeckLook.hold("MONSTER", 1)

@@ -51,7 +51,7 @@ do
         end
         FS4.MonsterEffects.run("afterMonsterRewards", death)
         if death.roll and rule(death.guid).deckAttackIfKilledOn == death.roll then
-            FS4.Combat.grantDeckAttack(death.name .. " (" .. death.roll .. ")", true)
+            FS4.Combat.grantDeckAttack(death.name .. " (" .. death.roll .. ")", true, 1)
         end
     end
 
@@ -127,8 +127,8 @@ do
         FS4.TableAPI.declareWinner(effect.targetColor, "TEM MAIS ALMAS", effect.monster .. " foi derrotado")
         return true
     end
-    KINDS.mayAttackDeck = function(_, _, cardName) FS4.Combat.grantDeckAttack(cardName, false) return true end
-    KINDS.mustAttackDeck = function(_, _, cardName) FS4.Combat.grantDeckAttack(cardName, true) return true end
+    KINDS.mayAttackDeck = function(_, _, cardName) FS4.Combat.grantDeckAttack(cardName, false, 1) return true end
+    KINDS.mustAttackDeck = function(effect, _, cardName) FS4.Combat.grantDeckAttack(cardName, true, effect.amount) return true end
     KINDS.mayGainCoins = function(effect, color, cardName)
         return FS4.CardEngine.openChoiceModal(color, cardName .. " — Ganhar " .. effect.amount .. "c?", {
             { label = "Ganhar " .. effect.amount .. "c", kind = "gainCoins", amount = effect.amount },

@@ -271,7 +271,7 @@ do
     local cardsByName = nil
 
     -- O jogador color usou cardName em outro: a morte e obra dele? O dano de um monstro ou Sala e deles,
-    -- e "esse jogador morre" nao e "mate um jogador" (Satan!, Almas Ligadas)
+    -- e "esse jogador morre" nao e "mate um jogador" (Satan!, Almas Ligadas). Mas "o jogador ativo causa dano" e dele (Mulliboom, Peste)
     function Duel.getCredit(color, cardName, kind)
         if not cardsByName then
             cardsByName = {}
@@ -283,7 +283,9 @@ do
         local card = cardsByName[plainName(cardName)]
         if not card then return color end
         if kind == "killPlayer" then return tostring(card.descricao):find("[Mm]at[ae]") and color or nil end
-        return not NOT_FROM_PLAYERS[card.tipo] and color or nil
+        local text = tostring(card.descricao)
+        local byPlayer = text:find("jogador ativo causa ") or text:find("jogador ativo dar ")
+        return (not NOT_FROM_PLAYERS[card.tipo] or byPlayer) and color or nil
     end
 
     -- ------------------------------------------------------------------------
