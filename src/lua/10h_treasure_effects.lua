@@ -353,32 +353,30 @@ do
             { label = "Itens da Loja: fundo do baralho", kind = "flushTreasures", mustChoose = true }
         })
     end)
-    local function toBottom(guids, key, refill)
-        FS4.DeckLook.whenFree(key, function()
-            for _, g in ipairs(guids) do
-                local card = getObjectFromGUID(g)
-                if valid(card) then FS4.TableAPI.putInDeck(card, key, true) end
-            end
-            Wait.time(refill, 1)
-        end)
-    end
+    -- Um monstro que cobre outro forma um monte com ele: so o de cima sai, e o aviso conta o que saiu mesmo
     KINDS.flushMonsters = function(_, color, cardName)
-        local guids, slots = {}, {}
-        for _, m in ipairs(monsterSlots()) do
-            if not FS4.Loots.isAttacked(m.slotId) then table.insert(guids, m.guid) table.insert(slots, m.slotId) end
-        end
-        say("MONSTRO", plain(cardName) .. ": " .. #guids .. " monstro(s) no fundo do baralho", "Escolha de " .. label(color) .. ".", color)
-        toBottom(guids, "MONSTER", function() for _, i in ipairs(slots) do FS4.Combat.refillSlot(i) end end)
+        FS4.DeckLook.whenFree("MONSTER", function()
+            local slots = {}
+            for _, m in ipairs(monsterSlots()) do
+                if not FS4.Loots.isAttacked(m.slotId) and FS4.Loots.withSlotCard(m.slotId, m.guid, function(card) FS4.TableAPI.putInDeck(card, "MONSTER", true) end) then
+                    table.insert(slots, m.slotId)
+                end
+            end
+            say("MONSTRO", plain(cardName) .. ": " .. #slots .. " monstro(s) no fundo do baralho", "Escolha de " .. label(color) .. ".", color)
+            Wait.time(function() for _, i in ipairs(slots) do FS4.Combat.refillSlot(i) end end, 1)
+        end)
         return true
     end
     KINDS.flushTreasures = function(_, color, cardName)
-        local guids = {}
-        for i = 1, 5 do
-            local card = FS4.Shop.getCardInSlot(i)
-            if valid(card) and card.tag == "Card" then table.insert(guids, card.getGUID()) end
-        end
-        say("LOJA", plain(cardName) .. ": " .. #guids .. " item(ns) da Loja no fundo do baralho", "Escolha de " .. label(color) .. ".", color)
-        toBottom(guids, "TREASURE", function() FS4.Shop.refillEmptySlots("Motivo: " .. plain(cardName) .. ".", true) end)
+        FS4.DeckLook.whenFree("TREASURE", function()
+            local n = 0
+            for i = 1, 5 do
+                local card = FS4.Shop.getCardInSlot(i)
+                if valid(card) and card.tag == "Card" and FS4.TableAPI.putInDeck(card, "TREASURE", true) then n = n + 1 end
+            end
+            say("LOJA", plain(cardName) .. ": " .. n .. " item(ns) da Loja no fundo do baralho", "Escolha de " .. label(color) .. ".", color)
+            Wait.time(function() FS4.Shop.refillEmptySlots("Motivo: " .. plain(cardName) .. ".", true) end, 1)
+        end)
         return true
     end
 

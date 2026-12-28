@@ -755,5 +755,20 @@ T("Monstro que cobre outro: Bola da Amizade e Aranha Robo tiram so o de cima", f
     cobre("6f8f7e") item(M, "Blue", "34f5df", 5) rolagem(M, "Red", 5) resolve(M) opta(M, nomeDe(M, "6f8f7e")) M.passar(3) eq(escolha(M), nil, "nao pergunta de novo") eq(info(M, 1).guid, COMUM, "o de baixo aparece") eq(noDesc(M, "MONSTER", "6f8f7e"), true, "descartado")
 end)
 
+T("Descarga! com monstro cobrindo outro: so o de cima vai para o fundo, e o aviso conta certo", function(M)
+    por(M, 1, COMUM, 4) por(M, 2, COMUM2, 4) noTopo(M, "9c8b15") M.G.FS4.Combat.attackTopDeck("Blue", 1) M.passar(4) M.G.FS4.Combat.endCombat("x", true) M.G.FS4.Stack.fizzleCombatRolls("x") M.passar(1)
+    eq(M.obj("9c8b15"), nil, "preparo: virou monte") local avisos, velho = "", M.G.FS4.Notifier.notify
+    M.G.FS4.Notifier.notify = function(a) avisos = avisos .. "|" .. tostring(a.title) return velho(a) end
+    item(M, "Blue", "345fa0") ativa(M, "Blue", "345fa0") opta(M, "Monstros") M.passar(4)
+    local noBaralho = {} for _, c in ipairs(M.G.FS4.TableAPI.getDeckObject("MONSTER").getObjects()) do noBaralho[c.guid] = true end
+    eq(noBaralho["9c8b15"], true, "o de cima foi para o baralho") eq(noBaralho[COMUM], nil, "o de baixo ficou") eq(info(M, 1).guid, COMUM, "o de baixo aparece") eq(noBaralho[COMUM2], true, "o do espaco 2 tambem foi")
+    eq(avisos:find("2 monstro(s) no fundo", 1, true) ~= nil, true, "conta o que saiu") eq(info(M, 2).ocupado, true, "espaco 2 reposto")
+end)
+T("Matar com carta o monstro que cobre outro: so o de cima morre", function(M)
+    por(M, 1, COMUM, 4) por(M, 2, COMUM2, 4) noTopo(M, "6f8f7e") M.G.FS4.Combat.attackTopDeck("Blue", 1) M.passar(4) M.G.FS4.Combat.endCombat("x", true) M.G.FS4.Stack.fizzleCombatRolls("x") M.passar(1)
+    eq(M.obj("6f8f7e"), nil, "preparo: virou monte") item(M, "Blue", "4733e7") M.dado = 3 ativa(M, "Blue", "4733e7") M.dado = nil M.passar(1) opta(M, nomeDe(M, "6f8f7e")) M.passar(4)
+    eq(info(M, 1).guid, COMUM, "o de baixo aparece") eq(info(M, 1).vida > 0, true, "vivo")
+end)
+
 print(ok .. " ok, " .. falhas .. " falhas")
 if falhas > 0 then error(falhas .. " teste(s) falharam", 0) end
