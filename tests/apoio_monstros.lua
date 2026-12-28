@@ -1,5 +1,5 @@
 -- ============================================================================
--- apoio_monstros.lua — O que os testes test_monstros8d*.lua usam em comum. run_real.py carrega este arquivo antes deles.
+-- apoio_monstros.lua — O que os testes test_monstros8d*.lua e test_salas8e.lua usam em comum. run_real.py carrega este arquivo antes deles.
 -- T(nome, funcao, jogadores) roda um teste; no fim, resumo() conta e acusa as falhas
 -- ============================================================================
 COMUM, COMUM2, HUSH = "89bcb1", "c90503", "f198c7" -- sem texto: Gordo e Gordo Palido (vida 4, ataque 1), Hush (vida 8)
