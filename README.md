@@ -9,7 +9,7 @@ Coloque o JSON do mod base PT-BR (`3832076756.json`) em `reference/` (e `2908808
 ## Como compilar, validar e copiar para o TTS
 
 ```powershell
-# (Opcional) Regenera o catalogo das 742 cartas em src/data/cards_db.json e src/lua/00b_cards_db.lua
+# (Cuidado) Recria o catalogo do zero em src/data/cards_db.json: apaga os efeitos e as revisoes das cartas
 python scripts/generate_cards_db.py
 
 # Compila dist/TS_Save_FourSouls_Automated.json e copia direto para a pasta Saves do TTS
@@ -24,22 +24,47 @@ Para subir na Steam Workshop, siga o passo a passo em [WORKSHOP_GUIDE.md](file:/
 
 ## Estrutura do Projeto
 
-- `src/data/cards_db.json` — Catálogo editável das 742 cartas (nomes, tipos, tags e recompensas dos monstros).
-- `src/lua/00_config.lua` — Coordenadas da mesa PT-BR, GUIDs dos decks/contadores, âncoras 3D e constantes.
-- `src/lua/00b_cards_db.lua` — Tabela `FS4.CardsDB` gerada a partir de `cards_db.json`.
-- `src/lua/01_notifier.lua` — Banner rápido (1,5s só com título) + chat colorido + Log completo com motivos.
-- `src/lua/02_table_api.lua` — Manipulação segura de baralhos (reembaralhar descarte, última carta, saída limpa de mão), contadores, contagem de Almas e checagem de Vitória (4 Almas).
-- `src/lua/03_state.lua` — Estado serializável (persistente em `onSave`/`onLoad` e Rewind).
-- `src/lua/04_shop.lua` — Loja automatizada (comprar com desconto passivo, ganhar grátis, compra do topo, trocar, preço e slots 1–5).
-- `src/lua/05_turn_engine.lua` — Setup inicial (3¢, 3 Loots, 2 Tesouros, 2 Monstros, 3 Almas Bônus), ciclo de turno, auto-loot, cura de jogadores/monstros e limite de mão.
-- `src/lua/06_hud_controller.lua` — Controlador da HUD escura enxuta (Faixa de Turno, Combate, Toast, Pilha, Placar, Recompensa, Morte e Log).
-- `src/lua/07_board_buttons.lua` — 18 âncoras 3D na mesa (Loja, Loots, Salas, Monstros, Atacar, Atacar Topo e Turno).
-- `src/lua/08_stack.lua` — Pilha LIFO com modificadores de rolagem (`-1/+1/+2/Rerolar`), auto-resolução pausável, `Cancelar` (*Feijão Manteiga!*) e `Desfazer` (devolve Loot para a mão).
-- `src/lua/09_combat.lua` — Declaração de ataque, resolução de combate via Pilha, dano automático, derrota com Almas/Recompensas/Reposição e assistente de Penalidade de Morte.
-- `src/lua/10_card_engine.lua` — Motor orientado a dados de triggers (`onTurnStart`, `onTurnEnd`, `onMonsterKilled`, `onPlayerDeath`), descontos de loja, passivos de combate e resolução automática de Loots.
-- `src/lua/99_bootstrap.lua` — Integração não-destrutiva com o script base PT-BR, multiplayer (`onPlayerChangeColor`) e comandos de chat (`!ajuda`).
-- `src/patches/` — Extensões cirúrgicas para `Moedas` (instantâneo + `±10`), `Vida` (dano automático) e `Vida do Monstro` (cura, dano e derrota).
-- `src/xml/global_ui.xml` — Interface XML global escura de alto contraste.
+O build junta os arquivos de `src/lua` em ordem alfabética: o número no nome é a ordem de carga. Todo arquivo começa dizendo o que guarda.
+
+**Onde procurar ou pôr cada coisa**
+
+| O que | Onde |
+|---|---|
+| Nome, tipo, texto e efeitos simples de uma carta | `src/data/cards_db.json` (o build cria o `00b_cards_db.lua` a partir dele) |
+| O que um efeito faz (`kind`) | uma função `KINDS.nome` no arquivo do assunto; `CardEngine.executeEffect` só procura e chama |
+| Carta que se gira ou se paga (`$`), ou que junta pontos | `10r_card_table.lua` (`CustomCards.DEFS`) |
+| Monstro com regra própria | `09b_monsters_extra.lua` (`DEFS`) |
+| Sala | `11_rooms.lua` (tabela `ROOM_RULES`); o efeito, em `11c` ou `11g` |
+| Avisar, dar nome, listar jogadores, abrir janela | `01b_common.lua` |
+| Achar, mover, deitar ou descartar uma carta | `02_table_api.lua`; mão e itens de um jogador, `02b_player_cards.lua` |
+| Algo que precisa ir no save | `03_state.lua` |
+
+**Base e mesa**
+- `00_config.lua`: posições, GUIDs e constantes. `01_notifier.lua`: avisos e histórico.
+- `04_shop.lua`: Loja. `05_turn_engine.lua`: preparação e turno. `12_char_draft.lua`: sorteio de personagens.
+- `06_hud_controller.lua` e `src/xml/global_ui.xml`: painéis. `07_board_buttons.lua`: botões na mesa. `13_card_buttons.lua`: ativar e pagar cartas.
+- `08_stack.lua`: Pilha e dados. `98_chat_commands.lua`: comandos de chat. `99_bootstrap.lua`: ligação com o script do mod base.
+
+**Luta e monstros**
+- `09_combat.lua`: a luta. `09a`: ataques a mais. `09c`: espaços de monstro. `09d`: pena de morte.
+- `11d`: vários jogadores na mesma luta. `11e`: jogador ataca jogador.
+- `10k_monster_effects`: efeitos por gatilho. `10k_monster_slot_effects`: matar, trocar e trazer monstros. `10l`: morte e recompensa. `10m`: eventos.
+
+**Cartas**
+- `10_card_engine.lua`: lê a mesa, abre as escolhas e roda os efeitos. `10b`: habilidades giradas e pagas.
+- `10a`: pontos nas cartas. `10c_*`: moedas, loot e descarte. `10d_*`: baralhos e olhar cartas.
+- `10e_*`: destruir, recarregar e trocar itens de dono. `10f`: cópias.
+- `10g_*`: dano, vida e vida máxima. `10h`: efeitos do turno. `10i_*`: dados, cancelar e Marcador Mágico.
+- `10j_*`: Loja, tesouros e itens ganhos. `10n`: Maldições. `10o`: almas. `11b`: Almas Bônus.
+- `10p_*`: cartas que agem só por estarem na mesa (luta, turno, morte e evitar a morte).
+- `10q_*`: personagens com regra própria e cartas de vários efeitos. `10r_board_watch.lua`: percebe o que foi mexido à mão.
+- `11f`: itens que esperam a resposta de alguém.
+
+**Fora de `src/lua`**
+- `src/patches/`: mudanças nos contadores do mod base (moedas, vida, ataque e vida do monstro).
+- `src/testlab/`: save de teste (`build_mod.py --testlab`).
+- `scripts/`: montar e validar o save (`generate_cards_db.py` recria o catálogo do zero e apaga as revisões). `tools/card_reviewer.html`: revisar cartas.
+- `tests/`: `run_real.py` roda um teste no save montado (`--moonsharp` usa o Lua do jogo); `bots.lua` joga partidas inteiras; `cenarios_tts.lua` tem os cenários do jogo; `auditar_*.js` procuram carta sem efeito.
 
 ## Roadmap Concluído
 
