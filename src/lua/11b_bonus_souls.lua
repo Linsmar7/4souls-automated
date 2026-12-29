@@ -213,84 +213,44 @@ do
         }, "choosePlayer")
     end
 
+    -- O primeiro jogador que cumpre a condicao leva a alma
+    local FIRST_TO = {
+        ["a47b4a"] = { reached = function(c) return FS4.TableAPI.getCoins(c) >= 25 end, reason = "Atingiu 25¢ ou mais!" }, -- Ganancia
+        ["7dc856"] = { reached = function(c) return FS4.TableAPI.getHandCount(c) >= 10 end, reason = "Atingiu 10 ou mais cartas de Loot na mao!" }, -- Gula
+        ["e5e8e2"] = { reached = function(c) return select(2, countPlayerItems(c)) >= 2 end, reason = "Possui 2 ou mais itens do Guppy!" } -- Guppy
+    }
+    -- Quando alguem chega a goal, leva a alma quem tem menos (%d = quanto ele tem)
+    local LOWEST_WHEN = {
+        ["586c41"] = { count = function(c) return FS4.TableAPI.countPlayerSouls(c) end, goal = 3, -- Inveja
+            reason = "Um jogador alcancou 3 Almas; menor numero de Almas (%d) recebe Alma de Inveja!" },
+        ["b80341"] = { count = function(c) return (countPlayerItems(c)) end, goal = 4, -- Preguica
+            reason = "Um jogador alcancou 4 Itens; menor numero de Itens (%d) recebe Alma da Preguica!" }
+    }
+
     -- Verifica todas as condicoes instantaneas das Almas Bonus reveladas na mesa
     function BonusSouls.checkAll(actorColor)
-        if not FS4.State or not FS4.State.data or not FS4.State.data.started then return end
+        if not FS4.State.data.started then return end
         local cards = getActiveBonusSoulCards()
         if next(cards) == nil then return end
-
         local players = getActivePlayers()
-        local active = FS4.State.data.activeColor or actorColor or players[1]
 
-        -- 1) Alma da Ganancia (a47b4a): >= 25c
-        if cards["a47b4a"] then
-            for _, c in ipairs(players) do
-                if FS4.TableAPI.getCoins(c) >= 25 then
-                    BonusSouls.awardCard(cards["a47b4a"], c, "Atingiu 25¢ ou mais!")
+        for _, guid in ipairs({ "a47b4a", "7dc856", "e5e8e2" }) do
+            for _, c in ipairs(cards[guid] and players or {}) do
+                if FIRST_TO[guid].reached(c) then
+                    BonusSouls.awardCard(cards[guid], c, FIRST_TO[guid].reason)
                     break
                 end
             end
         end
-
-        -- 2) Alma da Gula (7dc856): >= 10 cartas de loot na mao
-        if cards["7dc856"] then
-            for _, c in ipairs(players) do
-                if FS4.TableAPI.getHandCount(c) >= 10 then
-                    BonusSouls.awardCard(cards["7dc856"], c, "Atingiu 10 ou mais cartas de Loot na mao!")
-                    break
-                end
+        for _, guid in ipairs({ "586c41", "b80341" }) do
+            local rule, triggered, least, lowest = LOWEST_WHEN[guid], false, nil, {}
+            for _, c in ipairs(cards[guid] and players or {}) do
+                local n = rule.count(c)
+                triggered = triggered or n >= rule.goal
+                if not least or n < least then least, lowest = n, {} end
+                if n == least then table.insert(lowest, c) end
             end
-        end
-
-        -- 3) Alma do Guppy (e5e8e2): >= 2 itens do Guppy
-        if cards["e5e8e2"] then
-            for _, c in ipairs(players) do
-                local _, guppyCount = countPlayerItems(c)
-                if guppyCount >= 2 then
-                    BonusSouls.awardCard(cards["e5e8e2"], c, "Possui 2 ou mais itens do Guppy!")
-                    break
-                end
-            end
-        end
-
-        -- 4) Alma de Inveja (586c41): 1a vez que alguem chega a 3 Almas -> menor n de Almas ganha
-        if cards["586c41"] then
-            local triggered = false
-            local minS = 999
-            local lowest = {}
-            for _, c in ipairs(players) do
-                local s = FS4.TableAPI.countPlayerSouls(c)
-                if s >= 3 then triggered = true end
-                if s < minS then
-                    minS = s
-                    lowest = { c }
-                elseif s == minS then
-                    table.insert(lowest, c)
-                end
-            end
-            if triggered and #lowest > 0 then
-                awardLowest(cards["586c41"], lowest, active, "Um jogador alcancou 3 Almas; menor numero de Almas (" .. tostring(minS) .. ") recebe Alma de Inveja!")
-            end
-        end
-
-        -- 5) Alma da Preguica (b80341): 1a vez que alguem chega a 4 Itens -> menor n de Itens ganha
-        if cards["b80341"] then
-            local triggered = false
-            local minI = 999
-            local lowest = {}
-            for _, c in ipairs(players) do
-                local it = countPlayerItems(c)
-                if it >= 4 then triggered = true end
-                if it < minI then
-                    minI = it
-                    lowest = { c }
-                elseif it == minI then
-                    table.insert(lowest, c)
-                end
-            end
-            if triggered and #lowest > 0 then
-                awardLowest(cards["b80341"], lowest, active, "Um jogador alcancou 4 Itens; menor numero de Itens (" .. tostring(minI) .. ") recebe Alma da Preguica!")
-            end
+            if triggered then awardLowest(cards[guid], lowest, FS4.State.data.activeColor or actorColor or players[1], rule.reason:format(least)) end
         end
     end
 

@@ -549,6 +549,32 @@ do
         return pool
     end
 
+    -- Coloca as 3 opcoes (Personagem + Item Inicial) em slots LIVRES da mesa do jogador.
+    -- Sem espaco, a opcao aparece so no painel e a carta vem da bolsa ao ser escolhida
+    local function placeOptions(playerColor, draft)
+        local function stillOpen() return FS4.State.data.pendingDrafts[playerColor] == draft end
+        local free = {}
+        for idx = 1, 14 do free[idx] = isSlotFree(playerColor, idx) end
+        local pairsToTry = { PREVIEW_SLOTS[1], PREVIEW_SLOTS[2], PREVIEW_SLOTS[3], { 2, 9 }, { 4, 11 }, { 6, 13 }, { 7, 14 } }
+        for idx, opt in ipairs(draft.options) do
+            for _, pair in ipairs(pairsToTry) do
+                if free[pair[1]] and free[pair[2]] then
+                    free[pair[1]], free[pair[2]] = false, false
+                    fetchCard(opt.guid, playerColor, pair[1], function(spawned)
+                        if stillOpen() then attachPickButton(spawned, playerColor, idx) end
+                    end)
+                    if opt.itemGUID then
+                        Wait.time(function()
+                            -- Se o jogador ja escolheu, o item desta opcao nao deve mais sair da bolsa
+                            if stillOpen() then fetchCard(opt.itemGUID, playerColor, pair[2]) end
+                        end, 0.12 * idx)
+                    end
+                    break
+                end
+            end
+        end
+    end
+
     -- Abre (ou rerola) o sorteio VISUAL de 3 personagens na mesa do jogador
     function CharDraft.openDraft(playerColor)
         if not FS4.Config.isValidPlayerColor(playerColor) then
@@ -587,34 +613,7 @@ do
         FS4.State.data.pendingDrafts[playerColor] = draft
         deliverySeq[playerColor] = (deliverySeq[playerColor] or 0) + 1
 
-        -- Coloca as 3 opcoes (Personagem + Item Inicial) em slots LIVRES da mesa do jogador.
-        -- Sem espaco, a opcao aparece so no painel e a carta vem da bolsa ao ser escolhida.
-        if type(PONTOS) == "table" and PONTOS[playerColor] then
-            local free = {}
-            for idx = 1, 14 do free[idx] = isSlotFree(playerColor, idx) end
-            local pairsToTry = { PREVIEW_SLOTS[1], PREVIEW_SLOTS[2], PREVIEW_SLOTS[3], { 2, 9 }, { 4, 11 }, { 6, 13 }, { 7, 14 } }
-            for idx, opt in ipairs(picks) do
-                for _, pair in ipairs(pairsToTry) do
-                    if free[pair[1]] and free[pair[2]] then
-                        free[pair[1]], free[pair[2]] = false, false
-                        fetchCard(opt.guid, playerColor, pair[1], function(spawned)
-                            if FS4.State.data.pendingDrafts[playerColor] == draft then
-                                attachPickButton(spawned, playerColor, idx)
-                            end
-                        end)
-                        if opt.itemGUID then
-                            Wait.time(function()
-                                -- Se o jogador ja escolheu, o item desta opcao nao deve mais sair da bolsa
-                                if FS4.State.data.pendingDrafts[playerColor] == draft then
-                                    fetchCard(opt.itemGUID, playerColor, pair[2])
-                                end
-                            end, 0.12 * idx)
-                        end
-                        break
-                    end
-                end
-            end
-        end
+        placeOptions(playerColor, draft)
 
         if FS4.HUD and FS4.HUD.refreshDraftForColor then
             FS4.HUD.refreshDraftForColor(playerColor)

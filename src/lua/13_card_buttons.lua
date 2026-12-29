@@ -80,6 +80,13 @@ do
         return db == nil or (db.tipo ~= "PERSONAGEM" and db.tipo ~= "SALA" and db.tipo ~= "MALDICAO")
     end
 
+    -- true (com aviso) = o dono nao pode ativar este item agora. Personagem nao e item
+    local function isItemSilenced(guid, ownerColor, clickerColor)
+        if not FS4.Stack.isSilenced(ownerColor) or not isItem(guid) then return false end
+        FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
+        return true
+    end
+
     local function angleFromUpright(spin, ownerColor)
         local base = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
         local diff = math.abs((spin - base) % 360)
@@ -122,110 +129,78 @@ do
         pcall(function() card.clearContextMenu() end)
     end
 
-    -- Atualiza os botoes 3D de UMA carta especifica na mesa ou na Sala ativa
+    -- Itens de clique direito que nao sao "Ativar efeito"
+    local HAS_OPTIONS = "1d3fb3" -- Ha Opcoes
+    local function attachSpecialMenus(obj, guid, rule, isRoom)
+        if FS4.CombatPassives.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
+        if isRoom then
+            if FS4.Rooms.isRoomLocked() then CardButtons.attachGiftContextMenu(obj) end
+            if FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. FS4.CardsDB[guid].nome) end
+        elseif rule == HAS_OPTIONS then
+            CardButtons.attachPeekTreasureMenu(obj)
+        end
+    end
+
+    local function addButton(obj, b)
+        pcall(function()
+            obj.createButton({
+                click_function = b.click, function_owner = Global, label = b.label, tooltip = b.tooltip, position = b.position, rotation = { 0, 0, 0 },
+                width = b.width, height = b.height, font_size = b.font, color = b.color, font_color = { 1, 1, 1 }
+            })
+        end)
+    end
+
+    -- "Pts: 3" no canto superior direito. O marcador de nivel fica no vao acima da carta, sem cobrir o texto
+    local function addCounterBadge(obj, guid, isLevel)
+        addButton(obj, {
+            click = "FS4_CB_CounterClick",
+            label = (isLevel and "Nv" or "Pts") .. ": " .. FS4.CustomCards.getCounters(guid),
+            tooltip = "Clique esquerdo: +1 Ponto | Clique direito: -1 Ponto",
+            position = isLevel and { 0, 0.28, -1.73 } or { 0.58, 0.28, -1.18 },
+            width = 560, height = isLevel and 170 or 220, font = 130, color = { 0.42, 0.24, 0.65, 0.96 }
+        })
+    end
+
+    -- Um botao por habilidade paga ($), na borda inferior. A Sala tem o texto embaixo: nela o botao fica no desenho.
+    -- PAY_LAYOUT[quantos] = largura, letra e posicao de cada um
+    local PAY_LAYOUT = {
+        { width = 920, font = 155, x = { 0 } },
+        { width = 560, font = 115, x = { -0.58, 0.58 } },
+        { width = 410, font = 95, x = { -0.84, 0, 0.84 } }
+    }
+    local function addPayButtons(obj, paidList, isRoom)
+        local count = math.min(3, #paidList)
+        local layout = PAY_LAYOUT[count]
+        for i = 1, count do
+            local paid = paidList[i]
+            addButton(obj, {
+                click = "FS4_CB_Pay" .. i,
+                label = paid.label or ("Pagar #" .. i),
+                tooltip = "Habilidade Paga ($): " .. tostring(paid.desc or paid.label),
+                position = { layout.x[i], 0.28, isRoom and -0.25 or 1.32 },
+                width = layout.width, height = 250, font = layout.font, color = { 0.18, 0.52, 0.78, 0.96 }
+            })
+        end
+    end
+
+    -- Atualiza os botoes 3D e o menu de UMA carta na mesa ou na Sala ativa
     function CardButtons.refreshCard(obj, ownerColor)
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
         local guid = obj.getGUID()
-        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
-            return
-        end
-        local rule = FS4.CardEngine.ruleGuid(guid) -- a de outro item, se esta carta e uma copia
-        local db = FS4.CardsDB and FS4.CardsDB[rule] or nil
-        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[rule] or nil
-
-        if not ownerColor then
-            ownerColor = CardButtons.findCardOwner(obj)
-        end
+        if FS4.CharDraft.isDraftCard(guid) then return end
+        ownerColor = ownerColor or CardButtons.findCardOwner(obj)
         if not ownerColor then return end
 
-        local isRoom = (ownerColor == "ROOM")
-        local isActive = (not isRoom) and isActivatable(guid)
-        local paidList = (cdef and type(cdef.paid) == "table") and cdef.paid or nil
-        local hasCounters = (cdef and cdef.hasCounters == true)
-
-        if FS4.CombatPassives.isAttackableItem(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar este item") end
-        if isRoom and FS4.Rooms.isRoomLocked() then CardButtons.attachGiftContextMenu(obj) end
-        if isRoom and FS4.Rooms.isAttackable(guid) then CardButtons.attachAttackContextMenu(obj, "▶ Atacar " .. db.nome) end
-
-        -- Se a carta e puramente passiva sem contadores nem botoes pagos, limpa eventuais botoes
-        if rule == "1d3fb3" and not isRoom then CardButtons.attachPeekTreasureMenu(obj) end
+        local rule = FS4.CardEngine.ruleGuid(guid) -- a de outro item, se esta carta e uma copia
+        local def = FS4.CustomCards.DEFS[rule] or {}
+        local isRoom = ownerColor == "ROOM"
+        attachSpecialMenus(obj, guid, rule, isRoom)
         if not isRoom then FS4.CardEngine.refreshCopyNote(obj) end
-        if not isActive then dropActivateMenu(obj) end
-        if not isActive and not paidList and not hasCounters then
-            pcall(function() obj.clearButtons() end)
-            return
-        end
+        if not isRoom and isActivatable(guid) then CardButtons.attachActivateContextMenu(obj) else dropActivateMenu(obj) end
 
         pcall(function() obj.clearButtons() end)
-
-        -- 1) Badge de Pontos/Contadores no canto superior direito da carta
-        if hasCounters then
-            local pts = FS4.CustomCards.getCounters(guid)
-            local level = cdef.hasLevels -- marcador de nivel: no vao acima da carta, sem cobrir o texto
-            pcall(function()
-                obj.createButton({
-                    click_function = "FS4_CB_CounterClick",
-                    function_owner = Global,
-                    label = (level and "Nv" or "Pts") .. ": " .. tostring(pts),
-                    tooltip = "Clique esquerdo: +1 Ponto | Clique direito: -1 Ponto",
-                    position = level and { 0, 0.28, -1.73 } or { 0.58, 0.28, -1.18 },
-                    rotation = { 0, 0, 0 },
-                    width = 560,
-                    height = level and 170 or 220,
-                    font_size = 130,
-                    color = { 0.42, 0.24, 0.65, 0.96 },
-                    font_color = { 1, 1, 1 }
-                })
-            end)
-        end
-
-        if isActive then CardButtons.attachActivateContextMenu(obj) end
-
-        -- 2) Botoes na borda inferior da carta (so habilidades Pagas $)
-        local btns = {}
-        if paidList then
-            for i = 1, math.min(3, #paidList) do
-                local p = paidList[i]
-                table.insert(btns, {
-                    fn = "FS4_CB_Pay" .. tostring(i),
-                    label = p.label or ("Pagar #" .. tostring(i)),
-                    tip = "Habilidade Paga ($): " .. tostring(p.desc or p.label),
-                    color = { 0.18, 0.52, 0.78, 0.96 },
-                    fcolor = { 1, 1, 1 }
-                })
-            end
-        end
-
-        local count = #btns
-        if count == 0 then return end
-        local zPos = isRoom and -0.25 or 1.32 -- a Sala tem o texto embaixo: o botao fica no desenho
-        local totalW = (count == 1) and 920 or ((count == 2) and 560 or 410)
-        local fSize = (count == 1) and 155 or ((count == 2) and 115 or 95)
-        local spacing = (count == 2) and 0.58 or ((count == 3) and 0.84 or 0)
-
-        for i, b in ipairs(btns) do
-            local xPos = 0
-            if count == 2 then
-                xPos = (i == 1) and -spacing or spacing
-            elseif count == 3 then
-                xPos = (i - 2) * spacing
-            end
-            pcall(function()
-                obj.createButton({
-                    click_function = b.fn,
-                    function_owner = Global,
-                    label = b.label,
-                    tooltip = b.tip,
-                    position = { xPos, 0.28, zPos },
-                    rotation = { 0, 0, 0 },
-                    width = totalW,
-                    height = 250,
-                    font_size = fSize,
-                    color = b.color,
-                    font_color = b.fcolor
-                })
-            end)
-        end
+        if def.hasCounters then addCounterBadge(obj, guid, def.hasLevels) end
+        if def.paid then addPayButtons(obj, def.paid, isRoom) end
     end
 
     function CardButtons.refreshCardByGuid(guid)
@@ -287,8 +262,7 @@ do
     function CardButtons.playLootFromHand(card, playerColor)
         if not FS4.TableAPI.isValid(card) then return end
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
-        local silenced = FS4.State.data.silencedExceptColor
-        if silenced and silenced ~= playerColor then
+        if FS4.Stack.isSilenced(playerColor) then
             FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
             return
         end
@@ -358,11 +332,7 @@ do
         end
         if not FS4.Config.isValidPlayerColor(ownerColor) then return end
 
-        local silenced = FS4.State.data.silencedExceptColor
-        if silenced and silenced ~= ownerColor and isItem(obj.getGUID()) then -- personagem nao e item
-            FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
-            return
-        end
+        if isItemSilenced(obj.getGUID(), ownerColor, clickerColor) then return end
 
         if not alreadyRotated and isCardTapped(obj, ownerColor) then
             FS4.Notifier.warnPlayer(clickerColor, "Carta ja virada", "Esta carta ja foi ativada (recarrega no inicio do turno).")
@@ -422,6 +392,48 @@ do
         return false
     end
 
+    -- PAY[costType](carta, custo): cobra. true = pago agora
+    local PAY = {
+        coins = function(card, cost)
+            cost = FS4.CustomCards.activationCost(card.color, cost, isItem(card.guid))
+            local coins = FS4.TableAPI.getCoins(card.color)
+            if coins < cost then
+                FS4.Notifier.warnPlayer(card.color, "Moedas insuficientes", "Precisa de " .. cost .. "c (voce tem " .. coins .. "c).")
+                return false
+            end
+            FS4.TableAPI.changeCoins(card.color, -cost)
+            return true
+        end,
+        life = function(card, cost)
+            if FS4.Damage.payLife(card.color, cost) then return true end
+            FS4.Notifier.warnPlayer(card.color, "Sem vida", "Voce nao tem vida para pagar este custo.")
+            return false
+        end,
+        counters = function(card, cost)
+            local points = FS4.CustomCards.getCounters(card.guid)
+            if points < cost then
+                FS4.Notifier.warnPlayer(card.color, "Pontos insuficientes", card.name .. " tem " .. points .. " pt(s) e precisa de " .. cost .. ".")
+                return false
+            end
+            FS4.CustomCards.addCounters(card.guid, -cost, card.name, card.color)
+            return true
+        end,
+        -- So empilha a habilidade depois que o jogador escolher o que descartar (paidAbilityReady)
+        discardLoot = function(card, cost)
+            if #FS4.PlayerCards.hand(card.color) < cost then
+                FS4.Notifier.warnPlayer(card.color, "Sem Loot na mao", "Voce precisa ter ao menos " .. cost .. " carta de Loot na mao.")
+                return false
+            end
+            FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = cost, isCost = true,
+                after = { kind = "paidAbilityReady", cardGuid = card.guid, ruleGuid = card.ruleGuid, payIndex = card.payIndex } }, card.color, card.name)
+            return false
+        end,
+        destroySelf = function(card)
+            FS4.TableAPI.discardCard(card.obj, "TREASURE", false)
+            return true
+        end
+    }
+
     function CardButtons.handlePayClick(obj, clickerColor, payIndex)
         if not FS4.TableAPI.isValid(obj) then return end
         local guid = obj.getGUID()
@@ -447,59 +459,19 @@ do
             FS4.Notifier.warnPlayer(clickerColor, "Ja foi pago", "Resolva primeiro o que voce ja pagou em " .. cardName .. ".")
             return
         end
-        local silenced = FS4.State.data.silencedExceptColor
-        if silenced and silenced ~= ownerColor and isItem(guid) then
-            FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
-            return
-        end
+        if isItemSilenced(guid, ownerColor, clickerColor) then return end
         if not FS4.Rooms.mayActivate(ownerColor, clickerColor) then return end
-        local costType = pDef.costType
-        local cost = tonumber(pDef.cost) or 1
         -- A habilidade teria efeito agora? Senao, avisa antes de cobrar
         local refusal = pDef.refuse and pDef.refuse({ guid = guid, ownerColor = ownerColor, name = cardName })
-        if not refusal and costType == "destroySelf" and FS4.PlayerCards.isEternal(obj) then refusal = "Um item eterno nao pode ser destruido." end
+        if not refusal and pDef.costType == "destroySelf" and FS4.PlayerCards.isEternal(obj) then refusal = "Um item eterno nao pode ser destruido." end
         if refusal then
             FS4.Notifier.warnPlayer(FS4.Config.isValidPlayerColor(clickerColor) and clickerColor or ownerColor, cardName .. ": nada foi pago", refusal)
             return
         end
 
-        -- 1) Valida e cobra o custo
-        if costType == "coins" then
-            cost = FS4.CustomCards.activationCost(ownerColor, cost, isItem(guid))
-            local cur = FS4.TableAPI.getCoins(ownerColor)
-            if cur < cost then
-                FS4.Notifier.warnPlayer(ownerColor, "Moedas insuficientes", "Precisa de " .. tostring(cost) .. "c (voce tem " .. tostring(cur) .. "c).")
-                return
-            end
-            FS4.TableAPI.changeCoins(ownerColor, -cost)
-        elseif costType == "life" then
-            if not FS4.Damage.payLife(ownerColor, cost) then
-                FS4.Notifier.warnPlayer(ownerColor, "Sem vida", "Voce nao tem vida para pagar este custo.")
-                return
-            end
-        elseif costType == "counters" then
-            local cur = FS4.CustomCards.getCounters(guid)
-            if cur < cost then
-                FS4.Notifier.warnPlayer(ownerColor, "Pontos insuficientes", cardName .. " tem " .. tostring(cur) .. " pt(s) e precisa de " .. tostring(cost) .. ".")
-                return
-            end
-            FS4.CustomCards.addCounters(guid, -cost, cardName, ownerColor)
-        elseif costType == "discardLoot" then
-            local hand = FS4.PlayerCards.hand(ownerColor)
-            if #hand < cost then
-                FS4.Notifier.warnPlayer(ownerColor, "Sem Loot na mao", "Voce precisa ter ao menos " .. tostring(cost) .. " carta de Loot na mao.")
-                return
-            end
-            -- So empilha a habilidade depois que o jogador escolher o que descartar
-            FS4.CardEngine.executeEffect({ kind = "forceDiscardLoot", amount = cost, isCost = true, after = { kind = "paidAbilityReady", cardGuid = guid, ruleGuid = FS4.CardEngine.ruleGuid(guid), payIndex = payIndex } }, ownerColor, cardName)
-            return
-        elseif costType == "destroySelf" then
-            if FS4.TableAPI.isValid(obj) then
-                FS4.TableAPI.discardCard(obj, "TREASURE", false)
-            end
-        end
-
-        CardButtons.pushPaidAbility(guid, FS4.CardEngine.ruleGuid(guid), payIndex, ownerColor, cardName)
+        local ruleGuid = FS4.CardEngine.ruleGuid(guid)
+        local paid = PAY[pDef.costType]({ obj = obj, guid = guid, ruleGuid = ruleGuid, payIndex = payIndex, color = ownerColor, name = cardName }, tonumber(pDef.cost) or 1)
+        if paid then CardButtons.pushPaidAbility(guid, ruleGuid, payIndex, ownerColor, cardName) end
     end
 
     -- 2) Custo pago: empilha a habilidade na Pilha. discarded = cartas de loot descartadas para pagar

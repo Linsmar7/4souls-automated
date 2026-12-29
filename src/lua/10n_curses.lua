@@ -138,6 +138,26 @@ do
     end
 
     -- ------------------------------------------------------------------------
+    -- FIM DO TURNO
+    -- ------------------------------------------------------------------------
+    -- Maozinhas: 2 cartas na mao em vez de 10 (LootDiscard.handLimit)
+    local TINY_HANDS, IMPULSE = "b00de2", "1eb7e5"
+    function Curses.shrinksHand(color) return CardEngine.hasBoardGuid(color, TINY_HANDS) end
+
+    -- Impulso: no fim do turno, desativa todos os itens e o personagem
+    function Curses.onTurnEnd(color)
+        if not CardEngine.hasBoardGuid(color, IMPULSE) then return end
+        for idx = 1, 14 do
+            local card = FS4.TableAPI.cardAtSpot(color, idx)
+            -- Maldicao nao e item: fica como esta
+            if card and not FS4.PlayerCards.isCurse(card.getGUID(), "", card) then
+                card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[color].rotY + 90) % 360, FS4.TableAPI.sideZ(card) }, false, false)
+            end
+        end
+        say("TRIGGER", "Maldicao do Impulso: cartas desativadas (" .. Common.colorName(color) .. ")", "No final do turno, desative cada item que possui e seu personagem.", color)
+    end
+
+    -- ------------------------------------------------------------------------
     -- "SE ISTO SERIA DESCARTADO, DE A OUTRO JOGADOR"
     -- ------------------------------------------------------------------------
     -- true = a maldicao vai para outro jogador em vez do descarte (ou o dono esta escolhendo quem)

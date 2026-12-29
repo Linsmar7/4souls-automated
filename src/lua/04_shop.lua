@@ -100,6 +100,44 @@ do
         step()
     end
 
+    -- Quanto o jogador paga agora. fromSlot: item a venda na Loja (falso = topo do baralho)
+    -- Devolve o preco, os textos dos descontos e quem deu a compra de graca ("room" ou "creditCard")
+    local function priceOf(playerColor, fromSlot)
+        local d = FS4.State.data
+        local base = math.max(0, tonumber(d.shopPrice) or FS4.Config.DEFAULT_SHOP_PRICE)
+        local discount, sources = FS4.CardEngine.getShopDiscount(playerColor)
+        -- Cartao de credito, Bencao do Desconto e Pena dos Pobres falam de item da Loja: no topo nao valem
+        if not fromSlot then return math.max(0, base - discount), sources end
+
+        local roomDiscount, discountRoom = FS4.Rooms.getShopDiscount(playerColor)
+        if roomDiscount > 0 and discountRoom then
+            discount = discount + roomDiscount
+            table.insert(sources, "Sala " .. discountRoom .. " (-" .. roomDiscount .. "c)")
+        end
+        local freeByRoom, freeRoom = FS4.Rooms.hasFreeShopBuy(playerColor)
+        if freeByRoom then
+            table.insert(sources, "Sala " .. freeRoom .. " (0c)")
+            return 0, sources, "room"
+        elseif d.freeShopBuyThisTurn[playerColor] then
+            table.insert(sources, "Cartao de Credito (0c)")
+            return 0, sources, "creditCard"
+        end
+        return math.max(0, base - discount), sources
+    end
+
+    local function canPay(playerColor, price, what)
+        local coins = FS4.TableAPI.getCoins(playerColor)
+        if coins >= price then return true end
+        FS4.Notifier.warnPlayer(playerColor, "Moedas insuficientes", "Voce tem " .. coins .. "c e precisa de " .. price .. "c para " .. what .. ".")
+        return false
+    end
+
+    -- Modo agil: o contador de compras nunca bloqueia, so mostra quantas faltam
+    local function countBuy(playerColor)
+        local d = FS4.State.data
+        if d.activeColor == playerColor and d.shopBuysRemaining > 0 then d.shopBuysRemaining = d.shopBuysRemaining - 1 end
+    end
+
     -- Compra um item de um slot da loja (cobra moedas, move para mesa do jogador, repoe slot)
     function Shop.buySlot(slotId, playerColor)
         if not FS4.Config.isValidPlayerColor(playerColor) then
@@ -114,38 +152,8 @@ do
             return false
         end
 
-        local basePrice = math.max(0, tonumber(FS4.State.data.shopPrice) or FS4.Config.DEFAULT_SHOP_PRICE)
-        local discount, discSources = 0, {}
-        if FS4.CardEngine and FS4.CardEngine.getShopDiscount then
-            discount, discSources = FS4.CardEngine.getShopDiscount(playerColor)
-        end
-        if FS4.Rooms and FS4.Rooms.getShopDiscount then
-            local rDisc, rName = FS4.Rooms.getShopDiscount(playerColor)
-            if rDisc > 0 and rName then
-                discount = discount + rDisc
-                table.insert(discSources, "Sala " .. rName .. " (-" .. tostring(rDisc) .. "c)")
-            end
-        end
-        local price = math.max(0, basePrice - discount)
-        local usedCreditCard = false
-        local freeByRoom, roomName = FS4.Rooms.hasFreeShopBuy(playerColor)
-        if freeByRoom then
-            price = 0
-            table.insert(discSources, "Sala " .. roomName .. " (0c)")
-        elseif FS4.State.data.freeShopBuyThisTurn[playerColor] then
-            price = 0
-            usedCreditCard = true
-            table.insert(discSources, "Cartao de Credito (0c)")
-        end
-        local coins = FS4.TableAPI.getCoins(playerColor)
-        if coins < price then
-            FS4.Notifier.warnPlayer(
-                playerColor,
-                "Moedas insuficientes",
-                "Voce tem " .. tostring(coins) .. "c e precisa de " .. tostring(price) .. "c para comprar na loja."
-            )
-            return false
-        end
+        local price, discSources, free = priceOf(playerColor, true)
+        if not canPay(playerColor, price, "comprar na loja") then return false end
 
         local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
         if not slotDest then
@@ -157,8 +165,8 @@ do
         local playerLabel = FS4.Config.getPlayerLabel(playerColor)
 
         -- Debita moedas
-        if usedCreditCard then FS4.State.data.freeShopBuyThisTurn[playerColor] = nil end
-        if freeByRoom then FS4.State.data.roomFreeBuyUsed = true end
+        if free == "creditCard" then FS4.State.data.freeShopBuyThisTurn[playerColor] = nil end
+        if free == "room" then FS4.State.data.roomFreeBuyUsed = true end
         FS4.State.data.shopItemsBought[playerColor] = true
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
@@ -176,10 +184,7 @@ do
             card.setRotationSmooth(slotDest.rot, false, false)
         end
 
-        -- Atualiza contador de compras do turno (modo agil: nunca bloqueia se houver compra extra por carta)
-        if FS4.State.data.activeColor == playerColor and FS4.State.data.shopBuysRemaining > 0 then
-            FS4.State.data.shopBuysRemaining = FS4.State.data.shopBuysRemaining - 1
-        end
+        countBuy(playerColor)
 
         local discNote = (#discSources > 0) and (" [Desconto: " .. table.concat(discSources, ", ") .. "]") or ""
         FS4.Notifier.notify({
@@ -216,22 +221,8 @@ do
         end
         if FS4.TurnEngine.warnTurnOver(playerColor) then return false end
 
-        local basePrice = math.max(0, tonumber(FS4.State.data.shopPrice) or FS4.Config.DEFAULT_SHOP_PRICE)
-        local discount, discSources = 0, {}
-        if FS4.CardEngine and FS4.CardEngine.getShopDiscount then
-            discount, discSources = FS4.CardEngine.getShopDiscount(playerColor)
-        end
-        -- Cartao de credito, Bencao do Desconto e Pena dos Pobres falam de item da Loja: aqui nao valem
-        local price = math.max(0, basePrice - discount)
-        local coins = FS4.TableAPI.getCoins(playerColor)
-        if coins < price then
-            FS4.Notifier.warnPlayer(
-                playerColor,
-                "Moedas insuficientes",
-                "Voce tem " .. tostring(coins) .. "c e precisa de " .. tostring(price) .. "c para comprar do topo."
-            )
-            return false
-        end
+        local price = priceOf(playerColor, false)
+        if not canPay(playerColor, price, "comprar do topo") then return false end
 
         if price > 0 then
             FS4.TableAPI.changeCoins(playerColor, -price)
@@ -241,9 +232,7 @@ do
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
             local playerLabel = FS4.Config.getPlayerLabel(playerColor)
 
-            if FS4.State.data.activeColor == playerColor and FS4.State.data.shopBuysRemaining > 0 then
-                FS4.State.data.shopBuysRemaining = FS4.State.data.shopBuysRemaining - 1
-            end
+            countBuy(playerColor)
 
             FS4.Notifier.notify({
                 category = "LOJA",

@@ -15,6 +15,14 @@ do
         return nil
     end
 
+    -- Botao deitado na mesa. z = distancia da ancora (um 2o botao fica abaixo da carta)
+    local function addButton(anchor, b)
+        anchor.createButton({
+            click_function = b.click, function_owner = Global, label = b.label, tooltip = b.tooltip, position = { 0, 0.08, b.z or 0 },
+            width = b.size[1], height = b.size[2], font_size = b.font, color = b.color, font_color = b.fontColor
+        })
+    end
+
     -- ------------------------------------------------------------------------
     -- ATUALIZACAO DOS BOTOES 3D DA LOJA (TOPO + SLOTS 1..5 + PRECO/REPOR)
     -- ------------------------------------------------------------------------
@@ -26,18 +34,9 @@ do
         local topAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.TREASURE_TOP)
         if topAnchor then
             topAnchor.clearButtons()
-            topAnchor.createButton({
-                click_function = "FS4_Board_BuyTopTreasure",
-                function_owner = Global,
-                label          = "Topo " .. tostring(price) .. "c",
-                position       = { 0, 0.08, 0 },
-                width          = 1280,
-                height         = 400,
-                font_size      = 190,
-                color          = { 0.62, 0.45, 0.14 },
-                font_color     = { 1, 1, 1 },
-                tooltip        = "[b]Baralho de Tesouros[/b]\nClique esquerdo: Comprar do topo (" .. tostring(price) .. "c)\nClique direito: Ganhar gratis do topo"
-            })
+            addButton(topAnchor, { click = "FS4_Board_BuyTopTreasure", label = "Topo " .. tostring(price) .. "c",
+                size = { 1280, 400 }, font = 190, color = { 0.62, 0.45, 0.14 }, fontColor = { 1, 1, 1 },
+                tooltip = "[b]Baralho de Tesouros[/b]\nClique esquerdo: Comprar do topo (" .. tostring(price) .. "c)\nClique direito: Ganhar gratis do topo" })
         end
 
         -- 2. Slots 1..5 da Loja
@@ -47,45 +46,18 @@ do
                 anchor.clearButtons()
                 if i <= activeSlots then
                     -- Botao principal acima da carta (z = +3.10)
-                    anchor.createButton({
-                        click_function = "FS4_Board_ShopSlot_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Comprar " .. tostring(price) .. "c",
-                        position       = { 0, 0.08, 0 },
-                        width          = 1340,
-                        height         = 400,
-                        font_size      = 175,
-                        color          = { 0.66, 0.48, 0.14 },
-                        font_color     = { 1, 1, 1 },
-                        tooltip        = "[b]Loja — Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Comprar (" .. tostring(price) .. "c)\nClique direito: Ganhar gratis"
-                    })
+                    addButton(anchor, { click = "FS4_Board_ShopSlot_" .. tostring(i), label = "Comprar " .. tostring(price) .. "c",
+                        size = { 1340, 400 }, font = 175, color = { 0.66, 0.48, 0.14 }, fontColor = { 1, 1, 1 },
+                        tooltip = "[b]Loja — Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Comprar (" .. tostring(price) .. "c)\nClique direito: Ganhar gratis" })
                     -- Botao compacto abaixo da carta (z = -2.95)
-                    anchor.createButton({
-                        click_function = "FS4_Board_ShopSwap_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Trocar",
-                        position       = { 0, 0.08, 6.05 },
-                        width          = 920,
-                        height         = 300,
-                        font_size      = 155,
-                        color          = { 0.44, 0.16, 0.16 },
-                        font_color     = { 0.96, 0.92, 0.88 },
-                        tooltip        = "[b]Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Descartar e repor item\nClique direito: Fechar slot extra"
-                    })
+                    addButton(anchor, { click = "FS4_Board_ShopSwap_" .. tostring(i), label = "Trocar",
+                        size = { 920, 300 }, font = 155, z = 6.05, color = { 0.44, 0.16, 0.16 }, fontColor = { 0.96, 0.92, 0.88 },
+                        tooltip = "[b]Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Descartar e repor item\nClique direito: Fechar slot extra" })
                 else
                     -- Slot inativo: botao discreto para expandir a loja
-                    anchor.createButton({
-                        click_function = "FS4_Board_ShopUnlock_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "+ Slot " .. tostring(i),
-                        position       = { 0, 0.08, 0 },
-                        width          = 1120,
-                        height         = 360,
-                        font_size      = 165,
-                        color          = { 0.25, 0.20, 0.14 },
-                        font_color     = { 0.82, 0.76, 0.68 },
-                        tooltip        = "[b]Expandir Loja[/b]\nClique esquerdo: Abrir ate o Slot " .. tostring(i) .. " e revelar Tesouros"
-                    })
+                    addButton(anchor, { click = "FS4_Board_ShopUnlock_" .. tostring(i), label = "+ Slot " .. tostring(i),
+                        size = { 1120, 360 }, font = 165, color = { 0.25, 0.20, 0.14 }, fontColor = { 0.82, 0.76, 0.68 },
+                        tooltip = "[b]Expandir Loja[/b]\nClique esquerdo: Abrir ate o Slot " .. tostring(i) .. " e revelar Tesouros" })
                 end
             end
         end
@@ -94,30 +66,12 @@ do
         local priceAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.SHOP_PRICE)
         if priceAnchor then
             priceAnchor.clearButtons()
-            priceAnchor.createButton({
-                click_function = "FS4_Board_ShopPrice",
-                function_owner = Global,
-                label          = "Loja: " .. tostring(price) .. "c",
-                position       = { 0, 0.08, 0 },
-                width          = 1180,
-                height         = 380,
-                font_size      = 175,
-                color          = { 0.36, 0.28, 0.16 },
-                font_color     = { 0.98, 0.92, 0.76 },
-                tooltip        = "[b]Preco da Loja[/b]\nClique esquerdo: -1c (desconto)\nClique direito: +1c"
-            })
-            priceAnchor.createButton({
-                click_function = "FS4_Board_RefillShop",
-                function_owner = Global,
-                label          = "Repor Loja",
-                position       = { 0, 0.08, 6.05 },
-                width          = 1180,
-                height         = 320,
-                font_size      = 155,
-                color          = { 0.28, 0.23, 0.19 },
-                font_color     = { 0.94, 0.90, 0.85 },
-                tooltip        = "[b]Repor Loja[/b]\nPreenche todos os slots vazios ativos da loja"
-            })
+            addButton(priceAnchor, { click = "FS4_Board_ShopPrice", label = "Loja: " .. tostring(price) .. "c",
+                size = { 1180, 380 }, font = 175, color = { 0.36, 0.28, 0.16 }, fontColor = { 0.98, 0.92, 0.76 },
+                tooltip = "[b]Preco da Loja[/b]\nClique esquerdo: -1c (desconto)\nClique direito: +1c" })
+            addButton(priceAnchor, { click = "FS4_Board_RefillShop", label = "Repor Loja",
+                size = { 1180, 320 }, font = 155, z = 6.05, color = { 0.28, 0.23, 0.19 }, fontColor = { 0.94, 0.90, 0.85 },
+                tooltip = "[b]Repor Loja[/b]\nPreenche todos os slots vazios ativos da loja" })
         end
     end
 
@@ -129,18 +83,9 @@ do
         local lootAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.LOOT_DECK)
         if lootAnchor then
             lootAnchor.clearButtons()
-            lootAnchor.createButton({
-                click_function = "FS4_Board_DrawLoot",
-                function_owner = Global,
-                label          = "Puxar Loot",
-                position       = { 0, 0.08, 0 },
-                width          = 1340,
-                height         = 400,
-                font_size      = 185,
-                color          = { 0.20, 0.46, 0.60 },
-                font_color     = { 1, 1, 1 },
-                tooltip        = "[b]Baralho de Loots[/b]\nClique esquerdo: +1 Loot para sua mao\nClique direito: +2 Loots para sua mao"
-            })
+            addButton(lootAnchor, { click = "FS4_Board_DrawLoot", label = "Puxar Loot",
+                size = { 1340, 400 }, font = 185, color = { 0.20, 0.46, 0.60 }, fontColor = { 1, 1, 1 },
+                tooltip = "[b]Baralho de Loots[/b]\nClique esquerdo: +1 Loot para sua mao\nClique direito: +2 Loots para sua mao" })
         end
 
         -- Zona de Jogar Carta na Pilha (separada do Descarte de Loots!)
@@ -149,18 +94,9 @@ do
             local rem = FS4.State.data.lootPlaysRemaining or 1
             local mx = FS4.State.data.lootPlaysMax or 1
             playAnchor.clearButtons()
-            playAnchor.createButton({
-                click_function = "FS4_Board_LootPlay",
-                function_owner = Global,
-                label          = "Jogar (" .. tostring(rem) .. "/" .. tostring(mx) .. ")",
-                position       = { 0, 0.08, 0 },
-                width          = 1380,
-                height         = 400,
-                font_size      = 170,
-                color          = { 0.34, 0.24, 0.48 },
-                font_color     = { 0.98, 0.96, 1.00 },
-                tooltip        = "[b]Zona de Jogar Loot na Pilha[/b]\n• Solte uma carta de Loot AQUI para jogar na Pilha (vai pro descarte ao resolver)\n• Arrastar direto no Descarte de Loots apenas descarta sem empilhar!\n• Clique esquerdo: registrar jogada | Clique direito: +1 jogada extra"
-            })
+            addButton(playAnchor, { click = "FS4_Board_LootPlay", label = "Jogar (" .. tostring(rem) .. "/" .. tostring(mx) .. ")",
+                size = { 1380, 400 }, font = 170, color = { 0.34, 0.24, 0.48 }, fontColor = { 0.98, 0.96, 1.00 },
+                tooltip = "[b]Zona de Jogar Loot na Pilha[/b]\n• Solte uma carta de Loot AQUI para jogar na Pilha (vai pro descarte ao resolver)\n• Arrastar direto no Descarte de Loots apenas descarta sem empilhar!\n• Clique esquerdo: registrar jogada | Clique direito: +1 jogada extra" })
         end
 
         -- Baralho de Salas (clique esq: Trocar Sala | clique dir: Ligar/Desligar Salas)
@@ -168,54 +104,27 @@ do
         if roomAnchor then
             local enabled = (FS4.Rooms and FS4.Rooms.isEnabled()) ~= false
             roomAnchor.clearButtons()
-            roomAnchor.createButton({
-                click_function = "FS4_Board_NewRoom",
-                function_owner = Global,
-                label          = enabled and "Trocar Sala" or "Salas: OFF",
-                position       = { 0, 0.08, 0 },
-                width          = 1300,
-                height         = 380,
-                font_size      = 170,
-                color          = enabled and { 0.42, 0.30, 0.20 } or { 0.24, 0.20, 0.18 },
-                font_color     = { 0.96, 0.92, 0.86 },
-                tooltip        = "[b]Baralho de Salas (Requiem)[/b]\nClique esquerdo: Descartar Sala atual e revelar nova\nClique direito: Ligar / Desligar Salas"
-            })
+            addButton(roomAnchor, { click = "FS4_Board_NewRoom", label = enabled and "Trocar Sala" or "Salas: OFF",
+                size = { 1300, 380 }, font = 170, color = enabled and { 0.42, 0.30, 0.20 } or { 0.24, 0.20, 0.18 }, fontColor = { 0.96, 0.92, 0.86 },
+                tooltip = "[b]Baralho de Salas (Requiem)[/b]\nClique esquerdo: Descartar Sala atual e revelar nova\nClique direito: Ligar / Desligar Salas" })
         end
 
         -- Baralho de Monstros (+ Monstro no proximo slot vazio)
         local monsterAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.MONSTER_DECK)
         if monsterAnchor then
             monsterAnchor.clearButtons()
-            monsterAnchor.createButton({
-                click_function = "FS4_Board_RevealMonster",
-                function_owner = Global,
-                label          = "+ Monstro",
-                position       = { 0, 0.08, 0 },
-                width          = 1300,
-                height         = 400,
-                font_size      = 185,
-                color          = { 0.56, 0.18, 0.20 },
-                font_color     = { 1, 1, 1 },
-                tooltip        = "[b]Baralho de Monstros[/b]\nClique esquerdo: Revelar monstro no proximo slot livre"
-            })
+            addButton(monsterAnchor, { click = "FS4_Board_RevealMonster", label = "+ Monstro",
+                size = { 1300, 400 }, font = 185, color = { 0.56, 0.18, 0.20 }, fontColor = { 1, 1, 1 },
+                tooltip = "[b]Baralho de Monstros[/b]\nClique esquerdo: Revelar monstro no proximo slot livre" })
         end
 
         -- Atacar Topo do Baralho de Monstros (abaixo do baralho de Monstros)
         local monsterTopAtk = getAnchor(FS4.Config.BOARD_BUTTONS.MONSTER_TOP_ATK)
         if monsterTopAtk then
             monsterTopAtk.clearButtons()
-            monsterTopAtk.createButton({
-                click_function = "FS4_Board_AttackTopMonster",
-                function_owner = Global,
-                label          = "Atacar Topo",
-                position       = { 0, 0.08, 0 },
-                width          = 1360,
-                height         = 400,
-                font_size      = 175,
-                color          = { 0.64, 0.16, 0.24 },
-                font_color     = { 1, 1, 1 },
-                tooltip        = "[b]Atacar Topo de Monstros[/b]\nRevela a carta do topo em um slot e inicia o combate automaticamente"
-            })
+            addButton(monsterTopAtk, { click = "FS4_Board_AttackTopMonster", label = "Atacar Topo",
+                size = { 1360, 400 }, font = 175, color = { 0.64, 0.16, 0.24 }, fontColor = { 1, 1, 1 },
+                tooltip = "[b]Atacar Topo de Monstros[/b]\nRevela a carta do topo em um slot e inicia o combate automaticamente" })
         end
 
         -- Botoes 3D de Atacar abaixo de cada um dos 5 slots de Monstros
@@ -226,31 +135,13 @@ do
         if turnAnchor then
             turnAnchor.clearButtons()
             if not FS4.State.data.started then
-                turnAnchor.createButton({
-                    click_function = "FS4_Board_TurnAction",
-                    function_owner = Global,
-                    label          = "Iniciar Partida",
-                    position       = { 0, 0.08, 0 },
-                    width          = 1750,
-                    height         = 430,
-                    font_size      = 190,
-                    color          = { 0.18, 0.52, 0.24 },
-                    font_color     = { 1, 1, 1 },
-                    tooltip        = "[b]Iniciar Partida[/b]\nEmbaralha decks, da 3c + 3 Loots, abre Loja/Monstros e inicia turnos"
-                })
+                addButton(turnAnchor, { click = "FS4_Board_TurnAction", label = "Iniciar Partida",
+                    size = { 1750, 430 }, font = 190, color = { 0.18, 0.52, 0.24 }, fontColor = { 1, 1, 1 },
+                    tooltip = "[b]Iniciar Partida[/b]\nEmbaralha decks, da 3c + 3 Loots, abre Loja/Monstros e inicia turnos" })
             else
-                turnAnchor.createButton({
-                    click_function = "FS4_Board_TurnAction",
-                    function_owner = Global,
-                    label          = "Passar Turno",
-                    position       = { 0, 0.08, 0 },
-                    width          = 1650,
-                    height         = 430,
-                    font_size      = 190,
-                    color          = { 0.72, 0.42, 0.14 },
-                    font_color     = { 1, 1, 1 },
-                    tooltip        = "[b]Passar Turno[/b]\nExecuta fim de turno (cura monstros, checa mao) e inicia o proximo jogador"
-                })
+                addButton(turnAnchor, { click = "FS4_Board_TurnAction", label = "Passar Turno",
+                    size = { 1650, 430 }, font = 190, color = { 0.72, 0.42, 0.14 }, fontColor = { 1, 1, 1 },
+                    tooltip = "[b]Passar Turno[/b]\nExecuta fim de turno (cura monstros, checa mao) e inicia o proximo jogador" })
             end
         end
     end
@@ -267,70 +158,25 @@ do
                 local kind, _, cardName = FS4.Combat and FS4.Combat.classifyMonsterSlot(i) or "VAZIO", nil, nil
 
                 if combat.active and combat.slotId == i then
-                    anchor.createButton({
-                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Rolar Ataque",
-                        position       = { 0, 0.08, 0 },
-                        width          = 1380,
-                        height         = 420,
-                        font_size      = 170,
-                        color          = { 0.85, 0.42, 0.10 },
-                        font_color     = { 1, 1, 1 },
-                        tooltip        = "[b]Em Combate (Slot " .. tostring(i) .. ")[/b]\nClique esquerdo: Rolar dado de ataque na Pilha\nClique direito: Encerrar combate"
-                    })
+                    addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "Rolar Ataque",
+                        size = { 1380, 420 }, font = 170, color = { 0.85, 0.42, 0.10 }, fontColor = { 1, 1, 1 },
+                        tooltip = "[b]Em Combate (Slot " .. tostring(i) .. ")[/b]\nClique esquerdo: Rolar dado de ataque na Pilha\nClique direito: Encerrar combate" })
                 elseif kind == "MALDICAO" then
-                    anchor.createButton({
-                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Maldicao",
-                        position       = { 0, 0.08, 0 },
-                        width          = 1320,
-                        height         = 400,
-                        font_size      = 175,
-                        color          = { 0.44, 0.18, 0.58 },
-                        font_color     = { 1, 1, 1 },
-                        tooltip        = "[b]Maldicao: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Escolher jogador alvo da Maldicao (pode escolher a si mesmo)"
-                    })
+                    addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "Maldicao",
+                        size = { 1320, 400 }, font = 175, color = { 0.44, 0.18, 0.58 }, fontColor = { 1, 1, 1 },
+                        tooltip = "[b]Maldicao: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Escolher jogador alvo da Maldicao (pode escolher a si mesmo)" })
                 elseif kind == "EVENTO" then
-                    anchor.createButton({
-                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Resolver",
-                        position       = { 0, 0.08, 0 },
-                        width          = 1320,
-                        height         = 400,
-                        font_size      = 180,
-                        color          = { 0.24, 0.42, 0.66 },
-                        font_color     = { 1, 1, 1 },
-                        tooltip        = "[b]Evento: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Resolver evento (rola dado automaticamente em Baus!)\nClique direito: Descartar evento e repor"
-                    })
+                    addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "Resolver",
+                        size = { 1320, 400 }, font = 180, color = { 0.24, 0.42, 0.66 }, fontColor = { 1, 1, 1 },
+                        tooltip = "[b]Evento: " .. tostring(cardName) .. "[/b]\nClique esquerdo: Resolver evento (rola dado automaticamente em Baus!)\nClique direito: Descartar evento e repor" })
                 elseif kind == "MONSTRO" or i <= activeSlots then
-                    anchor.createButton({
-                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "Atacar",
-                        position       = { 0, 0.08, 0 },
-                        width          = 1280,
-                        height         = 400,
-                        font_size      = 185,
-                        color          = { 0.66, 0.16, 0.18 },
-                        font_color     = { 1, 1, 1 },
-                        tooltip        = "[b]Monstro — Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Declarar ataque neste monstro\nClique direito: Causar 1 dano direto (ex: Bomba)"
-                    })
+                    addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "Atacar",
+                        size = { 1280, 400 }, font = 185, color = { 0.66, 0.16, 0.18 }, fontColor = { 1, 1, 1 },
+                        tooltip = "[b]Monstro — Slot " .. tostring(i) .. "[/b]\nClique esquerdo: Declarar ataque neste monstro\nClique direito: Causar 1 dano direto (ex: Bomba)" })
                 else
-                    anchor.createButton({
-                        click_function = "FS4_Board_AttackMonster_" .. tostring(i),
-                        function_owner = Global,
-                        label          = "+ Monstro " .. tostring(i),
-                        position       = { 0, 0.08, 0 },
-                        width          = 1200,
-                        height         = 340,
-                        font_size      = 150,
-                        color          = { 0.26, 0.16, 0.17 },
-                        font_color     = { 0.84, 0.76, 0.76 },
-                        tooltip        = "[b]Slot de Monstro " .. tostring(i) .. "[/b]\nClique esquerdo: Revelar monstro neste slot"
-                    })
+                    addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "+ Monstro " .. tostring(i),
+                        size = { 1200, 340 }, font = 150, color = { 0.26, 0.16, 0.17 }, fontColor = { 0.84, 0.76, 0.76 },
+                        tooltip = "[b]Slot de Monstro " .. tostring(i) .. "[/b]\nClique esquerdo: Revelar monstro neste slot" })
                 end
             end
         end

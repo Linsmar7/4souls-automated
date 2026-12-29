@@ -290,9 +290,9 @@ do
         local caster, inHand = effect.casterColor, nil
         for _, h in ipairs(PlayerCards.hand(giver)) do if h.guid == effect.targetGuid then inHand = h end end
         if not inHand then return KINDS.admirerAsk({ casterColor = caster }, giver, cardName) end
-        local card, silenced = getObjectFromGUID(effect.targetGuid), D().silencedExceptColor
+        local card = getObjectFromGUID(effect.targetGuid)
         say("LOOT", plain(cardName) .. ": " .. label(giver) .. " deu " .. inHand.name, "Carta revelada; " .. label(caster) .. " deve joga-la se puder.", caster)
-        if (silenced and silenced ~= caster) or not FS4.Stack.registerLootPlay(caster) then card.deal(1, caster) return true end
+        if FS4.Stack.isSilenced(caster) or not FS4.Stack.registerLootPlay(caster) then card.deal(1, caster) return true end
         local p = FS4.Config.LOOT_PLAY_POS
         card.setPositionSmooth({ p.x, p.y or 2.6, p.z }, false, false)
         card.setRotationSmooth({ 0, 180, 0 }, false, false)

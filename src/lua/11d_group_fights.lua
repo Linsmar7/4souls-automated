@@ -77,35 +77,42 @@ do
         return nil
     end
 
+    -- O que falta decidir em uma rolagem da Pilha: qual dado vale, quem escolhe o dado, somar ou tirar 1. nil = nada
+    local function rollQuestion(item)
+        if item.dice then
+            return { color = item.chooser, kind = "hauntDie", key = item.diceKey, open = function()
+                local opts, seen = {}, {}
+                for _, v in ipairs(item.dice) do
+                    if not seen[v] then table.insert(opts, { label = "Usar " .. tostring(v), kind = "hauntDie", key = item.diceKey, value = v, mustChoose = true }) end
+                    seen[v] = true
+                end
+                FS4.CardEngine.openChoiceModal(item.chooser, #item.dice .. " dados de " .. FS4.Config.getColorName(item.ownerColor) .. " — Qual vale?", opts)
+            end }
+        elseif item.classicKey then
+            return { color = item.ownerColor, kind = "classicChooser", key = item.classicKey, open = function()
+                FS4.CardEngine.openTargetPicker(item.ownerColor, item.classic.name .. " (" .. table.concat(item.classic.dice, " e ") .. ") — Quem escolhe o dado?",
+                    { kind = "classicChooser", key = item.classicKey, onlyColors = FS4.Combat.playersAfter(item.ownerColor), mustChoose = true }, "chooseOtherPlayer")
+            end }
+        elseif item.adjustKey then
+            return { color = item.ownerColor, kind = "phdAdjust", key = item.adjustKey, open = function()
+                FS4.CardEngine.openChoiceModal(item.ownerColor, FS4.CardsDB[PHD].nome .. " — Sua rolagem: " .. FS4.Stack.formatRollValue(item), {
+                    { label = "+1", kind = "phdAdjust", key = item.adjustKey, delta = 1 },
+                    { label = "-1", kind = "phdAdjust", key = item.adjustKey, delta = -1 },
+                    { label = "Deixar como esta", kind = "phdAdjust", key = item.adjustKey, delta = 0, onClose = true }
+                })
+            end }
+        end
+        return nil
+    end
+
     -- Lista do que esta esperando resposta agora: { color, kind, key, open }
     local function pendingQuestions()
         local d, list = D(), {}
         for _, item in ipairs(d.stack or {}) do
             FS4.RollReactions.syncReaction(item)
             if item.react then table.insert(list, FS4.RollReactions.getReactionQuestion(item)) end
-            if item.dice then
-                table.insert(list, { color = item.chooser, kind = "hauntDie", key = item.diceKey, open = function()
-                    local opts, seen = {}, {}
-                    for _, v in ipairs(item.dice) do
-                        if not seen[v] then table.insert(opts, { label = "Usar " .. tostring(v), kind = "hauntDie", key = item.diceKey, value = v, mustChoose = true }) end
-                        seen[v] = true
-                    end
-                    FS4.CardEngine.openChoiceModal(item.chooser, #item.dice .. " dados de " .. FS4.Config.getColorName(item.ownerColor) .. " — Qual vale?", opts)
-                end })
-            elseif item.classicKey then
-                table.insert(list, { color = item.ownerColor, kind = "classicChooser", key = item.classicKey, open = function()
-                    FS4.CardEngine.openTargetPicker(item.ownerColor, item.classic.name .. " (" .. table.concat(item.classic.dice, " e ") .. ") — Quem escolhe o dado?",
-                        { kind = "classicChooser", key = item.classicKey, onlyColors = FS4.Combat.playersAfter(item.ownerColor), mustChoose = true }, "chooseOtherPlayer")
-                end })
-            elseif item.adjustKey then
-                table.insert(list, { color = item.ownerColor, kind = "phdAdjust", key = item.adjustKey, open = function()
-                    FS4.CardEngine.openChoiceModal(item.ownerColor, FS4.CardsDB[PHD].nome .. " — Sua rolagem: " .. FS4.Stack.formatRollValue(item), {
-                        { label = "+1", kind = "phdAdjust", key = item.adjustKey, delta = 1 },
-                        { label = "-1", kind = "phdAdjust", key = item.adjustKey, delta = -1 },
-                        { label = "Deixar como esta", kind = "phdAdjust", key = item.adjustKey, delta = 0, onClose = true }
-                    })
-                end })
-            end
+            local question = rollQuestion(item)
+            if question then table.insert(list, question) end
         end
         local vote = d.scourgeVotes[1]
         if vote and vote.waiting[1] then

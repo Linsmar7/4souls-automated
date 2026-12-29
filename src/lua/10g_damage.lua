@@ -167,6 +167,19 @@ do
         return true
     end
 
+    -- O jogador marcado morreu
+    function Damage.fireBlackHeart(dead)
+        local caster = D().blackHeartMark[dead]
+        if not caster then return end
+        D().blackHeartMark[dead] = nil
+        for _, c in ipairs(Common.players()) do
+            if c ~= dead and c ~= caster then
+                FS4.PlayerFights.withKiller(caster, function() CardEngine.dealNonCombatDamageToPlayer(c, 2, "Coracao Negro") end)
+            end
+        end
+        say("MORTE", "Coracao Negro disparou: 2 dano nos outros jogadores!", label(dead) .. " morreu no turno em que foi alvo de Coracao Negro.", caster)
+    end
+
     -- Sutia da Mamae
     KINDS.reduceNextDamage = function(_, color, cardName)
         Common.addTo("reduceNextDamage", color, 1)

@@ -514,6 +514,30 @@ do
         return true
     end
 
+    -- Ele pode atacar este monstro agora? Senao avisa, ou abre a pergunta que vem antes do ataque
+    local function mayAttackMonster(slotId, attackerColor, guid, monsterName, topDeckTurn, answered)
+        -- O monstro do topo chegou depois de a vez passar: fica no slot, sem luta
+        if topDeckTurn and topDeckTurn ~= FS4.State.data.turnNumber then return false end
+        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
+        if isFightOngoing() then return warnFightOngoing(attackerColor) end
+        if not topDeckTurn and (Combat.owesReservedAttack(attackerColor) or FS4.GroupFights.blocksNewAttack(attackerColor)) then return false end
+        if not FS4.MonstersExtra.canBeAttacked(guid) then
+            -- Livro de regras: revelado por um ataque ao topo, ele fica no slot e o ataque (ja declarado) e cancelado
+            if topDeckTurn then Combat.cancelDeckAttack(attackerColor, guid) end
+            FS4.Notifier.warnPlayer(attackerColor, tostring(monsterName) .. " nao pode ser atacado",
+                topDeckTurn and "O ataque ao topo do baralho foi cancelado." or "Escolha outro monstro ou o topo do baralho.")
+            return false
+        end
+        if topDeckTurn then
+            if not answered and FS4.Rooms.offerCancelDeckAttack(attackerColor, slotId, guid, monsterName, topDeckTurn) then return false end
+        else
+            if not answered and FS4.GroupFights.owesForcedAttack(attackerColor, guid) then return false end
+            if not FS4.Rooms.allowsAttack(attackerColor) then return false end
+            if not answered and FS4.GroupFights.offerRedirect(attackerColor, slotId, guid, monsterName) then return false end
+        end
+        return true
+    end
+
     -- topDeckTurn: turno em que o ataque ao topo do baralho foi declarado (nil = ataque direto ao slot)
     -- answered: a janela sobre este ataque ja foi respondida (Intervencao Divina, Sobra de Olho da Mamae)
     function Combat.startAttack(slotId, attackerColor, topDeckTurn, answered)
@@ -534,25 +558,7 @@ do
             return Combat.openCurseTargetPicker(slotId, attackerColor)
         end
 
-        -- O monstro do topo chegou depois de a vez passar: fica no slot, sem luta
-        if topDeckTurn and topDeckTurn ~= FS4.State.data.turnNumber then return false end
-        if FS4.TurnEngine.warnTurnOver(attackerColor) then return false end
-        if isFightOngoing() then return warnFightOngoing(attackerColor) end
-        if not topDeckTurn and (Combat.owesReservedAttack(attackerColor) or FS4.GroupFights.blocksNewAttack(attackerColor)) then return false end
-        if FS4.MonstersExtra and not FS4.MonstersExtra.canBeAttacked(info.guid) then
-            -- Livro de regras: revelado por um ataque ao topo, ele fica no slot e o ataque (ja declarado) e cancelado
-            if topDeckTurn then Combat.cancelDeckAttack(attackerColor, info.guid) end
-            FS4.Notifier.warnPlayer(attackerColor, tostring(monsterName) .. " nao pode ser atacado",
-                topDeckTurn and "O ataque ao topo do baralho foi cancelado." or "Escolha outro monstro ou o topo do baralho.")
-            return false
-        end
-        if topDeckTurn then
-            if not answered and FS4.Rooms.offerCancelDeckAttack(attackerColor, slotId, info.guid, monsterName, topDeckTurn) then return false end
-        else
-            if not answered and FS4.GroupFights.owesForcedAttack(attackerColor, info.guid) then return false end
-            if not FS4.Rooms.allowsAttack(attackerColor) then return false end
-            if not answered and FS4.GroupFights.offerRedirect(attackerColor, slotId, info.guid, monsterName) then return false end
-        end
+        if not mayAttackMonster(slotId, attackerColor, info.guid, monsterName, topDeckTurn, answered) then return false end
 
         local stats = info.stats
         local vidaAtual = tonumber(info.vida) or tonumber(stats.vida) or 1

@@ -158,199 +158,44 @@ do
         end, 5)
     end
 
-    function processarMorteIsaac(params)
+    -- O script base cobra a pena basica; as cartas que evitam a morte ou reagem a ela vem antes e depois
+    local function killPlayer(params)
         local killer = FS4.PlayerFights.takeKiller()
-        -- Carta Santa: evita a proxima morte deste jogador neste turno!
-        if type(params) == "table" and params.cor and FS4.State and FS4.State.data
-           and (FS4.State.data.holyCardPreventDeath[params.cor] or FS4.State.data.mantleProtect[params.cor]) then
-            local pColor = params.cor
-            local savers = FS4.State.data.holyCardPreventDeath[pColor] and FS4.State.data.holyCardPreventDeath or FS4.State.data.mantleProtect
-            local saver = type(savers[pColor]) == "string" and savers[pColor] or "Carta Santa"
-            savers[pColor] = nil
-            local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-            if FS4.TableAPI.isValid(vc) then
-                pcall(function() vc.call("setValue", 1) end)
-            end
-            local label = FS4.Config.getPlayerLabel(pColor)
-            local isTurn = (FS4.State.data.activeColor == pColor)
-            FS4.Notifier.notify({
-                category = "TRIGGER",
-                title = saver .. " evitou a morte de " .. label .. "!",
-                reason = isTurn and "Motivo: Morte prevenida por " .. saver .. "; pilha cancelada e turno encerrado."
-                         or "Motivo: Morte prevenida por " .. saver .. " (1 HP restaurado).",
-                color = pColor
-            })
-            if isTurn then
-                if FS4.Combat and FS4.Combat.isActive() then
-                    FS4.Combat.endCombat("Cancelado por " .. saver, true)
-                end
-                if FS4.Stack and FS4.Stack.clearAll then
-                    FS4.Stack.clearAll(pColor)
-                end
-                Wait.time(function()
-                    FS4.TurnEngine.passTurn(pColor, true)
-                end, 0.45)
-            end
-            return false
-        end
+        local color = type(params) == "table" and params.cor or nil
+        if color and FS4.DeathPrevention.save(color) then return false end
 
-        -- Vida Extra (a81066): no seu turno, destroi a si mesma e evita a morte com vida cheia!
-        if type(params) == "table" and params.cor and FS4.State and FS4.State.data
-           and FS4.State.data.activeColor == params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
-            local has1Up, upCard = FS4.CardEngine.hasBoardEffect(params.cor, "oneUpRevive")
-            if has1Up and upCard then
-                local pColor = params.cor
-                if FS4.TableAPI.isValid(upCard.obj) then FS4.TableAPI.discardCard(upCard.obj, "TREASURE", false) end
-                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 2 + FS4.MaxLife.getLifeBonus(pColor)) end) end
-                if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Vida Extra", true) end
-                FS4.State.data.attacksRemaining = (FS4.State.data.attacksRemaining or 0) + 1
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Vida Extra salvou " .. FS4.Config.getPlayerLabel(pColor) .. " (+1 Ataque)!",
-                    reason = "Motivo: Vida Extra destruida — vida cheia restaurada, ataque cancelado e +1 ataque extra.",
-                    color = pColor
-                })
-                return false
-            end
-        end
+        local coinsBefore = color and FS4.TableAPI.getCoins(color) or 0
+        local ok = type(_orig_processarMorteIsaac) == "function" and _orig_processarMorteIsaac(params) or false
+        if not ok or not color then return ok end
 
-        -- Colar do Guppy (de9ea1): ao morrer, rola d6 -> em 1-3 previne a morte!
-        if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
-           and FS4.CardEngine.hasBoardEffect(params.cor, "guppyCollar") then
-            local pColor = params.cor
-            local d6 = FS4.GroupFights.instantRoll(pColor, function(v) return v <= 3 end)
-            local label = FS4.Config.getPlayerLabel(pColor)
-            if d6 <= 3 then
-                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-                if FS4.TableAPI.isValid(vc) then pcall(function() vc.call("setValue", 1) end) end
-                local isTurn = (FS4.State.data.activeColor == pColor)
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Colar do Guppy (" .. tostring(d6) .. "): evitou a morte de " .. label .. "!",
-                    reason = isTurn and "Motivo: Rolou " .. tostring(d6) .. " (1-3) — morte prevenida, pilha cancelada e turno encerrado."
-                             or "Motivo: Rolou " .. tostring(d6) .. " (1-3) — morte prevenida (1 HP restaurado).",
-                    color = pColor
-                })
-                if isTurn then
-                    if FS4.Combat and FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Colar do Guppy", true) end
-                    if FS4.Stack and FS4.Stack.clearAll then FS4.Stack.clearAll(pColor) end
-                    Wait.time(function() FS4.TurnEngine.passTurn(pColor, true) end, 0.45)
-                end
-                return false
-            end
-        end
-
-        -- Ankh Quebrado: ao morrer, rola d6 -> em 6 previne a morte (e encerra turno se for sua vez)!
-        if type(params) == "table" and params.cor and FS4.CardEngine and FS4.CardEngine.hasBoardEffect
-           and FS4.CardEngine.hasBoardEffect(params.cor, "brokenAnkh") then
-            local pColor = params.cor
-            local d6 = FS4.GroupFights.instantRoll(pColor, function(v) return v == 6 end)
-            local label = FS4.Config.getPlayerLabel(pColor)
-            if d6 == 6 then
-                local vc = FS4.TableAPI.getPlayerCounter(pColor, "Vida")
-                if FS4.TableAPI.isValid(vc) then
-                    pcall(function() vc.call("setValue", 1) end)
-                end
-                local isTurn = (FS4.State.data.activeColor == pColor)
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Ankh Quebrado (6!): evitou a morte de " .. label .. "!",
-                    reason = isTurn and "Motivo: Rolou 6 no Ankh Quebrado — morte prevenida, pilha cancelada e turno encerrado."
-                             or "Motivo: Rolou 6 no Ankh Quebrado — morte prevenida (1 HP restaurado).",
-                    color = pColor
-                })
-                if isTurn then
-                    if FS4.Combat and FS4.Combat.isActive() then
-                        FS4.Combat.endCombat("Cancelado por Ankh Quebrado", true)
-                    end
-                    if FS4.Stack and FS4.Stack.clearAll then
-                        FS4.Stack.clearAll(pColor)
-                    end
-                    Wait.time(function()
-                        FS4.TurnEngine.passTurn(pColor, true)
-                    end, 0.45)
-                end
-                return false
-            else
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Ankh Quebrado (" .. tostring(d6) .. "): nao salvou " .. label,
-                    reason = "Motivo: Precisava de 6 para prevenir a morte.",
-                    color = pColor
-                })
-            end
-        end
-
-        local ok = false
-        local coinsBefore = type(params) == "table" and params.cor and FS4.TableAPI.getCoins(params.cor) or 0
-        if type(_orig_processarMorteIsaac) == "function" then
-            ok = _orig_processarMorteIsaac(params)
-        end
-
-        if ok and type(params) == "table" and params.cor then
-            local label = FS4.Config.getPlayerLabel(params.cor)
-            FS4.Notifier.notify({
-                category = "MORTE",
-                title = label .. " MORREU!",
-                reason = "Penalidade automatica: cartas viradas e -1c. Assistente de morte aberto para descartar 1 Loot, destruir 1 Item nao-eterno e encerrar turno.",
-                color = params.cor
-            })
-            -- Coracao Negro: se o jogador protegido morrer neste turno, da 2 de dano nos demais!
-            if FS4.State and FS4.State.data and FS4.State.data.blackHeartMark
-               and FS4.State.data.blackHeartMark[params.cor] then
-                local caster = FS4.State.data.blackHeartMark[params.cor]
-                FS4.State.data.blackHeartMark[params.cor] = nil
-                local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-                for _, other in ipairs(players) do
-                    if other ~= params.cor and other ~= caster then
-                        if FS4.CardEngine and FS4.CardEngine.dealNonCombatDamageToPlayer then
-                            FS4.PlayerFights.withKiller(caster, function() FS4.CardEngine.dealNonCombatDamageToPlayer(other, 2, "Coracao Negro") end)
-                        else
-                            local vc = FS4.TableAPI.getPlayerCounter(other, "Vida")
-                            if FS4.TableAPI.isValid(vc) then
-                                pcall(function() vc.call("FS4_causarDanoJogador", { dano = 2 }) end)
-                            end
-                        end
-                    end
-                end
-                FS4.Notifier.notify({
-                    category = "MORTE",
-                    title = "Coracao Negro disparou: 2 dano nos outros jogadores!",
-                    reason = "Motivo: " .. label .. " morreu no turno em que foi alvo de Coracao Negro.",
-                    color = caster
-                })
-            end
-            FS4.PlayerFights.onPlayerKilled(params.cor, killer)
-            if FS4.Combat and FS4.Combat.openDeathAssistant then
-                FS4.Combat.openDeathAssistant(params.cor, coinsBefore - FS4.TableAPI.getCoins(params.cor))
-            end
-            if FS4.CardEngine and FS4.CardEngine.onPlayerDeath then
-                FS4.CardEngine.onPlayerDeath(params.cor)
-            end
-            if FS4.Rooms and FS4.Rooms.onPlayerDeath then
-                FS4.Rooms.onPlayerDeath(params.cor)
-            end
-            if FS4.BonusSouls and FS4.BonusSouls.onPlayerDeath then
-                FS4.BonusSouls.onPlayerDeath(params.cor)
-            end
-            FS4.MaxLife.onPlayerDeath(params.cor)
-            FS4.DeathPassives.onDeath(params.cor)
-        end
+        FS4.Notifier.notify({
+            category = "MORTE",
+            title = FS4.Config.getPlayerLabel(color) .. " MORREU!",
+            reason = "Penalidade automatica: cartas viradas e -1c. Assistente de morte aberto para descartar 1 Loot, destruir 1 Item nao-eterno e encerrar turno.",
+            color = color
+        })
+        FS4.Damage.fireBlackHeart(color)
+        FS4.PlayerFights.onPlayerKilled(color, killer)
+        FS4.Combat.openDeathAssistant(color, coinsBefore - FS4.TableAPI.getCoins(color))
+        FS4.CardEngine.onPlayerDeath(color)
+        FS4.Rooms.onPlayerDeath(color)
+        FS4.BonusSouls.onPlayerDeath(color)
+        FS4.MaxLife.onPlayerDeath(color)
+        FS4.DeathPassives.onDeath(color)
         return ok
     end
 
     -- O contador so grava a vida 0 depois que esta funcao termina. Um dano causado pela propria morte
     -- (Olho a Laser! com Artes Sombrias) matava de novo o jogador, sem parar
-    local _processarMorteUmaVez, morrendo = processarMorteIsaac, {}
+    local dying = {}
     function processarMorteIsaac(params)
-        local cor = type(params) == "table" and params.cor or nil
-        if not cor then return _processarMorteUmaVez(params) end
-        if morrendo[cor] then return false end
-        morrendo[cor] = true
-        local certo, res = pcall(_processarMorteUmaVez, params)
-        morrendo[cor] = nil
-        if not certo then error(res, 0) end
+        local color = type(params) == "table" and params.cor or nil
+        if not color then return killPlayer(params) end
+        if dying[color] then return false end
+        dying[color] = true
+        local ok, res = pcall(killPlayer, params)
+        dying[color] = nil
+        if not ok then error(res, 0) end
         return res
     end
 
@@ -427,162 +272,8 @@ do
         return ok
     end
 
-    -- Comandos uteis de chat (!iniciar, !passar, !loot, !repor, !trigger, !ajuda)
     function onChat(mensagem, jogador)
-        local texto = tostring(mensagem or ""):gsub("^%s+", ""):gsub("%s+$", "")
-        local lower = texto:lower()
-        local color = jogador and jogador.color or FS4.State.data.activeColor
-
-        if lower == "!ajuda" or lower == "!fs4" then
-            printToAll("=== Four Souls Automated PT-BR (" .. FS4.Config.VERSION .. ") ===", { 0.96, 0.77, 0.26 })
-            printToAll("!iniciar — Embaralha decks, da 3c/3 Loots, abre Loja/Monstros e inicia turnos", { 0.9, 0.9, 0.9 })
-            printToAll("!sortear3 — Sorteia 3 opcoes aleatorias de Personagem so para voce escolher", { 0.9, 0.9, 0.9 })
-            printToAll("!ativar   — Ativa seu Personagem (vira 90 graus e aplica +1 Loot ou efeito proprio)", { 0.9, 0.9, 0.9 })
-            printToAll("!passar  — Executa fim de turno (cura monstros, checa mao, troca sala) e passa a vez", { 0.9, 0.9, 0.9 })
-            printToAll("!loot [N] — Puxa N cartas de Loot para sua mao", { 0.9, 0.9, 0.9 })
-            printToAll("!moedas [+/-N] — Adiciona ou remove N moedas (ex: !moedas +4 ou !moedas -2)", { 0.9, 0.9, 0.9 })
-            printToAll("!repor   — Repoe slots vazios da Loja", { 0.9, 0.9, 0.9 })
-            printToAll("!pilha <texto> | !resolver | !cancelar | !desfazer — Controle rapido da Pilha", { 0.9, 0.9, 0.9 })
-            printToAll("!atacar <1-5|topo> | !rolar | !fugir — Controle rapido de Combate", { 0.9, 0.9, 0.9 })
-            printToAll("!mesa    — Lista cartas, passivos e triggers detectados na sua mesa", { 0.9, 0.9, 0.9 })
-            printToAll("!placar  — Abre/exibe o placar de Vida, ATK, Moedas e Almas dos jogadores", { 0.9, 0.9, 0.9 })
-            printToAll("!sala    — Troca a Sala ativa manualmente (ou mostra a sala atual)", { 0.9, 0.9, 0.9 })
-            printToAll("!almas N — Define a meta de Almas para vencer (padrao 4)", { 0.9, 0.9, 0.9 })
-            printToAll("!resetar — Reseta o estado da automacao (Pilha, Combate, Turnos)", { 0.9, 0.9, 0.9 })
-            printToAll("!lembrete inicio <texto> | !lembrete fim <texto> — Cria trigger de inicio/fim de turno", { 0.9, 0.9, 0.9 })
-            return false
-        elseif lower == "!sala" then
-            if FS4.Rooms then
-                FS4.Rooms.discardAndReplace(color)
-            end
-            return false
-        elseif lower == "!sortear3" or lower == "!draft" then
-            if FS4.CharDraft then FS4.CharDraft.openDraft(color) end
-            return false
-        elseif lower == "!ativar" then
-            FS4_UI_ActivateChar({ color = color })
-            return false
-        elseif lower == "!placar" then
-            if FS4.Config.isValidPlayerColor(color) then
-                FS4.State.data.scoreOpenByColor[color] = not FS4.State.data.scoreOpenByColor[color]
-                FS4.HUD.refreshScore()
-            end
-            return false
-        elseif lower:sub(1, 6) == "!almas" then
-            local meta = tonumber(lower:match("^!almas%s+(%d+)"))
-            if meta and meta >= 1 and meta <= 10 then
-                FS4.State.data.winSouls = meta
-                FS4.State.data.winnerColor = nil
-                FS4.Notifier.notify({
-                    category = "SISTEMA",
-                    title = "Meta de Vitoria alterada para " .. tostring(meta) .. " Almas",
-                    reason = "Motivo: Alterado via !almas por " .. FS4.Config.getPlayerLabel(color) .. "."
-                })
-                FS4.HUD.refreshScore()
-            end
-            return false
-        elseif lower == "!resetar" then
-            FS4.State.reset()
-            Turns.enable = false
-            FS4.HUD.refreshAll()
-            FS4.Notifier.notify({
-                category = "SISTEMA",
-                title = "Automacao resetada",
-                reason = "Motivo: Estado de turnos, Pilha e Combate limpos por " .. FS4.Config.getPlayerLabel(color) .. "."
-            })
-            return false
-        elseif lower == "!mesa" then
-            if FS4.CardEngine and FS4.CardEngine.printBoardSummary then
-                FS4.CardEngine.printBoardSummary(color)
-            end
-            return false
-        elseif lower:sub(1, 7) == "!atacar" then
-            local alvo = lower:match("^!atacar%s+(%S+)")
-            if alvo == "topo" then
-                if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.attackTopDeck(color) end
-            else
-                local slotNum = tonumber(alvo) or 1
-                if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.startAttack(slotNum, color) end
-            end
-            return false
-        elseif lower == "!rolar" then
-            FS4.Combat.rollAttackDie(color)
-            return false
-        elseif lower == "!fugir" then
-            FS4.Combat.endCombat("Encerrado via !fugir por " .. FS4.Config.getPlayerLabel(color))
-            return false
-        elseif lower:sub(1, 6) == "!pilha" then
-            local desc = texto:match("^![Pp][Ii][Ll][Hh][Aa]%s+(.+)$")
-            if desc then
-                FS4.Stack.push({
-                    type = "EFEITO",
-                    ownerColor = color,
-                    title = desc,
-                    details = "Motivo: Empilhado via chat por " .. FS4.Config.getPlayerLabel(color) .. "."
-                })
-            else
-                FS4.HUD.toggleStack(color)
-            end
-            return false
-        elseif lower == "!resolver" then
-            FS4.Stack.resolveTop(color)
-            return false
-        elseif lower == "!cancelar" then
-            FS4.Stack.cancelTop(color)
-            return false
-        elseif lower == "!desfazer" then
-            FS4.Stack.undoTop(color)
-            return false
-        elseif lower == "!iniciar" then
-            FS4.TurnEngine.startGame(color)
-            return false
-        elseif lower == "!passar" then
-            if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.TurnEngine.passTurn(color) end
-            return false
-        elseif lower == "!repor" then
-            FS4.Shop.refillEmptySlots("Motivo: Comando !repor executado por " .. FS4.Config.getPlayerLabel(color) .. ".", false)
-            return false
-        elseif lower:sub(1, 5) == "!loot" then
-            local qtd = tonumber(lower:match("^!loot%s+(%d+)")) or 1
-            FS4.TurnEngine.actionDrawLoot(color, qtd, "Motivo: Comando !loot.")
-            return false
-        elseif lower:sub(1, 7) == "!moedas" then
-            local delta = tonumber(lower:match("^!moedas%s+([+-]?%d+)"))
-            if delta and FS4.Config.isValidPlayerColor(color) then
-                FS4.TableAPI.changeCoins(color, delta, false, true) -- correcao manual nao e ganhar: nenhuma carta reage
-                local sinal = delta >= 0 and ("+" .. tostring(delta)) or tostring(delta)
-                FS4.Notifier.notify({
-                    category = "SISTEMA",
-                    title = FS4.Config.getPlayerLabel(color) .. ": " .. sinal .. "c",
-                    reason = "Motivo: Ajuste via comando !moedas.",
-                    color = color
-                })
-            end
-            return false
-        elseif lower:sub(1, 9) == "!lembrete" then
-            local tipo, desc = texto:match("^![Ll][Ee][Mm][Bb][Rr][Ee][Tt][Ee]%s+(%S+)%s+(.+)$")
-            if tipo and desc then
-                local hook = (tipo:lower() == "fim") and "onTurnEnd" or "onTurnStart"
-                local id = "rem_" .. tostring(math.floor(Time.time * 1000))
-                FS4.State.registerTrigger(hook, {
-                    id = id,
-                    ownerColor = color,
-                    cardName = "Lembrete",
-                    description = desc,
-                    effectType = "reminder"
-                })
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "Trigger registrado (" .. (hook == "onTurnStart" and "Inicio" or "Fim") .. " do Turno)",
-                    reason = FS4.Config.getPlayerLabel(color) .. ": " .. desc,
-                    color = color
-                })
-            else
-                FS4.Notifier.warnPlayer(color, "Uso incorreto", "Exemplo: !lembrete inicio Ganhar +1 moeda pela carta X")
-            end
-            return false
-        end
-
+        if FS4.Chat.run(mensagem, jogador) then return false end
         if type(_orig_onChat) == "function" then
             return _orig_onChat(mensagem, jogador)
         end

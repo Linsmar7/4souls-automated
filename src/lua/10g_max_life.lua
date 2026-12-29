@@ -9,7 +9,7 @@ do
     local MaxLife = {}
     local CardEngine = FS4.CardEngine
     local Common = FS4.Common
-    local D, valid = Common.data, Common.valid
+    local D = Common.data
     local TableAPI = FS4.TableAPI
 
     local PUNCHING_BAG, HYPERCOAGULATION, ENIGMA, LUNCH_BAG = "120f83", "682df3", "b9fe1b", "e53888"
@@ -46,8 +46,7 @@ do
         return tonumber((D().lifeBonusByColor or {})[color]) or 0
     end
     local function setLife(color, value)
-        local counter = TableAPI.getPlayerCounter(color, "Vida")
-        if valid(counter) then pcall(function() counter.call("setValue", value) end) end
+        TableAPI.setLife(color, value)
         return TableAPI.getLife(color) == value
     end
     local function givesLife(rule) return getLifeItems()[rule] ~= nil or MaxLife.changesWithPoints(rule) end

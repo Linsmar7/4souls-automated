@@ -229,6 +229,23 @@ do
         end, 0.9)
     end
 
+    -- Quantas cartas o jogador ganha de verdade: Dedao Sortudo e Dois de Paus
+    local function lootAmount(playerColor, count, isLootStep)
+        local d, label = FS4.State.data, FS4.Config.getPlayerLabel(playerColor)
+        if not isLootStep and d.started then
+            local hasThumb, thumb = FS4.CardEngine.hasBoardEffect(playerColor, "luckyThumb")
+            if hasThumb then
+                count = count + 1
+                FS4.Common.say("TRIGGER", thumb.name .. ": +1 Loot extra!", "Ao ganhar loot fora do estagio de loot, " .. label .. " ganha +1 loot.", playerColor)
+            end
+        end
+        if d.doubleLootColor == playerColor then
+            count = count * 2
+            FS4.Common.say("LOOT", "Dois de Paus: " .. label .. " ganha " .. count .. " loot", "O loot dele e dobrado ate o fim do turno.", playerColor)
+        end
+        return count
+    end
+
     -- Compra N cartas do baralho de Loot para a mao do jogador
     -- isLootStep=true evita bonus do Dedao Sortudo ("exceto no estagio de loot")
     function TableAPI.drawLootToPlayer(playerColor, count, callback, isLootStep)
@@ -238,25 +255,7 @@ do
             return
         end
 
-        if not isLootStep and FS4.State and FS4.State.data and FS4.State.data.started
-           and FS4.CardEngine and FS4.CardEngine.hasBoardEffect then
-            local hasThumb, thumbCard = FS4.CardEngine.hasBoardEffect(playerColor, "luckyThumb")
-            if hasThumb then
-                count = count + 1
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = (thumbCard and thumbCard.name or "Dedao Sortudo") .. ": +1 Loot extra!",
-                    reason = "Motivo: Ao ganhar loot fora do estagio de loot, " .. FS4.Config.getPlayerLabel(playerColor) .. " ganha +1 loot.",
-                    color = playerColor
-                })
-            end
-        end
-
-        -- Dois de Paus: ate o fim do turno, o escolhido ganha o dobro
-        if FS4.State.data.doubleLootColor == playerColor then
-            count = count * 2
-            FS4.Notifier.notify({ category = "LOOT", title = "Dois de Paus: " .. FS4.Config.getPlayerLabel(playerColor) .. " ganha " .. count .. " loot", reason = "Motivo: O loot dele e dobrado ate o fim do turno.", color = playerColor })
-        end
+        count = lootAmount(playerColor, count, isLootStep)
 
         -- Alma da Gula: confere a mao depois que as cartas chegam
         if FS4.BonusSouls and FS4.BonusSouls.checkAll then
@@ -624,6 +623,11 @@ do
         local counter = TableAPI.getPlayerCounter(playerColor, "Vida")
         if not counter then return 0 end
         return tonumber(counter.getVar("val")) or 0
+    end
+
+    function TableAPI.setLife(playerColor, value)
+        local counter = TableAPI.getPlayerCounter(playerColor, "Vida")
+        if TableAPI.isValid(counter) then pcall(function() counter.call("setValue", value) end) end
     end
 
     function TableAPI.getAttack(playerColor)

@@ -162,6 +162,7 @@ do
     -- Regra do livro (nao e habilidade): no fim do turno, so o jogador da vez descarta ate ter 10.
     -- Efeitos de fim de turno ainda podem entregar cartas: confere de novo um pouco depois
     function LootDiscard.handLimit(color)
+        if FS4.Curses.shrinksHand(color) then return KINDS.discardDownTo({ limit = 2 }, color, "Maldicao das Maozinhas") end
         local limit = FS4.Config.HAND_LIMIT
         local function ask()
             local open = { D().pendingChoices[color] }
