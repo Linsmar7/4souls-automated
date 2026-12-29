@@ -18,13 +18,10 @@ do
     -- ------------------------------------------------------------------------
     -- COMPRAR
     -- ------------------------------------------------------------------------
-    -- "Efeito automatico de X (texto do efeito)."
-    local function automatic(effect, cardName) return "Efeito automatico de " .. cardName .. " (" .. tostring(effect.desc or "") .. ")." end
-
     KINDS.drawLoot = function(effect, color, cardName)
         local amount = amountOf(effect)
         TableAPI.drawLootToPlayer(color, amount)
-        say("TRIGGER", cardName .. ": +" .. amount .. " Loot (" .. label(color) .. ")", automatic(effect, cardName), color)
+        say("TRIGGER", cardName .. ": +" .. amount .. " Loot (" .. label(color) .. ")", Common.autoReason(effect, cardName), color)
         return true
     end
     KINDS.jeraLoot = function(_, color, cardName)

@@ -8,7 +8,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
-    local D, say, label, warn, valid, others = Common.data, Common.say, Common.label, Common.warn, Common.valid, Common.others
+    local D, say, label, warn, valid = Common.data, Common.say, Common.label, Common.warn, Common.valid
     local amountOf = CardEngine.amountOf
     local TableAPI = FS4.TableAPI
 
@@ -96,8 +96,7 @@ do
     KINDS.killTarget = function(_, color, cardName) return KINDS.killPlayer({}, color, cardName) end
     -- Almas Ligadas
     KINDS.linkedSouls = function(_, color, cardName)
-        local alive = {}
-        for _, c in ipairs(others(color)) do if Common.isAlive(c) then table.insert(alive, c) end end
+        local alive = Common.livingOthers(color)
         if not alive[1] then return true end
         return CardEngine.openTargetPicker(color, cardName .. " — Quem morre junto?", { kind = "killPlayer", onlyColors = alive, mustChoose = true }, "chooseOtherPlayer")
     end

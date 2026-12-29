@@ -34,6 +34,9 @@ do
     -- "+2" ou "-1"
     function Common.signed(n) return (n > 0 and "+" or "") .. n end
 
+    -- Motivo de um efeito do cadastro: "Efeito automatico de X (texto do efeito)."
+    function Common.autoReason(effect, cardName) return "Efeito automatico de " .. cardName .. " (" .. tostring(effect.desc or "") .. ")." end
+
     -- ------------------------------------------------------------------------
     -- ESTADO E CARTAS
     -- ------------------------------------------------------------------------
@@ -81,6 +84,12 @@ do
     -- Os outros, na ordem do turno, a partir do vizinho da esquerda
     function Common.others(color) return FS4.Combat.playersAfter(color) end
     function Common.isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
+
+    function Common.livingOthers(color)
+        local list = {}
+        for _, c in ipairs(Common.others(color)) do if Common.isAlive(c) then table.insert(list, c) end end
+        return list
+    end
 
     -- O jogador tem esta carta na mesa (ou uma copia dela)? O 2o retorno e a carta (CardEngine.scanPlayerBoard)
     function Common.has(color, guid)

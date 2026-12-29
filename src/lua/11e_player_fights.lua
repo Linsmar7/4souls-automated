@@ -26,12 +26,6 @@ do
         return false
     end
 
-    local function aliveOthers(color)
-        local list = {}
-        for _, c in ipairs(FS4.Combat.playersAfter(color)) do if Duel.isAlive(c) then table.insert(list, c) end end
-        return list
-    end
-
     -- ------------------------------------------------------------------------
     -- QUEM PERMITE ATACAR JOGADORES. Com varios efeitos, vale o criado por ultimo (livro de regras):
     -- d.duelSources guarda a ordem em que eles entraram em jogo e vai no save.
@@ -97,7 +91,7 @@ do
         local list = {}
         if not FS4.Config.isValidPlayerColor(attacker) or attacker ~= D().activeColor or not Duel.isAlive(attacker) then return list end
         local sources = trackSources()
-        for _, c in ipairs(aliveOthers(attacker)) do
+        for _, c in ipairs(Common.livingOthers(attacker)) do
             local roll = rollAgainst(sources, attacker, c)
             if roll then table.insert(list, { color = c, roll = roll }) end
         end
@@ -161,7 +155,7 @@ do
 
     function Duel.startBloodlust(color)
         local d, cardName = D(), FS4.CardsDB[BLOODLUST].nome
-        local others = aliveOthers(color)
+        local others = Common.livingOthers(color)
         if d.phase == "FIM" or not Duel.isAlive(color) or not others[1] then
             say("MONSTRO", cardName .. ": sem ninguem para atacar", "Nao ha outro jogador vivo ou o turno ja acabou.", color)
             return
@@ -180,7 +174,7 @@ do
         if not pick then return nil end
         return { color = pick.color, kind = "bloodlustTarget", key = pick.key, open = function()
             FS4.CardEngine.openTargetPicker(pick.color, FS4.CardsDB[BLOODLUST].nome .. " — Quem voce vai atacar?",
-                { kind = "bloodlustTarget", key = pick.key, onlyColors = aliveOthers(pick.color), mustChoose = true }, "chooseOtherPlayer")
+                { kind = "bloodlustTarget", key = pick.key, onlyColors = Common.livingOthers(pick.color), mustChoose = true }, "chooseOtherPlayer")
         end }
     end
 
@@ -308,7 +302,7 @@ do
 
     -- Mega Satan, no fim do turno e antes da cura: o jogador da vez e o unico vivo?
     function Duel.isLastAlive(color)
-        return #(D().activePlayers or {}) >= 2 and Duel.isAlive(color) and not aliveOthers(color)[1]
+        return #(D().activePlayers or {}) >= 2 and Duel.isAlive(color) and not Common.livingOthers(color)[1]
     end
 
     -- ------------------------------------------------------------------------
@@ -321,7 +315,7 @@ do
             trackSources()
             Duel.getOwed()
             local pick = d.bloodlustPicks[1]
-            if pick and (not Duel.isAlive(pick.color) or not aliveOthers(pick.color)[1]) then d.bloodlustPicks = {} end
+            if pick and (not Duel.isAlive(pick.color) or not Common.livingOthers(pick.color)[1]) then d.bloodlustPicks = {} end
             FS4.Combat.endIfPlayerGone()
             for _, color in ipairs(FS4.Config.COLORS) do
                 FS4.CardEngine.dropWindows(color, function(entry)

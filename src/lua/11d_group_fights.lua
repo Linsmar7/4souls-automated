@@ -43,12 +43,6 @@ do
 
     Group.turnOrderFrom = turnOrderFrom
 
-    local function aliveOthers(color)
-        local list = {}
-        for _, c in ipairs(FS4.Combat.playersAfter(color)) do if isAlive(c) then table.insert(list, c) end end
-        return list
-    end
-
     -- Monstro em jogo (carta visivel e viva) cuja regra passa no teste. Devolve guid e slot
     local function findMonster(test)
         for i = 1, 5 do
@@ -133,7 +127,7 @@ do
         if c.active and c.needsHelper then
             table.insert(list, { color = c.attackerColor, kind = "sistersHelper", key = c.needsHelper, open = function()
                 FS4.CardEngine.openTargetPicker(c.attackerColor, tostring(c.monsterName) .. " — Quem ataca junto?",
-                    { kind = "sistersHelper", key = c.needsHelper, onlyColors = aliveOthers(c.attackerColor), mustChoose = true }, "chooseOtherPlayer")
+                    { kind = "sistersHelper", key = c.needsHelper, onlyColors = Common.livingOthers(c.attackerColor), mustChoose = true }, "chooseOtherPlayer")
             end })
         end
         local bloodlust = FS4.PlayerFights.getQuestion()
@@ -156,7 +150,7 @@ do
             if not vote.waiting[1] then finishVote() return Group.sync() end
         end
         local c = FS4.Combat.getCurrent()
-        if c.active and c.needsHelper and not aliveOthers(c.attackerColor)[1] then c.needsHelper = nil end
+        if c.active and c.needsHelper and not Common.livingOthers(c.attackerColor)[1] then c.needsHelper = nil end
 
         local questions = pendingQuestions()
         for _, color in ipairs(FS4.Config.COLORS) do
@@ -370,7 +364,7 @@ do
         local score = " (chicote " .. vote.whip .. " x " .. vote.back .. " recuar)"
         if vote.whip > vote.back then
             say("MONSTRO", vote.name .. ": chicote" .. score, "O dano foi prevenido e cada jogador nao ativo sofre 1.", active)
-            for _, c in ipairs(aliveOthers(active)) do FS4.CardEngine.dealNonCombatDamageToPlayer(c, 1, vote.name) end
+            for _, c in ipairs(Common.livingOthers(active)) do FS4.CardEngine.dealNonCombatDamageToPlayer(c, 1, vote.name) end
         else
             say("MONSTRO", vote.name .. ": recuar" .. score, label(active) .. " ganha 1 loot e o dano acontece.", active)
             FS4.TableAPI.drawLootToPlayer(active, 1)
@@ -440,7 +434,7 @@ do
             for _, color in ipairs(FS4.Combat.playersAfter(attackerColor)) do FS4.Combat.addHelper(color, guid) end
             say("MONSTRO", tostring(c.monsterName) .. ": todos atacam!", "Depois de cada jogada do jogador ativo, cada outro jogador ataca na ordem do turno. Quem matar ganha as recompensas.", attackerColor)
         elseif rule.picksHelper then
-            local others = aliveOthers(attackerColor)
+            local others = Common.livingOthers(attackerColor)
             if #others == 1 then joinSisters(others[1])
             elseif #others > 1 then c.needsHelper = nextKey() end
         end

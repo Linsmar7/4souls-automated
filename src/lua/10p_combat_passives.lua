@@ -10,7 +10,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
-    local D, say, label, players, others, isAlive, has, catalogName = Common.data, Common.say, Common.label, Common.players, Common.others, Common.isAlive, Common.has, Common.catalogName
+    local D, say, label, players, has, catalogName = Common.data, Common.say, Common.label, Common.players, Common.has, Common.catalogName
     local TableAPI = FS4.TableAPI
 
     local EMPTY_VESSEL, BUMBO, CHOCOLATE_MILK, BLOODY_DOG = "f9787b", "c35204", "516e61", "e4009a"
@@ -142,8 +142,7 @@ do
     end
     -- Tenia: o dono TEM de escolher um jogador vivo
     function CombatPassives.tapeworm(color, cardName, amount)
-        local alive = {}
-        for _, c in ipairs(others(color)) do if isAlive(c) then table.insert(alive, c) end end
+        local alive = Common.livingOthers(color)
         if not alive[1] then return end
         CardEngine.openTargetPicker(color, cardName .. " (Errou Ataque)", { kind = "dealDamage", amount = amount, onlyColors = alive, mustChoose = true }, "chooseOtherPlayer")
     end

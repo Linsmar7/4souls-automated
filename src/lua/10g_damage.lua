@@ -22,7 +22,7 @@ do
         local hasCallus = CardEngine.hasBoardEffect(color, "preventNonCombatDamage") -- o Calo ja avisa que preveniu
         CardEngine.dealNonCombatDamageToPlayer(color, amount, cardName)
         if not hasCallus then
-            say("MORTE", cardName .. ": " .. label(color) .. " sofreu " .. amount .. " dano", "Efeito automatico de " .. cardName .. " (" .. tostring(effect.desc or "") .. ").", color)
+            say("MORTE", cardName .. ": " .. label(color) .. " sofreu " .. amount .. " dano", Common.autoReason(effect, cardName), color)
         end
         return true
     end

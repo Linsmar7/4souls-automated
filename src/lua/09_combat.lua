@@ -635,7 +635,7 @@ do
     -- JOGADORES QUE ATACAM JUNTO (Gus, Irmas Vis, Ultra Greed, Rivalidade): depois de cada jogada de ataque do jogador ativo, cada um deles
     -- faz a sua, na ordem de turno. Ficam na propria luta (c.helpers), entao somem com ela e vao no save.
     -- ------------------------------------------------------------------------
-    local function isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
+    local isAlive = FS4.Common.isAlive
 
     -- Os outros jogadores, a partir da esquerda de quem ataca
     local function playersAfter(color)

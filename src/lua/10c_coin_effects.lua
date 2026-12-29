@@ -16,20 +16,17 @@ do
     -- ------------------------------------------------------------------------
     -- GANHAR, PERDER E ROUBAR
     -- ------------------------------------------------------------------------
-    -- "Efeito automatico de X (texto do efeito)."
-    local function automatic(effect, cardName) return "Efeito automatico de " .. cardName .. " (" .. tostring(effect.desc or "") .. ")." end
-
     KINDS.gainCoins = function(effect, color, cardName)
         local amount = amountOf(effect)
         TableAPI.changeCoins(color, amount)
-        say("TRIGGER", cardName .. ": +" .. amount .. "c (" .. label(color) .. ")", automatic(effect, cardName), color)
+        say("TRIGGER", cardName .. ": +" .. amount .. "c (" .. label(color) .. ")", Common.autoReason(effect, cardName), color)
         return true
     end
     KINDS.loseCoins = function(effect, color, cardName)
         if FS4.LootDiscard.isShielded(color, cardName, "perder dinheiro") then return true end
         local amount = amountOf(effect)
         TableAPI.changeCoins(color, -amount)
-        say("TRIGGER", cardName .. ": -" .. amount .. "c (" .. label(color) .. ")", automatic(effect, cardName), color)
+        say("TRIGGER", cardName .. ": -" .. amount .. "c (" .. label(color) .. ")", Common.autoReason(effect, cardName), color)
         return true
     end
     KINDS.doubleCoins = function(_, color, cardName)
