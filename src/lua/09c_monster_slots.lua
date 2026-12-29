@@ -9,8 +9,9 @@ do
     local Slots = {}
     local MAX = 5
     local FACE_UP = { 0, 180, 0 }
+    local say = FS4.Common.say
 
-    local function valid(obj) return FS4.TableAPI.isValid(obj) end
+    local valid = FS4.Common.valid
     local function config(slotId) return FS4.Config.MONSTER_SLOTS[slotId] end
 
     function Slots.count()
@@ -63,7 +64,7 @@ do
     function Slots.refreshSoon(delay)
         Wait.time(function()
             FS4.BoardButtons.refreshMonsterAttackButtons()
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
         end, delay or 0.6)
     end
 
@@ -82,11 +83,7 @@ do
     function Slots.reserve(guid, slotId)
         if guid and isIndomitable(guid) and Slots.count() < MAX then
             slotId = Slots.expand(1, true)
-            FS4.Notifier.notify({
-                category = "MONSTRO",
-                title = "Indomavel: +1 Slot de Monstro",
-                reason = "Motivo: " .. FS4.CardsDB[guid].nome .. " abre um slot (" .. slotId .. ") e entra nele."
-            })
+            say("MONSTRO", "Indomavel: +1 Slot de Monstro", FS4.CardsDB[guid].nome .. " abre um slot (" .. slotId .. ") e entra nele.")
         end
         local counter = getObjectFromGUID(config(slotId).counterGuid)
         if valid(counter) then pcall(function() counter.call("activateZone") end) end

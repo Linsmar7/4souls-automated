@@ -53,7 +53,7 @@ do
         local d = D()
         d.itemDamage[fight.itemGuid] = nil
         TableAPI.drawLootToPlayer(fight.attackerColor, REBORN.loots)
-        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        FS4.Combat.returnAttack()
         say("MORTE", "O Renascido foi derrotado!", label(fight.attackerColor) .. " ganha 2 loot e pode atacar mais uma vez neste turno.", fight.attackerColor)
         flipAnima(owner)
         FS4.HUD.refreshAll()

@@ -4,34 +4,28 @@
 --   • 1 Sala revelada no setup (ligado por padrao).
 --   • Na End Phase, se algum monstro morreu no turno, o jogador ativo pode
 --     escolher descartar e trocar a Sala ativa ou manter a Sala atual.
---   • Aplica automaticamente efeitos das 61 Salas PT-BR (por GUID e por nome).
+--   • Aplica automaticamente efeitos das 61 Salas PT-BR (por GUID).
 -- ============================================================================
 
 FS4 = FS4 or {}
 
 do
     local Rooms = {}
-
-    local function normName(name)
-        return tostring(name or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    end
+    local say, label = FS4.Common.say, FS4.Common.label
 
     -- Verifica se playerColor tem o menor numero de almas (ou empatado em menor)
     local function isLowestSouls(playerColor)
-        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-        local myS = FS4.TableAPI.countPlayerSouls(playerColor)
-        local minS = myS
-        for _, c in ipairs(players) do
-            local s = FS4.TableAPI.countPlayerSouls(c)
-            if s < minS then minS = s end
+        local mine = FS4.TableAPI.countPlayerSouls(playerColor)
+        for _, c in ipairs(FS4.Common.players()) do
+            if FS4.TableAPI.countPlayerSouls(c) < mine then return false end
         end
-        return myS <= minS
+        return true
     end
 
     Rooms.isLowestSouls = isLowestSouls
 
     -- Regras das 61 Salas PT-BR indexadas por GUID exato do mod PT-BR
-    local ROOM_GUID_RULES = {
+    local ROOM_RULES = {
         -- Bencaos & Economia
         ["57d425"] = { onTurnStart = { kind = "gainCoins", amount = 3, desc = "Bencao da Ganancia: +3c no inicio do turno" } },
         ["d9aecf"] = { extraLootStep = 1, desc = "Bencao da Gula: +1 loot na etapa de loot do jogador ativo" },
@@ -104,26 +98,7 @@ do
         ["7e4933"] = { diceRoom = 6, discardAtTurnEnd = true, desc = "Sala de Dados!!!!!! (6): rerola itens, todos descartam mao + loot 3, descarta monstros; descarta no fim do turno" },
     }
 
-    local ROOM_RULES = {
-        ["blessing of steam"] = ROOM_GUID_RULES["d2c802"],
-        ["bênção do desconto"] = ROOM_GUID_RULES["d2c802"],
-        ["blessing of greed"] = ROOM_GUID_RULES["57d425"],
-        ["bênção da ganância"] = ROOM_GUID_RULES["57d425"],
-        ["blessing of gluttony"] = ROOM_GUID_RULES["d9aecf"],
-        ["bênção da gula"] = ROOM_GUID_RULES["d9aecf"],
-        ["maggy's blessing"] = ROOM_GUID_RULES["fc7b93"],
-        ["bênção da maggy"] = ROOM_GUID_RULES["fc7b93"],
-        ["samson's blessing"] = ROOM_GUID_RULES["1ec28f"],
-        ["bênção de sansão"] = ROOM_GUID_RULES["1ec28f"],
-        ["blood money"] = ROOM_GUID_RULES["593995"],
-        ["dinheiro sujo"] = ROOM_GUID_RULES["593995"],
-        ["spoils of war"] = ROOM_GUID_RULES["fc9eaa"],
-        ["espólios de guerra"] = ROOM_GUID_RULES["fc9eaa"],
-        ["shadow of war"] = ROOM_GUID_RULES["fb5660"],
-        ["sombra da guerra"] = ROOM_GUID_RULES["fb5660"],
-    }
-
-    function Rooms.ruleOf(guid) return ROOM_GUID_RULES[guid] end
+    function Rooms.ruleOf(guid) return ROOM_RULES[guid] end
 
     function Rooms.isEnabled()
         return FS4.State.data.roomsEnabled ~= false
@@ -141,7 +116,7 @@ do
         local cards = card.getObjects() or {}
         local top = cards[#cards]
         if not top then return nil, "Sala" end
-        local db = FS4.CardsDB and FS4.CardsDB[top.guid] or nil
+        local db = FS4.CardsDB[top.guid]
         return top.guid, db and db.nome or top.name or "Sala"
     end
 
@@ -162,14 +137,13 @@ do
         local card = Rooms.getActiveRoomCard()
         if not FS4.TableAPI.isValid(card) then return nil, nil end
         local g, name = topOf(card)
-        local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
-        return rule, name
+        return ROOM_RULES[g], name
     end
 
     function Rooms.onRoomRevealed(card, actorColor)
         if not FS4.TableAPI.isValid(card) then return end
         local g, name = topOf(card)
-        local rule = ROOM_GUID_RULES[g] or ROOM_RULES[normName(name)]
+        local rule = ROOM_RULES[g]
         Rooms.onRoomChanged(g, name, rule)
         if rule and rule.diceRoom then Rooms.enterDiceRoom(rule.diceRoom, actorColor or FS4.State.data.activeColor, name) end
     end
@@ -189,15 +163,11 @@ do
         local cfg = FS4.Config.DECKS.ROOM
         FS4.TableAPI.drawTopToPosition("ROOM", cfg.slotPos, { 0, 180, 0 }, function(card)
             if FS4.TableAPI.isValid(card) and not silent then
-                FS4.Notifier.notify({
-                    category = "SISTEMA",
-                    title = "Sala revelada: " .. FS4.TableAPI.getCardDisplayName(card, "Sala"),
-                    reason = "Motivo: Baralho de Salas ativo — nova carta revelada no slot de Sala."
-                })
+                say("SISTEMA", "Sala revelada: " .. FS4.TableAPI.getCardDisplayName(card, "Sala"), "Baralho de Salas ativo — nova carta revelada no slot de Sala.")
             end
             if FS4.TableAPI.isValid(card) then
                 local g, name = topOf(card)
-                Rooms.onRoomChanged(g, name, ROOM_GUID_RULES[g])
+                Rooms.onRoomChanged(g, name, ROOM_RULES[g])
             end
             if callback then callback(card) end
         end)
@@ -235,17 +205,13 @@ do
 
         Wait.time(function()
             revealNext(clickedByColor, function(newName)
-                local who = clickedByColor and FS4.Config.getPlayerLabel(clickedByColor) or "Mesa"
+                local who = clickedByColor and label(clickedByColor) or "Mesa"
                 return customReason or (
                     "Motivo: " .. who .. (oldName and (" descartou " .. oldName .. " e") or "") ..
                     " revelou " .. newName .. "."
                 )
             end, callback)
         end, FS4.TableAPI.isValid(current) and 0.45 or 0.05)
-    end
-
-    function Rooms.swapRoom(clickedByColor, customReason, callback)
-        return Rooms.discardAndReplace(clickedByColor, customReason, callback)
     end
 
     local leavingAtTurnEnd = false -- uma Sala de Dados esta saindo: a carta nova ainda nao chegou
@@ -260,10 +226,10 @@ do
             category = "SISTEMA",
             title = "Fim do Turno: pode trocar a Sala (" .. roomName .. ")",
             reason = "Motivo (Extended Rulebook): Como um monstro morreu neste turno, " ..
-                     FS4.Config.getPlayerLabel(endingColor) .. " pode descartar a Sala atual ou mante-la.",
+                     label(endingColor) .. " pode descartar a Sala atual ou mante-la.",
             color = endingColor
         })
-        if FS4.HUD and FS4.HUD.refreshRoomPrompt then FS4.HUD.refreshRoomPrompt() end
+        FS4.HUD.refreshRoomPrompt()
     end
 
     -- Livro, End Phase: a troca (passo 3) vem depois dos efeitos de fim de turno e do limite da mao. Se um deles
@@ -282,12 +248,12 @@ do
         local ownerColor = prc.playerColor or clickedByColor or FS4.State.data.activeColor
         FS4.State.data.pendingRoomChoice = nil
         FS4.State.data.monsterDiedThisTurn = false
-        if FS4.HUD and FS4.HUD.refreshRoomPrompt then FS4.HUD.refreshRoomPrompt() end
+        FS4.HUD.refreshRoomPrompt()
 
         if shouldSwap then
             Rooms.discardAndReplace(
                 ownerColor,
-                "Motivo (End Phase): Um monstro morreu no turno e " .. FS4.Config.getPlayerLabel(ownerColor) .. " escolheu trocar a Sala.",
+                "Motivo (End Phase): Um monstro morreu no turno e " .. label(ownerColor) .. " escolheu trocar a Sala.",
                 function()
                     if FS4.State.data.turnNumber == turnOfChoice then
                         FS4.TurnEngine.completePassTurnAfterRoom(ownerColor)
@@ -298,7 +264,7 @@ do
             FS4.Notifier.notify({
                 category = "SISTEMA",
                 title = "Sala mantida: " .. tostring((prc and prc.roomName) or Rooms.getActiveRoomName() or "Sala"),
-                reason = "Motivo (End Phase): " .. FS4.Config.getPlayerLabel(ownerColor) .. " optou por manter a Sala atual.",
+                reason = "Motivo (End Phase): " .. label(ownerColor) .. " optou por manter a Sala atual.",
                 color = ownerColor
             })
             FS4.TurnEngine.completePassTurnAfterRoom(ownerColor)
@@ -308,17 +274,11 @@ do
     function Rooms.toggleEnabled(clickedByColor)
         FS4.State.data.roomsEnabled = not Rooms.isEnabled()
         local status = Rooms.isEnabled() and "ATIVADO" or "DESATIVADO"
-        FS4.Notifier.notify({
-            category = "SISTEMA",
-            title = "Baralho de Salas: " .. status,
-            reason = "Motivo: Alterado por " .. FS4.Config.getPlayerLabel(clickedByColor) .. "."
-        })
+        say("SISTEMA", "Baralho de Salas: " .. status, "Alterado por " .. label(clickedByColor) .. ".")
         if Rooms.isEnabled() then
             Rooms.revealInitialRoom(true)
         end
-        if FS4.BoardButtons and FS4.BoardButtons.refreshCenterAndTurn then
-            FS4.BoardButtons.refreshCenterAndTurn()
-        end
+        FS4.BoardButtons.refreshCenterAndTurn()
     end
 
     -- ------------------------------------------------------------------------
@@ -365,8 +325,7 @@ do
         local rule, name = Rooms.getActiveRule()
         local d = FS4.State.data
         if not rule or not rule.mustAttackAndExtra or d.attacksDeclaredThisTurn ~= 1 then return end
-        d.attacksMax = (d.attacksMax or 1) + 1
-        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        FS4.Combat.addAttacks(1)
         d.mandatoryAttacksRemaining = (d.mandatoryAttacksRemaining or 0) + 1
         d.mandatoryAttackReason = "Sala '" .. tostring(name) .. "': voce DEVE atacar mais uma vez neste turno!"
     end
@@ -396,7 +355,7 @@ do
             for k, v in pairs(rule.onTurnStartAsk) do ask[k] = v end
             FS4.CardEngine.executeEffect(ask, playerColor, name)
         end
-        if rule.onTurnStartRoll and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+        if rule.onTurnStartRoll then
             FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = rule.onTurnStartRoll }, playerColor, "Sala: " .. name)
         end
     end
@@ -406,29 +365,18 @@ do
         local rule, name = Rooms.getActiveRule()
         if not rule then return end
 
-        if rule.onTurnEnd and FS4.CardEngine and FS4.CardEngine.executeEffect then
+        if rule.onTurnEnd then
             FS4.CardEngine.executeEffect(rule.onTurnEnd, endingColor, "Sala: " .. name)
         end
         if rule.onTurnEndLowHandDmg and FS4.TableAPI.getHandCount(endingColor) <= 1 then
             FS4.CardEngine.dealNonCombatDamageToPlayer(endingColor, rule.onTurnEndLowHandDmg, "Sala: " .. name)
-            FS4.Notifier.notify({
-                category = "MORTE",
-                title = name .. ": " .. FS4.Config.getPlayerLabel(endingColor) .. " sofreu 1 dano (<=1 carta)",
-                reason = "Motivo: Torno Vermelho disparou no fim do turno.",
-                color = endingColor
-            })
+            say("MORTE", name .. ": " .. label(endingColor) .. " sofreu 1 dano (<=1 carta)", "Torno Vermelho disparou no fim do turno.", endingColor)
         end
         if rule.onTurnEndGreedDiscard and not FS4.State.data.shopItemsBought[endingColor] then
             FS4.CardEngine.executeEffect({ kind = "discardAllHand" }, endingColor, name)
         end
-        if rule.onTurnEndTapChar and type(PONTOS) == "table" and PONTOS[endingColor] and PONTOS[endingColor][1] then
-            local p1 = PONTOS[endingColor][1]
-            local charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
-            if FS4.TableAPI.isValid(charObj) then
-                local rotY = (FS4.Config.COLOR_INFO[endingColor] and FS4.Config.COLOR_INFO[endingColor].rotY) or 0
-                charObj.setRotationSmooth({ 0, rotY + 90, FS4.TableAPI.sideZ(charObj) }, false, false)
-            end
-        end
+        local character = rule.onTurnEndTapChar and FS4.TableAPI.characterOf(endingColor)
+        if character then FS4.TableAPI.tap(character, endingColor) end
         if rule.discardAtTurnEnd then
             leavingAtTurnEnd = true
             Rooms.discardAndReplace(endingColor, "Motivo: " .. name .. " e descartada automaticamente no fim do turno.", function() leavingAtTurnEnd = false end)
@@ -444,10 +392,10 @@ do
         end
         Rooms.recordSocialGoal("kills")
         if not rule then return end
-        if rule.onMonsterKilled and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+        if rule.onMonsterKilled then
             FS4.CardEngine.runEffectDef(rule.onMonsterKilled, killer, name)
         end
-        if rule.onMonsterKilledRoll and FS4.CardEngine and FS4.CardEngine.runEffectDef then
+        if rule.onMonsterKilledRoll then
             FS4.CardEngine.runEffectDef({ mode = "rollTable", rollTable = rule.onMonsterKilledRoll }, FS4.State.data.activeColor or killer, "Sala: " .. name)
         end
     end
@@ -457,31 +405,19 @@ do
         if rule and rule.skipTurnOnSoul and FS4.Config.isValidPlayerColor(playerColor) then
             FS4.State.data.skipNextTurn = FS4.State.data.skipNextTurn or {}
             FS4.State.data.skipNextTurn[playerColor] = true
-            FS4.Notifier.notify({
-                category = "TRIGGER",
-                title = name .. ": " .. FS4.Config.getPlayerLabel(playerColor) .. " pula o proximo turno!",
-                reason = "Motivo: Assombracao — cada vez que um jogador ganha uma alma, ele pula o proximo turno.",
-                color = playerColor
-            })
+            say("TRIGGER", name .. ": " .. label(playerColor) .. " pula o proximo turno!",
+                "Assombracao — cada vez que um jogador ganha uma alma, ele pula o proximo turno.", playerColor)
         end
     end
 
     function Rooms.onMonsterDamaged(attackerColor)
         local rule, name = Rooms.getActiveRule()
         if not rule or not rule.onMonsterDamagedSplash then return end
-        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-        local leftColor = attackerColor
-        for i, c in ipairs(players) do
-            if c == attackerColor then leftColor = players[(i % #players) + 1] break end
-        end
-        if leftColor ~= attackerColor and FS4.TableAPI.getLife(leftColor) > 0 then
+        local leftColor = FS4.Common.others(attackerColor)[1]
+        if leftColor and FS4.Common.isAlive(leftColor) then
             FS4.CardEngine.dealNonCombatDamageToPlayer(leftColor, 1, "Sala: " .. name)
-            FS4.Notifier.notify({
-                category = "MORTE",
-                title = name .. ": 1 dano em " .. FS4.Config.getPlayerLabel(leftColor),
-                reason = "Motivo: Respingo causou 1 dano ao jogador a esquerda de " .. FS4.Config.getPlayerLabel(attackerColor) .. ".",
-                color = leftColor
-            })
+            say("MORTE", name .. ": 1 dano em " .. label(leftColor),
+                "Respingo causou 1 dano ao jogador a esquerda de " .. label(attackerColor) .. ".", leftColor)
         end
     end
 
@@ -492,8 +428,7 @@ do
             FS4.CardEngine.executeEffect({ kind = "destroyItem", mustChoose = true }, deadColor, name)
         end
         if rule.onOtherPlayerDeath then
-            local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.TableAPI.getSeatedColors()
-            for _, c in ipairs(players) do
+            for _, c in ipairs(FS4.Common.players()) do
                 if c ~= deadColor then
                     FS4.CardEngine.executeEffect(rule.onOtherPlayerDeath, c, "Sala: " .. name)
                 end
@@ -506,12 +441,7 @@ do
         if not rule then return end
         if rule.onRoll1Damage and tonumber(finalVal) == 1 then
             FS4.CardEngine.dealNonCombatDamageToPlayer(playerColor, rule.onRoll1Damage, "Sala: " .. name)
-            FS4.Notifier.notify({
-                category = "MORTE",
-                title = name .. ": " .. FS4.Config.getPlayerLabel(playerColor) .. " sofreu 1 dano (rolou 1)",
-                reason = "Motivo: Chao com Espinhos disparou ao rolar 1.",
-                color = playerColor
-            })
+            say("MORTE", name .. ": " .. label(playerColor) .. " sofreu 1 dano (rolou 1)", "Chao com Espinhos disparou ao rolar 1.", playerColor)
         end
     end
 

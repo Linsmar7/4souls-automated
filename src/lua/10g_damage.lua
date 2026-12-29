@@ -43,13 +43,8 @@ do
         if amount <= 0 then return false end
         local hasCallus, callusCard = CardEngine.hasBoardEffect(targetColor, "preventNonCombatDamage")
         if hasCallus then
-            FS4.Notifier.notify({
-                category = "TRIGGER",
-                title = (callusCard and callusCard.name or "Calo") .. " preveniu " .. tostring(amount) .. " dano!",
-                reason = "Motivo: Calo previne todo dano que nao seja de origem de combate em " ..
-                         label(targetColor) .. " (fonte: " .. tostring(cardName or "efeito") .. ").",
-                color = targetColor
-            })
+            say("TRIGGER", (callusCard and callusCard.name or "Calo") .. " preveniu " .. tostring(amount) .. " dano!",
+                "Calo previne todo dano que nao seja de origem de combate em " .. label(targetColor) .. " (fonte: " .. tostring(cardName or "efeito") .. ").", targetColor)
             return true
         end
         amount = CardEngine.consumeDamagePrevention(targetColor, amount, cardName)
@@ -72,16 +67,7 @@ do
         d.damageTakenThisTurn = d.damageTakenThisTurn or {}
         local hits = (tonumber(d.damageTakenThisTurn[playerColor]) or 0) + 1
         d.damageTakenThisTurn[playerColor] = hits
-        local cards = CardEngine.scanPlayerBoard(playerColor)
-        for _, c in ipairs(cards) do
-            if c.customEffects then
-                for _, ef in ipairs(c.customEffects) do
-                    if ef.trigger == "onTakeDamage" and (hits == 1 or not FIRST_DAMAGE_ONLY[c.guid]) then
-                        CardEngine.runEffectDef(CardEngine.withGuid(ef, c.realGuid), playerColor, c.name)
-                    end
-                end
-            end
-        end
+        CardEngine.fireTrigger("onTakeDamage", playerColor, function(_, card) return hits == 1 or not FIRST_DAMAGE_ONLY[card.guid] end)
     end
     -- Resolucao da rolagem de II. A Alta Sacerdotisa (dano igual ao numero rolado no alvo escolhido)
     function CardEngine.resolveHighPriestessRoll(ownerColor, finalVal, hpTarget, cardName)
@@ -251,13 +237,8 @@ do
                     local d6 = FS4.GroupFights.instantRoll(targetColor, function(v) return v == need end)
                     local ok = d6 == need
                     if ok then dmg = math.max(0, dmg - (tonumber(ef.amount) or 1)) end
-                    FS4.Notifier.notify({
-                        category = "TRIGGER",
-                        title = c.name .. " (" .. tostring(d6) .. "): " .. (ok and "preveniu 1 de dano!" or "nao preveniu"),
-                        reason = "Motivo: Rolagem automatica ao receber dano de " .. tostring(sourceName or "efeito") ..
-                                 " (precisa de " .. tostring(ef.rollNumber or 6) .. ").",
-                        color = targetColor
-                    })
+                    say("TRIGGER", c.name .. " (" .. tostring(d6) .. "): " .. (ok and "preveniu 1 de dano!" or "nao preveniu"),
+                        "Rolagem automatica ao receber dano de " .. tostring(sourceName or "efeito") .. " (precisa de " .. tostring(ef.rollNumber or 6) .. ").", targetColor)
                 end
             end
         end
@@ -275,13 +256,8 @@ do
         local blocked = math.min(shield, dmg)
         pool[targetColor] = shield - blocked
         local rem = dmg - blocked
-        FS4.Notifier.notify({
-            category = "TRIGGER",
-            title = "Escudo preveniu " .. tostring(blocked) .. " dano em " .. label(targetColor) .. "!",
-            reason = "Motivo: Prevencao de dano absorveu " .. tostring(blocked) .. " de " .. tostring(dmg) ..
-                     " (restam " .. tostring(pool[targetColor]) .. " de escudo; fonte: " .. tostring(sourceName or "efeito") .. ").",
-            color = targetColor
-        })
+        say("TRIGGER", "Escudo preveniu " .. tostring(blocked) .. " dano em " .. label(targetColor) .. "!",
+            "Prevencao de dano absorveu " .. tostring(blocked) .. " de " .. tostring(dmg) .. " (restam " .. tostring(pool[targetColor]) .. " de escudo; fonte: " .. tostring(sourceName or "efeito") .. ").", targetColor)
         return rem
     end
 

@@ -6,6 +6,7 @@ FS4 = FS4 or {}
 
 do
     local Combat = FS4.Combat
+    local say, label = FS4.Common.say, FS4.Common.label
 
     -- Mais n ataques neste turno
     function Combat.addAttacks(n)
@@ -14,19 +15,21 @@ do
         d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + n
     end
 
+    -- Devolve um ataque ja gasto: o maximo do turno nao muda
+    function Combat.returnAttack()
+        local d = FS4.State.data
+        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + 1
+    end
+
     -- Ataque adicional que so vale contra um destes monstros (Rushar o Chefe!)
     function Combat.requireAttackOn(guids, color, cardName)
         local d = FS4.State.data
         if #guids == 0 or d.activeColor ~= color then return true end
         Combat.addAttacks(1)
         d.mustAttackGuids = guids
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = cardName .. ": +1 ataque OBRIGATORIO!",
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " deve atacar " .. (#guids > 1 and "um dos monstros revelados" or "esse monstro") .. " antes de encerrar o turno.",
-            color = color
-        })
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        say("MONSTRO", cardName .. ": +1 ataque OBRIGATORIO!",
+            label(color) .. " deve atacar " .. (#guids > 1 and "um dos monstros revelados" or "esse monstro") .. " antes de encerrar o turno.", color)
+        FS4.HUD.refreshAll()
         return true
     end
 
@@ -39,14 +42,9 @@ do
         Combat.addAttacks(count)
         local key = required and "mustAttackDeck" or "mayAttackDeck"
         d[key] = (tonumber(d[key]) or 0) + count
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = source .. ": +" .. count .. (required and " ataque(s) OBRIGATORIO(S) no baralho!" or " ataque(s) no baralho"),
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. (required and " deve atacar o topo do baralho de monstros antes de encerrar o turno."
-                or " pode atacar o topo do baralho de monstros."),
-            color = color
-        })
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        say("MONSTRO", source .. ": +" .. count .. (required and " ataque(s) OBRIGATORIO(S) no baralho!" or " ataque(s) no baralho"),
+            label(color) .. (required and " deve atacar o topo do baralho de monstros antes de encerrar o turno." or " pode atacar o topo do baralho de monstros."), color)
+        FS4.HUD.refreshAll()
     end
 
     -- Ataques que so valem contra o topo do baralho, obrigatorios ou nao. Qualquer um deles cumpre o do Cego de Raiva
@@ -75,7 +73,7 @@ do
         if deck > 0 then
             FS4.Notifier.warnPlayer(color, "Ataque o topo do baralho", "O ataque que resta so vale contra o baralho de monstros.")
         else
-            FS4.Notifier.warnPlayer(color, "Ataque " .. FS4.Config.getPlayerLabel(players[1]), "O ataque adicional da Luxuria de Sangue! so vale contra o jogador escolhido.")
+            FS4.Notifier.warnPlayer(color, "Ataque " .. label(players[1]), "O ataque adicional da Luxuria de Sangue! so vale contra o jogador escolhido.")
         end
         return true
     end
@@ -90,7 +88,7 @@ do
             end
         end
         local player = FS4.PlayerFights.getOwed()[1]
-        if player then return FS4.Config.getPlayerLabel(player), false, true end
+        if player then return label(player), false, true end
         return nil
     end
 end

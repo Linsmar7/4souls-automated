@@ -6,6 +6,7 @@ FS4 = FS4 or {}
 
 do
     local Shop = {}
+    local say, label = FS4.Common.say, FS4.Common.label
 
     function Shop.getSlotConfig(slotId)
         return FS4.Config.SHOP_SLOTS[slotId]
@@ -46,14 +47,11 @@ do
         FS4.TableAPI.drawTopToPosition("TREASURE", cfg.pos, { 0, 180, 0 }, function(card)
             if FS4.TableAPI.isValid(card) then
                 if not silent then
-                    FS4.Notifier.notify({
-                        category = "LOJA",
-                        title = "Slot " .. tostring(slotId) .. " da Loja reposto",
-                        reason = "Motivo: Novo tesouro revelado do baralho (" .. FS4.TableAPI.getCardDisplayName(card, "Tesouro") .. ")."
-                    })
+                    say("LOJA", "Slot " .. tostring(slotId) .. " da Loja reposto",
+                        "Novo tesouro revelado do baralho (" .. FS4.TableAPI.getCardDisplayName(card, "Tesouro") .. ").")
                 end
                 Wait.time(function()
-                    if FS4.HUD and FS4.HUD.refreshShop then FS4.HUD.refreshShop() end
+                    FS4.HUD.refreshShop()
                 end, 0.35)
                 if callback then callback(true, card) end
             else
@@ -78,7 +76,7 @@ do
                     })
                 end
                 Wait.time(function()
-                    if FS4.HUD and FS4.HUD.refreshShop then FS4.HUD.refreshShop() end
+                    FS4.HUD.refreshShop()
                 end, 0.4)
                 if callback then callback(refilled) end
                 return
@@ -156,13 +154,8 @@ do
         if not canPay(playerColor, price, "comprar na loja") then return false end
 
         local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
-        if not slotDest then
-            FS4.Notifier.warnPlayer(playerColor, "Sem espaco", "Nao foi possivel localizar um espaco livre na sua mesa.")
-            return false
-        end
-
         local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
-        local playerLabel = FS4.Config.getPlayerLabel(playerColor)
+        local playerLabel = label(playerColor)
 
         -- Debita moedas
         if free == "creditCard" then FS4.State.data.freeShopBuyThisTurn[playerColor] = nil end
@@ -172,17 +165,7 @@ do
             FS4.TableAPI.changeCoins(playerColor, -price)
         end
 
-        -- Move carta para a mesa do jogador
-        if card.tag == "Deck" then
-            card.takeObject({
-                position = { slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z },
-                rotation = slotDest.rot,
-                smooth = true
-            })
-        else
-            card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
-            card.setRotationSmooth(slotDest.rot, false, false)
-        end
+        FS4.TableAPI.moveToSlot(card, slotDest)
 
         countBuy(playerColor)
 
@@ -199,7 +182,7 @@ do
         -- Repoe o slot apos a carta sair da zona
         Wait.time(function()
             Shop.refillSlot(slotId, true)
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
         end, 0.55)
 
         return true
@@ -230,7 +213,7 @@ do
 
         FS4.TableAPI.drawTopToPosition("TREASURE", freeItemSpot(playerColor), nil, function(card)
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
-            local playerLabel = FS4.Config.getPlayerLabel(playerColor)
+            local playerLabel = label(playerColor)
 
             countBuy(playerColor)
 
@@ -242,7 +225,7 @@ do
             })
             FS4.ShopEffects.onPurchase(playerColor)
 
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
         end)
 
         return true
@@ -262,32 +245,17 @@ do
         end
 
         local slotDest = FS4.TableAPI.findFreeItemSlot(playerColor)
-        if not slotDest then return false end
 
         local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
-        local playerLabel = FS4.Config.getPlayerLabel(playerColor)
+        local playerLabel = label(playerColor)
 
-        if card.tag == "Deck" then
-            card.takeObject({
-                position = { slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z },
-                rotation = slotDest.rot,
-                smooth = true
-            })
-        else
-            card.setPositionSmooth({ slotDest.pos.x, slotDest.pos.y + 0.6, slotDest.pos.z }, false, false)
-            card.setRotationSmooth(slotDest.rot, false, false)
-        end
+        FS4.TableAPI.moveToSlot(card, slotDest)
 
-        FS4.Notifier.notify({
-            category = "LOJA",
-            title = playerLabel .. " ganhou Tesouro (Gratis)",
-            reason = "Motivo: Item " .. cardName .. " (Slot " .. tostring(slotId) .. ") ganho sem custo; slot reposto.",
-            color = playerColor
-        })
+        say("LOJA", playerLabel .. " ganhou Tesouro (Gratis)", "Item " .. cardName .. " (Slot " .. tostring(slotId) .. ") ganho sem custo; slot reposto.", playerColor)
 
         Wait.time(function()
             Shop.refillSlot(slotId, true)
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
         end, 0.55)
 
         return true
@@ -300,14 +268,14 @@ do
         if howMany ~= 0 then FS4.ShopEffects.onTreasuresGained(playerColor, howMany or 1) end
         FS4.TableAPI.drawTopToPosition("TREASURE", freeItemSpot(playerColor), nil, function(card)
             local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
-            local playerLabel = FS4.Config.getPlayerLabel(playerColor)
+            local playerLabel = label(playerColor)
             FS4.Notifier.notify({
                 category = "LOJA",
                 title = playerLabel .. " ganhou Tesouro do Topo",
                 reason = reason or ("Motivo: Recebeu " .. cardName .. " gratuitamente na mesa."),
                 color = playerColor
             })
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
             FS4.BonusSouls.onTreasureGained(playerColor)
         end)
         return true
@@ -322,14 +290,10 @@ do
         end
 
         local cardName = FS4.TableAPI.getCardDisplayName(card, "Tesouro")
-        local who = FS4.Config.getPlayerLabel(playerColor)
+        local who = label(playerColor)
         FS4.TableAPI.discardCard(card, "TREASURE")
 
-        FS4.Notifier.notify({
-            category = "LOJA",
-            title = "Loja (Slot " .. tostring(slotId) .. ") trocada",
-            reason = "Motivo: " .. who .. " descartou " .. cardName .. " e revelou novo Tesouro."
-        })
+        say("LOJA", "Loja (Slot " .. tostring(slotId) .. ") trocada", who .. " descartou " .. cardName .. " e revelou novo Tesouro.")
 
         Wait.time(function()
             Shop.refillSlot(slotId, true)
@@ -346,14 +310,10 @@ do
         if nextCount > current then
             Shop.refillEmptySlots("Motivo: Loja expandida para " .. tostring(nextCount) .. " slots.", false)
         else
-            FS4.Notifier.notify({
-                category = "LOJA",
-                title = "Slots da Loja: " .. tostring(nextCount),
-                reason = "Motivo: Numero de slots ativos da loja ajustado."
-            })
+            say("LOJA", "Slots da Loja: " .. tostring(nextCount), "Numero de slots ativos da loja ajustado.")
         end
 
-        if FS4.BoardButtons and FS4.BoardButtons.refreshShop then FS4.BoardButtons.refreshShop() end
+        FS4.BoardButtons.refreshShop()
     end
 
     function Shop.changeSlotCount(delta)
@@ -366,13 +326,9 @@ do
         if nextPrice == current then return end
         FS4.State.data.shopPrice = nextPrice
 
-        FS4.Notifier.notify({
-            category = "LOJA",
-            title = "Preco da Loja alterado para " .. tostring(nextPrice) .. "c",
-            reason = "Motivo: Modificador de preco aplicado (ex: Liquidacao / Steam Sale)."
-        })
+        say("LOJA", "Preco da Loja alterado para " .. tostring(nextPrice) .. "c", "Modificador de preco aplicado (ex: Liquidacao / Steam Sale).")
 
-        if FS4.BoardButtons and FS4.BoardButtons.refreshShop then FS4.BoardButtons.refreshShop() end
+        FS4.BoardButtons.refreshShop()
     end
 
     FS4.Shop = Shop

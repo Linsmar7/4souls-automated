@@ -71,7 +71,7 @@ do
                 if not d.gainedItems[guid] then
                     -- Espera a carta pousar: a animacao de compra termina com ela em pe
                     Wait.time(function()
-                        if valid(card) then card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, TableAPI.sideZ(card) }, false, false) end
+                        if valid(card) then TableAPI.tap(card, owner) end
                     end, 1)
                 end
                 d.gainedItems[guid] = owner -- trocar de dono nao e entrar em jogo de novo
@@ -134,8 +134,7 @@ do
             local slot = TableAPI.findFreeItemSlot(color)
             FS4.DeckLook.hold("TREASURE", 1)
             FS4.DeckLook.takeFromDeck("TREASURE", effect.targetGuid, function(card)
-                card.setPositionSmooth({ slot.pos.x, slot.pos.y + 0.6, slot.pos.z }, false, false)
-                card.setRotationSmooth(slot.rot, false, false)
+                TableAPI.moveToSlot(card, slot)
                 say("LOJA", label(color) .. " ganhou " .. catalogName(effect.targetGuid), cardName .. " procurou no baralho de tesouro e embaralhou.", color)
                 FS4.BonusSouls.onTreasureGained(color)
             end, function()

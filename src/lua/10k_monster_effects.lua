@@ -33,7 +33,7 @@ do
     -- ------------------------------------------------------------------------
     local PICKS_PLAYER = { choosePlayer = true, chooseOtherPlayer = true, chooseMonsterOrPlayer = true }
 
-    local function isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
+    local isAlive = Common.isAlive
     local function hasLoot(color) return #FS4.PlayerCards.hand(color) > 0 end
     local ONLY_IF = { dealDamage = isAlive, killPlayer = isAlive, lightBarrel = isAlive, splitDamage = isAlive, stealRandomLoot = hasLoot }
 
@@ -275,10 +275,10 @@ do
             FS4.Notifier.warnPlayer(color, cardName, "So cancela um ataque a um monstro.")
             return true
         end
-        local attacker, d = fight.attackerColor or color, FS4.State.data
+        local attacker = fight.attackerColor or color
         FS4.Combat.endCombat("Cancelado por " .. cardName, true)
         FS4.Stack.fizzleCombatRolls("Ataque cancelado por " .. cardName)
-        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        FS4.Combat.returnAttack()
         Common.say("MONSTRO", cardName .. ": ataque cancelado (+1 ataque extra)!", Common.label(attacker) .. " pode atacar novamente neste turno.", attacker)
         FS4.HUD.refreshAll()
         return true

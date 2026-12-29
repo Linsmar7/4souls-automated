@@ -8,7 +8,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
-    local D, say, label, colorName, plain, nameOf, warn, cardOf, modal = Common.data, Common.say, Common.label, Common.colorName, Common.plain, Common.nameOf, Common.warn, Common.cardOf, Common.modal
+    local say, label, colorName, plain, nameOf, warn, cardOf, modal = Common.say, Common.label, Common.colorName, Common.plain, Common.nameOf, Common.warn, Common.cardOf, Common.modal
     local catalogName = Common.catalogName
     local nothingToDo = FS4.CustomCards.nothingToDo
     local TableAPI = FS4.TableAPI

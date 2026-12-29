@@ -8,13 +8,9 @@ FS4 = FS4 or {}
 
 do
     local MExtra = {}
+    local say, label = FS4.Common.say, FS4.Common.label
 
-    local function getPlayers()
-        if FS4.State and FS4.State.data and #(FS4.State.data.activePlayers or {}) > 0 then
-            return FS4.State.data.activePlayers
-        end
-        return FS4.TableAPI.getSeatedColors()
-    end
+    local getPlayers = FS4.Common.players
 
     -- Escaneia todos os monstros atualmente ativos nos slots 1..5
     local function getActiveMonsters()
@@ -263,12 +259,7 @@ do
         d.headlessRevived, d.headlessBuff = true, true
         counter.call("setValue", survive.life)
         FS4.Combat.syncMonsterHP()
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = "Cavaleiro Sem-Cabeca evitou a morte!",
-            reason = "Motivo: Na 1a vez que morreria, cura 2 de vida e fica com +1 dado e -1 ataque ate o fim do turno.",
-            color = color
-        })
+        say("MONSTRO", "Cavaleiro Sem-Cabeca evitou a morte!", "Na 1a vez que morreria, cura 2 de vida e fica com +1 dado e -1 ataque ate o fim do turno.", color)
         FS4.HUD.refreshAll()
         return true
     end
@@ -419,7 +410,7 @@ do
         for _, p in ipairs(getPlayers()) do if p ~= except and FS4.TableAPI.getLife(p) > 0 then table.insert(alive, p) end end
         if #alive == 0 then return end
         local victim = alive[math.random(1, #alive)]
-        FS4.Notifier.notify({ category = "MORTE", title = name .. ": " .. amount .. " de dano em " .. FS4.Config.getPlayerLabel(victim) .. " (sorteado)", reason = "Motivo: " .. reason, color = victim })
+        FS4.Notifier.notify({ category = "MORTE", title = name .. ": " .. amount .. " de dano em " .. label(victim) .. " (sorteado)", reason = "Motivo: " .. reason, color = victim })
         FS4.CardEngine.dealNonCombatDamageToPlayer(victim, amount, name)
     end
 
@@ -461,12 +452,7 @@ do
 
     function ON_ABILITY_ROLL.preventOn1(mr, roll, name)
         if roll ~= 1 then return FS4.Combat.applyDelayedHit(mr.hit, mr.guid) end
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = name .. " (1): preveniu " .. tostring(mr.hit.amount) .. " de dano!",
-            reason = "Motivo: O jogador ativo rolou 1.",
-            color = FS4.State.data.activeColor
-        })
+        say("MONSTRO", name .. " (1): preveniu " .. tostring(mr.hit.amount) .. " de dano!", "O jogador ativo rolou 1.", FS4.State.data.activeColor)
     end
 
     function ON_ABILITY_ROLL.globin(mr, roll, name)
@@ -488,7 +474,7 @@ do
             local dmg = def.anyItemDamage or (fight.monsterGuid == g and fight.attackerColor == color and def.attackerItemDamage) or 0
             if dmg > 0 then
                 local name = FS4.CardsDB[g].nome
-                FS4.Notifier.notify({ category = "MORTE", title = name .. ": " .. FS4.Config.getPlayerLabel(color) .. " ativou um item e sofre " .. dmg, reason = "Motivo: habilidade do monstro em jogo.", color = color })
+                FS4.Notifier.notify({ category = "MORTE", title = name .. ": " .. label(color) .. " ativou um item e sofre " .. dmg, reason = "Motivo: habilidade do monstro em jogo.", color = color })
                 FS4.CardEngine.dealNonCombatDamageToPlayer(color, dmg, name)
             end
         end
@@ -532,7 +518,7 @@ do
         if searches()[1] then table.remove(searches(), 1) end
         if searches()[1] then return nextSearch() end
         for i = 1, 5 do FS4.MonsterSlots.refill(i) end
-        if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then FS4.BoardButtons.refreshMonsterAttackButtons() end
+        FS4.BoardButtons.refreshMonsterAttackButtons()
         FS4.HUD.refreshAll()
     end
 

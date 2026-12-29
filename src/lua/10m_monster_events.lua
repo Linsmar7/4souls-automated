@@ -12,9 +12,8 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
 
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
-    local function plain(name) return (tostring(name):gsub(" — .*$", "")) end
-    local function players() return FS4.GroupFights.turnOrderFrom(FS4.State.data.activeColor) end
+    local Common = FS4.Common
+    local label, plain, players = Common.label, Common.plain, Common.everyone
 
     local function say(name, title, reason)
         FS4.Notifier.notify({ category = "MONSTRO", title = plain(name) .. ": " .. title, reason = "Motivo: " .. reason, color = FS4.State.data.activeColor })

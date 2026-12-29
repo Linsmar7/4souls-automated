@@ -15,6 +15,7 @@ FS4 = FS4 or {}
 
 do
     local BonusSouls = {}
+    local say, label = FS4.Common.say, FS4.Common.label
 
     local function getActiveBonusSoulCards()
         local cfg = FS4.Config.DECKS and FS4.Config.DECKS.SOUL
@@ -29,34 +30,18 @@ do
         return found
     end
 
-    local function getActivePlayers()
-        if FS4.State and FS4.State.data and #(FS4.State.data.activePlayers or {}) > 0 then
-            return FS4.State.data.activePlayers
-        end
-        return FS4.TableAPI.getSeatedColors()
-    end
-
     local GUPPYS_HAIRBALL = "8ff53f"
 
     local function countPlayerItems(color)
-        if type(PONTOS) ~= "table" or not PONTOS[color] then return 0, 0 end
         local total, guppy = 0, 0
         for idx = 2, 14 do
-            local pt = PONTOS[color][idx]
-            if pt then
-                local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
-                if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
-                    local g = obj.getGUID()
-                    local db = FS4.CardsDB and FS4.CardsDB[g] or nil
-                    local isChar = (type(PERSONAGENS) == "table" and PERSONAGENS[g] ~= nil) or (db and db.tipo == "PERSONAGEM")
-                    local isCurse = (db and db.tipo == "MALDICAO")
-                    if not isChar and not isCurse then
-                        total = total + 1
-                        -- Itens com a marca do Guppy; a Bola de Pelo e um trinket, que na mesa tambem e item
-                        local rule = FS4.CardEngine.ruleGuid(g)
-                        if FS4.CardEngine.GUPPY_ITEMS[rule] or rule == GUPPYS_HAIRBALL then guppy = guppy + 1 end
-                    end
-                end
+            local card = FS4.TableAPI.cardAtSpot(color, idx)
+            local guid = card and card.getGUID()
+            if card and not FS4.PlayerCards.isCharacter(guid) and not FS4.PlayerCards.isCurse(guid) then
+                total = total + 1
+                -- Itens com a marca do Guppy; a Bola de Pelo e um trinket, que na mesa tambem e item
+                local rule = FS4.CardEngine.ruleGuid(guid)
+                if FS4.CardEngine.GUPPY_ITEMS[rule] or rule == GUPPYS_HAIRBALL then guppy = guppy + 1 end
             end
         end
         return total, guppy
@@ -64,13 +49,10 @@ do
 
     BonusSouls.countPlayerItems = countPlayerItems
 
-    local function findFreeSoulSlot(color)
-        if type(PONTOS) ~= "table" or not PONTOS[color] then return nil end
-        local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 180
-        local pos = FS4.TableAPI.freeSpot(color, { 17, 18, 19, 20 }, 1.2)
-        if pos then return { x = pos.x, y = pos.y + 0.5, z = pos.z }, { 0, rotY, 0 } end
-        local last = PONTOS[color][20]
-        return last and { x = last[1], y = last[2] + 0.9, z = last[3] } or nil, { 0, rotY, 0 }
+    local function soulPlace(color)
+        local pos, lift = FS4.TableAPI.freeSpot(color, { 17, 18, 19, 20 }, 1.2), 0.5
+        if not pos then pos, lift = FS4.TableAPI.spot(color, 20), 0.9 end -- tudo cheio: em cima da ultima
+        return { x = pos.x, y = pos.y + lift, z = pos.z }, { 0, FS4.Config.getRotY(color), 0 }
     end
 
     local function updateSoulCounterBadge(card, count)
@@ -98,24 +80,14 @@ do
     -- Algo impede este jogador de ganhar almas? Avisa a mesa e devolve true
     function BonusSouls.isSoulBlocked(winnerColor)
         -- Respeita Sala Vespera de Todas as Bencaos (081a9a) e Maldicao dos Sem Almas (6fd940)
-        if FS4.Rooms and FS4.Rooms.getActiveRule then
-            local rRule, rName = FS4.Rooms.getActiveRule()
-            if rRule and rRule.noSoulsAllowed then
-                FS4.Notifier.notify({
-                    category = "AVISO",
-                    title = "Alma bloqueada pela Sala: " .. tostring(rName),
-                    reason = "Motivo: Vespera de Todas as Bencaos impede jogadores de ganharem almas."
-                })
-                return true
-            end
+        local rRule, rName = FS4.Rooms.getActiveRule()
+        if rRule and rRule.noSoulsAllowed then
+            say("AVISO", "Alma bloqueada pela Sala: " .. tostring(rName), "Vespera de Todas as Bencaos impede jogadores de ganharem almas.")
+            return true
         end
-        if FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(winnerColor, "6fd940") then
-            FS4.Notifier.notify({
-                category = "AVISO",
-                title = "Alma bloqueada: Maldicao dos Sem Almas!",
-                reason = "Motivo: " .. FS4.Config.getPlayerLabel(winnerColor) .. " esta sob Maldicao dos Sem Almas e nao pode ganhar almas.",
-                color = winnerColor
-            })
+        if FS4.CardEngine.hasBoardGuid(winnerColor, "6fd940") then
+            say("AVISO", "Alma bloqueada: Maldicao dos Sem Almas!",
+                label(winnerColor) .. " esta sob Maldicao dos Sem Almas e nao pode ganhar almas.", winnerColor)
             return true
         end
         return false
@@ -128,9 +100,7 @@ do
         if last and (Time.time or 0) - last < 3 then return false end
         if not given and BonusSouls.isSoulBlocked(winnerColor) then return false end
 
-        local destPos, destRot = findFreeSoulSlot(winnerColor)
-        if not destPos then return false end
-
+        local destPos, destRot = soulPlace(winnerColor)
         local soulName = FS4.TableAPI.getCardDisplayName(card, "Alma Bonus")
         lastAward[card.getGUID()] = Time.time or 0
         pcall(function() card.clearButtons() end)
@@ -139,7 +109,7 @@ do
 
         FS4.Notifier.notify({
             category = "TURNO",
-            title = FS4.Config.getPlayerLabel(winnerColor) .. " ganhou " .. soulName .. "!",
+            title = label(winnerColor) .. " ganhou " .. soulName .. "!",
             reason = "Motivo (Alma Bonus): " .. tostring(reason or "Condicao da Alma Bonus atingida automaticamente!"),
             color = winnerColor,
             duration = 3.5
@@ -151,7 +121,7 @@ do
         Wait.time(function()
             FS4.TableAPI.checkVictory(winnerColor)
             BonusSouls.checkAll(winnerColor)
-            if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
+            FS4.HUD.refreshScore()
         end, 0.75)
         return true
     end
@@ -232,7 +202,7 @@ do
         if not FS4.State.data.started then return end
         local cards = getActiveBonusSoulCards()
         if next(cards) == nil then return end
-        local players = getActivePlayers()
+        local players = FS4.Common.players()
 
         for _, guid in ipairs({ "a47b4a", "7dc856", "e5e8e2" }) do
             for _, c in ipairs(cards[guid] and players or {}) do
@@ -266,7 +236,7 @@ do
             local seen = { tostring(FS4.Rooms.getActiveRoomGuid()) }
             for guid in pairs(getActiveBonusSoulCards()) do table.insert(seen, guid) end
             table.sort(seen)
-            for _, c in ipairs(getActivePlayers()) do
+            for _, c in ipairs(FS4.Common.players()) do
                 local items, guppy = countPlayerItems(c)
                 table.insert(seen, table.concat({ c, FS4.TableAPI.getCoins(c), FS4.TableAPI.getHandCount(c), items, guppy, FS4.TableAPI.countPlayerSouls(c) }, ","))
             end

@@ -15,16 +15,11 @@ do
     local LEFTOVER_EYE = "3003de" -- Sobra de Olho da Mamae
     local HAUNT, SPIDER, PHD = "bebd38", "d656ed", "9fdf4b" -- Assombracao Amaldicoada, Aranha Mutante, P.h.d.
 
-    local function D() return FS4.State.data end
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
-    local function isAlive(color) return FS4.TableAPI.getLife(color) > 0 end
+    local Common = FS4.Common
+    local D, say, label, isAlive = Common.data, Common.say, Common.label, Common.isAlive
     local function def(guid) return FS4.MonstersExtra.getDef(guid) end
 
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
-    end
-
-    local function refresh() if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end end
+    local function refresh() FS4.HUD.refreshAll() end
 
     -- Quem saiu da mesa nao pode responder uma janela
     local function isSeated(color) return Player[color] ~= nil and Player[color].seated == true end

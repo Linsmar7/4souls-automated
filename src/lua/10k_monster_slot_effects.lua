@@ -121,7 +121,7 @@ do
         if color ~= D().activeColor then
             FS4.Combat.endCombat("Cancelado por " .. cardName, true)
             FS4.Stack.fizzleCombatRolls("Ataque cancelado por " .. cardName)
-            D().attacksRemaining = (D().attacksRemaining or 0) + 1
+            FS4.Combat.returnAttack()
             say("MONSTRO", cardName .. ": ataque cancelado (+1 ataque)", label(D().activeColor) .. " pode atacar mais uma vez neste turno.", color)
         end
         local other = false
@@ -188,7 +188,7 @@ do
         if effect.slotKind == "ROOM" then
             local room = FS4.Rooms.getActiveRoomGuid()
             if effect.targetGuid and (room ~= effect.targetGuid or fight.itemGuid == room) then return again() end
-            FS4.Rooms.swapRoom(color, "Motivo: " .. cardName .. " descartou a Sala ativa.")
+            FS4.Rooms.discardAndReplace(color, "Motivo: " .. cardName .. " descartou a Sala ativa.")
             return true
         end
         -- O monstro saiu ou foi atacado com a janela aberta: escolhe de novo
@@ -366,7 +366,7 @@ do
     -- Tira do topo tudo o que vier antes do 2o chefe; os chefes esperam no topo do
     -- baralho ate o jogador escolher os slots (se a partida for salva no meio, nada se perde)
     local function isBoss(guid)
-        local db, base = FS4.CardsDB[guid], type(MONSTROS) == "table" and MONSTROS[guid] or nil
+        local db, base = FS4.CardsDB[guid], MONSTROS[guid]
         return db ~= nil and db.tipo == "MONSTRO" and base ~= nil and (tonumber(base.almas) or 0) >= 1
     end
     KINDS.bossRush = function(effect, color, cardName)

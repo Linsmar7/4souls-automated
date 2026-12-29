@@ -16,15 +16,11 @@ do
     local PlayerCards = FS4.PlayerCards
     local LEMEGETON, GUPPYS_EYE = "792bca", "975ef5"
 
-    local function D() return FS4.State.data end
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
+    local Common = FS4.Common
+    local D, say, label = Common.data, Common.say, Common.label
     local function isSeated(color) return FS4.GroupFights.isSeated(color) end
     local function nextKey() return FS4.GroupFights.nextKey() end
     local function sync() FS4.GroupFights.sync() end
-
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
-    end
 
     local function push(ask)
         ask.key = nextKey()

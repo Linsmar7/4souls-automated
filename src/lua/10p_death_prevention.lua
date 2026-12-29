@@ -44,7 +44,7 @@ do
         if TableAPI.isValid(card.obj) then TableAPI.discardCard(card.obj, "TREASURE", false) end
         TableAPI.setLife(color, 2 + FS4.MaxLife.getLifeBonus(color))
         if FS4.Combat.isActive() then FS4.Combat.endCombat("Cancelado por Vida Extra", true) end
-        d.attacksRemaining = (d.attacksRemaining or 0) + 1
+        FS4.Combat.returnAttack()
         say("TRIGGER", "Vida Extra salvou " .. label(color) .. " (+1 Ataque)!", "Vida Extra destruida — vida cheia restaurada, ataque cancelado e +1 ataque extra.", color)
         return true
     end

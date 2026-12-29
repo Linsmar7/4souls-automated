@@ -10,6 +10,7 @@ FS4 = FS4 or {}
 do
     local Look = {}
     local KINDS = FS4.CardEngine.KINDS
+    local say, label = FS4.Common.say, FS4.Common.label
 
     Look.MAX_CARDS = 15
     local ALL_DECKS = { "LOOT", "TREASURE", "MONSTER", "ROOM" }
@@ -32,7 +33,7 @@ do
     local function deckName(deckKey) return FS4.Config.DECKS[deckKey].nome end
 
     local function nameOf(guid, fallback)
-        local db = guid and FS4.CardsDB and FS4.CardsDB[guid] or nil
+        local db = guid and FS4.CardsDB[guid] or nil
         if db and db.nome and db.nome ~= "" then return db.nome end
         return (fallback and fallback ~= "") and fallback or "Carta"
     end
@@ -41,11 +42,11 @@ do
     -- COPIAS NA MESA
     -- ------------------------------------------------------------------------
     local function displayPos(color, index, total)
-        local pontos = type(PONTOS) == "table" and PONTOS[color] or nil
+        local pontos = PONTOS[color]
         if not pontos then return nil end
         local x, z = 0, 0
         for i = 1, 14 do x, z = x + pontos[i][1] / 14, z + pontos[i][3] / 14 end
-        local yaw = math.rad((FS4.Config.COLOR_INFO[color].rotY or 180) - 180)
+        local yaw = math.rad(FS4.Config.getRotY(color) - 180)
         local perRow = 5
         local row = math.floor((index - 1) / perRow)
         local inRow = math.min(perRow, total - row * perRow)
@@ -54,7 +55,7 @@ do
         return { x + side * math.cos(yaw) + ahead * math.sin(yaw), 7.5, z - side * math.sin(yaw) + ahead * math.cos(yaw) }
     end
 
-    local function faceUp(color) return { 0, FS4.Config.COLOR_INFO[color].rotY or 180, 0 } end
+    local function faceUp(color) return { 0, FS4.Config.getRotY(color), 0 } end
 
     local function hideFromOthers(obj, viewer)
         local others = {}
@@ -86,8 +87,7 @@ do
     local function spawnCopy(color, look, card, index, data)
         local pos = displayPos(color, index, #look.cards)
         if type(data) ~= "table" or not pos then return end
-        local copyData = {}
-        for k, v in pairs(data) do copyData[k] = v end
+        local copyData = FS4.Common.copyOf(data)
         copyData.GUID = nil
         copyData.LuaScript, copyData.LuaScriptState, copyData.XmlUI = "", "", ""
         copyData.Locked, copyData.Hands = true, false
@@ -164,7 +164,7 @@ do
             public = opts.public, giveColor = opts.giveColor, handOf = opts.handOf, after = opts.after
         }
         for i, c in ipairs(cards) do
-            local db = FS4.CardsDB and FS4.CardsDB[c.guid] or {}
+            local db = FS4.CardsDB[c.guid] or {}
             c.dest = opts.pick and opts.pick.rest or opts.dests[1]
             if opts.pick and not opts.pick.optional and i == 1 then c.dest = opts.pick.dest end
             -- Cartas de certo tipo tem destino obrigatorio (ex: maldicoes da Vela Preta)
@@ -174,15 +174,10 @@ do
         looks()[color] = look
         for i, c in ipairs(cards) do spawnCopy(color, look, c, i, data[c.guid]) end
 
-        local whose = opts.handOf and ("a mao de " .. FS4.Config.getPlayerLabel(opts.handOf))
+        local whose = opts.handOf and ("a mao de " .. label(opts.handOf))
             or (opts.deckKeys and "o topo de cada baralho" or (tostring(#cards) .. " carta(s) do topo de " .. deckName(opts.deckKey)))
-        FS4.Notifier.notify({
-            category = "TRIGGER",
-            title = FS4.Config.getPlayerLabel(color) .. (opts.public and " revelou " or " esta olhando ") .. whose,
-            reason = "Motivo: " .. tostring(opts.title) .. ".",
-            color = color
-        })
-        if FS4.HUD and FS4.HUD.refreshLookForColor then FS4.HUD.refreshLookForColor(color) end
+        say("TRIGGER", label(color) .. (opts.public and " revelou " or " esta olhando ") .. whose, tostring(opts.title) .. ".", color)
+        FS4.HUD.refreshLookForColor(color)
     end
 
     function Look.open(color, opts)
@@ -396,7 +391,7 @@ do
         if not look then return false end
         open[color] = nil
         destroyCopies(look)
-        if FS4.HUD and FS4.HUD.refreshLookForColor then FS4.HUD.refreshLookForColor(color) end
+        FS4.HUD.refreshLookForColor(color)
 
         local keys, seen = {}, {}
         for _, c in ipairs(look.cards) do
@@ -411,7 +406,7 @@ do
             left = left - 1
             if left > 0 then return end
             if look.after then FS4.CardEngine.runEffectDef(look.after, color, look.title) end
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+            FS4.HUD.refreshAll()
         end
         for _, dk in ipairs(keys) do returnToDeck(color, look, dk, finished) end
         if #keys == 0 then left = 1; finished() end
@@ -442,12 +437,8 @@ do
             local who = holder(deckKey)
             if who and not warned then
                 warned = true
-                FS4.Notifier.notify({
-                    category = "SISTEMA",
-                    title = "Esperando " .. FS4.Config.getPlayerLabel(who) .. " devolver as cartas",
-                    reason = "Motivo: o baralho de " .. deckName(deckKey) .. " esta sendo olhado; a compra acontece em seguida.",
-                    color = who
-                })
+                say("SISTEMA", "Esperando " .. label(who) .. " devolver as cartas",
+                    "o baralho de " .. deckName(deckKey) .. " esta sendo olhado; a compra acontece em seguida.", who)
             end
             waited = waited + 0.4
             Wait.time(check, 0.4)
@@ -563,14 +554,14 @@ do
         takeFromDeck(effect.deckKey, effect.cardGuid, function(card)
             card.setPosition({ dest.x, dest.y + 0.6, dest.z })
             card.setRotation(faceUp(target))
-        end, function() if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end end)
-        FS4.Notifier.notify({ category = "TRIGGER", title = cardName .. " foi para " .. FS4.Config.getPlayerLabel(target), reason = "Motivo: Maldicao revelada do baralho de Monstros.", color = target })
+        end, function() FS4.HUD.refreshAll() end)
+        FS4.Notifier.notify({ category = "TRIGGER", title = cardName .. " foi para " .. label(target), reason = "Motivo: Maldicao revelada do baralho de Monstros.", color = target })
         return true
     end
 
     -- A carta escolhida ja esta no topo do baralho: vai para a Sala ou para um slot fora da luta
     KINDS.placeLookedTop = function(effect, color, cardName)
-        if effect.deckKey == "ROOM" then return FS4.Rooms.swapRoom(color, "Motivo: " .. cardName .. ".") end
+        if effect.deckKey == "ROOM" then return FS4.Rooms.discardAndReplace(color, "Motivo: " .. cardName .. ".") end
         if effect.slotId then
             FS4.MonsterSlots.draw(effect.slotId)
             return true

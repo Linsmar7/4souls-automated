@@ -100,7 +100,7 @@ do
             if ef.trigger == "onActivate" and CardEngine.runEffectDef(CardEngine.withGuid(ef, guid), color, name) then ran = true end
         end
         if ran then return true end
-        if PERSONAGENS[guid] or (db and db.tipo == "PERSONAGEM") then return CardEngine.activateCharacter(color, card) end
+        if FS4.PlayerCards.isCharacter(guid) then return CardEngine.activateCharacter(color, card) end
         say("TRIGGER", name .. " ativada (" .. Common.label(color) .. ")", "Habilidade ativada resolvida da Pilha.", color)
         return true
     end

@@ -22,11 +22,16 @@ do
             or (FS4.TableAPI.isValid(card) and card.hasTag("M_CURSE"))
     end
 
+    -- Personagem, pelo sorteio do mod ou pelo cadastro
+    function PlayerCards.isCharacter(guid)
+        local db = FS4.CardsDB[guid]
+        return PERSONAGENS[guid] ~= nil or (db ~= nil and db.tipo == "PERSONAGEM")
+    end
+
     -- Eterno: personagem, item inicial ou carta com a marca. Uma copia de item eterno nao e eterna
     function PlayerCards.isEternal(obj)
         local g = obj.getGUID()
-        return (type(PERSONAGENS) == "table" and PERSONAGENS[g] ~= nil)
-            or (type(ITENS) == "table" and ITENS[g] ~= nil)
+        return PERSONAGENS[g] ~= nil or ITENS[g] ~= nil
             or obj.hasTag("Eternal") or obj.hasTag("Character")
     end
 

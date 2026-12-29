@@ -19,7 +19,7 @@ do
         guid = CardEngine.ruleGuid(guid)
         if guid == CAR_BATTERY then return false end
         local db = FS4.CardsDB[guid]
-        if PERSONAGENS[guid] or (db and (db.tipo == "PERSONAGEM" or db.tipo == "MALDICAO")) then return false end
+        if FS4.PlayerCards.isCharacter(guid) or (db and db.tipo == "MALDICAO") then return false end
         return db == nil or FS4.CardButtons.isActivatable(guid)
     end
     KINDS.rechargeCardGuid = function(effect, color, cardName)
@@ -48,7 +48,7 @@ do
     KINDS.whiteBeanRoll = function(effect, color)
         if effect.roll == 6 then
             local obj = cardOf(effect.cardGuid)
-            if obj then obj.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, 0 }, false, false) end
+            if obj then TableAPI.standUp(obj, color) end
             say("TRIGGER", "Feijao Branco (6!): recarregado!", "Rolou 6 — Feijao Branco recarregou automaticamente.", color)
         else
             say("TRIGGER", "Feijao Branco (" .. tostring(effect.roll) .. "): nao recarregou", "Precisava de 6 para recarregar.", color)
@@ -160,7 +160,7 @@ do
     KINDS.hourglassPick = function(effect, color, cardName)
         local card, owner = getObjectFromGUID(effect.targetGuid), effect.itemOwnerColor
         if not valid(card) or FS4.CardButtons.findCardOwner(card) ~= owner or FS4.CardButtons.isCardTapped(card, owner) then return KINDS.hourglass({}, color, cardName) end
-        card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[owner].rotY + 90) % 360, TableAPI.sideZ(card) }, false, false)
+        TableAPI.tap(card, owner)
         say("TRIGGER", plain(cardName) .. ": desativou " .. nameOf(card, "Item"), "Escolha de " .. label(color) .. "; o item e de " .. label(owner) .. ".", color)
         return true
     end
@@ -192,7 +192,7 @@ do
                 { label = "Recarregar " .. nameOf(card), kind = "rechargeOwnCharacter", accept = true }, Common.decline("Nao recarregar")
             })
         end
-        card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, TableAPI.sideZ(card) }, false, false)
+        TableAPI.standUp(card, color)
         say("TRIGGER", plain(cardName) .. ": " .. label(color) .. " recarregou o personagem", "Sofreu dano.", color)
         return true
     end

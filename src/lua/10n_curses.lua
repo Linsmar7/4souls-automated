@@ -10,7 +10,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
-    local say = Common.say
+    local say, label = Common.say, Common.label
     local Combat = FS4.Combat
 
     -- ------------------------------------------------------------------------
@@ -30,12 +30,8 @@ do
             cardGuid = info and info.guid or nil
         }
 
-        FS4.Notifier.notify({
-            category = "TRIGGER",
-            title = "Maldicao: " .. tostring(cardName) .. " — escolha o alvo",
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(activeColor) .. " deve escolher qual jogador recebe a Maldicao (pode escolher a si mesmo).",
-            color = activeColor
-        })
+        say("TRIGGER", "Maldicao: " .. tostring(cardName) .. " — escolha o alvo",
+            label(activeColor) .. " deve escolher qual jogador recebe a Maldicao (pode escolher a si mesmo).", activeColor)
 
         FS4.HUD.refreshCursePicker()
         return true
@@ -43,25 +39,9 @@ do
 
     -- Poe a Maldicao em um slot de Pilula/Maldicao (15..16) ou, sem espaco, em um slot livre da mesa
     function Combat.placeCurse(card, targetColor)
-        local destPos, destRot = nil, { 0, (FS4.Config.COLOR_INFO[targetColor] and FS4.Config.COLOR_INFO[targetColor].rotY) or 0, 0 }
-        if type(PONTOS) == "table" and PONTOS[targetColor] then
-            destPos = FS4.TableAPI.freeSpot(targetColor, { 15, 16 })
-        end
-        if not destPos then
-            local free = FS4.TableAPI.findFreeItemSlot(targetColor)
-            if free then destPos, destRot = free.pos, free.rot end
-        end
-        if not destPos then return end
-        if card.tag == "Deck" then
-            card.takeObject({
-                position = { destPos.x, destPos.y + 0.6, destPos.z },
-                rotation = destRot,
-                smooth = true
-            })
-        else
-            card.setPositionSmooth({ destPos.x, destPos.y + 0.6, destPos.z }, false, false)
-            card.setRotationSmooth(destRot, false, false)
-        end
+        local pos = FS4.TableAPI.freeSpot(targetColor, { 15, 16 })
+        local slot = pos and { pos = pos, rot = { 0, FS4.Config.getRotY(targetColor), 0 } } or FS4.TableAPI.findFreeItemSlot(targetColor)
+        FS4.TableAPI.moveToSlot(card, slot)
     end
 
     function Combat.applyCurseToTarget(targetColor, clickedByColor)
@@ -71,8 +51,8 @@ do
 
         local slot = FS4.Config.MONSTER_SLOTS[pc.slotId]
         local curseName = pc.curseName or "Maldicao"
-        local chosenBy = FS4.Config.getPlayerLabel(pc.ownerColor or clickedByColor)
-        local targetLabel = FS4.Config.getPlayerLabel(targetColor)
+        local chosenBy = label(pc.ownerColor or clickedByColor)
+        local targetLabel = label(targetColor)
 
         FS4.State.data.pendingCurse = nil
         FS4.HUD.refreshCursePicker()
@@ -87,12 +67,7 @@ do
             Wait.time(function() FS4.MonsterSlots.refill(pc.slotId) end, 0.65)
         end
 
-        FS4.Notifier.notify({
-            category = "TRIGGER",
-            title = curseName .. " aplicada em " .. targetLabel,
-            reason = "Motivo: " .. chosenBy .. " escolheu " .. targetLabel .. " como alvo da Maldicao.",
-            color = targetColor
-        })
+        say("TRIGGER", curseName .. " aplicada em " .. targetLabel, chosenBy .. " escolheu " .. targetLabel .. " como alvo da Maldicao.", targetColor)
         return true
     end
 
@@ -151,7 +126,7 @@ do
             local card = FS4.TableAPI.cardAtSpot(color, idx)
             -- Maldicao nao e item: fica como esta
             if card and not FS4.PlayerCards.isCurse(card.getGUID(), "", card) then
-                card.setRotationSmooth({ 0, (FS4.Config.COLOR_INFO[color].rotY + 90) % 360, FS4.TableAPI.sideZ(card) }, false, false)
+                FS4.TableAPI.tap(card, color)
             end
         end
         say("TRIGGER", "Maldicao do Impulso: cartas desativadas (" .. Common.colorName(color) .. ")", "No final do turno, desative cada item que possui e seu personagem.", color)

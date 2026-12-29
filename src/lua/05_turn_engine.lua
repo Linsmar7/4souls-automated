@@ -10,41 +10,25 @@ do
     local startingLock = false
     local passLock = nil       -- { key, at }: evita passar o mesmo turno duas vezes (clique duplo, troca de Sala)
     local approvedPass = nil   -- { from, to }: troca de turn_color que o proprio mod ja validou
+    local say, label = FS4.Common.say, FS4.Common.label
 
     -- Empilha triggers registrados para onTurnStart ou onTurnEnd na Pilha (LIFO)
     local function runTriggers(hookName, playerColor)
         local triggers = FS4.State.getTriggersFor(hookName, playerColor)
         if #triggers == 0 then return 0 end
 
-        local label = FS4.Config.getPlayerLabel(playerColor)
         local hookLabel = (hookName == "onTurnStart") and "Inicio do Turno" or "Fim do Turno"
 
         for _, trig in ipairs(triggers) do
             local cardName = trig.cardName or "Trigger"
             local desc = trig.description or ""
-            local amount = tonumber(trig.amount) or 1
-
-            if FS4.Stack and FS4.Stack.push then
-                FS4.Stack.push({
-                    type = "TRIGGER",
-                    ownerColor = playerColor,
-                    title = cardName .. " (" .. hookLabel .. ")",
-                    details = "Motivo: Trigger automatico de " .. hookLabel .. " de " .. label ..
-                              (desc ~= "" and (" — " .. desc) or "") .. ".",
-                    effect = {
-                        kind = trig.effectType or "reminder",
-                        amount = amount,
-                        targetColor = playerColor
-                    }
-                })
-            else
-                FS4.Notifier.notify({
-                    category = "TRIGGER",
-                    title = "[" .. cardName .. "] Trigger de " .. hookLabel,
-                    reason = (desc ~= "" and desc or "Resolva o efeito desta carta.") .. " (" .. label .. ")",
-                    color = playerColor
-                })
-            end
+            FS4.Stack.push({
+                type = "TRIGGER",
+                ownerColor = playerColor,
+                title = cardName .. " (" .. hookLabel .. ")",
+                details = "Motivo: Trigger automatico de " .. hookLabel .. " de " .. label(playerColor) .. (desc ~= "" and (" — " .. desc) or "") .. ".",
+                effect = { kind = trig.effectType or "reminder", amount = tonumber(trig.amount) or 1, targetColor = playerColor }
+            })
         end
 
         return #triggers
@@ -60,7 +44,7 @@ do
             if not FS4.TableAPI.isValid(deck) or deck.tag ~= "Deck" then return nil end
             local objs = deck.getObjects()
             for _, info in ipairs(objs) do
-                if type(MONSTROS) == "table" and MONSTROS[info.guid] then
+                if MONSTROS[info.guid] then
                     return info.guid
                 end
             end
@@ -212,10 +196,9 @@ do
 
     -- Recarrega explicitamente TODAS as cartas do jogador para sua rotacao correta (rotY de COLOR_INFO)!
     function TurnEngine.rechargePlayerCards(playerColor)
-        if type(PONTOS) ~= "table" or not PONTOS[playerColor] then return 0 end
-        local rotY = (FS4.Config.COLOR_INFO[playerColor] and FS4.Config.COLOR_INFO[playerColor].rotY) or 180
-        local noCharRecharge = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "2da260")
-        local maxOneItem = FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(playerColor, "811653")
+        if not PONTOS[playerColor] then return 0 end
+        local noCharRecharge = FS4.CardEngine.hasBoardGuid(playerColor, "2da260")
+        local maxOneItem = FS4.CardEngine.hasBoardGuid(playerColor, "811653")
         local count = 0
 
         -- Peso Pesado e Maldicao da Fadiga: com 2 ou mais itens virados, o jogador escolhe qual recarrega
@@ -229,21 +212,14 @@ do
         end
 
         for idx = 1, 14 do
-            local pt = PONTOS[playerColor][idx]
-            if pt then
-                local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.40)
-                if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
-                    local isChar = (idx == 1)
-                    if FS4.CardEngine.ruleGuid(obj.getGUID()) == "07e928" then
-                        -- Bateria de Carro: so as habilidades dela a recarregam
-                    elseif isChar and noCharRecharge then
-                        -- Mamae Assombrada: personagem nao recarrega
-                    elseif skip[obj.getGUID()] then
-                        -- Espera a escolha do jogador
-                    else
-                        obj.setRotationSmooth({ 0, rotY, FS4.TableAPI.sideZ(obj) }, false, false)
-                        count = count + 1
-                    end
+            local card = FS4.TableAPI.cardAtSpot(playerColor, idx, 1.4)
+            if card then
+                local stays = FS4.CardEngine.ruleGuid(card.getGUID()) == "07e928" -- Bateria de Carro: so as habilidades dela a recarregam
+                    or (idx == 1 and noCharRecharge)                                -- Mamae Assombrada: personagem nao recarrega
+                    or skip[card.getGUID()]                                         -- espera a escolha do jogador
+                if not stays then
+                    FS4.TableAPI.standUp(card, playerColor)
+                    count = count + 1
                 end
             end
         end
@@ -276,7 +252,7 @@ do
             -- Maldicao Luxuria de Sangue (00df77)
             -- (atacar o baralho e revelar um evento tambem cumpre)
             if not FS4.State.data.deckAttackedThisTurn and FS4.Combat.hasAttackLeft(color)
-               and FS4.CardEngine and FS4.CardEngine.hasBoardGuid and FS4.CardEngine.hasBoardGuid(color, "00df77") then
+               and FS4.CardEngine.hasBoardGuid(color, "00df77") then
                 return true, "Maldicao Luxuria de Sangue: voce DEVE atacar neste turno antes de passar a vez!"
             end
         end
@@ -297,26 +273,20 @@ do
         FS4.State.data.endedTurnKey = key
 
         -- Combate e rolagens de ataque pendentes nao passam para o turno seguinte
-        if FS4.Combat and FS4.Combat.isActive() then
+        if FS4.Combat.isActive() then
             FS4.Combat.endCombat("Fim do turno", true)
         end
-        if FS4.Stack and FS4.Stack.fizzleCombatRolls then
-            FS4.Stack.fizzleCombatRolls("Fim do turno")
-        end
+        FS4.Stack.fizzleCombatRolls("Fim do turno")
         FS4.GroupFights.onTurnEnding()
         FS4.State.data.phase = "FIM"
 
         -- 1. Triggers manuais + triggers automaticos de cartas na mesa + Sala ativa no fim do turno
         local guard = FS4.Notifier.guard
         guard("Lembretes do fim do turno", runTriggers, "onTurnEnd", endingColor)
-        if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
-            guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
-        end
+        guard("Cartas da mesa (fim do turno)", FS4.CardEngine.triggerBoardHook, "onTurnEnd", endingColor)
         guard("Itens iniciais (fim do turno)", FS4.ItemCopies.onTurnEnd, endingColor)
         guard("Tesouros (fim do turno)", FS4.TurnPassives.onOwnerTurnEnd, endingColor)
-        if FS4.Rooms and FS4.Rooms.onTurnEnd then
-            guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
-        end
+        guard("Sala (fim do turno)", FS4.Rooms.onTurnEnd, endingColor)
 
         -- 2. Curar todos os monstros danificados
         local healedMonsters = 0
@@ -328,9 +298,7 @@ do
         guard("Limite de cartas na mao", FS4.LootDiscard.handLimit, endingColor)
         guard("Maldicao do Impulso", FS4.Curses.onTurnEnd, endingColor)
         guard("Tesouros conferidos (fim do turno)", FS4.TurnEffects.onTurnEnd, endingColor)
-        if FS4.MonstersExtra and FS4.MonstersExtra.onTurnEnd then
-            guard("Monstros (fim do turno)", FS4.MonstersExtra.onTurnEnd, endingColor)
-        end
+        guard("Monstros (fim do turno)", FS4.MonstersExtra.onTurnEnd, endingColor)
 
         return healedMonsters
     end
@@ -346,12 +314,7 @@ do
         d.skipNextTurn[color] = nil
         d.endedTurnKey, d.phase = turnKey, "FIM"
         d.attacksRemaining, d.shopBuysRemaining, d.lootPlaysRemaining = 0, 0, 0
-        FS4.Notifier.notify({
-            category = "TURNO",
-            title = FS4.Config.getPlayerLabel(color) .. " PULOU O TURNO!",
-            reason = "Motivo: Efeito de Assombracao / Transbordar! — passando a vez automaticamente.",
-            color = color
-        })
+        say("TURNO", label(color) .. " PULOU O TURNO!", "Efeito de Assombracao / Transbordar! — passando a vez automaticamente.", color)
         Wait.time(function() TurnEngine.passTurn(color, true) end, 1.1)
         return true
     end
@@ -372,7 +335,7 @@ do
         else table.insert(done, "Loot do turno NAO entregue: puxe 1 pelo botao da mesa") end
         FS4.Notifier.notify({
             category = "TURNO",
-            title = "TURNO #" .. d.turnNumber .. " — " .. FS4.Config.getPlayerLabel(color),
+            title = "TURNO #" .. d.turnNumber .. " — " .. label(color),
             reason = "Motivo (Start Phase): " .. table.concat(done, ", ") .. ".",
             color = color,
             accentHex = FS4.Config.getColorHex(color)
@@ -398,7 +361,7 @@ do
         FS4.State.data.pendingRoomChoice = nil
         FS4.State.resetTurnCounters()
         local guard = FS4.Notifier.guard
-        if FS4.Stack and FS4.Stack.pruneTrinketsInPlay then guard("Trinkets", FS4.Stack.pruneTrinketsInPlay) end
+        guard("Trinkets", FS4.Stack.pruneTrinketsInPlay)
 
         if skipTurn(newColor, startKey) then return end
 
@@ -413,18 +376,14 @@ do
             guard("Glitch (inicio do turno)", FS4.ItemCopies.beforeTurnStart, newColor)
             guard("Recarga do inicio do turno", TurnEngine.rechargePlayerCards, newColor)
             Wait.time(function()
-                if FS4.CardButtons and FS4.CardButtons.refreshAll then FS4.CardButtons.refreshAll() end
+                FS4.CardButtons.refreshAll()
             end, 0.45)
 
             -- Passo 2: Triggers de inicio de turno
             guard("Lembretes do inicio do turno", runTriggers, "onTurnStart", newColor)
-            if FS4.CardEngine and FS4.CardEngine.triggerBoardHook then
-                guard("Cartas da mesa (inicio do turno)", FS4.CardEngine.triggerBoardHook, "onTurnStart", newColor)
-            end
+            guard("Cartas da mesa (inicio do turno)", FS4.CardEngine.triggerBoardHook, "onTurnStart", newColor)
             guard("Itens iniciais (inicio do turno)", FS4.ItemCopies.onTurnStart, newColor)
-            if FS4.Rooms and FS4.Rooms.onTurnStart then
-                guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
-            end
+            guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
             guard("Tesouros (inicio do turno)", FS4.TurnPassives.onTurnStart, newColor)
 
             local function finalizeStart(drewCount)
@@ -444,7 +403,7 @@ do
             end
         end, 12)
 
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        FS4.HUD.refreshAll()
     end
 
     -- ------------------------------------------------------------------------
@@ -470,12 +429,8 @@ do
         d.extraTurnForColor = d.extraTurnQueue[1] and table.remove(d.extraTurnQueue, 1) or nil
         -- Depois do extra, a vez segue de quem estava jogando: quem usou O Sol fora da vez nao perde o turno normal
         d.extraTurnFrom = d.extraTurnFrom or current
-        FS4.Notifier.notify({
-            category = "TURNO",
-            title = "TURNO EXTRA para " .. FS4.Config.getPlayerLabel(extraColor) .. " (XIX. O Sol)!",
-            reason = "Motivo: Efeito de turno extra ativado: agora joga " .. FS4.Config.getPlayerLabel(extraColor) .. ".",
-            color = extraColor
-        })
+        say("TURNO", "TURNO EXTRA para " .. label(extraColor) .. " (XIX. O Sol)!",
+            "Efeito de turno extra ativado: agora joga " .. label(extraColor) .. ".", extraColor)
         beginTurnOf(extraColor, current, healedMonsters)
         return true
     end
@@ -591,53 +546,33 @@ do
             if drawn > 0 then
                 FS4.Notifier.notify({
                     category = "LOOT",
-                    title = FS4.Config.getPlayerLabel(playerColor) .. " puxou +" .. tostring(drawn) .. " Loot",
+                    title = label(playerColor) .. " puxou +" .. tostring(drawn) .. " Loot",
                     reason = customReason or "Motivo: Acao manual de compra de Loot.",
                     color = playerColor
                 })
-                if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+                FS4.HUD.refreshAll()
             end
         end)
     end
 
     function TurnEngine.useLootPlay(playerColor)
-        if FS4.Stack.isSilenced(playerColor) then
-            FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
-            return
-        end
+        if FS4.Stack.warnSilenced(playerColor) then return end
         if not FS4.Stack.canPlayLoot(playerColor) then return FS4.Stack.refuseLoot(playerColor) end
         local deducted = FS4.Stack.spendLootPlay(playerColor)
-        if FS4.Stack and FS4.Stack.push then
-            FS4.Stack.push({
-                type = "LOOT",
-                ownerColor = playerColor,
-                title = "Carta de Loot",
-                details = "Motivo: Jogada de Loot registrada por " .. FS4.Config.getPlayerLabel(playerColor) ..
-                          " (restantes no turno: " .. tostring(FS4.State.data.lootPlaysRemaining) ..
-                          "/" .. tostring(FS4.State.data.lootPlaysMax) .. ").",
-                deductedLootPlay = deducted
-            })
-        else
-            FS4.Notifier.notify({
-                category = "LOOT",
-                title = FS4.Config.getPlayerLabel(playerColor) .. " jogou 1 carta de Loot",
-                reason = "Motivo: Jogadas de Loot restantes no turno: " .. tostring(FS4.State.data.lootPlaysRemaining) ..
-                         "/" .. tostring(FS4.State.data.lootPlaysMax) .. " (ou vire seu Personagem para +1).",
-                color = playerColor
-            })
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
-        end
+        FS4.Stack.push({
+            type = "LOOT",
+            ownerColor = playerColor,
+            title = "Carta de Loot",
+            details = "Motivo: Jogada de Loot registrada por " .. label(playerColor) .. " (restantes no turno: " ..
+                      tostring(FS4.State.data.lootPlaysRemaining) .. "/" .. tostring(FS4.State.data.lootPlaysMax) .. ").",
+            deductedLootPlay = deducted
+        })
     end
 
     function TurnEngine.addExtraLootPlay(playerColor)
         FS4.Stack.grantLootPlay(playerColor, 1)
-        FS4.Notifier.notify({
-            category = "LOOT",
-            title = "+1 Jogada de Loot disponivel",
-            reason = "Motivo: " .. FS4.Config.getPlayerLabel(playerColor) .. " ativou Personagem ou efeito de Loot extra.",
-            color = playerColor
-        })
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        say("LOOT", "+1 Jogada de Loot disponivel", label(playerColor) .. " ativou Personagem ou efeito de Loot extra.", playerColor)
+        FS4.HUD.refreshAll()
     end
 
     -- Hook chamado pelo wrapper de onPlayerTurn no bootstrap (botao nativo End Turn do TTS!)
@@ -703,7 +638,7 @@ do
     function TurnEngine.canAct(clickerColor, ownerColor)
         if not clickerColor or not ownerColor or clickerColor == ownerColor or clickerColor == "Black" then return true end
         if Player[clickerColor] and Player[clickerColor].host then return true end
-        FS4.Notifier.warnPlayer(clickerColor, "Nao e sua vez", "So " .. FS4.Config.getPlayerLabel(ownerColor) .. " (ou o Host) pode fazer isso agora.")
+        FS4.Notifier.warnPlayer(clickerColor, "Nao e sua vez", "So " .. label(ownerColor) .. " (ou o Host) pode fazer isso agora.")
         return false
     end
 

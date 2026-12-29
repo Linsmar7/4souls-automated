@@ -18,8 +18,7 @@ do
     function SoulEffects.soulsOf(color)
         local list = {}
         for idx = 17, 20 do
-            local pt = PONTOS[color][idx]
-            local obj = TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.2)
+            local obj = TableAPI.getTopCardAt(TableAPI.spot(color, idx), 1.2)
             if valid(obj) then
                 if obj.tag == "Deck" then
                     for _, info in ipairs(obj.getObjects()) do

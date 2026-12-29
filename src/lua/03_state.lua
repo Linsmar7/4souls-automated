@@ -65,8 +65,8 @@ do
             destroyDebts = {},       -- cores que destroem 1 item quando o turno delas acabar (Lemegeton)
             spiderDice = {},         -- donos da Aranha Mutante: cada um escolhe entre 4 dados na proxima rolagem
             compost = 0,             -- proximos loots que saem do descarte (Adubo)
-            treasureKeep = { balls = {}, crystal = {}, telepathy = {} }, -- Tesouros: dura entre turnos (10i)
-            treasureTurn = { blank = {}, candles = {}, lastRolls = {}, monsterShield = {}, granted = {} }, -- Tesouros: ate o fim do turno (10i)
+            treasureKeep = { balls = {}, crystal = {}, telepathy = {} }, -- Tesouros: dura entre turnos (10i_*)
+            treasureTurn = { blank = {}, candles = {}, lastRolls = {}, monsterShield = {}, granted = {} }, -- Tesouros: ate o fim do turno (10i_*, 10p_*)
             handHidden = {},         -- [guid] = dono da carta escondida enquanto as maos estao reveladas (Olho do Guppy)
             handsBefore = nil,       -- Hands.hiding de antes do Olho do Guppy
             looks = {},
@@ -251,18 +251,6 @@ do
             State.data.triggers[hookName] = {}
         end
         table.insert(State.data.triggers[hookName], trigger)
-    end
-
-    function State.removeTrigger(hookName, triggerId)
-        local list = State.data.triggers[hookName]
-        if not list then return false end
-        for i = #list, 1, -1 do
-            if list[i].id == triggerId then
-                table.remove(list, i)
-                return true
-            end
-        end
-        return false
     end
 
     function State.getTriggersFor(hookName, ownerColor)

@@ -10,6 +10,7 @@ do
     local Deaths = {}
     local KINDS = FS4.CardEngine.KINDS
     local Combat = FS4.Combat
+    local say, label = FS4.Common.say, FS4.Common.label
 
     local function rule(guid) return FS4.MonstersExtra.getDef(guid) end
 
@@ -20,9 +21,7 @@ do
     function Combat.payRewards(playerColor, rewards, sourceName)
         if not FS4.Config.isValidPlayerColor(playerColor) or type(rewards) ~= "table" then return end
         local mult = math.max(1, tonumber(FS4.State.data.rewardMultiplierThisTurn) or 1)
-        if FS4.Rooms and FS4.Rooms.getRewardMultiplier then
-            mult = mult * math.max(1, tonumber(FS4.Rooms.getRewardMultiplier()) or 1)
-        end
+        mult = mult * math.max(1, tonumber(FS4.Rooms.getRewardMultiplier()) or 1)
         local parts = {}
 
         local moedas = (tonumber(rewards.moedas) or 0) * mult
@@ -48,12 +47,8 @@ do
         end
 
         if #parts > 0 then
-            FS4.Notifier.notify({
-                category = "LOJA",
-                title = "Recompensa: " .. table.concat(parts, ", ") .. " (" .. FS4.Config.getPlayerLabel(playerColor) .. ")",
-                reason = "Motivo: Recompensa automatica por derrotar " .. tostring(sourceName or "Monstro") .. ".",
-                color = playerColor
-            })
+            say("LOJA", "Recompensa: " .. table.concat(parts, ", ") .. " (" .. label(playerColor) .. ")",
+                "Recompensa automatica por derrotar " .. tostring(sourceName or "Monstro") .. ".", playerColor)
         end
     end
 
@@ -75,12 +70,7 @@ do
     -- Monstro que nao esta no cadastro: o jogador diz no painel rapido o que ganhou
     local function askReward(color, name, slotId)
         FS4.State.data.pendingReward = { playerColor = color, monsterName = name, slotId = slotId }
-        FS4.Notifier.notify({
-            category = "MONSTRO",
-            title = name .. " DERROTADO!",
-            reason = "Motivo: Monstro chegou a 0 HP. Alma/descarte processados; colete a recompensa especial no painel rapido.",
-            color = color
-        })
+        say("MONSTRO", name .. " DERROTADO!", "Monstro chegou a 0 HP. Alma/descarte processados; colete a recompensa especial no painel rapido.", color)
     end
 
     -- Botoes do painel rapido
@@ -128,14 +118,14 @@ do
     -- ------------------------------------------------------------------------
     -- EFEITOS AO MORRER
     -- ------------------------------------------------------------------------
-    local function players() return FS4.GroupFights.turnOrderFrom(FS4.State.data.activeColor) end
+    local players = FS4.Common.everyone
 
     -- "Mata ate N outros jogadores": um por vez, e pode parar
     local function askKills(effect, color, name)
         local opts = {}
         for _, c in ipairs(players()) do
             if c ~= color and FS4.TableAPI.getLife(c) > 0 then
-                table.insert(opts, { label = "Matar " .. FS4.Config.getPlayerLabel(c), kind = "killOneOfMany", targetColor = c, amount = effect.amount, monster = name })
+                table.insert(opts, { label = "Matar " .. label(c), kind = "killOneOfMany", targetColor = c, amount = effect.amount, monster = name })
             end
         end
         if effect.amount < 1 or not opts[1] then return true end
@@ -153,7 +143,7 @@ do
         end
         local opts = {}
         for _, c in ipairs(best) do
-            table.insert(opts, { label = FS4.Config.getPlayerLabel(c) .. " (" .. most .. " almas) vence", kind = "winnerByMonster", targetColor = c, monster = name, mustChoose = true })
+            table.insert(opts, { label = label(c) .. " (" .. most .. " almas) vence", kind = "winnerByMonster", targetColor = c, monster = name, mustChoose = true })
         end
         if #opts == 1 then return FS4.CardEngine.executeEffect(opts[1], color, name) end
         return FS4.CardEngine.openChoiceModal(color, name .. " — Quem vence a partida?", opts)

@@ -111,7 +111,7 @@ do
         if color ~= d.activeColor then
             warn(color, cardName, "O ataque a mais so serviria na sua vez: voce ganhou apenas +1 de ataque.")
         else
-            d.attacksMax, d.attacksRemaining = (d.attacksMax or 1) + 1, (d.attacksRemaining or 0) + 1
+            FS4.Combat.addAttacks(1)
             say("TRIGGER", cardName .. ": +1 ataque neste turno (" .. label(color) .. ")", "Pode atacar mais uma vez.", color)
         end
         FS4.HUD.refreshAll()

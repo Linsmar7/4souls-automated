@@ -64,8 +64,8 @@ do
 
     -- Proxima acao de quem esta na vez, para ninguem precisar adivinhar o que falta
     local function nextActionHint(d)
-        if FS4.Stack and FS4.Stack.count() > 0 then return "Resolva a Pilha" end
-        if FS4.Combat and FS4.Combat.isActive() then return "Role o ataque" end
+        if FS4.Stack.count() > 0 then return "Resolva a Pilha" end
+        if FS4.Combat.isActive() then return "Role o ataque" end
         if type(d.pendingRoomChoice) == "table" then return "Troque ou mantenha a Sala" end
         if (tonumber(d.mandatoryAttacksRemaining) or 0) > 0 or FS4.Combat.getRequiredTarget() then return "Ataque obrigatorio!" end
         local left = {}
@@ -96,7 +96,7 @@ do
             setAttr("fs4_btn_autodraw", "active", "false")
         end
 
-        if FS4.CharDraft and FS4.CharDraft.isGameDraftActive and FS4.CharDraft.isGameDraftActive() then
+        if FS4.CharDraft.isGameDraftActive() then
             local statusText = FS4.CharDraft.getGameDraftStatusText()
             setAttr("fs4_turn_badge", "color", "#C084FC")
             setVal("fs4_turn_title", "ESCOLHA DE PERSONAGENS")
@@ -134,7 +134,7 @@ do
         end
         setAttr("fs4_hint_text", "active", d.started and "true" or "false")
 
-        local stackCount = FS4.Stack and FS4.Stack.count() or 0
+        local stackCount = FS4.Stack.count() or 0
         setVal("fs4_btn_stack_txt", "Pilha (" .. tostring(stackCount) .. ")")
         if stackCount > 0 then
             setAttr("fs4_btn_stack", "colors", "#6E3D94|#884DB5|#522B70|#331C45")
@@ -187,7 +187,7 @@ do
             end
         end
 
-        local autoRunning = FS4.Stack and FS4.Stack.isAutoResolving()
+        local autoRunning = FS4.Stack.isAutoResolving()
         if autoRunning then
             local rem = FS4.Stack.getAutoResolveRemaining()
             setVal("fs4_stack_resolve_txt", "Resolver (" .. tostring(rem) .. "s)")
@@ -215,9 +215,7 @@ do
     end
 
     function HUD.refreshShop()
-        if FS4.BoardButtons and FS4.BoardButtons.refreshShop then
-            FS4.BoardButtons.refreshShop()
-        end
+        FS4.BoardButtons.refreshShop()
     end
 
     -- ------------------------------------------------------------------------
@@ -258,8 +256,8 @@ do
     -- COMBATE ATIVO, RECOMPENSA (SO PRO KILLER), SALA (SO PRO ATIVO), MALDICAO
     -- ------------------------------------------------------------------------
     function HUD.refreshCombat()
-        if FS4.Combat and FS4.Combat.syncMonsterHP then FS4.Combat.syncMonsterHP() end
-        local c = FS4.Combat and FS4.Combat.getCurrent() or { active = false }
+        FS4.Combat.syncMonsterHP()
+        local c = FS4.Combat.getCurrent() or { active = false }
         local active = c.active == true
         setAttr("fs4_combat_bar", "active", active and "true" or "false")
         if active then
@@ -316,7 +314,7 @@ do
         if not active then return end
 
         setVal("fs4_curse_title", "MALDICAO: " .. tostring(pc.curseName or "Maldicao") .. " — ESCOLHA O ALVO")
-        local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+        local players = FS4.Common.playersOrColors()
         for i = 1, 6 do
             local color = players[i]
             local btnId = "fs4_curse_btn_" .. tostring(i)
@@ -442,7 +440,7 @@ do
         end
         setVal("fs4_score_header", header)
 
-        local players = (#(d.activePlayers or {}) > 0) and d.activePlayers or FS4.Config.COLORS
+        local players = FS4.Common.playersOrColors()
         for i = 1, 6 do
             local color = players[i]
             local rowId = "fs4_score_row_" .. tostring(i)
@@ -575,14 +573,14 @@ do
     end
 
     local function refreshEverything()
-        if FS4.CardEngine and FS4.CardEngine.checkGainedItems then FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems) end
+        FS4.Notifier.guard("Itens ganhos", FS4.CardEngine.checkGainedItems)
         HUD.refreshTopBar()
-        if FS4.MonstersExtra and FS4.MonstersExtra.forgetAbsent then FS4.MonstersExtra.forgetAbsent() end
-        if FS4.GroupFights then FS4.GroupFights.sync() end
+        FS4.MonstersExtra.forgetAbsent()
+        FS4.GroupFights.sync()
         FS4.MaxLife.syncLifeBonus()
         HUD.refreshCombat()
         HUD.refreshAttackPlayer()
-        if FS4.Combat and FS4.Combat.refreshAttackCounters then FS4.Combat.refreshAttackCounters() end
+        FS4.Combat.refreshAttackCounters()
         HUD.refreshStack()
         HUD.refreshReward()
         HUD.refreshRoomPrompt()
@@ -594,9 +592,7 @@ do
         HUD.refreshAllLooks()
         HUD.refreshScore()
         HUD.refreshLog()
-        if FS4.BoardButtons and FS4.BoardButtons.refreshAll then
-            FS4.BoardButtons.refreshAll()
-        end
+        FS4.BoardButtons.refreshAll()
     end
 
     function HUD.refreshAll()
@@ -647,11 +643,7 @@ function FS4_UI_ToggleAutoDraw(player)
     end
     FS4.State.data.autoDrawOnTurnStart = not FS4.State.data.autoDrawOnTurnStart
     local status = FS4.State.data.autoDrawOnTurnStart and "ATIVADO" or "DESATIVADO"
-    FS4.Notifier.notify({
-        category = "SISTEMA",
-        title = "Auto-Loot no Inicio do Turno: " .. status,
-        reason = "Motivo: Alterado por " .. FS4.Config.getPlayerLabel(player and player.color or nil) .. "."
-    })
+    FS4.Common.say("SISTEMA", "Auto-Loot no Inicio do Turno: " .. status, "Alterado por " .. FS4.Config.getPlayerLabel(player and player.color or nil) .. ".")
     FS4.HUD.refreshTopBar()
 end
 
@@ -693,11 +685,7 @@ function FS4_UI_CycleAutoCombatRoll(player)
     local nextVal = (cur == 2.5) and 4 or ((cur >= 4) and 0 or 2.5)
     FS4.State.data.combatRollAutoSec = nextVal
     local label = (nextVal > 0) and (tostring(nextVal) .. "s") or "Manual (OFF)"
-    FS4.Notifier.notify({
-        category = "PILHA",
-        title = "Auto-resolucao de rolagem: " .. label,
-        reason = "Motivo: Alterado por " .. FS4.Config.getPlayerLabel(player and player.color or nil) .. "."
-    })
+    FS4.Common.say("PILHA", "Auto-resolucao de rolagem: " .. label, "Alterado por " .. FS4.Config.getPlayerLabel(player and player.color or nil) .. ".")
     FS4.HUD.refreshStack()
 end
 
@@ -844,7 +832,7 @@ function FS4_UI_RoomKeep(player) FS4.Rooms.resolveRoomChoice(false, player and p
 function FS4_UI_CursePickTarget(player, _, id)
     local idx = tonumber(string.match(tostring(id or ""), "(%d+)$"))
     if not idx then return end
-    local players = (#(FS4.State.data.activePlayers or {}) > 0) and FS4.State.data.activePlayers or FS4.Config.COLORS
+    local players = FS4.Common.playersOrColors()
     local targetColor = players[idx]
     if targetColor then
         FS4.Combat.applyCurseToTarget(targetColor, player and player.color or nil)
@@ -885,14 +873,7 @@ end
 function FS4_UI_ActivateChar(player)
     local color = player and player.color or FS4.State.data.activeColor
     if not FS4.Config.isValidPlayerColor(color) then return end
-    local charObj = nil
-    if type(PONTOS) == "table" and PONTOS[color] and PONTOS[color][1] then
-        local p1 = PONTOS[color][1]
-        charObj = FS4.TableAPI.getTopCardAt({ x = p1[1], y = p1[2], z = p1[3] }, 1.4)
-        if FS4.TableAPI.isValid(charObj) then
-            local rotY = (FS4.Config.COLOR_INFO[color] and FS4.Config.COLOR_INFO[color].rotY) or 0
-            charObj.setRotationSmooth({ 0, (rotY + 90) % 360, FS4.TableAPI.sideZ(charObj) }, false, false)
-        end
-    end
+    local charObj = FS4.TableAPI.characterOf(color)
+    if charObj then FS4.TableAPI.tap(charObj, color) end
     FS4.CardEngine.activateCharacter(color, charObj)
 end

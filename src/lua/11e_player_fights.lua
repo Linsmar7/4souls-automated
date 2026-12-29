@@ -14,13 +14,9 @@ do
     local BACKSTABBER, BLOODLUST = "5a83e1", "a0f6af"
     local BACKSTABBER_ROLL, BLOODLUST_ROLL = 3, 4
 
-    local function D() return FS4.State.data end
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
-    local function refresh() if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end end
-
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
-    end
+    local Common = FS4.Common
+    local D, say, label = Common.data, Common.say, Common.label
+    local function refresh() FS4.HUD.refreshAll() end
 
     -- Esta na partida e vivo?
     function Duel.isAlive(color)
@@ -153,8 +149,7 @@ do
         local d = D()
         d.bloodlustTargets[target] = true
         table.insert(d.mustAttackPlayers, target)
-        d.attacksMax = (tonumber(d.attacksMax) or 1) + 1
-        d.attacksRemaining = (tonumber(d.attacksRemaining) or 0) + 1
+        FS4.Combat.addAttacks(1)
         -- Criado agora: passa na frente dos outros efeitos
         local key = BLOODLUST .. ":" .. target
         for i = #d.duelSources, 1, -1 do if d.duelSources[i] == key then table.remove(d.duelSources, i) end end
@@ -333,7 +328,7 @@ do
                     return isAttackWindow(entry) and (entry.effect.turn ~= d.turnNumber or not Duel.canDeclare(color))
                 end)
             end
-            if FS4.HUD and FS4.HUD.refreshAttackPlayer then FS4.HUD.refreshAttackPlayer() end
+            FS4.HUD.refreshAttackPlayer()
         end)
     end
 

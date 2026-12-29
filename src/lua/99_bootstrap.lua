@@ -14,6 +14,7 @@ do
     local _orig_processarMorteIsaac = processarMorteIsaac
     local _orig_concluirDerrotaMonstro = concluirDerrotaMonstro
     local _orig_planejarDerrotaMonstro = planejarDerrotaMonstro
+    local say = FS4.Common.say
 
     function onSave()
         local baseTable = {}
@@ -66,9 +67,7 @@ do
 
         Wait.frames(function()
             FS4.HUD.refreshAll()
-            if FS4.CardButtons and FS4.CardButtons.refreshAll then
-                FS4.CardButtons.refreshAll()
-            end
+            FS4.CardButtons.refreshAll()
             FS4.Notifier.notify({
                 category = "SISTEMA",
                 title = "Four Souls Automated PT-BR " .. FS4.Config.VERSION,
@@ -106,20 +105,14 @@ do
         if type(_orig_onObjectDrop) == "function" then
             _orig_onObjectDrop(player_color, objeto)
         end
-        if FS4.Stack and FS4.Stack.onCardDropped then
-            FS4.Stack.onCardDropped(player_color, objeto)
-        end
+        FS4.Stack.onCardDropped(player_color, objeto)
         -- Checa se uma carta foi colocada na mesa para atualizar placar, botoes de monstro e botoes 3D nas cartas
         if FS4.TableAPI.isValid(objeto) and (objeto.tag == "Card" or objeto.tag == "Deck") then
             Wait.time(function()
                 FS4.TableAPI.checkVictory(nil)
-                if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
-                if FS4.BoardButtons and FS4.BoardButtons.refreshMonsterAttackButtons then
-                    FS4.BoardButtons.refreshMonsterAttackButtons()
-                end
-                if FS4.CardButtons and FS4.CardButtons.refreshAll then
-                    FS4.CardButtons.refreshAll()
-                end
+                FS4.HUD.refreshScore()
+                FS4.BoardButtons.refreshMonsterAttackButtons()
+                FS4.CardButtons.refreshAll()
             end, 0.55)
         end
     end
@@ -130,13 +123,9 @@ do
             _orig_onObjectRotate(obj, spin, flip, player_color, old_spin, old_flip)
         end
         if not FS4.TableAPI.isValid(obj) or obj.tag ~= "Card" then return end
-        if FS4.CardButtons and FS4.CardButtons.onPlayerRotated then
-            FS4.Notifier.guard("Ativar carta", FS4.CardButtons.onPlayerRotated, obj, spin, old_spin, player_color)
-        end
+        FS4.Notifier.guard("Ativar carta", FS4.CardButtons.onPlayerRotated, obj, spin, old_spin, player_color)
         Wait.time(function()
-            if FS4.CardButtons and FS4.CardButtons.refreshCard then
-                FS4.CardButtons.refreshCard(obj, nil)
-            end
+            FS4.CardButtons.refreshCard(obj, nil)
         end, 0.25)
     end
 
@@ -154,7 +143,7 @@ do
             end
         end
         Wait.frames(function()
-            if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.clearCache() FS4.HUD.refreshAll() end
+            FS4.HUD.clearCache() FS4.HUD.refreshAll()
         end, 5)
     end
 
@@ -219,8 +208,7 @@ do
         local dados = _orig_consultarMonstro(params)
         local bonus = tonumber(FS4.State.data.monsterLifeBonus) or 0
         if bonus == 0 or type(dados) ~= "table" or (tonumber(dados.vida) or 0) <= 0 then return dados end
-        local copia = {}
-        for k, v in pairs(dados) do copia[k] = v end
+        local copia = FS4.Common.copyOf(dados)
         copia.vida = dados.vida + bonus
         return copia
     end
@@ -239,34 +227,20 @@ do
             FS4.State.data.monsterDiedThisTurn = true
             local plano = params.plano
             FS4.Notifier.guard("Tesouros (morte de monstro)", FS4.CardEngine.onAnyMonsterDeath)
-            if FS4.BonusSouls and FS4.BonusSouls.onMonsterKilled then
-                FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
-            end
-            if FS4.MonstersExtra and FS4.MonstersExtra.onMonsterKilled then
-                FS4.MonstersExtra.onMonsterKilled(plano.guid or params.guid, plano.cor or FS4.State.data.activeColor, plano.tipo == "alma")
-            end
+            FS4.BonusSouls.onMonsterKilled(plano.cor or FS4.State.data.activeColor)
+            FS4.MonstersExtra.onMonsterKilled(plano.guid or params.guid, plano.cor or FS4.State.data.activeColor, plano.tipo == "alma")
             if plano.tipo == "alma" and plano.cor then
                 local label = FS4.Config.getPlayerLabel(plano.cor)
-                FS4.Notifier.notify({
-                    category = "MONSTRO",
-                    title = label .. " ganhou +" .. tostring(plano.almas or 1) .. " Alma!",
-                    reason = "Motivo: Monstro derrotado e carta de Alma movida automaticamente para a area do jogador.",
-                    color = plano.cor
-                })
-                if FS4.Rooms and FS4.Rooms.onSoulGained then
-                    FS4.Rooms.onSoulGained(plano.cor)
-                end
+                say("MONSTRO", label .. " ganhou +" .. tostring(plano.almas or 1) .. " Alma!",
+                    "Monstro derrotado e carta de Alma movida automaticamente para a area do jogador.", plano.cor)
+                FS4.Rooms.onSoulGained(plano.cor)
                 Wait.time(function()
                     FS4.TableAPI.checkVictory(plano.cor)
-                    if FS4.BonusSouls and FS4.BonusSouls.checkAll then FS4.BonusSouls.checkAll(plano.cor) end
-                    if FS4.HUD and FS4.HUD.refreshScore then FS4.HUD.refreshScore() end
+                    FS4.BonusSouls.checkAll(plano.cor)
+                    FS4.HUD.refreshScore()
                 end, 0.6)
             elseif plano.dogma then
-                FS4.Notifier.notify({
-                    category = "MONSTRO",
-                    title = "DOGMA DERROTADO — Os Cavaleiros apareceram!",
-                    reason = "Motivo: Regra especial de Dogma invocou Os Cavaleiros/A Fera no slot."
-                })
+                say("MONSTRO", "DOGMA DERROTADO — Os Cavaleiros apareceram!", "Regra especial de Dogma invocou Os Cavaleiros/A Fera no slot.")
             end
         end
         return ok

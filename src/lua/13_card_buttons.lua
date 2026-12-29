@@ -13,17 +13,16 @@ FS4 = FS4 or {}
 
 do
     local CardButtons = {}
-    local contextAttached = {}
     local activateAttached = {}
     local lastActivation = {} -- [guid] = Time.time: evita ativar duas vezes no mesmo giro
 
-    local function isCardTapped(obj, ownerColor)
-        local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-        local curY = obj.getRotation().y or 0
-        local diff = math.abs((curY - baseRot) % 360)
-        if diff > 180 then diff = 360 - diff end
-        return diff >= 55
+    -- Quantos graus a carta esta girada em relacao a "em pe" na mesa do dono (0 a 180)
+    local function angleFromUpright(spin, ownerColor)
+        local diff = math.abs((spin - FS4.Config.getRotY(ownerColor)) % 360)
+        return diff > 180 and 360 - diff or diff
     end
+
+    local function isCardTapped(obj, ownerColor) return angleFromUpright(obj.getRotation().y or 0, ownerColor) >= 55 end
 
     CardButtons.isCardTapped = isCardTapped
 
@@ -31,18 +30,9 @@ do
     function CardButtons.findCardOwner(obj)
         if not FS4.TableAPI.isValid(obj) then return nil, nil end
         local pos = obj.getPosition()
-        if type(PONTOS) == "table" then
-            for _, pColor in ipairs(FS4.Config.COLORS) do
-                local pts = PONTOS[pColor]
-                if pts then
-                    for idx = 1, 14 do
-                        local pt = pts[idx]
-                        if pt and FS4.TableAPI.distXZ(pos, { x = pt[1], z = pt[3] }) <= 1.45 then
-                            return pColor, idx
-                        end
-                    end
-                end
-            end
+        for _, color in ipairs(FS4.Config.COLORS) do
+            local found, idx = FS4.TableAPI.isOnBoard(color, pos, 1.45)
+            if found then return color, idx end
         end
         local roomCfg = FS4.Config.DECKS and FS4.Config.DECKS.ROOM
         if roomCfg and roomCfg.slotPos and FS4.TableAPI.distXZ(pos, roomCfg.slotPos) <= 2.2 then
@@ -63,10 +53,10 @@ do
     local function isActivatable(guid)
         if FS4.Characters.isReborn(guid) then return false end -- verso da Anima Sola: nao tem ↷
         guid = FS4.CardEngine.ruleGuid(guid)
-        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
-        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[guid] or nil
-        return (type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil)
-            or (db ~= nil and (db.tipo == "PERSONAGEM" or db.subtipo == "ATIVO"))
+        local db = FS4.CardsDB[guid]
+        local cdef = FS4.CustomCards.DEFS[guid]
+        return FS4.PlayerCards.isCharacter(guid)
+            or (db ~= nil and db.subtipo == "ATIVO")
             or (cdef ~= nil and cdef.active == true)
             or hasOnActivateEffect(db)
     end
@@ -74,9 +64,9 @@ do
     CardButtons.isActivatable = isActivatable
 
     local function isItem(guid)
-        if type(PERSONAGENS) == "table" and PERSONAGENS[guid] then return false end
+        if PERSONAGENS[guid] then return false end
         guid = FS4.CardEngine.ruleGuid(guid)
-        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
+        local db = FS4.CardsDB[guid]
         return db == nil or (db.tipo ~= "PERSONAGEM" and db.tipo ~= "SALA" and db.tipo ~= "MALDICAO")
     end
 
@@ -85,12 +75,6 @@ do
         if not FS4.Stack.isSilenced(ownerColor) or not isItem(guid) then return false end
         FS4.Notifier.warnPlayer(clickerColor, "Silenciado!", "Cartao de Saida da Cadeia impede ativar itens neste turno.")
         return true
-    end
-
-    local function angleFromUpright(spin, ownerColor)
-        local base = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
-        local diff = math.abs((spin - base) % 360)
-        return diff > 180 and 360 - diff or diff
     end
 
     -- Um jogador girou a carta: ao passar de em pe para deitada (90°, para qualquer lado), ativa.
@@ -244,28 +228,11 @@ do
         end)
     end
 
-    -- Adiciona opcao "▶ Jogar na Pilha" no menu de clique direito de cartas de Loot na mao
-    function CardButtons.attachLootContextMenu(card)
-        if not FS4.TableAPI.isValid(card) or card.tag ~= "Card" then return end
-        local guid = card.getGUID()
-        if contextAttached[guid] then return end
-        local db = FS4.CardsDB and FS4.CardsDB[guid] or nil
-        if db and db.tipo ~= "LOOT" then return end
-        contextAttached[guid] = true
-        pcall(function()
-            card.addContextMenuItem("▶ Jogar na Pilha", function(playerColor)
-                CardButtons.playLootFromHand(card, playerColor)
-            end)
-        end)
-    end
-
+    -- Joga um loot da mao pelo codigo (testes e TestLab); o jogador solta a carta no campo de Loot
     function CardButtons.playLootFromHand(card, playerColor)
         if not FS4.TableAPI.isValid(card) then return end
         if not FS4.Config.isValidPlayerColor(playerColor) then return end
-        if FS4.Stack.isSilenced(playerColor) then
-            FS4.Notifier.warnPlayer(playerColor, "Silenciado!", "Cartao de Saida da Cadeia impede jogar loots neste turno.")
-            return
-        end
+        if FS4.Stack.warnSilenced(playerColor) then return end
         if not FS4.Stack.canPlayLoot(playerColor) then return FS4.Stack.refuseLoot(playerColor, card) end
         if not FS4.Stack.registerLootPlay(playerColor) then return end
         local guid = card.getGUID()
@@ -291,25 +258,15 @@ do
     local function refreshEverything()
         -- Atualiza cartas nas mesas dos 6 jogadores
         for _, pColor in ipairs(FS4.Config.COLORS) do
-            if type(PONTOS) == "table" and PONTOS[pColor] then
-                for idx = 1, 14 do
-                    local pt = PONTOS[pColor][idx]
-                    if pt then
-                        local obj = FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.35)
-                        if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
-                            CardButtons.refreshCard(obj, pColor)
-                        end
-                    end
-                end
+            for idx = 1, 14 do
+                local card = FS4.TableAPI.cardAtSpot(pColor, idx)
+                if card then CardButtons.refreshCard(card, pColor) end
             end
-            -- Loots agora sao jogados soltando diretamente no campo de Descarte de Loots na mesa!
         end
         -- Atualiza Sala ativa (para Salas Pagas!)
-        if FS4.Rooms and FS4.Rooms.getActiveRoomCard then
-            local rCard = FS4.Rooms.getActiveRoomCard()
-            if FS4.TableAPI.isValid(rCard) and rCard.tag == "Card" then
-                CardButtons.refreshCard(rCard, "ROOM")
-            end
+        local rCard = FS4.Rooms.getActiveRoomCard()
+        if FS4.TableAPI.isValid(rCard) and rCard.tag == "Card" then
+            CardButtons.refreshCard(rCard, "ROOM")
         end
     end
 
@@ -342,13 +299,12 @@ do
         if not FS4.Rooms.mayActivate(ownerColor, clickerColor) then return end
 
         -- Vira a carta 90 graus automaticamente
-        local baseRot = (FS4.Config.COLOR_INFO[ownerColor] and FS4.Config.COLOR_INFO[ownerColor].rotY) or 0
         lastActivation[obj.getGUID()] = Time.time or 0
-        if not alreadyRotated then obj.setRotationSmooth({ 0, baseRot + 90, FS4.TableAPI.sideZ(obj) }, false, false) end
+        if not alreadyRotated then FS4.TableAPI.tap(obj, ownerColor) end
         Wait.time(function() CardButtons.refreshCard(obj, ownerColor) end, 0.35)
 
         local guid = obj.getGUID()
-        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
+        if FS4.CharDraft.isDraftCard(guid) then
             return
         end
         local cardName = FS4.TableAPI.getCardDisplayName(obj, "Item")
@@ -356,7 +312,7 @@ do
         FS4.Rooms.onAbilityActivated(ownerColor, isItem(guid))
         if isItem(guid) then FS4.MonstersExtra.onItemActivated(ownerColor) end
         -- Trigger Controle Quebrado (se nao for o personagem)
-        if not (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) and FS4.CardEngine and FS4.CardEngine.onItemActivated then
+        if not PERSONAGENS[guid] then
             FS4.CardEngine.onItemActivated(ownerColor, obj)
         end
 
@@ -437,10 +393,10 @@ do
     function CardButtons.handlePayClick(obj, clickerColor, payIndex)
         if not FS4.TableAPI.isValid(obj) then return end
         local guid = obj.getGUID()
-        if FS4.CharDraft and FS4.CharDraft.isDraftCard and FS4.CharDraft.isDraftCard(guid) then
+        if FS4.CharDraft.isDraftCard(guid) then
             return
         end
-        local cdef = FS4.CustomCards and FS4.CustomCards.DEFS and FS4.CustomCards.DEFS[FS4.CardEngine.ruleGuid(guid)] or nil
+        local cdef = FS4.CustomCards.DEFS[FS4.CardEngine.ruleGuid(guid)]
         if not cdef or not cdef.paid or not cdef.paid[payIndex] then return end
 
         local pDef = cdef.paid[payIndex]
@@ -506,19 +462,12 @@ end
 -- ============================================================================
 -- CALLBACKS GLOBAIS DOS BOTOES 3D NAS CARTAS
 -- ============================================================================
-function FS4_CB_Pay1(obj, player_color, alt_click)
-    if FS4 and FS4.CardButtons then FS4.CardButtons.handlePayClick(obj, player_color, 1) end
-end
-function FS4_CB_Pay2(obj, player_color, alt_click)
-    if FS4 and FS4.CardButtons then FS4.CardButtons.handlePayClick(obj, player_color, 2) end
-end
-function FS4_CB_Pay3(obj, player_color, alt_click)
-    if FS4 and FS4.CardButtons then FS4.CardButtons.handlePayClick(obj, player_color, 3) end
-end
-function FS4_CB_CounterClick(obj, player_color, alt_click)
-    if FS4 and FS4.CustomCards and FS4.TableAPI.isValid(obj) then
-        local delta = alt_click and -1 or 1
-        local name = FS4.TableAPI.getCardDisplayName(obj, "Carta")
-        FS4.CustomCards.addCounters(obj.getGUID(), delta, name, player_color)
-    end
+function FS4_CB_Pay1(obj, color) FS4.CardButtons.handlePayClick(obj, color, 1) end
+function FS4_CB_Pay2(obj, color) FS4.CardButtons.handlePayClick(obj, color, 2) end
+function FS4_CB_Pay3(obj, color) FS4.CardButtons.handlePayClick(obj, color, 3) end
+
+-- Clique no numero de pontos da carta: +1; com o botao direito, -1
+function FS4_CB_CounterClick(obj, color, rightClick)
+    if not FS4.TableAPI.isValid(obj) then return end
+    FS4.CustomCards.addCounters(obj.getGUID(), rightClick and -1 or 1, FS4.TableAPI.getCardDisplayName(obj, "Carta"), color)
 end

@@ -10,13 +10,9 @@ do
     local Rooms = FS4.Rooms
     local KINDS = FS4.CardEngine.KINDS
 
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
-    end
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
-    local function plain(name) return (tostring(name):gsub(" — .*$", "")) end
-    local function D() return FS4.State.data end
-    local function players() return FS4.GroupFights.turnOrderFrom(D().activeColor) end
+    local Common = FS4.Common
+    local D, say, label, plain = Common.data, Common.say, Common.label, Common.plain
+    local players = Common.everyone
 
     -- ------------------------------------------------------------------------
     -- ITENS E MONSTROS

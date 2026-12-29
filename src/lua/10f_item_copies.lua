@@ -10,7 +10,7 @@ do
     local CardEngine = FS4.CardEngine
     local KINDS = CardEngine.KINDS
     local Common = FS4.Common
-    local D, say, label, colorName, plain, nameOf, warn, valid, cardOf = Common.data, Common.say, Common.label, Common.colorName, Common.plain, Common.nameOf, Common.warn, Common.valid, Common.cardOf
+    local D, say, label, colorName, plain, warn, valid, cardOf = Common.data, Common.say, Common.label, Common.colorName, Common.plain, Common.warn, Common.valid, Common.cardOf
     local everyone, modal, catalogName = Common.everyone, Common.modal, Common.catalogName
     local nothingToDo = FS4.CustomCards.nothingToDo
     local TableAPI = FS4.TableAPI
@@ -128,7 +128,7 @@ do
                 local guid = obj.getGUID()
                 local db = FS4.CardsDB[guid]
                 seen[guid] = true
-                if db and db.tipo ~= "PERSONAGEM" and db.tipo ~= "MALDICAO" and not (type(PERSONAGENS) == "table" and PERSONAGENS[guid]) then
+                if db and db.tipo ~= "MALDICAO" and not PlayerCards.isCharacter(guid) then
                     table.insert(opts, { label = "Copiar: " .. db.nome, kind = "becomeCopy", targetGuid = guid, cardGuid = effect.cardGuid, permanent = true })
                 end
             end

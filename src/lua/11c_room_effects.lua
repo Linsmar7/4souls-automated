@@ -10,16 +10,8 @@ do
     local Rooms = FS4.Rooms
     local KINDS = FS4.CardEngine.KINDS
 
-    local function say(category, title, reason, color)
-        FS4.Notifier.notify({ category = category, title = title, reason = "Motivo: " .. reason, color = color })
-    end
-
-    local function getPlayers()
-        local d = FS4.State.data
-        return #(d.activePlayers or {}) > 0 and d.activePlayers or FS4.TableAPI.getSeatedColors()
-    end
-
-    local function label(color) return FS4.Config.getPlayerLabel(color) end
+    local Common = FS4.Common
+    local say, label, getPlayers = Common.say, Common.label, Common.players
 
     -- value(cor) e o maior da mesa (ou empata)?
     local function isHighest(color, value)
@@ -183,7 +175,7 @@ do
             end
         end
         FS4.Combat.syncMonsterHP()
-        if FS4.HUD and FS4.HUD.refreshCombat then FS4.HUD.refreshCombat() end
+        FS4.HUD.refreshCombat()
     end
 
     -- ------------------------------------------------------------------------
@@ -198,14 +190,10 @@ do
     function Rooms.tappedItems(color)
         local list = {}
         for idx = 2, 14 do
-            local pt = PONTOS[color][idx]
-            local obj = pt and FS4.TableAPI.getTopCardAt({ x = pt[1], y = pt[2], z = pt[3] }, 1.40) or nil
-            if FS4.TableAPI.isValid(obj) and obj.tag == "Card" then
-                local guid = obj.getGUID()
-                local isCharacter = type(PERSONAGENS) == "table" and PERSONAGENS[guid] ~= nil
-                if not isCharacter and not FS4.PlayerCards.isCurse(guid, "", obj) and FS4.CardButtons.isCardTapped(obj, color) then
-                    table.insert(list, { guid = guid, name = FS4.TableAPI.getCardDisplayName(obj, "Item") })
-                end
+            local card = FS4.TableAPI.cardAtSpot(color, idx, 1.4)
+            local guid = card and card.getGUID()
+            if card and not FS4.PlayerCards.isCharacter(guid) and not FS4.PlayerCards.isCurse(guid, "", card) and FS4.CardButtons.isCardTapped(card, color) then
+                table.insert(list, { guid = guid, name = FS4.TableAPI.getCardDisplayName(card, "Item") })
             end
         end
         return list
@@ -225,7 +213,7 @@ do
         local card = getObjectFromGUID(effect.targetGuid)
         if d.turnNumber ~= effect.turn or d.activeColor ~= color or not FS4.TableAPI.isValid(card)
            or FS4.CardButtons.findCardOwner(card) ~= color then return false end
-        card.setRotationSmooth({ 0, FS4.Config.COLOR_INFO[color].rotY, FS4.TableAPI.sideZ(card) }, false, false)
+        FS4.TableAPI.standUp(card, color)
         say("TRIGGER", label(color) .. " recarregou " .. FS4.TableAPI.getCardDisplayName(card, "Item"), cardName:gsub(" — .*$", "") .. ".", color)
         return true
     end
@@ -303,7 +291,7 @@ do
             if FS4.TableAPI.isValid(Rooms.getActiveRoomCard()) then return end
             Rooms.revealNext(FS4.State.data.activeColor, function() return "Motivo: " .. db.nome .. " foi derrotado e saiu do lugar da Sala." end)
         end, 1.5)
-        if FS4.HUD and FS4.HUD.refreshAll then FS4.HUD.refreshAll() end
+        FS4.HUD.refreshAll()
     end
 
     -- ------------------------------------------------------------------------
@@ -316,7 +304,7 @@ do
         Rooms.syncMonsterLife()
         Rooms.syncExtraAttack()
         FS4.MaxLife.syncLifeBonus()
-        if FS4.CardButtons and FS4.CardButtons.refreshAll then Wait.time(FS4.CardButtons.refreshAll, 0.6) end
+        Wait.time(FS4.CardButtons.refreshAll, 0.6)
         if rule and rule.attackable then
             say("SISTEMA", tostring(name) .. " pode ser atacado!", "Na sua vez, clique com o botao direito na carta da Sala e escolha Atacar.")
         elseif rule and rule.battleRoyaleRoll then

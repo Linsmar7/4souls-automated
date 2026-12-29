@@ -6,6 +6,7 @@ FS4 = FS4 or {}
 
 do
     local BoardButtons = {}
+    local label = FS4.Common.label
 
     local function getAnchor(guid)
         local obj = getObjectFromGUID(guid)
@@ -102,7 +103,7 @@ do
         -- Baralho de Salas (clique esq: Trocar Sala | clique dir: Ligar/Desligar Salas)
         local roomAnchor = getAnchor(FS4.Config.BOARD_BUTTONS.ROOM_DECK)
         if roomAnchor then
-            local enabled = (FS4.Rooms and FS4.Rooms.isEnabled()) ~= false
+            local enabled = (FS4.Rooms.isEnabled()) ~= false
             roomAnchor.clearButtons()
             addButton(roomAnchor, { click = "FS4_Board_NewRoom", label = enabled and "Trocar Sala" or "Salas: OFF",
                 size = { 1300, 380 }, font = 170, color = enabled and { 0.42, 0.30, 0.20 } or { 0.24, 0.20, 0.18 }, fontColor = { 0.96, 0.92, 0.86 },
@@ -147,7 +148,7 @@ do
     end
 
     function BoardButtons.refreshMonsterAttackButtons()
-        local combat = FS4.Combat and FS4.Combat.getCurrent() or { active = false }
+        local combat = FS4.Combat.getCurrent() or { active = false }
         local activeSlots = FS4.State.data.monsterSlotsCount or FS4.Config.DEFAULT_MONSTER_SLOTS
 
         for i = 1, 5 do
@@ -155,7 +156,7 @@ do
             if anchor then
                 anchor.clearButtons()
                 local slotCfg = FS4.Config.MONSTER_SLOTS[i]
-                local kind, _, cardName = FS4.Combat and FS4.Combat.classifyMonsterSlot(i) or "VAZIO", nil, nil
+                local kind, _, cardName = FS4.Combat.classifyMonsterSlot(i) or "VAZIO", nil, nil
 
                 if combat.active and combat.slotId == i then
                     addButton(anchor, { click = "FS4_Board_AttackMonster_" .. tostring(i), label = "Rolar Ataque",
@@ -240,7 +241,7 @@ function FS4_Board_ShopPrice(_, color, alt_click)
 end
 
 function FS4_Board_RefillShop(_, color)
-    FS4.Shop.refillEmptySlots("Motivo: Reposicao da loja solicitada na mesa por " .. FS4.Config.getPlayerLabel(color) .. ".", false)
+    FS4.Shop.refillEmptySlots("Motivo: Reposicao da loja solicitada na mesa por " .. FS4.Common.label(color) .. ".", false)
 end
 
 function FS4_Board_DrawLoot(_, color, alt_click)
@@ -269,12 +270,8 @@ function FS4_Board_RevealMonster(_, color)
         if FS4.MonsterSlots.isEmpty(slot.id) then
             FS4.MonsterSlots.draw(slot.id, function(card, slotId)
                 if FS4.TableAPI.isValid(card) then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = "Carta revelada no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(card, "Monstro"),
-                        reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " puxou " .. FS4.TableAPI.getCardDisplayName(card, "Monstro") .. " do baralho.",
-                        color = color
-                    })
+                    FS4.Common.say("MONSTRO", "Carta revelada no Slot " .. tostring(slotId) .. ": " .. FS4.TableAPI.getCardDisplayName(card, "Monstro"),
+                        FS4.Common.label(color) .. " puxou " .. FS4.TableAPI.getCardDisplayName(card, "Monstro") .. " do baralho.", color)
                 end
             end)
             return
@@ -303,7 +300,7 @@ for mIdx = 1, 5 do
         if combat.active and combat.slotId == slotId then
             if not FS4.TurnEngine.canAct(color, combat.attackerColor) then return end
             if alt_click then
-                FS4.Combat.endCombat("Combate encerrado na mesa por " .. FS4.Config.getPlayerLabel(color))
+                FS4.Combat.endCombat("Combate encerrado na mesa por " .. FS4.Common.label(color))
             else
                 FS4.Combat.rollAttackDie(color)
             end
@@ -314,12 +311,7 @@ for mIdx = 1, 5 do
             -- Revela monstro diretamente neste slot
             FS4.MonsterSlots.draw(slotId, function(card, realSlot)
                 if FS4.TableAPI.isValid(card) then
-                    FS4.Notifier.notify({
-                        category = "MONSTRO",
-                        title = "Monstro revelado no Slot " .. tostring(realSlot),
-                        reason = "Motivo: " .. FS4.Config.getPlayerLabel(color) .. " revelou novo monstro.",
-                        color = color
-                    })
+                    FS4.Common.say("MONSTRO", "Monstro revelado no Slot " .. tostring(realSlot), FS4.Common.label(color) .. " revelou novo monstro.", color)
                 end
             end)
             return
@@ -340,7 +332,7 @@ for mIdx = 1, 5 do
 
         if alt_click then
             -- Clique direito: 1 dano direto no monstro (ex: Bomba / carta de dano)
-            FS4.Combat.hitMonster({ slotId = slotId, amount = 1, color = color, source = FS4.Config.getPlayerLabel(color) .. " (dano direto)", name = "Monstro (Slot " .. tostring(slotId) .. ")" })
+            FS4.Combat.hitMonster({ slotId = slotId, amount = 1, color = color, source = FS4.Common.label(color) .. " (dano direto)", name = "Monstro (Slot " .. tostring(slotId) .. ")" })
         else
             if FS4.TurnEngine.canAct(color, FS4.State.data.activeColor) then FS4.Combat.startAttack(slotId, color) end
         end
