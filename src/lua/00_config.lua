@@ -79,8 +79,6 @@ do
         { id = 5, pos = { x = 14.36, y = 1.46, z = 0.00 }, counterGuid = "cb5952" }
     }
 
-    Config.COIN_BANK_GUID = "d4d74a"
-
     -- Ancoras 3D (ScriptingTrigger) injetadas pelo build para botoes direto na mesa
     Config.BOARD_BUTTONS = {
         TREASURE_TOP   = "f40001",
@@ -102,21 +100,15 @@ do
     Config.DEFAULT_MONSTER_SLOTS = 2
     Config.DEFAULT_SHOP_PRICE = 10
     Config.HAND_LIMIT = 10
+    Config.LOOT_PLAY_POS = { x = 1.71, y = 1.60, z = -2.95 } -- onde ficam os loots que estao na Pilha
     Config.DEFAULT_WIN_SOULS = 4
 
     -- UI
-    Config.TOAST_DURATION = 1.5
+    Config.TOAST_DURATION = 3
     Config.MAX_LOG_ENTRIES = 35
     Config.SLOT_RADIUS = 1.45
     Config.DECK_RADIUS = 1.75
 
-    Config.PHASES = {
-        PREPARACAO = "Preparacao",
-        INICIO     = "Inicio do Turno",
-        ACAO       = "Fase de Acao",
-        COMBATE    = "Combate",
-        FIM        = "Fim do Turno"
-    }
 
     Config.CATEGORY_COLORS = {
         TURNO   = { hex = "#F4C542", rgb = { 0.96, 0.77, 0.26 } },
@@ -143,6 +135,12 @@ do
     function Config.getColorRGB(color)
         local info = Config.COLOR_INFO[color]
         return info and info.rgb or { 0.92, 0.90, 0.87 }
+    end
+
+    -- Angulo de uma carta em pe na mesa do jogador (0 fora de uma mesa: a Sala)
+    function Config.getRotY(color)
+        local info = Config.COLOR_INFO[color]
+        return info and info.rotY or 0
     end
 
     function Config.getPlayerLabel(color)

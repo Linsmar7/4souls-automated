@@ -5,7 +5,7 @@ Cruza src/data/cards_db.json com o codigo real em src/lua/*.lua para garantir:
   - 100% dos 'kind', 'trigger', 'target' e 'amountExpr' existem no motor Lua
   - Todas as tabelas d6 (rollTable) cobrem 1..6 corretamente sem faixas quebradas
   - Todas as multiplas escolhas respeitam o limite de 4 botoes da HUD XML
-  - Todos os Tesouros Pagos ($) e Salas Pagas tem botoes 3D em 10b_custom_cards.lua
+  - Todos os Tesouros Pagos ($) e Salas Pagas tem botoes 3D em 10r_card_table.lua
   - Simula 4 bots (Blue, Red, Green, Yellow) executando todas as 742 cartas
 """
 
@@ -21,25 +21,24 @@ REPORT_PATH = ROOT / "dist" / "simulation_report.txt"
 
 
 def extract_engine_capabilities() -> dict:
-    engine_lua = (LUA_DIR / "10_card_engine.lua").read_text(encoding="utf-8")
-    custom_lua = (LUA_DIR / "10b_custom_cards.lua").read_text(encoding="utf-8")
+    custom_lua = (LUA_DIR / "10r_card_table.lua").read_text(encoding="utf-8")
     rooms_lua = (LUA_DIR / "11_rooms.lua").read_text(encoding="utf-8")
-    combat_lua = (LUA_DIR / "09_combat.lua").read_text(encoding="utf-8")
-    boot_lua = (LUA_DIR / "99_bootstrap.lua").read_text(encoding="utf-8")
-    table_lua = (LUA_DIR / "02_table_api.lua").read_text(encoding="utf-8")
-    all_lua = "\n".join([engine_lua, custom_lua, rooms_lua, combat_lua, boot_lua, table_lua])
+    monsters_lua = (LUA_DIR / "09b_monsters_extra.lua").read_text(encoding="utf-8")
+    all_lua = "\n".join(f.read_text(encoding="utf-8") for f in sorted(LUA_DIR.glob("*.lua")) if not f.name.startswith("00b"))
 
     kinds = set(re.findall(r'kind\s*==\s*"([^"]+)"', all_lua))
+    kinds |= set(re.findall(r'\b(?:KINDS|ON_MONSTER)\.(\w+)\s*=', all_lua))
     kinds |= set(re.findall(r'hasBoardEffect\([^,]+,\s*"([^"]+)"\)', all_lua))
     kinds |= {
         "shopDiscount", "combatRollBonus", "firstRollOfTurnBonus",
-        "firstAttackDamageBonus", "attackerNextRollPenalty",
+        "firstAttackDamageBonus", "nextAttackRollMod",
         "killMonster", "highPriestessRoll", "applyCurse",
     }
 
     triggers = {
         "onResolve", "onActivate", "onTurnStart", "onTurnEnd",
-        "onMonsterKilled", "onMonsterDeath", "onCombatDamageTaken",
+        "onMonsterKilled", "onAnyMonsterDeath", "onMonsterDeath", "monsterReward", "afterMonsterRewards", "onCombatDamageTaken",
+        "onDamageTaken", "onDamagedByActive", "onDamageDealt", "onAttackerDamaged", "onAttackMissed",
         "onAttackDeclared", "onMissedAttackRoll", "onMissedAttackRoll1",
         "onItemActivated", "onPlayerDeath", "onOtherPlayerDeath",
         "onTakeDamage", "onDestroyed", "onRollNumber", "passive",
@@ -58,7 +57,7 @@ def extract_engine_capabilities() -> dict:
 
     custom_guids = set(re.findall(r'\["([0-9a-f]{6})"\]\s*=\s*\{', custom_lua))
     room_guids = set(re.findall(r'\["([0-9a-f]{6})"\]\s*=\s*\{', rooms_lua))
-    combat_guids = set(re.findall(r'mGuid\s*==\s*"([0-9a-f]{6})"', combat_lua))
+    combat_guids = set(re.findall(r'\["([0-9a-f]{6})"\]\s*=\s*\{', monsters_lua))
 
     return {
         "kinds": kinds,
@@ -167,7 +166,7 @@ def simulate_all() -> int:
             check_effect(guid, nome, ef, f"ef#{idx}")
 
         if tipo == "TESOURO" and sub == "PAGO" and guid not in caps["custom_guids"]:
-            warnings.append(f"[{guid}] {nome}: TESOURO/PAGO sem definicao de botao pago em 10b_custom_cards.lua")
+            warnings.append(f"[{guid}] {nome}: TESOURO/PAGO sem definicao de botao pago em 10r_card_table.lua")
 
     lines = [
         "============================================================================",
@@ -176,7 +175,7 @@ def simulate_all() -> int:
         f"Total de cartas analisadas: {len(db)}",
         f"Cartas com automacao/stats ativos: {stats['automated']} / {len(db)}",
         f"Cartas somente texto/manual: {stats['manual_or_text_only']}",
-        f"Handlers customizados (10b_custom_cards.lua): {len(caps['custom_guids'])}",
+        f"Handlers customizados (10r_card_table.lua): {len(caps['custom_guids'])}",
         f"Salas automatizadas por GUID (11_rooms.lua): {len(caps['room_guids'])}",
         f"Regras especiais de combate (09_combat.lua): {len(caps['combat_guids'])}",
         "",
