@@ -208,6 +208,23 @@ T("Adubo: descarte vazio nao da carta, e o efeito acaba", function(M)
     pilhaDescarte(M, {}) item(M, "Blue", ADUBO) ativa(M, "Blue", ADUBO) semLootMao(M, "Red") daLoot(M, "Red", 2) eq(mao(M, "Red"), 0, "nada") daLoot(M, "Red", 2) eq(mao(M, "Red"), 2, "normal de novo")
 end)
 
+-- O aviso do comeco do turno (o mais novo do historico)
+local function avisoDoTurno(M) for _, l in ipairs(D(M).log) do if tostring(l.title):find("TURNO #", 1, true) then return l.reason end end end
+T("Adubo: descarte vazio na etapa de loot, e o aviso do turno nao manda puxar 1", function(M)
+    pilhaDescarte(M, {}) item(M, "Blue", ADUBO) ativa(M, "Blue", ADUBO) semLootMao(M, "Red") vira(M)
+    eq(D(M).activeColor, "Red", "vez") eq(mao(M, "Red"), 0, "0 loot") local aviso = avisoDoTurno(M)
+    eq(aviso:find("puxe 1", 1, true), nil, aviso) eq(aviso:find("Adubo", 1, true) ~= nil, true, aviso)
+end)
+
+-- ALMAS BONUS ----------------------------------------------------------------------------------------
+T("Alma do Orgulho: o contador Pts volta ao carregar a partida, sem esperar o ponto seguinte", function(M)
+    local p = M.G.FS4.Config.DECKS.SOUL.bonusSlots[1] local o = M.G.FS4.TableAPI.getTopCardAt(p, 1.2) if o then o.setPosition({ 60, 2, 70 }) end
+    local alma = M.trazer(BONUS_A, { p.x, 1.8, p.z }, 180) M.passar(1.5) M.G.FS4.BonusSouls.onTreasureGained("Blue") M.passar(1)
+    local function pontos() local b = alma.getButtons() return b and b[1] and b[1].label end
+    eq(pontos(), "Pts: 1/6", "antes de salvar") local texto = M.G.onSave() alma.clearButtons() -- o TTS nao guarda os botoes
+    M.G.onLoad(texto) M.passar(2) eq(pontos(), "Pts: 1/6", "depois de carregar")
+end)
+
 -- JOGAR LOOT PEDE JOGADA -----------------------------------------------------------------------------
 T("Sem jogada: a carta solta no descarte volta para a mao, com aviso", function(M)
     local avisos, velho = "", M.G.FS4.Notifier.warnPlayer M.G.FS4.Notifier.warnPlayer = function(c, a, b) avisos = avisos .. c .. ":" .. tostring(a) return velho(c, a, b) end

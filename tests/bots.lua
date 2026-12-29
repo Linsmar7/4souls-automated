@@ -77,14 +77,11 @@ local function partida(semente)
     -- Regras ------------------------------------------------------------------
     local censoInicial, sumidas = M.censo(), {}
     local turnoVisto, turnoAberto, desde = 0, 0, 0
-    local semLoot = nil
     local notificar = FS4.Notifier.notify
     FS4.Notifier.notify = function(n)
         local titulo, motivo = tostring(n.title), tostring(n.reason)
         turnoAberto = tonumber(titulo:match("^TURNO #(%d+)")) or turnoAberto
-        -- Adubo com o descarte vazio: aquele loot e de 0 cartas mesmo
-        if titulo:find("Adubo: .* pega 0 loot") then semLoot = D().turnNumber end
-        if motivo:find("Loot do turno NAO entregue", 1, true) and semLoot ~= D().turnNumber then falha("loot do turno entregue", titulo) end
+        if motivo:find("Loot do turno NAO entregue", 1, true) then falha("loot do turno entregue", titulo) end
         return notificar(n)
     end
     local function conferir()

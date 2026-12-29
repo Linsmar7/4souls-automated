@@ -68,6 +68,7 @@ do
         Wait.frames(function()
             FS4.HUD.refreshAll()
             FS4.CardButtons.refreshAll()
+            FS4.BonusSouls.showCounters()
             FS4.Notifier.notify({
                 category = "SISTEMA",
                 title = "Four Souls Automated PT-BR " .. FS4.Config.VERSION,

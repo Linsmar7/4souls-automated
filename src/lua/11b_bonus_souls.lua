@@ -145,6 +145,14 @@ do
         end
     end
 
+    -- O TTS nao salva botoes: ao carregar, os contadores voltam pelo que esta em State.data
+    function BonusSouls.showCounters()
+        for guid, card in pairs(getActiveBonusSoulCards()) do
+            local points = tonumber((FS4.State.data.cardCounters or {})[guid]) or 0
+            if points > 0 then updateSoulCounterBadge(card, points) end
+        end
+    end
+
     function BonusSouls.onTreasureGained(actorColor)
         bumpCounterSoul("46aebd", "Alma do Orgulho", actorColor)
         Wait.time(function() BonusSouls.checkAll(actorColor) end, 0.6)

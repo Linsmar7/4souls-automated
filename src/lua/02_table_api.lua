@@ -230,6 +230,7 @@ do
 
     -- Compra N cartas do baralho de Loot para a mao do jogador
     -- isLootStep=true evita bonus do Dedao Sortudo ("exceto no estagio de loot")
+    -- callback(quantas cartas vieram, true se o Adubo mandou tirar do descarte)
     function TableAPI.drawLootToPlayer(playerColor, count, callback, isLootStep)
         count = math.max(1, tonumber(count) or 1)
         if not FS4.Config.isValidPlayerColor(playerColor) then
@@ -243,16 +244,16 @@ do
         Wait.time(function() FS4.BonusSouls.checkAll(playerColor) end, 1 + count * 0.25)
 
         -- Olho a Laser!: uma vez por "ganhar loot", nao por carta. A mao inicial nao conta
-        local whenDone = callback
+        local whenDone, fromDiscard = callback, nil
         callback = function(n)
             if n > 0 and (tonumber(FS4.State.data.turnNumber) or 0) > 0 then
                 FS4.Notifier.guard("Sala (ganhar loot)", FS4.Rooms.onLootGained, playerColor)
             end
-            if whenDone then whenDone(n) end
+            if whenDone then whenDone(n, fromDiscard ~= nil) end
         end
 
         -- Adubo: este loot inteiro sai do topo do descarte
-        local fromDiscard = FS4.ItemAsks.claimDiscard(playerColor, count) or nil
+        fromDiscard = FS4.ItemAsks.claimDiscard(playerColor, count)
         if fromDiscard then count = #fromDiscard end
 
         local drawn = 0

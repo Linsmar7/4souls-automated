@@ -326,11 +326,12 @@ do
     end
 
     -- "TURNO #5 — Azul" e o que ja aconteceu nele. drew = cartas do estagio de loot
-    local function announceTurn(color, previousColor, healedMonsters, drew)
+    local function announceTurn(color, previousColor, healedMonsters, drew, fromDiscard)
         local d, done = FS4.State.data, { "cartas recarregadas" }
         if previousColor then table.insert(done, "jogadores curados") end
         if healedMonsters > 0 then table.insert(done, healedMonsters .. " monstro(s) curado(s)") end
         if drew > 0 then table.insert(done, "+" .. drew .. " Loot automatico")
+        elseif fromDiscard then table.insert(done, "Loot do turno: 0 cartas (Adubo, com o descarte vazio)")
         elseif not d.autoDrawOnTurnStart then table.insert(done, "AutoLoot DESLIGADO: puxe 1 Loot pelo botao da mesa")
         else table.insert(done, "Loot do turno NAO entregue: puxe 1 pelo botao da mesa") end
         FS4.Notifier.notify({
@@ -386,8 +387,8 @@ do
             guard("Sala (inicio do turno)", FS4.Rooms.onTurnStart, newColor)
             guard("Tesouros (inicio do turno)", FS4.TurnPassives.onTurnStart, newColor)
 
-            local function finalizeStart(drewCount)
-                announceTurn(newColor, previousColor, healedMonstersFromEnd or 0, drewCount or 0)
+            local function finalizeStart(drewCount, fromDiscard)
+                announceTurn(newColor, previousColor, healedMonstersFromEnd or 0, drewCount or 0, fromDiscard)
                 FS4.State.data.phase = "ACAO"
                 FS4.HUD.refreshAll()
                 FS4.CardButtons.refreshAll()
@@ -395,9 +396,7 @@ do
 
             -- Passo 3: Loot Step (Loot 1)
             if FS4.State.data.autoDrawOnTurnStart then
-                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.TurnPassives.extraLootStep(newColor) + FS4.Rooms.extraLootStep(), function(drawn)
-                    finalizeStart(drawn)
-                end, true)
+                FS4.TableAPI.drawLootToPlayer(newColor, 1 + FS4.TurnPassives.extraLootStep(newColor) + FS4.Rooms.extraLootStep(), finalizeStart, true)
             else
                 finalizeStart(0)
             end
