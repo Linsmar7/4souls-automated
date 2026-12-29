@@ -216,6 +216,15 @@ T("Adubo: descarte vazio na etapa de loot, e o aviso do turno nao manda puxar 1"
     eq(aviso:find("puxe 1", 1, true), nil, aviso) eq(aviso:find("Adubo", 1, true) ~= nil, true, aviso)
 end)
 
+-- RECARREGAR COM VARIAS PAGINAS ----------------------------------------------------------------------
+T("Recarregar 1 item: ao virar a pagina, quem ja ficou em pe sai da lista", function(M)
+    for i, g in ipairs({ "cd60a2", "d656ed", "ab06ff", "e99280", "792bca" }) do item(M, "Blue", g, i + 3) M.obj(g).setRotation({ 0, M.G.FS4.Config.COLOR_INFO.Blue.rotY + 90, 0 }) end M.passar(1)
+    local function opcoes() local t = {} for _, o in ipairs(D(M).pendingChoices.Blue.choices) do if o.label:find("Recarregar", 1, true) then t[o.targetGuid] = true end end return t end
+    efeito(M, "Blue", { kind = "rechargeChosenItem" }) eq(D(M).pendingChoices.Blue.choices[4].label:find("Ver mais", 1, true) ~= nil, true, "5 itens dao 2 paginas")
+    M.obj("792bca").setRotation({ 0, M.G.FS4.Config.COLOR_INFO.Blue.rotY, 0 }) M.G.FS4.CardEngine.pickChoice("Blue", 4) M.passar(0.5)
+    eq(opcoes()["792bca"], nil, "o que ficou em pe") eq(opcoes()["e99280"], true, "o que continua deitado")
+end)
+
 -- ALMAS BONUS ----------------------------------------------------------------------------------------
 T("Alma do Orgulho: o contador Pts volta ao carregar a partida, sem esperar o ponto seguinte", function(M)
     local p = M.G.FS4.Config.DECKS.SOUL.bonusSlots[1] local o = M.G.FS4.TableAPI.getTopCardAt(p, 1.2) if o then o.setPosition({ 60, 2, 70 }) end

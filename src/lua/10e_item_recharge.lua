@@ -91,7 +91,8 @@ do
             return true
         end
         if #opts == 1 and opts[1].itemOwnerColor == color then return KINDS.rechargeCardGuid(opts[1], color, cardName) end
-        return modal(color, cardName .. " — Escolha Item", opts)
+        -- Um item pode ficar em pe com a janela aberta (recarga do comeco do turno): cada pagina olha a mesa de novo
+        return CardEngine.openChoiceModal(color, cardName .. " — Escolha Item", opts, effect.offset, "rechargeChosenItem")
     end
 
     -- own = so os do dono; except = guid que nao entra; optional = "pode"; amount = quantos ("ate")

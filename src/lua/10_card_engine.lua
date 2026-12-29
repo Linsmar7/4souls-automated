@@ -213,7 +213,7 @@ do
     local function openNextChoice(color)
         if FS4.State.data.pendingChoices[color] then return end
         local entry = dequeue("pendingChoiceQueue", color)
-        if entry then CardEngine.openChoiceModal(color, entry.cardName, entry.choices) end
+        if entry then CardEngine.openChoiceModal(color, entry.cardName, entry.choices, nil, entry.relist) end
     end
 
     local function openNextTarget(color)
@@ -222,13 +222,14 @@ do
         if entry then CardEngine.openTargetPicker(color, entry.cardName, entry.effect, entry.targetMode) end
     end
 
-    -- A janela tem 4 botoes: com mais opcoes, o ultimo leva a proxima pagina
-    local function pageOf(cardName, choices, offset)
+    -- A janela tem 4 botoes: com mais opcoes, o ultimo leva a proxima pagina.
+    -- relist = efeito que monta a lista de novo ao virar a pagina, para o que muda com a janela aberta
+    local function pageOf(choices, offset, relist)
         if #choices <= 4 then return choices end
         offset = (offset or 0) < #choices and (offset or 0) or 0
         local page = {}
         for i = offset + 1, math.min(offset + 3, #choices) do table.insert(page, choices[i]) end
-        table.insert(page, { label = "Ver mais (" .. tostring(#choices) .. " opcoes)...", kind = "choicePage", all = choices, offset = offset + 3 })
+        table.insert(page, { label = "Ver mais (" .. tostring(#choices) .. " opcoes)...", kind = relist or "choicePage", all = not relist and choices or nil, offset = offset + 3 })
         return page
     end
 
@@ -236,17 +237,17 @@ do
         return CardEngine.openChoiceModal(color, cardName, effect.all, effect.offset)
     end
 
-    function CardEngine.openChoiceModal(playerColor, cardName, choices, offset)
+    function CardEngine.openChoiceModal(playerColor, cardName, choices, offset, relist)
         if not FS4.Config.isValidPlayerColor(playerColor) or type(choices) ~= "table" or #choices == 0 then
             return false
         end
         if FS4.State.data.pendingChoices[playerColor] then
-            enqueue("pendingChoiceQueue", playerColor, { cardName = cardName, choices = choices })
+            enqueue("pendingChoiceQueue", playerColor, { cardName = cardName, choices = choices, relist = relist })
             return true
         end
         FS4.State.data.pendingChoices[playerColor] = {
             cardName = cardName or "Carta",
-            choices = pageOf(cardName, choices, offset)
+            choices = pageOf(choices, offset, relist)
         }
         FS4.HUD.refreshChoiceForColor(playerColor)
         return true
