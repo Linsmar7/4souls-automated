@@ -43,7 +43,6 @@ Joguem normalmente até alguém vencer e marquem o que forem vendo.
 ## O que já se sabe
 
 - **Marcador mágico:** funciona só em parte.
-- **A Fera!:** vale 2 almas, mas conta só 1 se ficar empilhada com outra alma. Pode acontecer com os 4 espaços de alma cheios.
 
 ## Achou um erro?
 

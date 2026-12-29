@@ -173,10 +173,26 @@ do
         end)
     end
 
+    -- Trocas de Sala em andamento: do descarte da antiga ate a nova pousar. No caminho a carta ainda nao esta no lugar,
+    -- entao nao da para ler o nome dela nem descarta-la
+    local changesUnderway = 0
+    local POLL_SECONDS, LANDING_POLLS = 0.4, 8
+
+    -- Encerra a troca quando a carta pousa. Se alguem a pegou no caminho, desiste depois de LANDING_POLLS olhadas
+    local function finishChangeOnLanding(guid, polls)
+        if polls == 0 or Rooms.getActiveRoomGuid() == guid then
+            changesUnderway = changesUnderway - 1
+        else
+            Wait.time(function() finishChangeOnLanding(guid, polls - 1) end, POLL_SECONDS)
+        end
+    end
+
     -- Revela a proxima Sala no slot vazio
     local function revealNext(clickedByColor, reasonFor, callback)
         local cfg = FS4.Config.DECKS.ROOM
+        changesUnderway = changesUnderway + 1
         FS4.TableAPI.drawTopToPosition("ROOM", cfg.slotPos, { 0, 180, 0 }, function(newCard)
+            finishChangeOnLanding(newCard and newCard.getGUID(), LANDING_POLLS)
             local newName = FS4.TableAPI.getCardDisplayName(newCard, "Sala")
             FS4.Notifier.notify({
                 category = "SISTEMA",
@@ -203,7 +219,9 @@ do
             FS4.TableAPI.discardCard(current, "ROOM", false)
         end
 
+        changesUnderway = changesUnderway + 1
         Wait.time(function()
+            changesUnderway = changesUnderway - 1 -- daqui em diante quem conta e revealNext
             revealNext(clickedByColor, function(newName)
                 local who = clickedByColor and label(clickedByColor) or "Mesa"
                 return customReason or (
@@ -214,12 +232,10 @@ do
         end, FS4.TableAPI.isValid(current) and 0.45 or 0.05)
     end
 
-    local leavingAtTurnEnd = false -- uma Sala de Dados esta saindo: a carta nova ainda nao chegou
-
     local function askRoomChoice(endingColor, turn)
         local d = FS4.State.data
         if d.turnNumber ~= turn or not d.monsterDiedThisTurn or type(d.pendingRoomChoice) == "table" then return end
-        if leavingAtTurnEnd then return Wait.time(function() askRoomChoice(endingColor, turn) end, 0.4) end
+        if changesUnderway > 0 then return Wait.time(function() askRoomChoice(endingColor, turn) end, POLL_SECONDS) end
         local roomName = Rooms.getActiveRoomName() or "Sala Atual"
         d.pendingRoomChoice = { playerColor = endingColor, roomName = roomName }
         FS4.Notifier.notify({
@@ -232,8 +248,8 @@ do
         FS4.HUD.refreshRoomPrompt()
     end
 
-    -- Livro, End Phase: a troca (passo 3) vem depois dos efeitos de fim de turno e do limite da mao. Se um deles
-    -- esta trocando a Sala (Salas de Dados), espera a carta nova. true = passar a vez espera a resposta
+    -- Livro, End Phase: a troca (passo 3) vem depois dos efeitos de fim de turno e do limite da mao. Se a Sala
+    -- esta sendo trocada (Salas de Dados, efeitos), espera a carta nova. true = passar a vez espera a resposta
     function Rooms.checkEndOfTurnRoomChoice(endingColor)
         if not Rooms.isEnabled() then return false end
         if not FS4.State.data.monsterDiedThisTurn or Rooms.isRoomLocked() then return false end
@@ -378,8 +394,7 @@ do
         local character = rule.onTurnEndTapChar and FS4.TableAPI.characterOf(endingColor)
         if character then FS4.TableAPI.tap(character, endingColor) end
         if rule.discardAtTurnEnd then
-            leavingAtTurnEnd = true
-            Rooms.discardAndReplace(endingColor, "Motivo: " .. name .. " e descartada automaticamente no fim do turno.", function() leavingAtTurnEnd = false end)
+            Rooms.discardAndReplace(endingColor, "Motivo: " .. name .. " e descartada automaticamente no fim do turno.")
         end
     end
 

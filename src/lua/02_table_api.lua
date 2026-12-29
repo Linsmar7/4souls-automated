@@ -662,11 +662,11 @@ do
         return card and card.getGUID() == "fbf08b" and 1 or 0
     end
 
-    -- Quanto vale uma carta de alma; dentro de um monte, a carta de duas faces (Os Cavaleiros / A Fera) vale 1
-    local function soulValue(guid, inPile)
-        local monster = MONSTROS[guid]
-        if monster and monster.especial == "cavaleiros_fera" and not inPile then return 2 end
-        return monster and monster.almas and monster.almas > 0 and monster.almas or 1
+    -- Quanto vale uma carta de alma. Os Cavaleiros / A Fera guardam os valores por face, e so A Fera vira alma
+    local function soulValue(guid)
+        local monster = MONSTROS[guid] or {}
+        local souls = (monster.fera or monster).almas or 0
+        return math.max(souls, 1)
     end
 
     -- Almas do jogador: as cartas nos espacos de alma (17..20), montes inclusive, e a impressa no personagem
@@ -682,7 +682,7 @@ do
                     if pos.y > 0.5 and pos.y < 6.0 and TableAPI.distXZ(pos, spot) <= 1.45 then
                         seen[obj.getGUID()] = true
                         if obj.tag == "Card" then total = total + soulValue(obj.getGUID())
-                        else for _, card in ipairs(obj.getObjects()) do total = total + soulValue(card.guid, true) end end
+                        else for _, card in ipairs(obj.getObjects()) do total = total + soulValue(card.guid) end end
                     end
                 end
             end

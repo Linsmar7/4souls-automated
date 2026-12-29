@@ -1,11 +1,12 @@
 -- ============================================================================
--- test_regras.lua — Etapa R: seis regras corrigidas, Ehwaz e Contato de emergencia.
+-- test_regras.lua — Etapa R: seis regras corrigidas, Ehwaz, Contato de emergencia, almas em monte e a pergunta de trocar a Sala.
 -- Uso: python tests/run_real.py test_regras.lua [parte do nome, ou 1/4, 2/4...]
 -- ============================================================================
 local SACOLA, GUDE, MASSA, HERANCA, DIPLOPIA, MARTELO = "6a71c9", "4bb6cf", "79d4c2", "a1d84e", "de35a9", "d36db6"
 local DETONADOR, LEMEGETON, ADUBO, ARANHA, OLHO, PHD = "e99280", "792bca", "cd60a2", "d656ed", "975ef5", "9fdf4b"
 local FALSA, FICHA, IMA, DIVORCIO, PLACENTA, AUREOLA = "0792fd", "4ff95c", "c16589", "162a3c", "97ed01", "8f9a76"
 local COMUM, COMUM2, ULTRA, ASSOMBRA, SOMBRA = "f198c7", "c8a342", "9c8b15", "bebd38", "c7a9e6"
+local FERA = "0203de"
 local FILTRO = ARGS[1]
 local PARTE, PARTES = tostring(FILTRO):match("^(%d+)/(%d+)$")
 PARTE, PARTES = tonumber(PARTE), tonumber(PARTES)
@@ -295,6 +296,38 @@ T("Ehwaz: so o monstro de cima vai para o descarte; o de baixo fica, coberto pel
 end)
 T("Contato de emergencia: so o monstro atacado volta ao baralho; o de baixo fica", function(M)
     por(M, 1, COMUM, 4) cobre(M, ULTRA) luta(M) usa(M, "b81489") M.passar(4) eq(lutando(M), false, "luta") eq(info(M, 1).guid, COMUM, "o de baixo aparece") local achou = false for _, x in ipairs(M.G.FS4.TableAPI.getDeckObject("MONSTER").getObjects()) do if x.guid == ULTRA then achou = true end eq(x.guid ~= COMUM, true, "so um voltou") end eq(achou, true, "no baralho")
+end)
+
+-- ALMAS EMPILHADAS -----------------------------------------------------------------------------------
+-- O mod base nao deixa A Fera! entrar em um monte: solta em cima de outra alma, ela continua solta
+T("A Fera! com os 4 espacos de alma cheios: fica em cima da ultima e vale 2", function(M)
+    for _, g in ipairs({ "46aebd", "a47b4a", "7dc856", "e5e8e2" }) do alma(M, "Blue", g) end eq(almas(M, "Blue"), 4, "preparo")
+    M.obj(FERA).setLock(false) alma(M, "Blue", FERA) eq(almas(M, "Blue"), 6, "4 + 2")
+end)
+T("Carta de 2 almas vale 2 sozinha e dentro de um monte", function(M)
+    for _, g in ipairs({ FERA, "75f5ab", "7dda0b", "97f9c8", "a41518", "a546cc", "d5bfdb", "f198c7" }) do
+        M.trazer(g, livre(M, "Blue", 17)).setLock(false) M.passar(0.5) eq(almas(M, "Blue"), 2, nomeDe(M, g) .. " sozinha")
+        local monte = M.obj(g).putObject(M.trazer("46aebd", { 60, 2, 60 })) eq(monte.tag, "Deck", "preparo: virou monte") eq(almas(M, "Blue"), 3, nomeDe(M, g) .. " em um monte com outra alma")
+        monte.setPosition({ 70, 2, 70 }) M.passar(0.5)
+    end
+end)
+
+-- PERGUNTA DE TROCAR A SALA ----------------------------------------------------------------------------
+-- No jogo a carta nova passa de 1 s no caminho: a pergunta espera ela chegar
+local function perguntaDaSala(M) local p = D(M).pendingRoomChoice eq(type(p), "table", "pergunta aberta") return p.roomName end
+local function salasNoLugar(M) local o = M.G.FS4.Rooms.getActiveRoomCard() return o and (o.tag == "Deck" and #o.getObjects() or 1) or 0 end
+T("Pergunta da Sala: a Sala de Dados sai e a pergunta mostra o nome da nova", function(M, FS4)
+    sala(M, "eb37c9") D(M).monsterDiedThisTurn = true vira(M)
+    local nova = FS4.Rooms.getActiveRoomGuid() eq(nova ~= nil and nova ~= "eb37c9", true, "Sala nova") eq(perguntaDaSala(M), nomeDe(M, nova), "nome")
+end, nil, 1.0)
+T("Pergunta da Sala: Sala trocada por um efeito logo antes de passar a vez; trocar de novo nao empilha", function(M, FS4)
+    sala(M, "57d425") D(M).monsterDiedThisTurn = true FS4.Rooms.discardAndReplace("Blue") M.passar(0.6) vira(M)
+    eq(perguntaDaSala(M), nomeDe(M, FS4.Rooms.getActiveRoomGuid()), "nome")
+    FS4.Rooms.resolveRoomChoice(true, "Blue") M.passar(6) eq(salasNoLugar(M), 1, "uma Sala no lugar") eq(D(M).activeColor, "Red", "vez")
+end, nil, 1.0)
+T("Pergunta da Sala: sem Sala na mesa, a vez nao fica presa", function(M, FS4)
+    D(M).roomsEnabled = true local o = FS4.Rooms.getActiveRoomCard() if o then o.setPosition({ 70, 2, 70 }) end M.passar(0.5) eq(salasNoLugar(M), 0, "preparo")
+    D(M).monsterDiedThisTurn = true vira(M) perguntaDaSala(M) FS4.Rooms.resolveRoomChoice(false, "Blue") M.passar(6) eq(D(M).activeColor, "Red", "vez")
 end)
 
 print(ok .. " ok, " .. falhas .. " falhas")
